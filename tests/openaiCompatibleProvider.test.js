@@ -21,8 +21,8 @@ function mockFetch(responseBody, status = 200) {
 }
 
 test('DEFAULT_MODEL und FREE_MODELS sind definiert', () => {
-  assert.strictEqual(DEFAULT_MODEL, 'minimax-m3');
-  assert.ok(FREE_MODELS.includes('minimax-m3'));
+  assert.strictEqual(DEFAULT_MODEL, 'gemma4:31b');
+  assert.ok(FREE_MODELS.includes('gemma4:31b'));
 });
 
 test('ollamaFreeKey liest OLLAMA_FREE_KEY_* aus der Umgebung', () => {

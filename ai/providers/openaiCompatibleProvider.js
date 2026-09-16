@@ -18,8 +18,8 @@
 const { AIProvider } = require('./aiProvider.js');
 
 // Verfügbare Modelle auf Ollama-Cloud (frei nutzbar, Live-getestet).
-const DEFAULT_MODEL = 'minimax-m3';
-const FREE_MODELS = ['minimax-m3', 'gemma4:31b', 'gpt-oss:20b', 'nemotron-3-nano:30b'];
+const DEFAULT_MODEL = 'gemma4:31b';
+const FREE_MODELS = ['gemma4:31b', 'gpt-oss:20b', 'nemotron-3-nano:30b', 'minimax-m3'];
 
 /**
  * Liest den ersten gesetzten OLLAMA_FREE_KEY_*-Wert aus der Umgebung.
