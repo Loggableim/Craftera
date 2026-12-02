@@ -6,7 +6,7 @@ Status: proposed implementation goal, not implemented. First priority for the ne
 Build a reusable, deterministic, offline-first simulation core and prove it with a genuinely playable standalone mobile-first game, The Last 100 (working title). Godot 4 is the intended presentation/export layer. Audit the existing JavaScript engine/runtime before choosing the integration boundary; document an ADR comparing reuse of JS, a portable core, and GDScript. Do not maintain two competing authoritative simulations. Avoid rewriting working components without evidence.
 
 ## Game design
-Humanity's last 100 survivors form a settlement. Each is a persistent individual with age, health, needs, personality, skills, knowledge, relationships and autonomous decisions. Knowledge is mortal: when its last holder dies, a capability can be lost unless taught or preserved in records. The player sets priorities, assigns scarce resources and encourages teaching, rather than micromanaging every action. Decisions trade immediate survival against long-term resilience. The core loop is observe risks → set priorities → advance time → inspect consequences → adapt. Start with food, water, medicine, shelter and energy; professions include farmer, medic, engineer and teacher. Model births, deaths and succession; do not model sensitive real-world demographic claims. Use fictional scenarios and configurable rules.
+The binding game-specific specification is [The Last 100 Master Game Design Goal](../games/the-last-100/GOAL.md). Build a bunker management, construction, economy and tower-defense simulator. Initial capacity is 100; the player selects a founding crew using a limited creation-point budget separate from starting Credits. No recurring salaries. Residents consume physical supplies. Experts teach novices; knowledge may be lost. External recruitment, refugees with pre-generated hidden intentions, dynamic clans, risky trade, room construction, utilities, maintenance and defense are core mechanics. Keep the bunker central. Use fictional configurable scenarios.
 
 ## Architecture and invariants
 - Separate simulation state, commands, rules, presentation and content. No game-specific rules in generic core.
@@ -16,7 +16,7 @@ Humanity's last 100 survivors form a settlement. Each is a persistent individual
 - Resource accounting: nonnegative inventories, explicit production/consumption, bounded stats, valid references and atomic actions. Explain NPC decisions and causal chains through event logs.
 - Save includes tick, RNG state, schema version and world state. Replay from seed and commands must reproduce canonical state. No network or paid LLM required at runtime.
 - Game-specific content lives in versioned data packs. Provide a second tiny synthetic scenario to prove reuse without copying the core.
-- Godot UI: mobile portrait-first, readable overview, survivor list/detail, knowledge-at-risk view, resource dashboard, priorities, event timeline, pause and advance controls. Use placeholder visuals initially. No mandatory monetization, cloud, multiplayer or marketplace in MVP.
+- Godot UI: mobile-first, orientation validated by playtesting, readable overview, survivor list/detail, knowledge-at-risk view, resource dashboard, priorities, event timeline, pause and advance controls. Use placeholder visuals initially. No mandatory monetization, cloud, multiplayer or marketplace in MVP.
 
 ## Ordered work items (one per autonomous run)
 - [ ] SIM-01: Audit repository, existing tests and runtime; run baseline; record blockers and architecture ADR, paths and integration contracts.
@@ -26,7 +26,10 @@ Humanity's last 100 survivors form a settlement. Each is a persistent individual
 - [ ] SIM-05: Implement relationships and explainable autonomous NPC decisions.
 - [ ] SIM-06: Implement aging, death, births and generational succession with tests.
 - [ ] SIM-07: Implement versioned save/load and deterministic replay.
-- [ ] SIM-08: Build The Last 100 scenario with exactly 100 initial survivors, configurable balance and player priorities; playable headless loop.
+- [ ] SIM-08: Build The Last 100 scenario with capacity 100, validated point-budget crew creation, separate Credits, no wages, configurable balance and player priorities; playable headless loop.
+- [ ] SIM-08A: Implement generic construction, room staffing, utility dependencies, maintenance and production/logistics; test cascading failures.
+- [ ] SIM-08B: Implement faction economy, recruitment, risky trade, hidden NPC intentions, admission and trust; test honest/dishonest deals and arrivals.
+- [ ] SIM-08C: Implement fictional defense waves, room damage, repair and resource costs; integrate playable bunker loop.
 - [ ] SIM-09: Build headless simulation harness and balance reports; run acceptance scenarios and second data pack.
 - [ ] SIM-10: Connect Godot 4 to authoritative simulation; implement playable UI and end-to-end smoke tests.
 - [ ] SIM-11: Verify mobile layout and performance; build and test Android on available device/emulator; document iOS export prerequisites and verify on macOS/Xcode when available.
@@ -34,12 +37,14 @@ Humanity's last 100 survivors form a settlement. Each is a persistent individual
 
 ## First acceptance gate (headless)
 Run the actual code, not mocked output. Provide reproducible commands, seed, environment, timings and test results.
-1. Initialize exactly 100 distinct valid survivors and run at least 365 daily ticks without invalid state or crash; extinction is a valid outcome, not a crash.
+1. Initialize a valid player-selected crew within the point budget and capacity 100; test both generalist-heavy and expert-heavy starts. Separately stress-test 100 distinct residents for at least 365 daily ticks without invalid state or crash; extinction is a valid outcome, not a crash.
 2. Same seed and command sequence produces identical canonical state; save/load mid-run preserves future results.
 3. Controlled scenario: death of sole knowledge holder removes dependent capability; prior successful teaching or accessible record preserves a defined recovery path.
 4. Controlled scenario: player priority changes produce measurable different outcomes; NPC decisions are explainable.
 5. Run at least 20 seeds for 365 ticks and report population, resource shortages, knowledge losses and runtime; report failures rather than hiding them. Include a second small scenario using the same core.
-6. Demonstrate a playable Godot vertical slice separately: observe, change priorities, advance, inspect consequences, save/reload. Android/iOS builds are separate gates, not implied by headless success.
+6. Demonstrate a playable Godot vertical slice separately: create crew, observe, assign jobs, train, build, trade, handle arrivals and defend, advance, inspect consequences, save/reload. Android/iOS builds are separate gates, not implied by headless success.
+
+7. Verify no recurring salary debits, independent creation points and Credits, valid construction and utility accounting, deterministic hidden intentions, honest and dishonest trade, and attack/repair consequences.
 
 ## Agent workflow
 Follow existing CONSISTENT_GOAL verification discipline. One SIM item per run; inspect current code and tests, implement, run static checks and relevant unit/integration tests, verify real behavior, update checkbox only with evidence, commit with SIM-xx prefix. Record blockers and dependencies; do not mark skipped work complete. If Godot/SDK/Xcode unavailable, continue independent headless work and explicitly leave platform gate open. Do not delete existing platform code or change its goals silently. No fake UI, test counts or release claims. Stop after acceptance gates and summarize remaining risks.
