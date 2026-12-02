@@ -5,12 +5,13 @@ extends Node
 ## Android cannot run the sidecar. Incomplete demo.
 
 const DEFAULT_TEMPLATE := "crew.shape.mixed"
-
-@onready var _accept_button: Button = get_parent().find_child("AcceptCrewButton", true, false) if get_parent() else null
+const TIP_LIVE := "Desktop sidecar: accept founding crew via Node. Android cannot run the sidecar."
+const TIP_OFF := "Accept crew needs the desktop sidecar. File/stub bridge cannot accept crew."
 
 var _sidecar: Last100HostSidecarClient
 var _label: Label
 var _shell: Node
+var _accept_button: Button
 var _points_remaining: int = 0
 var _crew_size: int = 0
 var _members: Array = []
@@ -21,18 +22,26 @@ var _expert_button: Button
 func _ready() -> void:
 	_shell = _find("CrewBuilderShell")
 	_label = _find("BridgeLabel") as Label
+	_accept_button = _find("AcceptCrewButton") as Button
 	_sidecar = Last100HostSidecarClient.new()
 	_sidecar.name = "CrewSidecarClient"
 	add_child(_sidecar)
 	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
 	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
 	_sidecar.command_failed.connect(_on_command_failed)
-	if _accept_button:
-		_accept_button.disabled = true
-		if not _accept_button.pressed.is_connected(_on_accept_pressed):
-			_accept_button.pressed.connect(_on_accept_pressed)
+	_set_accept_enabled(false)
+	if _accept_button and not _accept_button.pressed.is_connected(_on_accept_pressed):
+		_accept_button.pressed.connect(_on_accept_pressed)
 	_wire_presentation_adds()
 	_apply_file_crew()
+
+
+func _set_accept_enabled(enabled: bool) -> void:
+	if _accept_button == null:
+		return
+	_accept_button.disabled = not enabled
+	_accept_button.tooltip_text = TIP_LIVE if enabled else TIP_OFF
+	_accept_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
 
 func _wire_presentation_adds() -> void:
@@ -140,8 +149,7 @@ func _on_add_expert() -> void:
 
 
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
-	if _accept_button:
-		_accept_button.disabled = false
+	_set_accept_enabled(true)
 	var crew_raw: Variant = snapshot.get("crew", {})
 	var crew: Dictionary = crew_raw if crew_raw is Dictionary else {}
 	if not crew.is_empty():
@@ -158,20 +166,25 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 
 
 func _on_sidecar_unavailable(message: String) -> void:
-	if _accept_button:
-		_accept_button.disabled = true
+	_set_accept_enabled(false)
 	_apply_file_crew()
 	if _label and message != "":
 		_label.text = "%s | %s" % [_label.text, message]
 
 
 func _on_command_failed(message: String) -> void:
+	# Keep Accept honest: a failed command may have dropped the sidecar link.
+	if _sidecar == null or not _sidecar.connected:
+		_set_accept_enabled(false)
 	if _label:
 		_label.text = "Sidecar crew command failed: %s" % message
 
 
 func _on_accept_pressed() -> void:
-	if _sidecar == null or not _sidecar.is_desktop():
+	if _sidecar == null or not _sidecar.is_desktop() or not _sidecar.connected:
+		_set_accept_enabled(false)
+		if _label:
+			_label.text = "Accept crew needs a live desktop sidecar. File/stub bridge only."
 		return
 	_sidecar.accept_crew(DEFAULT_TEMPLATE)
 

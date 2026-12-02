@@ -78,8 +78,9 @@ size_flags_horizontal = 3
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 disabled = true
+auto_translate_mode = 2
 text = "Accept crew (sidecar)"
-tooltip_text = "Desktop sidecar: accept founding crew via Node. Android cannot run the sidecar."
+tooltip_text = "Accept crew needs the desktop sidecar. File/stub bridge cannot accept crew."
 
 [node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
 layout_mode = 2

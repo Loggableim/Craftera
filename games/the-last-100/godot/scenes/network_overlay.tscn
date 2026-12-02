@@ -35,6 +35,7 @@ theme_override_constants/separation = 4
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 button_pressed = false
+auto_translate_mode = 2
 text = "Power"
 tooltip_text = "Temporary power ghost lines. Does not route a network."
 
@@ -42,6 +43,7 @@ tooltip_text = "Temporary power ghost lines. Does not route a network."
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 button_pressed = false
+auto_translate_mode = 2
 text = "Water"
 tooltip_text = "Temporary water ghost lines. Does not route a network."
 
@@ -49,5 +51,6 @@ tooltip_text = "Temporary water ghost lines. Does not route a network."
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 button_pressed = false
+auto_translate_mode = 2
 text = "Air"
 tooltip_text = "Temporary air ghost lines. Does not route a network."

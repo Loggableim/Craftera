@@ -42,8 +42,8 @@ static func set_presentation_add_buttons(shell: Node, enabled: bool) -> void:
 		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
 
-static func _set_labeled(shell: Node, node_name: String, prefix: String, value) -> void:
-	var label := shell.find_child(node_name, true, false) as Label
+static func _set_labeled(shell: Node, node_name: String, prefix: String, value: Variant) -> void:
+	var label: Label = shell.find_child(node_name, true, false) as Label
 	if label == null:
 		return
 	if value is int or value is float:
@@ -52,20 +52,22 @@ static func _set_labeled(shell: Node, node_name: String, prefix: String, value) 
 		label.text = prefix + UNBOUND
 
 
-static func _set_members(shell: Node, members) -> void:
-	var label := shell.find_child("MembersLabel", true, false) as Label
+static func _set_members(shell: Node, members: Variant) -> void:
+	var label: Label = shell.find_child("MembersLabel", true, false) as Label
 	if label == null:
 		return
-	if not members is Array or members.is_empty():
+	if not members is Array or (members as Array).is_empty():
 		label.text = "Members " + UNBOUND
 		return
 	var parts: PackedStringArray = []
 	for entry in members:
 		if not entry is Dictionary:
 			continue
-		if not entry.has("archetype") or not (entry.get("count") is int or entry.get("count") is float):
+		var row: Dictionary = entry as Dictionary
+		var count_raw: Variant = row.get("count")
+		if not row.has("archetype") or not (count_raw is int or count_raw is float):
 			continue
-		parts.append(str(entry["archetype"]) + " " + str(entry["count"]))
+		parts.append(str(row["archetype"]) + " " + str(count_raw))
 	if parts.is_empty():
 		label.text = "Members " + UNBOUND
 	else:

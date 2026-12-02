@@ -22,6 +22,7 @@ var _leg_loop: Tween
 
 
 func _ready() -> void:
+	_apply_safe_area_chrome()
 	if skip_button and not skip_button.pressed.is_connected(_on_skip):
 		skip_button.pressed.connect(_on_skip)
 	if continue_button and not continue_button.pressed.is_connected(_on_skip):
@@ -31,6 +32,33 @@ func _ready() -> void:
 		continue_button.disabled = true
 	_reset_stage()
 	play_intro()
+
+
+func _apply_safe_area_chrome() -> void:
+	# Keep Skip / Continue clear of notches and gesture bars without redesigning lore.
+	var safe: Rect2 = DisplayServer.get_display_safe_area()
+	var screen: Vector2 = Vector2(DisplayServer.screen_get_size())
+	if screen.x <= 0.0 or screen.y <= 0.0:
+		return
+	var inset_left: float = maxf(safe.position.x, 16.0)
+	var inset_right: float = maxf(screen.x - safe.end.x, 16.0)
+	var inset_bottom: float = maxf(screen.y - safe.end.y, 8.0)
+	if skip_button:
+		skip_button.offset_left = -200.0 - inset_right + 16.0
+		skip_button.offset_right = -inset_right
+		skip_button.offset_top = -48.0 - inset_bottom
+		skip_button.offset_bottom = -inset_bottom
+	if continue_button:
+		continue_button.offset_left = inset_left
+		continue_button.offset_right = inset_left + 244.0
+		continue_button.offset_top = -48.0 - inset_bottom
+		continue_button.offset_bottom = -inset_bottom
+	var caption_bar: Control = get_node_or_null("CaptionBar") as Control
+	if caption_bar:
+		caption_bar.offset_left = inset_left
+		caption_bar.offset_right = -inset_right
+		caption_bar.offset_top = -108.0 - inset_bottom
+		caption_bar.offset_bottom = -56.0 - inset_bottom
 
 
 func play_intro() -> void:
@@ -106,8 +134,9 @@ func _run_sequence() -> void:
 	if continue_button:
 		continue_button.visible = true
 		continue_button.disabled = false
+		continue_button.text = "Continue — Main menu"
 	if skip_button:
-		skip_button.text = "Continue — Main menu"
+		skip_button.text = "Skip — Main menu"
 	_playing = false
 	_beat("THE LAST 100", "Capacity is a seal. Keep the hundred alive.")
 

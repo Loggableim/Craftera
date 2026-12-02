@@ -65,12 +65,14 @@ func is_network_visible(network: String) -> bool:
 
 
 func _connect_toggle(node_name: String, network: String) -> void:
-	var toggle := get_node_or_null("OverlayToggles/Toggles/" + node_name) as BaseButton
+	var toggle: BaseButton = get_node_or_null("OverlayToggles/Toggles/" + node_name) as BaseButton
 	if toggle == null:
 		return
+	# Keep Power / Water / Air captions literal after ghost renames.
+	toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	toggle.set_pressed_no_signal(bool(_layer_on.get(network, false)))
 	toggle.tooltip_text = "Show temporary %s ghost lines from the host overlay. Not a routing UI." % network
-	var meta_key := "last100_toggle_%s" % network
+	var meta_key: String = "last100_toggle_%s" % network
 	if toggle.has_meta(meta_key):
 		return
 	toggle.set_meta(meta_key, true)
@@ -101,21 +103,21 @@ func _broken_ids(graph: Dictionary) -> Dictionary:
 func _rebuild(lines: MeshInstance3D, network: String, edges: Array, broken_ids: Dictionary) -> void:
 	if lines == null:
 		return
-	var immediate := ImmediateMesh.new()
-	var drew := false
-	var saw_broken := false
+	var immediate: ImmediateMesh = ImmediateMesh.new()
+	var drew: bool = false
+	var saw_broken: bool = false
 	for entry in edges:
 		if not entry is Dictionary:
 			continue
 		if str(entry.get("network", "")) != network:
 			continue
-		var from_point: Variant = _resolve_end(entry, "from", "from_position")
-		var to_point: Variant = _resolve_end(entry, "to", "to_position")
+		var from_point: Variant = _resolve_end(entry as Dictionary, "from", "from_position")
+		var to_point: Variant = _resolve_end(entry as Dictionary, "to", "to_position")
 		if from_point == null or to_point == null:
 			continue
-		var broken := _is_broken(entry, broken_ids)
+		var broken: bool = _is_broken(entry as Dictionary, broken_ids)
 		saw_broken = saw_broken or broken
-		var material := _line_material(_color_for(network, broken))
+		var material: StandardMaterial3D = _line_material(_color_for(network, broken))
 		immediate.surface_begin(Mesh.PRIMITIVE_LINES, material)
 		_add_line(immediate, _present(from_point as Vector3, network), _present(to_point as Vector3, network), broken)
 		immediate.surface_end()
@@ -131,7 +133,7 @@ func _rebuild(lines: MeshInstance3D, network: String, edges: Array, broken_ids: 
 func _is_broken(edge: Dictionary, broken_ids: Dictionary) -> bool:
 	if edge.get("broken", false) == true:
 		return true
-	var edge_id := str(edge.get("id", ""))
+	var edge_id: String = str(edge.get("id", ""))
 	return edge_id != "" and broken_ids.has(edge_id)
 
 
@@ -140,7 +142,7 @@ func _resolve_end(edge: Dictionary, id_key: String, position_key: String) -> Var
 		var explicit: Variant = _as_vector(edge[position_key])
 		if explicit != null:
 			return explicit
-	var node_id := str(edge.get(id_key, ""))
+	var node_id: String = str(edge.get(id_key, ""))
 	if ROOM_ANCHORS.has(node_id):
 		var anchor: Variant = ROOM_ANCHORS[node_id]
 		return anchor
