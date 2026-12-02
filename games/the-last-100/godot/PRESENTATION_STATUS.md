@@ -54,12 +54,9 @@ JavaScript projectors in `games/the-last-100/presentation/` and the harness fiel
 
 ## Cutaway presentation
 
-Modular rooms in `scenes/rooms/` replace the old labeled stub boxes. Node ids match overlay anchors (`room.generator`, …). No floating `Label3D` PLACEHOLDER captions. Shell rock, corridor decks, cable tray, water pipe, and air duct remain CSG/mesh presentation geometry. Materials are untextured `StandardMaterial3D` under `materials/` (including warm / water / plant accents).
+Modular rooms in `scenes/rooms/` replace the old labeled stub boxes. Node ids match overlay anchors (`room.generator`, …). No floating `Label3D` PLACEHOLDER captions. Shell rock, corridor decks, cable tray, water pipe, and air duct remain CSG/mesh presentation geometry.
 
-Still temporary (not room captions):
-
-- Overlay lines: `ImmediateMesh` segments named `PLACEHOLDER_PowerGhost`, `PLACEHOLDER_WaterGhost`, `PLACEHOLDER_AirGhost`
-- Room endpoints for those lines are fixed presentation anchors at the room centers. Unknown ids are skipped.
+Materials under `materials/` (`concrete_dark`, `steel`, `rock_dark`, `plant_grow` / accents) sample authored albedos from `assets/bunker/rooms/` (`tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`). Overlay ghost meshes are `PowerGhost`, `WaterGhost`, `AirGhost` (hidden until toggled). Room endpoints for those lines are fixed presentation anchors at the room centers. Unknown ids are skipped.
 
 UI frames and icons are listed in `assets/ASSET_INDEX.md`. They are art, not a running economy.
 
