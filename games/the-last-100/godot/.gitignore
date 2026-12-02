@@ -9,3 +9,4 @@ builds/*.apk
 build/
 device-captures/*.png
 device-captures/*.jpg
+device-captures/*.import
