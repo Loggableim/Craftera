@@ -47,17 +47,23 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 Do **not** use `am start …/GodotApp` — that activity is not exported on this build.
 
-## Verified on device (2026-12-02)
+## Verified on device (2026-12-02, post-embed APK)
 
-Flow: **Main menu → Crew builder → Bunker cutaway** (landscape taps).
+Flow: **Main menu → Crew builder → Bunker cutaway** (landscape taps). Serial `00166157Q000249`.
 
 | Screen | Notes |
 | --- | --- |
 | Main menu | Scaffold card; Intro / Next — Crew builder |
-| Crew builder | Unbound shell; Add generalist/expert disabled; JS bridge missing |
-| Bunker cutaway | Orthographic modular rooms (no Label3D PLACEHOLDER captions); HUD chips Food 16 / Water 16 / Air 0 / Power 72 / Gold 60 from checked-in Slice A host report; alert `room.ventilation power dark`; Pause/1x disabled (no sidecar on device) |
+| Crew builder | Host/crew file or embed; Accept crew disabled without desktop sidecar |
+| Bunker cutaway | HUD chips **Food 16 / Water 16 / Air 0 / Power 72 / Gold 60** (not `—`); alert `room.ventilation power dark`; capture `device-captures/playtest/26_bunker.png` |
 
-Intro is hand-animated (`intro_story.gd`); attack interstitial still uses Theora `.ogv`. A redeploy after the intro rewrite was not re-run in this note.
+`user://hud_probe.json` after bunker open:
+
+```text
+{"air":0.0,"food":16.0,"gold":60.0,"power":72.0,"source":"host_report_stub","water":16.0}
+```
+
+Pause/1x on device = presentation clock only (not Node). Live Advance needs desktop sidecar.
 
 ## Honest limits
 

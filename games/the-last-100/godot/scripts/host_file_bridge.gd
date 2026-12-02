@@ -102,14 +102,15 @@ static func _load(live_path: String, stub_path: String, file_name: String, kind:
 	var env_dir := OS.get_environment("LAST100_HOST_DIR").strip_edges()
 	if env_dir != "":
 		var from_env: Variant = _read_json(env_dir.path_join(file_name))
-		if from_env is Dictionary:
+		if _usable(from_env, kind):
 			return _hit(from_env as Dictionary, env_dir.path_join(file_name), true, kind)
 	var live: Variant = _read_json(live_path)
-	if live is Dictionary:
+	if _usable(live, kind):
 		return _hit(live as Dictionary, live_path, true, kind)
 	var stub: Variant = _read_json(stub_path)
-	if stub is Dictionary:
+	if _usable(stub, kind):
 		return _hit(stub as Dictionary, stub_path, false, kind)
+	# Always-available in-script Slice A numbers (Android FileAccess miss).
 	var embedded: Variant = _embedded(kind)
 	if embedded is Dictionary:
 		return _hit(embedded as Dictionary, "embedded:%s" % kind, false, kind)
@@ -121,6 +122,15 @@ static func _load(live_path: String, stub_path: String, file_name: String, kind:
 		"data": {},
 		"label": "JS bridge missing. No host JSON. Not a playable game." if kind == "host" else "JS bridge missing. No intro-flow stub. Not a live crew accept.",
 	}
+
+
+static func _usable(parsed: Variant, kind: String) -> bool:
+	if not (parsed is Dictionary):
+		return false
+	if kind == "host":
+		return _host_hud(parsed)
+	var data: Dictionary = parsed as Dictionary
+	return data.has("crewSize") or data.has("members") or data.has("pointsRemaining")
 
 
 static func _embedded(kind: String) -> Variant:
@@ -139,7 +149,7 @@ static func _hit(data: Dictionary, path: String, live: bool, kind: String) -> Di
 		if live:
 			label = "Host file loaded. playable false. Godot did not call Node. Not a live simulation."
 		elif path.begins_with("embedded:"):
-			label = "Embedded Slice A host report. playable false. FileAccess miss on device. Not a live simulation."
+			label = "Embedded Slice A host. Food 16 Water 16 Power 72 Air 0 Gold 60. Not a live simulation."
 		else:
 			label = "JS bridge missing. Checked-in Slice A host report. Not a live simulation."
 	elif live:
