@@ -178,6 +178,27 @@ function planInfra(reward, gameId) {
   };
 }
 
+function requireNonEmptyString(value, label) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    fail(ERROR_CODES.INVALID_RESULT, `${label} must be a non-empty string`);
+  }
+  return value;
+}
+
+function planItemGrant(drop, gameId, label) {
+  return {
+    api: 'host-item-grant',
+    itemId: requireNonEmptyString(drop.itemId, `${label}.itemId`),
+    conditionId: requireNonEmptyString(drop.conditionId, `${label}.conditionId`),
+    instanceId: requireNonEmptyString(drop.instanceId, `${label}.instanceId`),
+    name: typeof drop.name === 'string' ? drop.name : null,
+    sprite: drop.sprite === undefined ? null : drop.sprite,
+    tradeValue: Number.isFinite(drop.tradeValue) ? drop.tradeValue : null,
+    reason: `minigame:${gameId}`,
+    note: 'Compose inventory at the call site. Does not import loot-item rules or the kernel.',
+  };
+}
+
 /**
  * @param {object} [table]
  */
@@ -232,6 +253,8 @@ function createMinigameRules(table) {
         const call = planInfra(reward, result.gameId);
         calls.push(call);
         if (call.edgeId && edgeIds.indexOf(call.edgeId) === -1) edgeIds.push(call.edgeId);
+      } else if (reward.kind === 'item') {
+        calls.push(planItemGrant(reward, result.gameId, `rewards[${i}]`));
       } else {
         fail(ERROR_CODES.REWARD_FORBIDDEN, `unsupported reward kind ${reward.kind}`, { kind: reward.kind });
       }
@@ -245,23 +268,16 @@ function createMinigameRules(table) {
         note: 'Compose at the call site. This plan does not import infrastructure.',
       });
     }
+    if (result.itemDrops !== undefined && result.itemDrops !== null && !Array.isArray(result.itemDrops)) {
+      fail(ERROR_CODES.INVALID_RESULT, 'result.itemDrops must be an array when present');
+    }
     const itemDrops = Array.isArray(result.itemDrops) ? result.itemDrops : [];
     for (let i = 0; i < itemDrops.length; i += 1) {
       const drop = itemDrops[i];
       if (drop === null || typeof drop !== 'object' || Array.isArray(drop)) {
         fail(ERROR_CODES.INVALID_RESULT, `itemDrops[${i}] must be a plain object`);
       }
-      calls.push({
-        api: 'host-item-grant',
-        itemId: drop.itemId,
-        conditionId: drop.conditionId,
-        instanceId: drop.instanceId,
-        name: drop.name,
-        sprite: drop.sprite,
-        tradeValue: drop.tradeValue,
-        reason: `minigame:${result.gameId}`,
-        note: 'Compose inventory at the call site. Does not import loot-item rules or the kernel.',
-      });
+      calls.push(planItemGrant(drop, result.gameId, `itemDrops[${i}]`));
     }
     return freezeDeep({
       gameId: result.gameId,
@@ -277,6 +293,9 @@ function createMinigameRules(table) {
     });
   }
 
+  // Alias used by hosts that phrase the planner as grant planning.
+  const planMinigameGrants = planHostRewards;
+
   return freezeDeep({
     notInSliceA: true,
     includedInSliceA: false,
@@ -291,6 +310,7 @@ function createMinigameRules(table) {
     applyInput,
     finish,
     planHostRewards,
+    planMinigameGrants,
   });
 }
 

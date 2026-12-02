@@ -169,13 +169,20 @@ function transcriptDigest(gameId, seed, transcript) {
 }
 
 function rewardCanon(reward) {
+  if (reward === null || typeof reward !== 'object' || Array.isArray(reward)) {
+    fail(ERROR_CODES.INVALID_STATE, 'reward must be a plain object');
+  }
   if (reward.kind === 'resource') {
     return `resource:${reward.resource}:${reward.amount}`;
   }
   if (reward.kind === 'item') {
     return `item:${reward.itemId || ''}:${reward.conditionId || ''}:${reward.instanceId || ''}`;
   }
-  return `infra:${reward.tag}:${reward.reduction}:${reward.assetId || ''}:${reward.edgeId || ''}`;
+  if (reward.kind === 'infra-damage') {
+    return `infra:${reward.tag}:${reward.reduction}:${reward.assetId || ''}:${reward.edgeId || ''}`;
+  }
+  fail(ERROR_CODES.INVALID_STATE, `unsupported reward kind ${reward.kind}`, { kind: reward.kind });
+  return '';
 }
 
 function resultDigest(gameId, seed, score, rewards, transcript) {

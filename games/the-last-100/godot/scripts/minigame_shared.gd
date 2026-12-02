@@ -57,14 +57,23 @@ static func transcript_digest(game_id: String, seed_value: String, transcript: A
 
 
 static func reward_canon(reward: Dictionary) -> String:
-	if str(reward.get("kind", "")) == "resource":
+	var kind := str(reward.get("kind", ""))
+	if kind == "resource":
 		return "resource:%s:%s" % [str(reward.get("resource", "")), str(reward.get("amount", 0))]
-	return "infra:%s:%s:%s:%s" % [
-		str(reward.get("tag", "")),
-		str(reward.get("reduction", 0)),
-		str(reward.get("assetId", "")),
-		str(reward.get("edgeId", "")),
-	]
+	if kind == "item":
+		return "item:%s:%s:%s" % [
+			str(reward.get("itemId", "")),
+			str(reward.get("conditionId", "")),
+			str(reward.get("instanceId", "")),
+		]
+	if kind == "infra-damage":
+		return "infra:%s:%s:%s:%s" % [
+			str(reward.get("tag", "")),
+			str(reward.get("reduction", 0)),
+			str(reward.get("assetId", "")),
+			str(reward.get("edgeId", "")),
+		]
+	return "unknown:%s" % kind
 
 
 static func result_digest(game_id: String, seed_value: String, score: int, rewards: Array, transcript: String) -> String:

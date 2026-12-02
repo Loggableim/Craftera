@@ -975,3 +975,156 @@ test('Node input-log scorer reuses JS rules without touching the kernel', () => 
   assert.match(gdscript, /"appliedToKernel": false/);
   assert.strictEqual(gdscript.includes('simulation/kernel'), false);
 });
+
+test('digests and item-drop grant edges stay stable under fuzz', () => {
+  const {
+    resultDigest,
+    ERROR_CODES: SHARED_ERRORS,
+  } = require('../games/the-last-100/minigames/shared');
+  const mini = createMinigameRules();
+  assert.strictEqual(mini.planMinigameGrants, mini.planHostRewards);
+
+  function siteBoard(kind) {
+    const sites = [];
+    for (let site = 0; site < 6; site += 1) sites.push({ site, kind });
+    return sites;
+  }
+
+  // Finish without inputs: optional stubs score 0 with a stable digest.
+  for (const gameId of ['scavenge-sweep', 'pipe-patch', 'power-balance', 'ruin-crawl']) {
+    const empty = finish(createGame(gameId, 3));
+    assert.strictEqual(empty.score, 0);
+    assert.deepStrictEqual(empty.rewards, []);
+    assert.ok(typeof empty.resultDigest === 'string' && empty.resultDigest.length === 8);
+    assert.deepStrictEqual(finish(createGame(gameId, 3)).resultDigest, empty.resultDigest);
+  }
+  expectGame(() => finish(createGame('cache-crack', 3)), GAME_ERRORS.INVALID_STATE);
+  expectGame(() => finish(createGame('raid-hold', 3)), GAME_ERRORS.INVALID_STATE);
+
+  // Duplicate step and invalid action ids/types reject without mutating state.
+  let ruin = createGame('ruin-crawl', 3, { sites: siteBoard('metal') });
+  ruin = applyInput(ruin, { type: 'enter', site: 0, step: 0 });
+  expectGame(
+    () => applyInput(ruin, { type: 'enter', site: 0, step: 0 }),
+    GAME_ERRORS.STEP_OUT_OF_ORDER,
+  );
+  expectGame(
+    () => applyInput(createGame('ruin-crawl', 3, { sites: siteBoard('metal') }), {
+      type: 'attack',
+      site: 0,
+      step: 0,
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+  expectGame(
+    () => applyInput(createGame('scavenge-sweep', 3, { spawns: laneBoard('food') }), {
+      type: 'nope',
+      lane: 0,
+      step: 0,
+      actionId: 'sweep',
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+
+  // rewardCanon: item kinds digest; null/unknown kinds do not invent infra digests.
+  const itemDigest = resultDigest(
+    'ruin-crawl',
+    '1',
+    40,
+    [{ kind: 'item', itemId: 'item.tool.crowbar', conditionId: 'good', instanceId: '1:item:0' }],
+    't',
+  );
+  assert.strictEqual(
+    resultDigest(
+      'ruin-crawl',
+      '1',
+      40,
+      [{ kind: 'item', itemId: 'item.tool.crowbar', conditionId: 'good', instanceId: '1:item:0' }],
+      't',
+    ),
+    itemDigest,
+  );
+  assert.notStrictEqual(
+    itemDigest,
+    resultDigest(
+      'ruin-crawl',
+      '1',
+      40,
+      [{ kind: 'resource', resource: 'construction-material', amount: 1 }],
+      't',
+    ),
+  );
+  expectGame(() => resultDigest('g', '1', 1, [null], 't'), SHARED_ERRORS.INVALID_STATE);
+  expectGame(() => resultDigest('g', '1', 1, [{ kind: 'mystery' }], 't'), SHARED_ERRORS.INVALID_STATE);
+
+  const basePlan = {
+    gameId: 'ruin-crawl',
+    score: 40,
+    leaderboardSafe: false,
+    rationale: 'offline bonus',
+    deterministic: true,
+    rewards: [],
+  };
+
+  // Empty / missing itemDrops plan zero item grants.
+  assert.deepStrictEqual(mini.planMinigameGrants({ ...basePlan }).calls, []);
+  assert.deepStrictEqual(mini.planMinigameGrants({ ...basePlan, itemDrops: [] }).calls, []);
+
+  // Malformed itemDrops reject; incomplete drops do not invent grants.
+  expectRules(
+    () => mini.planMinigameGrants({ ...basePlan, itemDrops: 'nope' }),
+    RULE_ERRORS.INVALID_RESULT,
+  );
+  expectRules(
+    () => mini.planMinigameGrants({ ...basePlan, itemDrops: [null] }),
+    RULE_ERRORS.INVALID_RESULT,
+  );
+  expectRules(
+    () => mini.planMinigameGrants({ ...basePlan, itemDrops: [{}] }),
+    RULE_ERRORS.INVALID_RESULT,
+  );
+  expectRules(
+    () => mini.planMinigameGrants({
+      ...basePlan,
+      itemDrops: [{ itemId: 'item.tool.crowbar', conditionId: 'good' }],
+    }),
+    RULE_ERRORS.INVALID_RESULT,
+  );
+
+  const itemRewardPlan = mini.planMinigameGrants({
+    ...basePlan,
+    rewards: [{
+      kind: 'item',
+      itemId: 'item.tool.crowbar',
+      conditionId: 'good',
+      instanceId: 'reward:0',
+      name: 'Crowbar',
+      tradeValue: 14,
+    }],
+  });
+  assert.strictEqual(itemRewardPlan.calls.length, 1);
+  assert.strictEqual(itemRewardPlan.calls[0].api, 'host-item-grant');
+  assert.strictEqual(itemRewardPlan.calls[0].itemId, 'item.tool.crowbar');
+
+  // Ruin Crawl top band keeps resource digests stable while still granting item drops.
+  let top = createGame('ruin-crawl', 5, { sites: siteBoard('construction-material') });
+  for (let step = 0; step < 6; step += 1) {
+    top = applyInput(top, { type: 'enter', site: step, step });
+  }
+  const topped = finish(top);
+  assert.strictEqual(topped.score, 100);
+  assert.ok(Array.isArray(topped.itemDrops) && topped.itemDrops.length === 2);
+  const withoutItems = resultDigest(
+    topped.gameId,
+    topped.seed,
+    topped.score,
+    topped.rewards,
+    topped.transcriptDigest,
+  );
+  assert.strictEqual(topped.resultDigest, withoutItems);
+  const planned = mini.planMinigameGrants(topped);
+  const itemCalls = planned.calls.filter((call) => call.api === 'host-item-grant');
+  assert.strictEqual(itemCalls.length, 2);
+  assert.ok(itemCalls.every((call) => typeof call.itemId === 'string' && call.itemId.length > 0));
+  assert.ok(itemCalls.every((call) => typeof call.instanceId === 'string' && call.instanceId.length > 0));
+});
