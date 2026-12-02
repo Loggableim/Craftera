@@ -10,13 +10,13 @@
 [node name="Shell" type="CSGCombiner3D" parent="."]
 
 [node name="Floor" type="CSGBox3D" parent="Shell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.9, 0)
-size = Vector3(6.9, 0.2, 5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
+size = Vector3(6.9, 0.18, 5.85)
 material = ExtResource("1_concrete")
 
 [node name="Ceiling" type="CSGBox3D" parent="Shell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
-size = Vector3(6.9, 0.2, 5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
+size = Vector3(6.9, 0.18, 5.85)
 material = ExtResource("1_concrete")
 
 [node name="BackWall" type="CSGBox3D" parent="Shell"]
@@ -75,7 +75,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, -0.55, -0.4)
 radius = 0.65
 height = 2.2
 sides = 16
-material = ExtResource("2_steel")
+material = ExtResource("4_water")
 
 [node name="PipeMain" type="CSGCylinder3D" parent="Props"]
 transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.1, -1.2, 1.0)
