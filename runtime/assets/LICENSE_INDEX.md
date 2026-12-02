@@ -102,6 +102,12 @@ Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live u
 
 Atomic Realm FREE stays under `sprites/restricted/` only — **not** for shipping The Last 100.
 
+## Space spin-off (deferred / non-vendored)
+
+| Candidate | License | Verdict | Notes |
+| --- | --- | --- | --- |
+| APOLLO Modular Space Station Collection 01 (RBGamedesign) | CC BY 4.0 art + MIT scripts | **adopt-later** | Not vendored; AI-assisted store flag; future path `models/restricted/apollo-collection-01/` only if a spin-off accepts attribution. See `tools/apollo-collection-01-NOTE.md`, `tools/SPACE_SPINOFF.md`. Prefer CC0 Kenney/KayKit space kits above until then. |
+
 ## The Last 100 ship audit (2026-12-02)
 
 Presentation exclude-from-ship list + export notes: `games/the-last-100/godot/assets/SHIP_EXCLUDE.md`.
