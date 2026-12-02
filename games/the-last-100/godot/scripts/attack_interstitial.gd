@@ -1,11 +1,13 @@
 extends Control
-## godot-presentation attack interstitial. Not playable combat.
-## Opens from the bunker flow chrome Attack button. Does not import
-## the JavaScript kernel and does not run tower-defense rules.
+## godot-presentation attack interstitial + Raid Hold entry.
+## Opens from the bunker flow chrome Attack button. Mood clip plus a
+## presentation combat demo (raid_hold.tscn). Does not import the
+## JavaScript kernel and does not run tower-defense rules as authority.
 
 const ATTACK_STREAM_PATH := "res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv"
 const ATTACK_STILL_PATH := "res://assets/cinematics/attack-approach.jpg"
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
+const RAID_HOLD_SCENE := "res://scenes/raid_hold.tscn"
 const VICTORY_SCENE := "res://scenes/victory.tscn"
 const GAME_OVER_SCENE := "res://scenes/game_over.tscn"
 
@@ -13,6 +15,7 @@ const GAME_OVER_SCENE := "res://scenes/game_over.tscn"
 @onready var still: TextureRect = $Still
 @onready var skip_button: Button = $Bar/SkipButton
 @onready var back_button: Button = $Bar/BackButton
+@onready var raid_button: Button = $Bar/RaidHoldButton
 @onready var caption_bar: Control = $CaptionBar
 @onready var chapter: Label = $CaptionBar/VBox/Chapter
 @onready var caption: Label = $CaptionBar/VBox/Caption
@@ -23,10 +26,15 @@ func _ready() -> void:
 	if skip_button:
 		skip_button.disabled = false
 		skip_button.focus_mode = Control.FOCUS_ALL
+	if raid_button:
+		raid_button.disabled = false
+		raid_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		raid_button.text = "Hold the ridge"
+		raid_button.tooltip_text = "Opens Raid Hold: five wave choices. Presentation scoring only — appliedToKernel false."
 	if chapter:
 		chapter.text = "RAID APPROACH"
 	if caption:
-		caption.text = "Raiders at the blast door. Turrets hold the ridge. This beat is mood only — not playable combat."
+		caption.text = "Raiders at the blast door. Hold the ridge for wave choices (turret / reinforce / hold fire), or Skip back. Presentation scoring — not kernel combat."
 	play_attack()
 
 
@@ -66,6 +74,12 @@ func skip_to_bunker() -> void:
 	_change(BUNKER_SCENE)
 
 
+func open_raid_hold() -> void:
+	# Presentation combat demo. Scores offline; appliedToKernel false.
+	_stop_video()
+	_change(RAID_HOLD_SCENE)
+
+
 func open_victory() -> void:
 	# Presentation stub. Does not resolve a raid.
 	_stop_video()
@@ -91,7 +105,7 @@ func _change(next_scene: String) -> void:
 
 
 func play_attack() -> void:
-	# Mood clip only. Skip stays enabled and returns to the bunker.
+	# Mood clip. Skip returns to the bunker; Hold the ridge opens Raid Hold.
 	if still and still.texture == null and ResourceLoader.exists(ATTACK_STILL_PATH):
 		still.texture = load(ATTACK_STILL_PATH)
 	if video:

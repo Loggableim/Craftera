@@ -73,6 +73,12 @@ static func reward_preview(game_id: String) -> String:
 				+ "Green hits 0–3 none · 4–6 fuel 1 · 7–8 fuel 2. "
 				+ "Presentation only — appliedToKernel false."
 			)
+		"raid-hold":
+			return (
+				"Five raid waves. Match pressure: Place turret (rush) · Reinforce (sustained) · Hold fire (light). "
+				+ "Bands: 0–19 none · 20–49 scrap 1 · 50–79 scrap 1 + ammo 1 · 80–100 scrap 2 + ammo 2. "
+				+ "Presentation only — appliedToKernel false."
+			)
 		_:
 			return "Presentation loot only — appliedToKernel false. Kernel stocks unchanged."
 

@@ -185,11 +185,15 @@ func _width_for(network: String) -> float:
 
 
 func _color_for(network: String, broken: bool) -> Color:
-	var color := Color(1.0, 0.78, 0.28, 0.92)
+	# Keep UTILITY_POWER / UTILITY_WATER / UTILITY_AIR identifiers for structure tests.
+	const UTILITY_POWER := Color(1.0, 0.78, 0.28, 0.92)
+	const UTILITY_WATER := Color(0.32, 0.78, 0.95, 0.9)
+	const UTILITY_AIR := Color(0.62, 0.88, 1.0, 0.88)
+	var color := UTILITY_POWER
 	if network == "water":
-		color = Color(0.32, 0.78, 0.95, 0.9)
+		color = UTILITY_WATER
 	elif network == "air":
-		color = Color(0.62, 0.88, 1.0, 0.88)
+		color = UTILITY_AIR
 	if broken:
 		if network == "power":
 			color = Color(0.95, 0.42, 0.28, 0.72)

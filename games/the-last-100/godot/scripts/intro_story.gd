@@ -145,42 +145,43 @@ func _reset_stage() -> void:
 		runners.position = Vector2(0.0, 40.0)
 	if ash:
 		ash.emitting = true
-	_beat("PROLOGUE", "Ashfall did not end the world in a night.")
+	# Beat 1 hook — sparse bunker, clear stakes.
+	_beat("SPARSE BUNKER", "One sealed shaft. Empty bays. Loot to grow — size draws raids.")
 
 
 func _run_sequence() -> void:
-	await get_tree().create_timer(1.6).timeout
-	_beat("ASHFALL", "The sky thickened. Open air became a ration.")
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(0.7).timeout
+	_beat("ASHFALL", "Open air is poison. The surface is spent.")
+	await get_tree().create_timer(1.1).timeout
 	await _fade(skyline, 1.0, 0.0)
 
 	_set_alpha(hatch, 1.0)
 	_set_alpha(runners, 1.0)
 	if runners:
 		runners.position = Vector2(-40.0, 80.0)
-	_beat("THE COMPACT", "Sealed habitats kept the ledgers. Most vaults never finished.")
+	_beat("THE COMPACT", "Scavenge parts. Grow the bunker. Growth attracts threats.")
 	if runners:
 		var tw := create_tween()
-		tw.tween_property(runners, "position:x", 120.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(runners, "position:x", 120.0, 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await tw.finished
 	else:
-		await get_tree().create_timer(2.4).timeout
+		await get_tree().create_timer(1.3).timeout
 
 	_set_alpha(hatch, 0.0)
 	_set_alpha(runners, 0.0)
 	_set_alpha(shaft, 1.0)
-	_beat("DESCENT", "Whoever reached the hydro-works shaft went down before the surface gate locked.")
-	await get_tree().create_timer(2.4).timeout
+	_beat("DESCENT", "Ammo and scrap hold the ridge. Stay small or learn to fight.")
+	await get_tree().create_timer(1.3).timeout
 
 	_set_alpha(shaft, 0.0)
 	_set_alpha(seal_plate, 1.0)
-	_beat("THE SEAL", "The plate reads one hundred. Capacity is not a hope — it is a seal.")
-	await get_tree().create_timer(2.6).timeout
+	_beat("THE SEAL", "The plate reads one hundred. Capacity is a seal — not a hope.")
+	await get_tree().create_timer(1.5).timeout
 
 	_set_alpha(seal_plate, 0.0)
 	_set_alpha(title_card, 1.0)
-	_beat("THE LAST 100", "You are the founding crew of that seal.")
-	await get_tree().create_timer(2.2).timeout
+	_beat("THE LAST 100", "Founding crew. Keep the seal. Raid when size draws fire.")
+	await get_tree().create_timer(1.1).timeout
 
 	if continue_button:
 		continue_button.visible = true
@@ -189,7 +190,7 @@ func _run_sequence() -> void:
 	if skip_button:
 		skip_button.text = "Skip — Main menu"
 	_playing = false
-	_beat("THE LAST 100", "Capacity is a seal. Keep the hundred alive.")
+	_beat("THE LAST 100", "Capacity is a seal. Grow carefully — threats scale with you.")
 
 
 func _start_leg_bob() -> void:
@@ -219,11 +220,11 @@ func _set_alpha(node: CanvasItem, a: float) -> void:
 
 func _fade(node: CanvasItem, from_a: float, to_a: float) -> void:
 	if node == null:
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(0.55).timeout
 		return
 	_set_alpha(node, from_a)
 	var tw := create_tween()
-	tw.tween_property(node, "modulate:a", to_a, 1.4)
+	tw.tween_property(node, "modulate:a", to_a, 0.75)
 	await tw.finished
 
 

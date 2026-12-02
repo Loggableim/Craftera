@@ -1,8 +1,8 @@
 [gd_scene load_steps=5 format=3]
 
-; Attack interstitial. Not playable combat and not a playable game.
+; Attack interstitial + Raid Hold entry. Mood clip; Hold the ridge opens raid_hold.
 ; Reachable from the bunker flow chrome Attack button.
-; Still frames full-bleed under the Theora clip. Skip / Back return to bunker.
+; Presentation scoring only (appliedToKernel false). Not kernel combat.
 
 [ext_resource type="Script" path="res://scripts/attack_interstitial.gd" id="1_attack"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -84,7 +84,7 @@ text = "RAID APPROACH"
 [node name="Caption" type="Label" parent="CaptionBar/VBox"]
 layout_mode = 2
 autowrap_mode = 3
-text = "Raiders at the blast door. Turrets hold the ridge. This beat is mood only — not playable combat."
+text = "Raiders at the blast door. Hold the ridge for wave choices, or Skip back. Presentation scoring — not kernel combat."
 
 [node name="Bar" type="HBoxContainer" parent="."]
 z_index = 21
@@ -102,19 +102,26 @@ grow_vertical = 0
 theme_override_constants/separation = 10
 
 [node name="BackButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(180, 48)
+custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 text = "Back — Bunker"
 tooltip_text = "Returns to the bunker cutaway. Does not resolve a raid or tick the world."
 
+[node name="RaidHoldButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+auto_translate_mode = 2
+text = "Hold the ridge"
+tooltip_text = "Opens Raid Hold: five wave choices. Presentation scoring only — appliedToKernel false."
+
 [node name="VictoryButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 text = "Victory"
 tooltip_text = "Opens the victory presentation stub. Not a kernel outcome."
 
 [node name="GameOverButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(140, 48)
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 text = "Game over"
 tooltip_text = "Opens the game-over presentation stub. Not a kernel outcome."
@@ -124,13 +131,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="SkipButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(180, 48)
+custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 text = "Skip — Bunker"
 tooltip_text = "Skips the mood clip and returns to the bunker cutaway. Does not resolve a raid."
 
 [connection signal="finished" from="Video" to="." method="return_to_bunker"]
 [connection signal="pressed" from="Bar/BackButton" to="." method="return_to_bunker"]
+[connection signal="pressed" from="Bar/RaidHoldButton" to="." method="open_raid_hold"]
 [connection signal="pressed" from="Bar/VictoryButton" to="." method="open_victory"]
 [connection signal="pressed" from="Bar/GameOverButton" to="." method="open_game_over"]
 [connection signal="pressed" from="Bar/SkipButton" to="." method="skip_to_bunker"]

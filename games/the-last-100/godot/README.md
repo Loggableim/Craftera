@@ -1,6 +1,6 @@
 # The Last 100 — Godot 4 presentation
 
-This folder is the **Slice A demo** Godot 4.7 presentation: orthographic bunker cutaway with modular open-front rooms, camera pan/zoom, intro, mini-games, and dark industrial UI. It is **not** a store-final 1.0. Desktop can run a localhost sidecar (`DESKTOP_SIDECAR.md`); **Android cannot**. Authority stays in the JS host/kernel. Ship notes: `../RELEASE.md`.
+This folder is the **Slice A demo** Godot 4.7 presentation: orthographic bunker cutaway with modular open-front rooms, camera pan/zoom, intro, mini-games, and dark industrial UI. It is **not a finished playable bunker** and **not** a store-final 1.0. Start sparse (few rooms, small crew), loot to expand, grow toward capacity 100 later — size attracts threats. Desktop can run a localhost sidecar (`DESKTOP_SIDECAR.md`); **Android cannot**. Authority stays in the JS host/kernel. Ship notes: `../RELEASE.md`.
 
 ## Authority
 
@@ -35,13 +35,15 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `scripts/scene_flow.gd` | `go_next()`, `go_back()`, and `open_intro()` change scenes only |
 | `scenes/network_overlay.tscn`, `scripts/network_overlay.gd` | Temporary power/water/air ghost lines, default off |
 | `scenes/intro.tscn`, `scripts/intro_story.gd` | Hand-animated intro (The Sealing). Skip / Continue → menu |
-| `scenes/attack_interstitial.tscn` | Attack mood clip from bunker **Attack**; not playable combat |
+| `scenes/attack_interstitial.tscn` | Attack mood clip from bunker **Attack**; **Hold the ridge** → Raid Hold demo |
+| `scenes/raid_hold.tscn` | Offline Raid Hold presentation combat stub (GDScript). Not kernel authority |
 | `scenes/victory.tscn`, `scenes/game_over.tscn` | Outcome stubs. Continue → menu, Retry → bunker |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
 | `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle/right-drag, one-finger pan, pinch zoom |
 | `scripts/hud_binder.gd` | `apply_snapshot(shell, snapshot)` display copy only |
-| `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD |
+| `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD; `apply_bay_progress` lights expandable bays |
+| `scripts/bunker_bay_state.gd` | Starter vs expandable bay visuals under `BunkerShell/Rooms` (no Label3D captions) |
 | `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
 | `assets/PLACEHOLDERS.md` | Cutaway room inventory + remaining overlay stubs |
 | `assets/ASSET_INDEX.md` | 9-slice frames and flat icons |

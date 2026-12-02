@@ -27,7 +27,7 @@ Per-room Slice A cutaway targets and wall albedos live in `design/BUNKER_ROOMS.m
 
 `scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene runs `play_intro()` as a Tween beat sequence (no `VideoStreamPlayer`). Skip and Continue return to the main menu.
 
-`scenes/attack_interstitial.tscn` is a presentation-only beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Skip, Back, and clip `finished` return to the cutaway. Not playable combat. No host event and no tower-defense rule plays the clip.
+`scenes/attack_interstitial.tscn` is a presentation beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Skip, Back, and clip `finished` return to the cutaway. **Hold the ridge** opens `scenes/raid_hold.tscn` (presentation wave choices; `appliedToKernel` false). No host event and no tower-defense rule plays the clip as kernel authority.
 
 | Node | Type | Stream / texture | Bound? |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ Per-room Slice A cutaway targets and wall albedos live in `design/BUNKER_ROOMS.m
 
 Not done:
 
-- Dedicated tower-defense rules: the interstitial is a mood clip only. Slice A does not include TD combat.
+- Dedicated tower-defense rules as kernel authority: Slice A does not include TD combat. Raid Hold is a presentation scoring stub only.
 
 ## Shot list — not generated
 

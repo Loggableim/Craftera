@@ -11,17 +11,26 @@ const { ERROR_CODES, MinigameError, fail } = require('./shared');
 const scavengeSweep = require('./scavengeSweep');
 const pipePatch = require('./pipePatch');
 const powerBalance = require('./powerBalance');
+const ruinCrawl = require('./ruinCrawl');
+const cacheCrack = require('./cacheCrack');
+const raidHold = require('./raidHold');
 
 const GAMES = Object.freeze({
   [scavengeSweep.id]: scavengeSweep,
   [pipePatch.id]: pipePatch,
   [powerBalance.id]: powerBalance,
+  [ruinCrawl.id]: ruinCrawl,
+  [cacheCrack.id]: cacheCrack,
+  [raidHold.id]: raidHold,
 });
 
 const GAME_IDS = Object.freeze([
   scavengeSweep.id,
   pipePatch.id,
   powerBalance.id,
+  ruinCrawl.id,
+  cacheCrack.id,
+  raidHold.id,
 ]);
 
 function requireGame(gameId) {
@@ -56,6 +65,9 @@ module.exports = {
   scavengeSweep,
   pipePatch,
   powerBalance,
+  ruinCrawl,
+  cacheCrack,
+  raidHold,
   createGame,
   applyInput,
   finish,

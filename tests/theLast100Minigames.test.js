@@ -213,7 +213,14 @@ test('mini-games are optional offline bonuses and stay out of Slice A', () => {
   assert.strictEqual(mini.appliedToKernel, false);
   assert.strictEqual(mini.playable, false);
   assert.strictEqual(mini.leaderboardPolicy, 'offline-bonus-only');
-  assert.deepStrictEqual(mini.gameIds, ['scavenge-sweep', 'pipe-patch', 'power-balance']);
+  assert.deepStrictEqual(mini.gameIds, [
+    'scavenge-sweep',
+    'pipe-patch',
+    'power-balance',
+    'ruin-crawl',
+    'cache-crack',
+    'raid-hold',
+  ]);
   expectRules(
     () => createMinigameRules({ includedInSliceA: true }),
     RULE_ERRORS.SLICE_A_FORBIDDEN,
@@ -505,6 +512,310 @@ test('power balance scores green steps into fuel and keeps rewards off the kerne
   assert.strictEqual(plan.calls[0].amount, 2);
   assert.strictEqual(plan.excludeFromLeaderboardScore, true);
   assert.strictEqual(plan.appliedToKernel, false);
+});
+
+test('ruin crawl scores site enters into construction loot and stays off the kernel', () => {
+  function siteBoard(kind) {
+    const sites = [];
+    for (let site = 0; site < 6; site += 1) sites.push({ site, kind });
+    return sites;
+  }
+
+  function playSites(kind, enterCount) {
+    let state = createGame('ruin-crawl', 5, { sites: siteBoard(kind) });
+    for (let step = 0; step < 6; step += 1) {
+      const type = step < enterCount ? 'enter' : 'skip';
+      state = applyInput(state, { type, site: step, step });
+    }
+    return { state, result: finish(state) };
+  }
+
+  const opened = createGame('ruin-crawl', 11);
+  assert.deepStrictEqual(opened.board, createGame('ruin-crawl', 11).board);
+  assert.notDeepStrictEqual(opened.board, createGame('ruin-crawl', 12).board);
+  assert.strictEqual(opened.timeLimit, 6);
+  assert.strictEqual(opened.board.sites.length, 6);
+
+  const topA = playSites('construction-material', 6);
+  const topB = playSites('construction-material', 6);
+  assert.deepStrictEqual(topA.result, topB.result);
+  assert.strictEqual(topA.result.score, 100);
+  assert.strictEqual(topA.result.scoreScale, 'points-0-100');
+  assert.strictEqual(topA.result.leaderboardSafe, false);
+  assert.strictEqual(topA.result.appliedToKernel, false);
+  assert.strictEqual(topA.result.playable, false);
+  assert.match(topA.result.rationale, /Offline bonus only/);
+  assert.deepStrictEqual(topA.result.rewards, [
+    { kind: 'resource', resource: 'construction-material', amount: 2, label: 'construction-material' },
+    { kind: 'resource', resource: 'metal', amount: 1, label: 'metal' },
+    { kind: 'resource', resource: 'wood', amount: 1, label: 'wood' },
+    { kind: 'resource', resource: 'medicine', amount: 1, label: 'medicine' },
+  ]);
+  assert.strictEqual(topA.result.rewards.some((row) => row.resource === 'gold'), false);
+
+  const mid = playSites('metal', 3);
+  assert.strictEqual(mid.result.score, 60);
+  assert.deepStrictEqual(mid.result.rewards, [
+    { kind: 'resource', resource: 'construction-material', amount: 1, label: 'construction-material' },
+    { kind: 'resource', resource: 'metal', amount: 1, label: 'metal' },
+    { kind: 'resource', resource: 'wood', amount: 1, label: 'wood' },
+  ]);
+
+  const low = playSites('wood', 2);
+  assert.strictEqual(low.result.score, 30);
+  assert.deepStrictEqual(low.result.rewards, [
+    { kind: 'resource', resource: 'construction-material', amount: 1, label: 'construction-material' },
+  ]);
+
+  const none = finish(createGame('ruin-crawl', 5, { sites: siteBoard('metal') }));
+  assert.strictEqual(none.score, 0);
+  assert.deepStrictEqual(none.rewards, []);
+
+  let hazard = createGame('ruin-crawl', 5, {
+    sites: [
+      { site: 0, kind: 'hazard' },
+      { site: 1, kind: 'metal' },
+      { site: 2, kind: 'empty' },
+      { site: 3, kind: 'empty' },
+      { site: 4, kind: 'empty' },
+      { site: 5, kind: 'empty' },
+    ],
+  });
+  hazard = applyInput(hazard, { type: 'enter', site: 0, step: 0 });
+  hazard = applyInput(hazard, { type: 'enter', site: 1, step: 1 });
+  hazard = applyInput(hazard, { type: 'pass', site: 2, step: 2 });
+  assert.strictEqual(finish(hazard).score, 5);
+
+  const spent = topA.state;
+  expectGame(
+    () => applyInput(spent, { type: 'enter', site: 0, step: 6 }),
+    GAME_ERRORS.TIME_EXPIRED,
+  );
+  expectGame(
+    () => applyInput(createGame('ruin-crawl', 5, { sites: siteBoard('metal') }), {
+      type: 'enter',
+      site: 0,
+      step: 1,
+    }),
+    GAME_ERRORS.STEP_OUT_OF_ORDER,
+  );
+  expectGame(
+    () => applyInput(createGame('ruin-crawl', 5, { sites: siteBoard('metal') }), {
+      type: 'enter',
+      site: 0,
+      step: 0,
+      salary: 1,
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+
+  const plan = createMinigameRules().planHostRewards(topA.result);
+  assert.strictEqual(plan.appliedToKernel, false);
+  assert.strictEqual(plan.excludeFromLeaderboardScore, true);
+  assert.deepStrictEqual(
+    plan.calls.filter((call) => call.api === 'host-resource-grant').map((call) => call.api),
+    [
+      'host-resource-grant',
+      'host-resource-grant',
+      'host-resource-grant',
+      'host-resource-grant',
+    ],
+  );
+  assert.strictEqual(plan.calls.some((call) => call.api === 'gold.credit'), false);
+});
+
+test('cache crack scores dial matches into parts and optional gold find', () => {
+  function playCode(code, values) {
+    let state = createGame('cache-crack', 7, { code });
+    for (let step = 0; step < values.length; step += 1) {
+      state = applyInput(state, {
+        type: 'set',
+        dial: step,
+        value: values[step],
+        step,
+      });
+    }
+    return { state, result: finish(state) };
+  }
+
+  const opened = createGame('cache-crack', 11);
+  assert.deepStrictEqual(opened.board, createGame('cache-crack', 11).board);
+  assert.notDeepStrictEqual(opened.board, createGame('cache-crack', 12).board);
+  assert.strictEqual(opened.board.code.length, 5);
+  assert.strictEqual(opened.timeLimit, 5);
+
+  const perfect = playCode([0, 1, 2, 3, 0], [0, 1, 2, 3, 0]);
+  assert.strictEqual(perfect.result.score, 100);
+  assert.strictEqual(perfect.result.scoreScale, 'points-0-100');
+  assert.strictEqual(perfect.result.appliedToKernel, false);
+  assert.strictEqual(perfect.result.leaderboardSafe, false);
+  assert.match(perfect.result.rationale, /Offline bonus only/);
+  assert.deepStrictEqual(perfect.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 2, label: 'spare-parts' },
+    { kind: 'resource', resource: 'electronics', amount: 2, label: 'electronics' },
+    { kind: 'resource', resource: 'construction-material', amount: 1, label: 'construction-material' },
+    { kind: 'resource', resource: 'gold', amount: 1, label: 'gold-find' },
+  ]);
+
+  const mid = playCode([0, 0, 0, 0, 0], [0, 0, 1, 1, 1]);
+  assert.strictEqual(mid.result.score, 40);
+  assert.deepStrictEqual(mid.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 1, label: 'spare-parts' },
+    { kind: 'resource', resource: 'electronics', amount: 1, label: 'electronics' },
+  ]);
+
+  const low = playCode([1, 1, 1, 1, 1], [1, 0, 0, 0, 0]);
+  assert.strictEqual(low.result.score, 20);
+  assert.deepStrictEqual(low.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 1, label: 'spare-parts' },
+  ]);
+
+  const miss = playCode([2, 2, 2, 2, 2], [0, 1, 3, 0, 1]);
+  assert.strictEqual(miss.result.score, 0);
+  assert.deepStrictEqual(miss.result.rewards, []);
+
+  let early = createGame('cache-crack', 7, { code: [0, 1, 2, 3, 0] });
+  early = applyInput(early, { type: 'set', dial: 0, value: 0, step: 0 });
+  early = applyInput(early, { type: 'set', dial: 1, value: 1, step: 1 });
+  early = applyInput(early, { type: 'confirm' });
+  const confirmed = finish(early);
+  assert.strictEqual(confirmed.score, 40);
+  assert.strictEqual(confirmed.confirmed, true);
+
+  expectGame(
+    () => finish(createGame('cache-crack', 7, { code: [0, 1, 2, 3, 0] })),
+    GAME_ERRORS.INVALID_STATE,
+  );
+  expectGame(
+    () => applyInput(createGame('cache-crack', 7, { code: [0, 1, 2, 3, 0] }), {
+      type: 'set',
+      dial: 0,
+      value: 0,
+      step: 0,
+      iap: 'gold.pack',
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+  expectGame(
+    () => applyInput(perfect.state, { type: 'set', dial: 0, value: 0, step: 5 }),
+    GAME_ERRORS.TIME_EXPIRED,
+  );
+
+  const plan = createMinigameRules().planHostRewards(perfect.result);
+  assert.strictEqual(plan.appliedToKernel, false);
+  assert.strictEqual(plan.excludeFromLeaderboardScore, true);
+  assert.deepStrictEqual(plan.calls.map((call) => call.api), [
+    'host-resource-grant',
+    'host-resource-grant',
+    'host-resource-grant',
+    'gold.credit',
+  ]);
+  assert.strictEqual(plan.calls[3].amount, 1);
+  assert.match(plan.calls[3].note, /Do not pay salaries/);
+});
+
+test('raid hold scores wave choices into ammunition and spare-parts and stays off the kernel', () => {
+  function waveBoard(pressure) {
+    const waves = [];
+    for (let wave = 0; wave < 5; wave += 1) waves.push({ wave, pressure });
+    return waves;
+  }
+
+  function playWaves(pressure, choice) {
+    let state = createGame('raid-hold', 5, { waves: waveBoard(pressure) });
+    for (let step = 0; step < 5; step += 1) {
+      state = applyInput(state, { type: choice, wave: step, step });
+    }
+    return { state, result: finish(state) };
+  }
+
+  const opened = createGame('raid-hold', 11);
+  assert.deepStrictEqual(opened.board, createGame('raid-hold', 11).board);
+  assert.notDeepStrictEqual(opened.board, createGame('raid-hold', 12).board);
+  assert.strictEqual(opened.timeLimit, 5);
+  assert.strictEqual(opened.board.waves.length, 5);
+
+  const topA = playWaves(3, 'place_turret');
+  const topB = playWaves(3, 'place_turret');
+  assert.deepStrictEqual(topA.result, topB.result);
+  assert.strictEqual(topA.result.score, 100);
+  assert.strictEqual(topA.result.scoreScale, 'points-0-100');
+  assert.strictEqual(topA.result.leaderboardSafe, false);
+  assert.strictEqual(topA.result.appliedToKernel, false);
+  assert.strictEqual(topA.result.playable, false);
+  assert.match(topA.result.rationale, /Offline bonus only/);
+  assert.deepStrictEqual(topA.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 2, label: 'spare-parts' },
+    { kind: 'resource', resource: 'ammunition', amount: 2, label: 'ammunition' },
+  ]);
+  assert.strictEqual(topA.result.rewards.some((row) => row.resource === 'gold'), false);
+
+  const mid = playWaves(2, 'reinforce');
+  assert.strictEqual(mid.result.score, 100);
+  assert.deepStrictEqual(mid.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 2, label: 'spare-parts' },
+    { kind: 'resource', resource: 'ammunition', amount: 2, label: 'ammunition' },
+  ]);
+
+  const conserve = playWaves(1, 'hold_fire');
+  assert.strictEqual(conserve.result.score, 100);
+
+  const breach = playWaves(3, 'hold_fire');
+  assert.strictEqual(breach.result.score, 0);
+  assert.deepStrictEqual(breach.result.rewards, []);
+  assert.strictEqual(breach.state.resolutions.every((row) => row.outcome === 'breach'), true);
+
+  const mixed = playWaves(2, 'place_turret');
+  assert.strictEqual(mixed.result.score, 80);
+  assert.deepStrictEqual(mixed.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 2, label: 'spare-parts' },
+    { kind: 'resource', resource: 'ammunition', amount: 2, label: 'ammunition' },
+  ]);
+
+  expectGame(
+    () => finish(createGame('raid-hold', 5, { waves: waveBoard(1) })),
+    GAME_ERRORS.INVALID_STATE,
+  );
+
+  expectGame(
+    () => applyInput(createGame('raid-hold', 5, { waves: waveBoard(1) }), {
+      type: 'place_turret',
+      wave: 0,
+      step: 0,
+      iap: 'gold.pack',
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+  expectGame(
+    () => applyInput(createGame('raid-hold', 5, { waves: waveBoard(1) }), {
+      type: 'sweep',
+      wave: 0,
+      step: 0,
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+  expectGame(
+    () => applyInput(topA.state, { type: 'place_turret', wave: 0, step: 5 }),
+    GAME_ERRORS.TIME_EXPIRED,
+  );
+  expectGame(
+    () => applyInput(createGame('raid-hold', 5, { waves: waveBoard(1) }), {
+      type: 'place_turret',
+      wave: 1,
+      step: 0,
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+
+  const plan = createMinigameRules().planHostRewards(topA.result);
+  assert.strictEqual(plan.appliedToKernel, false);
+  assert.strictEqual(plan.excludeFromLeaderboardScore, true);
+  assert.deepStrictEqual(plan.calls.map((call) => call.api), [
+    'host-resource-grant',
+    'host-resource-grant',
+  ]);
+  assert.strictEqual(plan.calls[0].resource, 'spare-parts');
+  assert.strictEqual(plan.calls[1].resource, 'ammunition');
 });
 
 test('host applies a gold find with gold.credit and rejects salaries', () => {
