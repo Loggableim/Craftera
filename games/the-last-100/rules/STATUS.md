@@ -2,7 +2,7 @@
 
 Host-agnostic Last 100 rules. **Not playable.** This folder does not import `simulation/kernel`. Modules keep separate snapshots; there is no unified bunker world inside the rules layer.
 
-`require('../rules')` re-exports **20** `create*Rules` factories. Hosts pass already-parsed content JSON.
+`require('../rules')` re-exports **21** `create*Rules` factories. Hosts pass already-parsed content JSON.
 
 SIM-08's headless host (`games/the-last-100/host/`) imports the seven Slice A factories and mirrors those outcomes into the generic kernel. Later factories are tested stubs only and are not host-integrated.
 
@@ -30,6 +30,7 @@ SIM-08's headless host (`games/the-last-100/host/`) imports the seven Slice A fa
 | `createSabotageRules` | `sabotage/` | B+ | yes | no | no | no |
 | `createMaintenanceRules` | `maintenance/` | later | yes | no | no | no |
 | `createFamilyRules` | `families/` | later | yes | no | no | no |
+| `createRecruitmentRules` | `recruitment/` | later | yes | no | no | no |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -51,3 +52,4 @@ Headless Slice A smoke (not a kernel world): `games/the-last-100/harness/` — `
 - Sabotage stubs schedule delay-then-tag attempts for admitted saboteurs (`notInSliceA`); effect tags are not applied to the kernel. Refugee `falseSentenceQuote` is composed at the call site, not imported here.
 - Maintenance stubs accumulate equipment/room wear from ticks and use tags (`notInSliceA`); fail tags are not applied to the kernel. Infrastructure `breakEdge` is composed at the call site from an optional `edge-broken` tag.
 - Family stubs record households, child-link tags, and succession preferences (`notInSliceA`); `lifecycle.give-birth` / `lifecycle.succeed` tags are not applied to the kernel. Compose with generic lifecycle at the call site later.
+- Recruitment stubs validate clan hire Gold cost and bunker capacity (`notInSliceA`); they do not debit Gold. A host calls gold `purchase` at the call site. Hidden risk tags stay off the preview.
