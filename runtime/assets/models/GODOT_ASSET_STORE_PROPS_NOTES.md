@@ -36,5 +36,6 @@ Downloaded via official GAS API release URLs (`/api/v1/releases/{publisher}/{slu
 ## Last 100 bunker wire notes
 
 1. **Wired:** `props/3d/arishdev/fire-extinguisher.glb` → `bunker_props.EXTINGUISHER_MESH_CANDIDATES` (first candidate)
-2. **Candidates (not wired):** `vvaytoyek/old-fashioned-desk` desk FBX — ops/command desk
-3. **Candidates (not wired):** `kyle-fuji/low-poly-bedroom` bed/dressers — dorm bunks
+2. **Wired:** `props/3d/modern-interior/` (14 GLB mirror) → `bunker_props` pack `"modern"` in dormitory / canteen / hydroponics (furniture props placed; wall/door/window/ceiling unused on disk)
+3. **Skipped (FBX only, no Godot-friendly GLB):** `vvaytoyek/old-fashioned-desk` — ops/command desk candidate
+4. **Skipped (FBX only):** `kyle-fuji/low-poly-bedroom` bed/dressers — dorm bunks candidate

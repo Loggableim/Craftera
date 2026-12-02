@@ -9,6 +9,7 @@ const KENNEY_FACTORY := "res://assets/props/3d/kenney-factory/"
 const KAYKIT := "res://assets/props/3d/kaykit/"
 const QUATERNIUS := "res://assets/props/3d/quaternius-scifi/"
 const KAYKIT_FURNITURE := "res://assets/props/3d/kaykit-furniture/"
+const MODERN_INTERIOR := "res://assets/props/3d/modern-interior/"
 const MAT_INDUSTRIAL := "res://materials/industrial_tiles.tres"
 const MAT_FACTORY_STEEL := "res://materials/factory_steel_loot.tres"
 const MAT_KAYKIT_CRATE := "res://materials/kaykit_crate.tres"
@@ -26,6 +27,9 @@ const MESH_PLACEMENTS := {
 		{"file": "hopper-high-square.glb", "pack": "kenney", "pos": Vector3(-2.2, -1.55, -1.35), "scale": 0.32},
 		{"file": "cog-e.glb", "pack": "kenney", "pos": Vector3(1.15, -0.65, -1.25), "scale": 0.38},
 		{"file": "floor.glb", "pack": "kenney", "pos": Vector3(0.05, -1.85, -0.55), "scale": 0.42},
+		{"file": "pipe-large.glb", "pack": "kenney", "pos": Vector3(-0.25, 0.35, -1.25), "scale": 0.24},
+		{"file": "pipe-large-bend.glb", "pack": "kenney", "pos": Vector3(1.45, 0.15, 0.65), "scale": 0.24},
+		{"file": "button-floor-round.glb", "pack": "kenney", "pos": Vector3(-1.05, -1.82, 0.35), "scale": 0.48},
 	],
 	"room.storage": [
 		{"file": "box-large.glb", "pack": "kenney", "pos": Vector3(1.85, -1.55, -0.55), "scale": 0.5},
@@ -50,6 +54,9 @@ const MESH_PLACEMENTS := {
 		{"file": "cog-c.glb", "pack": "kenney", "pos": Vector3(0.55, -0.75, 1.25), "scale": 0.38},
 		{"file": "Prop_AccessPoint.gltf", "pack": "quaternius", "pos": Vector3(-2.15, -1.55, 1.25), "scale": 0.45},
 		{"file": "door-wide-half.glb", "pack": "kenney", "pos": Vector3(2.45, -1.55, -1.35), "scale": 0.34},
+		{"file": "pipe-large-curve.glb", "pack": "kenney", "pos": Vector3(0.75, 0.45, -1.05), "scale": 0.22},
+		{"file": "pipe-large-bump.glb", "pack": "kenney", "pos": Vector3(-1.15, 0.25, 0.55), "scale": 0.24},
+		{"file": "button-floor-square-small.glb", "pack": "kenney", "pos": Vector3(0.35, -1.82, 0.25), "scale": 0.48},
 	],
 	"room.canteen": [
 		{"file": "cargo_A_packed.gltf", "pack": "kaykit", "pos": Vector3(1.55, -1.55, 1.35), "scale": 1.4},
@@ -60,6 +67,10 @@ const MESH_PLACEMENTS := {
 		{"file": "cabinet_medium.gltf", "pack": "furniture", "pos": Vector3(-1.35, -1.85, -1.15), "scale": 0.65},
 		{"file": "shelf_B_large_decorated.gltf", "pack": "furniture", "pos": Vector3(2.05, -1.85, -0.55), "scale": 0.6},
 		{"file": "door.glb", "pack": "kenney", "pos": Vector3(-2.45, -1.55, -0.15), "scale": 0.36},
+		{"file": "tv.glb", "pack": "modern", "pos": Vector3(2.35, -1.35, 1.25), "scale": 0.45},
+		{"file": "side_table.glb", "pack": "modern", "pos": Vector3(1.75, -1.85, 1.45), "scale": 0.55},
+		{"file": "clock.glb", "pack": "modern", "pos": Vector3(-0.35, 0.55, -2.55), "scale": 0.4},
+		{"file": "vase_1.glb", "pack": "modern", "pos": Vector3(1.85, -1.55, 1.55), "scale": 0.35},
 	],
 	"room.clinic": [
 		{"file": "containers_C.gltf", "pack": "kaykit", "pos": Vector3(-2.2, -1.55, 1.25), "scale": 1.3},
@@ -87,6 +98,11 @@ const MESH_PLACEMENTS := {
 		{"file": "shelf_B_large_decorated.gltf", "pack": "furniture", "pos": Vector3(-2.45, -1.85, -1.25), "scale": 0.55},
 		{"file": "lights.gltf", "pack": "kaykit", "pos": Vector3(0.15, 0.85, 0.55), "scale": 1.1},
 		{"file": "door.glb", "pack": "kenney", "pos": Vector3(0.05, -1.55, -1.55), "scale": 0.36},
+		{"file": "side_table.glb", "pack": "modern", "pos": Vector3(0.55, -1.85, 1.45), "scale": 0.55},
+		{"file": "ground_lamp.glb", "pack": "modern", "pos": Vector3(-2.85, -1.85, 0.65), "scale": 0.42},
+		{"file": "clock.glb", "pack": "modern", "pos": Vector3(-3.0, 0.45, 1.15), "scale": 0.4},
+		{"file": "book.glb", "pack": "modern", "pos": Vector3(0.7, -1.45, 1.5), "scale": 0.35},
+		{"file": "vase_0.glb", "pack": "modern", "pos": Vector3(0.35, -1.55, 1.55), "scale": 0.32},
 	],
 	"room.ventilation": [
 		{"file": "Prop_Vent_Big.gltf", "pack": "quaternius", "pos": Vector3(0.15, 0.55, -0.85), "scale": 0.55},
@@ -98,6 +114,9 @@ const MESH_PLACEMENTS := {
 		{"file": "Prop_Clamp.gltf", "pack": "quaternius", "pos": Vector3(1.85, -1.35, -1.35), "scale": 0.42},
 		{"file": "pipe-glass-large-long.glb", "pack": "kenney", "pos": Vector3(-0.85, 0.25, -1.25), "scale": 0.22},
 		{"file": "hopper-high-round.glb", "pack": "kenney", "pos": Vector3(2.15, -1.55, 1.25), "scale": 0.32},
+		{"file": "pipe-large-side.glb", "pack": "kenney", "pos": Vector3(-1.55, 0.35, -0.25), "scale": 0.24},
+		{"file": "pipe-large-cross.glb", "pack": "kenney", "pos": Vector3(1.05, 0.2, 0.45), "scale": 0.22},
+		{"file": "pipe-glass-large-bump.glb", "pack": "kenney", "pos": Vector3(0.55, 0.4, -0.25), "scale": 0.22},
 	],
 	"room.water-treatment": [
 		{"file": "pipe-large-valve.glb", "pack": "kenney", "pos": Vector3(0.15, -0.55, 0.85), "scale": 0.3},
@@ -110,6 +129,9 @@ const MESH_PLACEMENTS := {
 		{"file": "pipe-glass-large-valve.glb", "pack": "kenney", "pos": Vector3(-1.85, -0.35, 0.55), "scale": 0.26},
 		{"file": "pipe-glass-large-bend.glb", "pack": "kenney", "pos": Vector3(1.55, 0.15, 0.25), "scale": 0.24},
 		{"file": "hopper-high-round.glb", "pack": "kenney", "pos": Vector3(0.85, -1.55, 1.35), "scale": 0.32},
+		{"file": "pipe-glass-large-cross.glb", "pack": "kenney", "pos": Vector3(0.45, 0.35, -0.55), "scale": 0.22},
+		{"file": "pipe-glass-large-side.glb", "pack": "kenney", "pos": Vector3(-2.05, 0.15, -0.65), "scale": 0.24},
+		{"file": "pipe-glass-large-junction.glb", "pack": "kenney", "pos": Vector3(1.95, 0.25, -0.15), "scale": 0.22},
 	],
 	"room.hydroponics": [
 		{"file": "shelf_B_large.gltf", "pack": "furniture", "pos": Vector3(2.25, -1.85, 1.05), "scale": 0.6},
@@ -121,6 +143,11 @@ const MESH_PLACEMENTS := {
 		{"file": "pipe-glass-large.glb", "pack": "kenney", "pos": Vector3(-0.55, 0.25, -0.85), "scale": 0.24},
 		{"file": "pipe-glass-large-curve.glb", "pack": "kenney", "pos": Vector3(1.15, 0.35, 0.95), "scale": 0.22},
 		{"file": "floor.glb", "pack": "kenney", "pos": Vector3(0.15, -1.85, -0.25), "scale": 0.4},
+		{"file": "cyling_lamp.glb", "pack": "modern", "pos": Vector3(-1.15, 1.15, 0.55), "scale": 0.4},
+		{"file": "ground_lamp.glb", "pack": "modern", "pos": Vector3(2.45, -1.85, -0.35), "scale": 0.4},
+		{"file": "side_table.glb", "pack": "modern", "pos": Vector3(-0.85, -1.85, 1.45), "scale": 0.5},
+		{"file": "vase_0.glb", "pack": "modern", "pos": Vector3(-0.75, -1.55, 1.55), "scale": 0.32},
+		{"file": "vase_1.glb", "pack": "modern", "pos": Vector3(0.95, -1.55, -1.45), "scale": 0.3},
 	],
 }
 
@@ -329,6 +356,8 @@ static func _try_instance(parent: Node3D, spec: Dictionary) -> bool:
 			base = QUATERNIUS
 		"furniture":
 			base = KAYKIT_FURNITURE
+		"modern":
+			base = MODERN_INTERIOR
 		_:
 			base = KENNEY_FACTORY
 	var path: String = base + file
