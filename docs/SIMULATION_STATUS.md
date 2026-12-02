@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-09 survival follow-up is in: the harness day stepper (`simulation/harness/survivalStep.js`) and Last 100 host day cycle (`games/the-last-100/host/dayCycle.js`) issue real `consume`, `age`, and `strike-wave` commands around kernel `advance`. Kernel `advance` remains a pure clock bump (scenario rules stay outside). Focused `node --test tests/simulationHarness.test.js tests/theLast100DayCycle.test.js tests/theLast100Sidecar.test.js` on 2026-12-02, Node v22.22.3: 10 pass, 0 fail, `duration_ms` 8071.6302. `meets365DaySurvivalGate` is true for the 20×100×365 acceptance clock stress. The seeded HUD file from `sim-accept.js --write` still reports the gate false (it is not a survival run). SIM-10 playable Godot UI and a full editor playthrough smoke stay open — do not mark SIM-10 complete.
+SIM-10 Node bridge smoke is in (`games/the-last-100/host/smoke/`, `node scripts/smoke-last100-bridge.js`): ephemeral sidecar + file export, positive food/water/power/gold chips, resume/advance/accept-crew (tick 41→42), optional Godot headless `--quit-after 2` exit 0. Focused bridge suite 16 pass, `duration_ms` 8294.7741. Parallel SIM-09 survival follow-up: harness day stepper (`survivalStep.js`) and host day cycle (`dayCycle.js`) issue real `consume` / `age` / `strike-wave` around kernel `advance`; focused day-cycle suite 10 pass, `duration_ms` 8071.6302; harness `meets365DaySurvivalGate` true for 20×100×365. Seeded HUD/`sim_accept_report.json` still reports the gate false. Kernel `advance` remains a pure clock bump. Playable Godot UI and a full editor playthrough smoke stay open — do not mark SIM-10 complete.
 
 ## Completed and verified
 
@@ -23,7 +23,7 @@ SIM-09 survival follow-up is in: the harness day stepper (`simulation/harness/su
 | SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
 | SIM-09 | `simulation/harness/` (incl. `survivalStep.js`) and `scripts/sim-accept.js`. Survival follow-up 2026-12-02: focused `node --test tests/simulationHarness.test.js tests/theLast100DayCycle.test.js tests/theLast100Sidecar.test.js`: 10 pass, 0 fail, `duration_ms` 8071.6302. `meets365DaySurvivalGate` true for 20×100×365 (consume + age + strike; same-seed replay matched). Kernel `advance` unchanged. |
 | SIM-10 file bridge | `simulation/harness/liveReport.js`, `scripts/sim-accept.js --write`, `scripts/export-last100-host.js`, and `games/the-last-100/godot/scripts/host_file_bridge.gd`. The bunker prefers `data/live/sim_accept_report.json`. That HUD file still sets `meets365DaySurvivalGate` false. |
-| SIM-10 Node bridge smoke | `games/the-last-100/host/smoke/`, `scripts/smoke-last100-bridge.js`, sidecar day cycle on advance. Playable UI and full editor playthrough remain open. SIM-10 is not complete. |
+| SIM-10 Node bridge smoke | `games/the-last-100/host/smoke/`, `scripts/smoke-last100-bridge.js`, `tests/theLast100BridgeSmoke.test.js`. Measured 2026-12-02, Node v22.22.3: CLI smoke `ok` with steps `sidecar`, `file`, `godot-headless` (tick 41→42; chips food 16 / water 16 / power 72 / gold 60; Godot exit 0, `durationMs` 983). Focused bridge suite 16 pass, 0 fail, `duration_ms` 8294.7741. Playable UI and full editor playthrough remain open. SIM-10 is not complete. |
 
 ## Kernel
 
