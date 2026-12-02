@@ -2,7 +2,8 @@
 
 /**
  * Last 100 rules barrel. Asserts every on-disk create*Rules factory is exported.
- * Not playable. Does not import the simulation kernel.
+ * Catalog of 23: Slice A host-integrated, Slice B / later stubs.
+ * appliedToKernel is false. Not playable. Does not import the simulation kernel.
  */
 
 const test = require('node:test');
@@ -39,56 +40,30 @@ const ROOT = path.resolve(__dirname, '..');
 const RULES_ROOT = path.join(ROOT, 'games', 'the-last-100', 'rules');
 const BARREL = path.join(RULES_ROOT, 'index.js');
 
-const MODULES = [
-  'construction',
-  'disease',
-  'dynamic-difficulty',
-  'events',
-  'families',
-  'founding-crew',
-  'gold',
-  'government',
-  'infrastructure',
-  'labor',
-  'logistics',
-  'maintenance',
-  'morale',
-  'progression',
-  'recruitment',
-  'refugees',
-  'sabotage',
-  'score',
-  'speed',
-  'teaching',
-  'tower-defense',
-  'trade',
-  'weather',
-];
-
-const FACTORIES = [
-  'createFoundingCrewRules',
-  'createLaborRules',
-  'createInfrastructureRules',
-  'createGoldRules',
-  'createTeachingRules',
-  'createProgressionRules',
-  'createConstructionRules',
-  'createRefugeeRules',
-  'createTradeRules',
-  'createTowerDefenseRules',
-  'createSpeedRules',
-  'createScoreRules',
-  'createDiseaseRules',
-  'createWeatherRules',
-  'createGovernmentRules',
-  'createEventRules',
-  'createDynamicDifficultyRules',
-  'createSabotageRules',
-  'createMaintenanceRules',
-  'createFamilyRules',
-  'createRecruitmentRules',
-  'createMoraleRules',
-  'createLogisticsRules',
+const CATALOG = [
+  { factory: 'createFoundingCrewRules', module: 'founding-crew', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createFoundingCrewRules },
+  { factory: 'createLaborRules', module: 'labor', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createLaborRules },
+  { factory: 'createInfrastructureRules', module: 'infrastructure', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createInfrastructureRules },
+  { factory: 'createGoldRules', module: 'gold', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createGoldRules },
+  { factory: 'createTeachingRules', module: 'teaching', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createTeachingRules },
+  { factory: 'createProgressionRules', module: 'progression', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createProgressionRules },
+  { factory: 'createConstructionRules', module: 'construction', slice: 'A', tested: true, host: 'host-integrated', appliedToKernel: false, fn: createConstructionRules },
+  { factory: 'createRefugeeRules', module: 'refugees', slice: 'B', tested: true, host: 'stub', appliedToKernel: false, fn: createRefugeeRules },
+  { factory: 'createTradeRules', module: 'trade', slice: 'B', tested: true, host: 'stub', appliedToKernel: false, fn: createTradeRules },
+  { factory: 'createTowerDefenseRules', module: 'tower-defense', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createTowerDefenseRules },
+  { factory: 'createSpeedRules', module: 'speed', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createSpeedRules },
+  { factory: 'createScoreRules', module: 'score', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createScoreRules },
+  { factory: 'createDiseaseRules', module: 'disease', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createDiseaseRules },
+  { factory: 'createWeatherRules', module: 'weather', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createWeatherRules },
+  { factory: 'createGovernmentRules', module: 'government', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createGovernmentRules },
+  { factory: 'createEventRules', module: 'events', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createEventRules },
+  { factory: 'createDynamicDifficultyRules', module: 'dynamic-difficulty', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createDynamicDifficultyRules },
+  { factory: 'createSabotageRules', module: 'sabotage', slice: 'B+', tested: true, host: 'stub', appliedToKernel: false, fn: createSabotageRules },
+  { factory: 'createMaintenanceRules', module: 'maintenance', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createMaintenanceRules },
+  { factory: 'createFamilyRules', module: 'families', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createFamilyRules },
+  { factory: 'createRecruitmentRules', module: 'recruitment', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createRecruitmentRules },
+  { factory: 'createMoraleRules', module: 'morale', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createMoraleRules },
+  { factory: 'createLogisticsRules', module: 'logistics', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createLogisticsRules },
 ];
 
 function onDiskModules() {
@@ -98,41 +73,50 @@ function onDiskModules() {
     .sort();
 }
 
+function barrelRequires(source) {
+  const found = [];
+  const pattern = /require\('\.\/([^']+)'\)/g;
+  let match = pattern.exec(source);
+  while (match) {
+    found.push(match[1]);
+    match = pattern.exec(source);
+  }
+  return found;
+}
+
 test('rules barrel exports every create*Rules factory', () => {
-  assert.strictEqual(FACTORIES.length, 23);
-  assert.strictEqual(MODULES.length, 23);
-  assert.deepStrictEqual(onDiskModules(), MODULES);
-  assert.deepStrictEqual(Object.keys(rules).sort(), FACTORIES.slice().sort());
-  assert.strictEqual(rules.createFoundingCrewRules, createFoundingCrewRules);
-  assert.strictEqual(rules.createLaborRules, createLaborRules);
-  assert.strictEqual(rules.createInfrastructureRules, createInfrastructureRules);
-  assert.strictEqual(rules.createGoldRules, createGoldRules);
-  assert.strictEqual(rules.createTeachingRules, createTeachingRules);
-  assert.strictEqual(rules.createProgressionRules, createProgressionRules);
-  assert.strictEqual(rules.createConstructionRules, createConstructionRules);
-  assert.strictEqual(rules.createRefugeeRules, createRefugeeRules);
-  assert.strictEqual(rules.createTradeRules, createTradeRules);
-  assert.strictEqual(rules.createTowerDefenseRules, createTowerDefenseRules);
-  assert.strictEqual(rules.createSpeedRules, createSpeedRules);
-  assert.strictEqual(rules.createScoreRules, createScoreRules);
-  assert.strictEqual(rules.createDiseaseRules, createDiseaseRules);
-  assert.strictEqual(rules.createWeatherRules, createWeatherRules);
-  assert.strictEqual(rules.createGovernmentRules, createGovernmentRules);
-  assert.strictEqual(rules.createEventRules, createEventRules);
-  assert.strictEqual(rules.createDynamicDifficultyRules, createDynamicDifficultyRules);
-  assert.strictEqual(rules.createSabotageRules, createSabotageRules);
-  assert.strictEqual(rules.createMaintenanceRules, createMaintenanceRules);
-  assert.strictEqual(rules.createFamilyRules, createFamilyRules);
-  assert.strictEqual(rules.createRecruitmentRules, createRecruitmentRules);
-  assert.strictEqual(rules.createMoraleRules, createMoraleRules);
-  assert.strictEqual(rules.createLogisticsRules, createLogisticsRules);
-  for (let i = 0; i < FACTORIES.length; i += 1) {
-    assert.strictEqual(typeof rules[FACTORIES[i]], 'function', FACTORIES[i]);
+  assert.strictEqual(CATALOG.length, 23);
+  const modules = CATALOG.map((entry) => entry.module).sort();
+  const factories = CATALOG.map((entry) => entry.factory);
+  assert.strictEqual(modules.length, 23);
+  assert.deepStrictEqual(onDiskModules(), modules);
+  assert.deepStrictEqual(Object.keys(rules).sort(), factories.slice().sort());
+
+  const sliceA = CATALOG.filter((entry) => entry.slice === 'A');
+  const sliceB = CATALOG.filter((entry) => entry.slice === 'B');
+  const later = CATALOG.filter((entry) => entry.slice === 'later' || entry.slice === 'B+');
+  assert.strictEqual(sliceA.length, 7);
+  assert.strictEqual(sliceB.length, 2);
+  assert.strictEqual(later.length, 14);
+  assert.ok(sliceA.every((entry) => entry.host === 'host-integrated'));
+  assert.ok(sliceB.every((entry) => entry.host === 'stub'));
+  assert.ok(later.every((entry) => entry.host === 'stub'));
+
+  for (let i = 0; i < CATALOG.length; i += 1) {
+    const entry = CATALOG[i];
+    assert.strictEqual(typeof rules[entry.factory], 'function', entry.factory);
+    assert.strictEqual(rules[entry.factory], entry.fn, entry.factory);
+    assert.strictEqual(entry.tested, true, entry.factory);
+    assert.strictEqual(entry.appliedToKernel, false, entry.factory);
   }
 });
 
-test('rules barrel stays free of kernel and host builtins', () => {
+test('barrel require paths match on-disk directories; appliedToKernel is false', () => {
   const source = fs.readFileSync(BARREL, 'utf8');
+  const required = barrelRequires(source).slice().sort();
+  assert.deepStrictEqual(required, onDiskModules());
+  assert.strictEqual(required.length, 23);
+  assert.ok(source.includes('appliedToKernel is false for all 23'));
   assert.strictEqual(source.includes('simulation/kernel'), false);
   assert.strictEqual(source.includes('createKernel'), false);
   assert.strictEqual(source.includes('godot'), false);
@@ -144,4 +128,27 @@ test('rules barrel stays free of kernel and host builtins', () => {
   }
   const loadedKernel = Object.keys(require.cache).some((id) => /simulation[\\/]+kernel/.test(id));
   assert.strictEqual(loadedKernel, false);
+
+  const stubFactories = [
+    () => createTowerDefenseRules({ separateLevels: true, levels: [] }),
+    createSpeedRules,
+    createScoreRules,
+    createDiseaseRules,
+    createWeatherRules,
+    createGovernmentRules,
+    createEventRules,
+    createDynamicDifficultyRules,
+    createSabotageRules,
+    createMaintenanceRules,
+    createFamilyRules,
+    createRecruitmentRules,
+    createMoraleRules,
+    createLogisticsRules,
+  ];
+  for (let i = 0; i < stubFactories.length; i += 1) {
+    const instance = stubFactories[i]();
+    if (Object.prototype.hasOwnProperty.call(instance, 'appliedToKernel')) {
+      assert.strictEqual(instance.appliedToKernel, false);
+    }
+  }
 });

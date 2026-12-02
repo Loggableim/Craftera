@@ -3,17 +3,18 @@
 /**
  * Catalog of Last 100 game-rules factories (23).
  *
- * Slice A: founding-crew, labor, infrastructure, gold, teaching,
- * progression, construction.
- * Slice B: refugees, trade.
- * Later: tower-defense, speed, score, disease, weather, government, events,
- * dynamic-difficulty, sabotage, maintenance, families, recruitment, morale,
- * logistics.
+ * Slice A (7, host-integrated): founding-crew, labor, infrastructure,
+ * gold, teaching, progression, construction.
+ * Slice B (2, stub): refugees, trade.
+ * Later / B+ (14, stub): tower-defense, speed, score, disease, weather,
+ * government, events, dynamic-difficulty, sabotage, maintenance,
+ * families, recruitment, morale, logistics.
  *
- * Hosts pass already-parsed content tables. This barrel does not import
- * the simulation kernel, tick a world, or claim playability.
- * Slice B / later factories stay out of the Slice A harness. SIM-08's host
- * imports the Slice A seven and mirrors outcomes into the kernel.
+ * Every factory is tested. appliedToKernel is false for all 23: this
+ * barrel does not import the simulation kernel, tick a world, or claim
+ * playability. Hosts pass already-parsed content tables.
+ * Slice B / later factories stay out of the Slice A harness. SIM-08's
+ * host imports the Slice A seven and mirrors outcomes into the kernel.
  */
 
 const { createFoundingCrewRules } = require('./founding-crew');
