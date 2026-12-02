@@ -40,3 +40,27 @@ Device still `00166157Q000249`. Captures under `playtest/gapfix_*.png` / `gapfix
 | Presentation unit tests | **PASS** | `tests/theLast100Presentation.test.js` **31/31**. Broader `theLast100*.test.js` leftover `event-choose…` fail is host/event (not gapfix) |
 
 **Do not use KEYCODE_BACK.** After crew Nav redeploy, retest Inventory `413,374` / Expand `413,449` / Close Continue `~1196,926`.
+
+## Redmi install attempt (2026-12-02 ~22:06 CET)
+
+Device **1b456e9b** (Redmi / Xiaomi 2201117TY). Method: `pm install` only (no Files/WPS/UI taps).
+
+| Step | Result |
+| --- | --- |
+| APK on device | Present at `/data/local/tmp/thelast100.apk` (also `/sdcard/Download/thelast100.apk`) |
+| `adb -s 1b456e9b shell pm install -r /data/local/tmp/thelast100.apk` | **FAIL** — full output: `Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]` (exit 1) |
+| `pm path com.craftera.thelast100` | Empty / exit 1 — **not installed** |
+| Monkey / smoke | **Skipped** (package absent) |
+
+### MIUI toggle required (user action)
+
+`INSTALL_FAILED_USER_RESTRICTED` means MIUI blocked shell/`pm` installs. Flip **one** of these (Developer options / security):
+
+1. **Install via USB** — Settings → Additional settings → Developer options → **Install via USB** → ON  
+2. If still blocked: allow **Install unknown apps** for **Shell** / USB install source (wording varies by MIUI build)
+
+Do **not** retry Files UI / WPS / long-tap install scripts. After the toggle, re-run only:
+
+```text
+adb -s 1b456e9b shell pm install -r /data/local/tmp/thelast100.apk
+```
