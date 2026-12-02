@@ -4,15 +4,22 @@ Stills and unused MP4 copies here come from `games/the-last-100/design/cinematic
 
 Godot writes `.import` sidecars when the editor opens this project. Those sidecars are gitignored and are **not** required on CI. Structure tests do not spawn `godot`.
 
-## Playback
+## Intro
 
-Core Godot 4 video is Theora. `VideoStreamPlayer` nodes load:
+Live intro is **hand-animated** (`res://scenes/intro.tscn` + `scripts/intro_story.gd`). Lore: `design/LORE.md`.
 
-- `intro-bunker.ogv` — Theora, 1280×720, ~8s, transcoded from `design/cinematics/intro-bunker.mp4` with ffmpeg `libtheora` (`-q:v 7`, no audio)
-- `ASSET_CINEMATIC_ATTACK.ogv` — Theora, 736×400, ~6s, transcoded from `design/cinematics/ASSET_CINEMATIC_ATTACK.mp4` the same way
+Archived AI masters left unused on disk:
 
-MP4 files in this folder are unused copies of the design masters. Do not point `VideoStreamPlayer` at them. The editor/runtime was not spawned to prove the `.ogv` files decode.
+- `intro-bunker.ogv` / `intro-bunker.mp4` — do not wire into scenes
+
+## Attack playback
+
+Core Godot 4 video is Theora. The attack interstitial loads:
+
+- `ASSET_CINEMATIC_ATTACK.ogv` — Theora, 736×400, ~6s, from `design/cinematics/ASSET_CINEMATIC_ATTACK.mp4` (`libtheora`, `-q:v 7`, no audio)
+
+MP4 files in this folder are unused copies of the design masters. Do not point `VideoStreamPlayer` at them. Editor decode is unverified.
 
 ## Hook
 
-`res://scenes/intro.tscn` references the `.ogv` streams as `VideoStreamTheora`. Autoplay is off. The scene is not the main scene and is not instanced by the cutaway. Catalog: `games/the-last-100/design/CINEMATICS.md`.
+`res://scenes/intro.tscn` has no `VideoStreamPlayer`. Catalog: `games/the-last-100/design/CINEMATICS.md`.

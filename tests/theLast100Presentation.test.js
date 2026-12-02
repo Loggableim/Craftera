@@ -329,34 +329,39 @@ test('crew binder fills snapshot numbers and enables presentation add buttons', 
 
 test('intro cinematic hook stays unbound and is not the main scene', () => {
   const scene = read('scenes/intro.tscn');
-  const script = read('scripts/intro.gd');
+  const script = read('scripts/intro_story.gd');
   const project = read('project.godot');
-  assert.match(scene, /VideoStreamPlayer/);
-  assert.match(scene, /intro-bunker\.ogv/);
-  assert.match(scene, /ASSET_CINEMATIC_ATTACK\.ogv/);
-  assert.match(scene, /VideoStreamTheora/);
-  assert.match(scene, /attack-approach\.jpg/);
-  assert.doesNotMatch(scene, /intro-bunker\.mp4/);
-  assert.doesNotMatch(scene, /ASSET_CINEMATIC_ATTACK\.mp4/);
-  assert.match(scene, /autoplay = false/);
-  assert.match(scene, /disabled = true/);
+  assert.match(scene, /intro_story\.gd/);
+  assert.match(scene, /CPUParticles2D/);
+  assert.match(scene, /\[node name="Runners"/);
+  assert.match(scene, /\[node name="SealPlate"/);
   assert.match(scene, /text = "Skip"/);
+  assert.match(scene, /Continue — Main menu/);
+  assert.doesNotMatch(scene, /VideoStreamPlayer/);
+  assert.doesNotMatch(scene, /intro-bunker\.ogv/);
+  assert.doesNotMatch(scene, /intro-bunker\.mp4/);
+  assert.doesNotMatch(scene, /VideoStreamTheora/);
   assert.match(script, /func play_intro\(\)/);
   assert.match(script, /func play_attack\(\)/);
-  assert.match(script, /skip_button\.disabled = true/);
-  assert.doesNotMatch(script, /disabled = false|simulation\/kernel|func tick\s*\(/);
+  assert.match(script, /The Sealing/);
+  assert.match(script, /Ashfall/);
+  assert.match(script, /change_scene_to_file\(MENU_SCENE\)/);
+  assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(/);
   assert.doesNotMatch(project, /run\/main_scene="res:\/\/scenes\/intro\.tscn"/);
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /scenes\/intro\.tscn/);
   if (fs.existsSync(path.join(PRESENTATION, 'scenes', 'main_menu.tscn'))) {
     assert.doesNotMatch(read('scenes/main_menu.tscn'), /scenes\/intro\.tscn/);
   }
-  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'intro-bunker.ogv')));
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'attack-approach.jpg')));
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_ATTACK.ogv')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'cinematics', 'intro-bunker.mp4')));
   assert.ok(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'cinematics', 'ASSET_CINEMATIC_ATTACK.mp4')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'LORE.md')));
+  const lore = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'LORE.md'), 'utf8');
+  assert.match(lore, /Ashfall/);
+  assert.match(lore, /Last Compact/);
+  assert.match(lore, /Capacity is a seal/);
   const status = fs.readFileSync(path.join(PRESENTATION, 'PRESENTATION_STATUS.md'), 'utf8');
-  assert.match(status, /intro-bunker\.ogv/);
+  assert.match(status, /hand-animated|The Sealing/i);
   assert.match(status, /play_attack\(\)/);
   assert.match(status, /not the main scene/i);
 });
@@ -378,8 +383,8 @@ test('cinematic catalog stills exist and shot list does not claim unauthored cli
   }
   assert.match(catalog, /ASSET_CINEMATIC_INTRO/);
   assert.match(catalog, /ASSET_CINEMATIC_ATTACK/);
-  assert.match(catalog, /intro-bunker\.ogv/);
-  assert.match(catalog, /VideoStreamPlayer/);
+  assert.match(catalog, /hand-animated|The Sealing/i);
+  assert.match(catalog, /intro_story\.gd/);
   assert.match(catalog, /Shot list — not generated/);
   assert.match(catalog, /ASSET_CINEMATIC_TRADE/);
   assert.match(catalog, /ASSET_CINEMATIC_TEACHING/);

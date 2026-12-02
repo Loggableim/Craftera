@@ -7,7 +7,7 @@ Captures under this folder (`01`…`07`). App: `com.craftera.thelast100`.
 | Screen | Notes |
 | --- | --- |
 | Main menu | Scaffold nav OK |
-| Intro | **Theora `.ogv` plays** (full bunker cinematic) |
+| Intro | Replaced: hand-animated **The Sealing** (no AI `.ogv`) |
 | Crew builder | Live/file crew JSON loads: points 2, size 8, experts 2 / generalists 6 |
 | Attack / Victory / Game over | Presentation stills reachable from bunker chrome |
 | Scavenge entry | Button present on bunker (label glitch `__Scavenge`) |

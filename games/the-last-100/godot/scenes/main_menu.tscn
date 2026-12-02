@@ -85,7 +85,7 @@ custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Intro"
-tooltip_text = "Opens the intro VideoStreamPlayer (Theora .ogv). Skip stays disabled. Decode is unverified. Not a playable game."
+tooltip_text = "Opens the hand-animated intro (The Sealing). Skip / Continue return here. Not a playable game."
 
 [node name="NextButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
 custom_minimum_size = Vector2(48, 48)

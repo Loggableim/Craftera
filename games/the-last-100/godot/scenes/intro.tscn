@@ -1,13 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
-; Intro cinematic hook. Not the main scene and not a playable game.
-; Skip stays disabled. Autoplay is off until a host asks play_intro() or play_attack().
+; Hand-animated intro: The Sealing. Stylized figures, no AI video.
+; Skip/Continue returns to main menu. Does not tick the kernel.
 
-[ext_resource type="Script" path="res://scripts/intro.gd" id="1_intro"]
+[ext_resource type="Script" path="res://scripts/intro_story.gd" id="1_intro"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="VideoStreamTheora" path="res://assets/cinematics/intro-bunker.ogv" id="3_video"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/attack-approach.jpg" id="4_attack"]
-[ext_resource type="VideoStreamTheora" path="res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv" id="5_attack_video"]
 
 [node name="Intro" type="Control"]
 layout_mode = 3
@@ -16,37 +13,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
+mouse_filter = 0
 theme = ExtResource("2_theme")
 script = ExtResource("1_intro")
 
-[node name="Video" type="VideoStreamPlayer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-stream = ExtResource("3_video")
-autoplay = false
-expand = true
-loop = false
-
-[node name="AttackVideo" type="VideoStreamPlayer" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-stream = ExtResource("5_attack_video")
-autoplay = false
-expand = true
-loop = false
-
-[node name="AttackStill" type="TextureRect" parent="."]
-visible = false
+[node name="Backdrop" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -54,23 +25,388 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("4_attack")
-expand_mode = 1
-stretch_mode = 5
+color = Color(0.07, 0.075, 0.082, 1)
 
-[node name="MenuButton" type="Button" parent="."]
-custom_minimum_size = Vector2(48, 48)
+[node name="Stage" type="Control" parent="."]
 layout_mode = 1
-anchors_preset = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -110.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+clip_contents = true
+
+[node name="Ash" type="CPUParticles2D" parent="Stage"]
+position = Vector2(640, -20)
+amount = 48
+lifetime = 6.0
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(720, 8)
+direction = Vector2(0.15, 1)
+spread = 18.0
+gravity = Vector2(0, 28)
+initial_velocity_min = 12.0
+initial_velocity_max = 36.0
+scale_amount_min = 1.5
+scale_amount_max = 3.5
+color = Color(0.65, 0.64, 0.6, 0.55)
+
+[node name="Skyline" type="Control" parent="Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Horizon" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 280.0
+offset_right = 1600.0
+offset_bottom = 720.0
+color = Color(0.12, 0.11, 0.1, 1)
+
+[node name="TowerA" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 140.0
+offset_right = 260.0
+offset_bottom = 320.0
+color = Color(0.16, 0.155, 0.15, 1)
+
+[node name="TowerB" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 90.0
+offset_right = 410.0
+offset_bottom = 320.0
+color = Color(0.18, 0.17, 0.16, 1)
+
+[node name="TowerC" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 460.0
+offset_top = 160.0
+offset_right = 520.0
+offset_bottom = 320.0
+color = Color(0.15, 0.145, 0.14, 1)
+
+[node name="TowerD" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 700.0
+offset_top = 110.0
+offset_right = 820.0
+offset_bottom = 320.0
+color = Color(0.17, 0.16, 0.15, 1)
+
+[node name="TowerE" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 900.0
+offset_top = 180.0
+offset_right = 980.0
+offset_bottom = 320.0
+color = Color(0.14, 0.135, 0.13, 1)
+
+[node name="Glow" type="ColorRect" parent="Stage/Skyline"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1600.0
+offset_bottom = 220.0
+color = Color(0.35, 0.22, 0.1, 0.18)
+
+[node name="Hatch" type="Control" parent="Stage"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="ColorRect" parent="Stage/Hatch"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 360.0
+offset_right = 1600.0
+offset_bottom = 720.0
+color = Color(0.1, 0.1, 0.11, 1)
+
+[node name="DoorFrame" type="ColorRect" parent="Stage/Hatch"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 220.0
+offset_right = 760.0
+offset_bottom = 400.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="Door" type="ColorRect" parent="Stage/Hatch"]
+layout_mode = 0
+offset_left = 580.0
+offset_top = 240.0
+offset_right = 740.0
+offset_bottom = 390.0
+color = Color(0.45, 0.38, 0.18, 1)
+
+[node name="DoorMark" type="Label" parent="Stage/Hatch"]
+layout_mode = 0
+offset_left = 600.0
+offset_top = 290.0
+offset_right = 720.0
+offset_bottom = 330.0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
+theme_override_font_sizes/font_size = 22
+text = "100"
+horizontal_alignment = 1
+
+[node name="Shaft" type="Control" parent="Stage"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Rock" type="ColorRect" parent="Stage/Shaft"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1600.0
+offset_bottom = 720.0
+color = Color(0.09, 0.085, 0.08, 1)
+
+[node name="Well" type="ColorRect" parent="Stage/Shaft"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 40.0
+offset_right = 800.0
+offset_bottom = 700.0
+color = Color(0.14, 0.13, 0.12, 1)
+
+[node name="RailL" type="ColorRect" parent="Stage/Shaft"]
+layout_mode = 0
+offset_left = 500.0
+offset_top = 40.0
+offset_right = 512.0
+offset_bottom = 700.0
+color = Color(0.55, 0.45, 0.2, 0.7)
+
+[node name="RailR" type="ColorRect" parent="Stage/Shaft"]
+layout_mode = 0
+offset_left = 768.0
+offset_top = 40.0
+offset_right = 780.0
+offset_bottom = 700.0
+color = Color(0.55, 0.45, 0.2, 0.7)
+
+[node name="Warm" type="ColorRect" parent="Stage/Shaft"]
+layout_mode = 0
+offset_left = 520.0
+offset_top = 500.0
+offset_right = 760.0
+offset_bottom = 680.0
+color = Color(0.7, 0.45, 0.15, 0.2)
+
+[node name="Runners" type="Control" parent="Stage"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_left = -120.0
+offset_top = 250.0
+offset_right = 80.0
+offset_bottom = 390.0
+mouse_filter = 2
+
+[node name="Runner1" type="Control" parent="Stage/Runners"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 20.0
+offset_right = 48.0
+offset_bottom = 120.0
+
+[node name="Body" type="ColorRect" parent="Stage/Runners/Runner1"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 36.0
+offset_bottom = 78.0
+color = Color(0.9, 0.78, 0.2, 1)
+
+[node name="Head" type="ColorRect" parent="Stage/Runners/Runner1"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 8.0
+offset_right = 34.0
+offset_bottom = 28.0
+color = Color(0.85, 0.72, 0.18, 1)
+
+[node name="LegL" type="ColorRect" parent="Stage/Runners/Runner1"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 22.0
+offset_bottom = 110.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="LegR" type="ColorRect" parent="Stage/Runners/Runner1"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 78.0
+offset_right = 34.0
+offset_bottom = 110.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="Runner2" type="Control" parent="Stage/Runners"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 10.0
+offset_right = 104.0
+offset_bottom = 120.0
+
+[node name="Body" type="ColorRect" parent="Stage/Runners/Runner2"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 36.0
+offset_bottom = 78.0
+color = Color(0.88, 0.76, 0.18, 1)
+
+[node name="Head" type="ColorRect" parent="Stage/Runners/Runner2"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 8.0
+offset_right = 34.0
+offset_bottom = 28.0
+color = Color(0.82, 0.7, 0.16, 1)
+
+[node name="LegL" type="ColorRect" parent="Stage/Runners/Runner2"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 22.0
+offset_bottom = 110.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="LegR" type="ColorRect" parent="Stage/Runners/Runner2"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 78.0
+offset_right = 34.0
+offset_bottom = 110.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="Runner3" type="Control" parent="Stage/Runners"]
+layout_mode = 0
+offset_left = 112.0
+offset_top = 24.0
+offset_right = 160.0
+offset_bottom = 120.0
+
+[node name="Body" type="ColorRect" parent="Stage/Runners/Runner3"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 36.0
+offset_bottom = 78.0
+color = Color(0.92, 0.8, 0.22, 1)
+
+[node name="Head" type="ColorRect" parent="Stage/Runners/Runner3"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 8.0
+offset_right = 34.0
+offset_bottom = 28.0
+color = Color(0.86, 0.74, 0.2, 1)
+
+[node name="LegL" type="ColorRect" parent="Stage/Runners/Runner3"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 22.0
+offset_bottom = 110.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="LegR" type="ColorRect" parent="Stage/Runners/Runner3"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 78.0
+offset_right = 34.0
+offset_bottom = 110.0
+color = Color(0.25, 0.24, 0.22, 1)
+
+[node name="SealPlate" type="Label" parent="Stage"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -48.0
+offset_right = 220.0
+offset_bottom = 48.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 42
+text = "CAPACITY  100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitleCard" type="Label" parent="Stage"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -40.0
+offset_right = 280.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 48
+text = "THE LAST 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CaptionBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -64.0
-offset_right = 220.0
-offset_bottom = -16.0
+offset_top = -108.0
+offset_right = -16.0
+offset_bottom = -56.0
+grow_horizontal = 2
 grow_vertical = 0
-text = "Back — Main menu"
-tooltip_text = "Returns to the main menu. Does not accept a crew or tick the world."
+
+[node name="VBox" type="VBoxContainer" parent="CaptionBar"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Chapter" type="Label" parent="CaptionBar/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 14
+text = "THE SEALING"
+
+[node name="Caption" type="Label" parent="CaptionBar/VBox"]
+layout_mode = 2
+autowrap_mode = 3
+text = ""
 
 [node name="SkipButton" type="Button" parent="."]
 custom_minimum_size = Vector2(48, 48)
@@ -80,16 +416,27 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -140.0
-offset_top = -64.0
+offset_left = -200.0
+offset_top = -48.0
 offset_right = -16.0
-offset_bottom = -16.0
+offset_bottom = -8.0
 grow_horizontal = 0
 grow_vertical = 0
-disabled = true
-focus_mode = 0
 text = "Skip"
-tooltip_text = "Unbound. This button does not skip a cinematic."
+tooltip_text = "Returns to the main menu. Does not accept a crew or tick the world."
 
-[connection signal="finished" from="Video" to="." method="return_to_menu"]
-[connection signal="pressed" from="MenuButton" to="." method="return_to_menu"]
+[node name="ContinueButton" type="Button" parent="."]
+visible = false
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -48.0
+offset_right = 260.0
+offset_bottom = -8.0
+grow_vertical = 0
+disabled = true
+text = "Continue — Main menu"
+tooltip_text = "Returns to the main menu after The Sealing."

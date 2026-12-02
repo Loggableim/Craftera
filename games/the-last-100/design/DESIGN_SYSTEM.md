@@ -67,7 +67,7 @@ Concrete, steel, and rock colors live on the same tokens. The 3D cutaway uses mo
 
 ## Cinematics
 
-Mood stills and interstitial clips live in `design/cinematics/` with ASSET ids in `design/CINEMATICS.md`. Copies for Godot are under `godot/assets/cinematics/`. They are not slice A chrome and are not a playable UI. `scenes/intro.tscn` has unbound `VideoStreamPlayer` nodes for the intro and attack clips.
+Mood stills and interstitial clips live in `design/cinematics/` with ASSET ids in `design/CINEMATICS.md`. Copies for Godot are under `godot/assets/cinematics/`. They are not slice A chrome and are not a playable UI. `scenes/intro.tscn` is a hand-animated story beat (`intro_story.gd`); attack uses `attack_interstitial.tscn`.
 
 Shipped mood plates: main-menu hero, victory, game over, refugee-at-door, hydroponics. Trade, teaching, and epidemic clips are shot-listed only. Bunker room panels are catalogued separately in `design/BUNKER_ROOMS.md`.
 

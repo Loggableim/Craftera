@@ -33,7 +33,7 @@ func go_next() -> void:
 
 
 func open_intro() -> void:
-	# Opens the intro VideoStreamPlayer scene. Does not tick the world.
+	# Opens the hand-animated intro (The Sealing). Does not tick the world.
 	_change(SCENE_INTRO)
 
 

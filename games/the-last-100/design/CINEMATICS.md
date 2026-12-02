@@ -4,15 +4,15 @@ Status date: 2026-12-02. These files are **mood plates and interstitial clips**,
 
 Masters live in `design/cinematics/`. Copies for the Godot project live in `godot/assets/cinematics/` (see that folder’s `IMPORTS.md`). `GOAL.md` remains authoritative for mechanics. Illustrative numbers or baked lettering in a still do not override it.
 
-Godot 4 core video playback is Theora. MP4 masters stay in `design/cinematics/`. Godot `VideoStreamPlayer` nodes load Theora `.ogv` copies under `godot/assets/cinematics/`, transcoded with ffmpeg `libtheora`. Structure tests do not spawn `godot`. Playback in the editor is still unverified.
+Attack interstitial still uses Theora. The **intro** is hand-animated Godot UI (`intro_story.gd`), not a video stream. Lore: `design/LORE.md`. Structure tests do not spawn `godot`.
 
 ## ASSET inventory (files that exist)
 
 | ASSET id | File | Kind | Use |
 | --- | --- | --- | --- |
-| `ASSET_CINEMATIC_INTRO` | `cinematics/intro-bunker.mp4` (Godot: `intro-bunker.ogv`) | video | Establishing bunker cutaway clip. Hook: `scenes/intro.tscn` `Video` (`VideoStreamTheora` `.ogv`), autoplay off. |
-| `ASSET_CINEMATIC_ATTACK_STILL` | `cinematics/attack-approach.jpg` (alias `ASSET_CINEMATIC_ATTACK_STILL.jpg`) | still | Raiders approach a blast door; turret silhouettes on the ridge. Hidden `AttackStill` on `intro.tscn`. |
-| `ASSET_CINEMATIC_ATTACK` | `cinematics/ASSET_CINEMATIC_ATTACK.mp4` (Godot: `ASSET_CINEMATIC_ATTACK.ogv`) | video | Image-to-video from the attack still. Hook: `scenes/intro.tscn` `AttackVideo` (`VideoStreamTheora` `.ogv`), autoplay off, starts hidden. |
+| `ASSET_CINEMATIC_INTRO` | Godot: `scenes/intro.tscn` + `scripts/intro_story.gd` (archived AI masters `intro-bunker.mp4` / `.ogv` unused) | hand-animated | **The Sealing** — Ashfall skyline, Compact runners, shaft descent, capacity plate, title. Skip / Continue → main menu. |
+| `ASSET_CINEMATIC_ATTACK_STILL` | `cinematics/attack-approach.jpg` (alias `ASSET_CINEMATIC_ATTACK_STILL.jpg`) | still | Raiders approach a blast door; turret silhouettes on the ridge. Used under the attack interstitial. |
+| `ASSET_CINEMATIC_ATTACK` | `cinematics/ASSET_CINEMATIC_ATTACK.mp4` (Godot: `ASSET_CINEMATIC_ATTACK.ogv`) | video | Image-to-video from the attack still. Hook: `scenes/attack_interstitial.tscn` only. |
 | `ASSET_CINEMATIC_MAIN_MENU_HERO` | `cinematics/ASSET_CINEMATIC_MAIN_MENU_HERO.jpg` | still | Main-menu establishing hillside / blast-door glow. Baked title lettering is **not** a UI spec. |
 | `ASSET_CINEMATIC_VICTORY` | `cinematics/ASSET_CINEMATIC_VICTORY.jpg` | still | Survival / thriving-bunker mood. Hook: `scenes/victory.tscn`. Presentation stub. |
 | `ASSET_CINEMATIC_GAME_OVER` | `cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | still | Extinction / failed-bunker mood. Hook: `scenes/game_over.tscn`. Presentation stub. |
@@ -23,22 +23,20 @@ Direction plates that are **not** cinematics remain in `design/mockups/`.
 
 Per-room Slice A cutaway targets and wall albedos live in `design/BUNKER_ROOMS.md` (`design/bunker/rooms/` masters, `godot/assets/bunker/rooms/` copies). Hydroponics room panel aligns with `ASSET_CINEMATIC_HYDROPONICS` above.
 
-## Godot VideoStreamPlayer hook points
+## Godot cinematic hook points
 
-`scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene then calls `play_intro()`. Skip stays disabled.
+`scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene runs `play_intro()` as a Tween beat sequence (no `VideoStreamPlayer`). Skip and Continue return to the main menu.
 
-`scenes/attack_interstitial.tscn` is a presentation-only beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Back and clip `finished` return to the cutaway. Not playable combat. No host event and no tower-defense rule plays the clip. Theora `.ogv` files exist; the editor/runtime was not spawned to prove they play.
+`scenes/attack_interstitial.tscn` is a presentation-only beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Back and clip `finished` return to the cutaway. Not playable combat. No host event and no tower-defense rule plays the clip.
 
 | Node | Type | Stream / texture | Bound? |
 | --- | --- | --- | --- |
-| `Intro/Video` | `VideoStreamPlayer` | `res://assets/cinematics/intro-bunker.ogv` | Scene open calls `play_intro()`. `autoplay = false`. `finished` returns to the main menu. |
-| `Intro/AttackVideo` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Hidden on the intro scene. The dedicated attack interstitial is `scenes/attack_interstitial.tscn`. |
+| `Intro` stage | Control + particles + runners | hand-animated (`intro_story.gd`) | Scene open calls `play_intro()`. Beats: Ashfall → Compact → Descent → Seal → title. |
+| `Intro/SkipButton` | `Button` | — | Enabled. Returns to `main_menu.tscn`. Does not accept a crew. |
+| `Intro/ContinueButton` | `Button` | — | Shown after the title beat. Returns to `main_menu.tscn`. |
 | `AttackInterstitial/Video` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Scene open calls `play_attack()`. `autoplay = false`. Still underneath. Back returns to the bunker. Victory / Game over open presentation stubs. |
 | `Victory/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_VICTORY.jpg` | Presentation stub. Continue → main menu. Retry → bunker. Not a kernel win. |
 | `GameOver/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | Presentation stub. Continue → main menu. Retry → bunker. Not a kernel loss. |
-| `Intro/AttackStill` | `TextureRect` | `res://assets/cinematics/attack-approach.jpg` | Unbound. Hidden. Not an interstitial trigger. |
-| `Intro/SkipButton` | `Button` | — | Disabled. Tooltip states it does not skip. |
-| `Intro/MenuButton` | `Button` | — | Returns to `main_menu.tscn`. Does not accept a crew. |
 
 Not done:
 
@@ -58,9 +56,9 @@ Optional follow-ups, also unauthored: crew-builder mood, site-selection exterior
 
 ## Gaps
 
-- No extracted still from `intro-bunker.mp4`.
+- Archived AI intro masters (`intro-bunker.mp4` / `.ogv`) remain on disk unused; live intro is hand-animated.
 - Main-menu hero still includes baked unreadable title lettering. Godot labels must overlay a recrop, or the still should be regenerated without type.
-- Theora `.ogv` copies exist for Godot (`libtheora`, video only). The editor was not opened to confirm decode. MP4 masters remain in `design/cinematics/`. Godot still also has unused MP4 copies.
+- Attack Theora `.ogv` exists; editor decode is unverified.
 - Refugee and hydroponics stills have no scene. They are catalog art only.
 - Attack interstitial is a Godot scene from the bunker Attack button. It is not triggered by tower-defense rules or the host.
 - Trade, teaching, and epidemic clips are shot-listed only.

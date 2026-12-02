@@ -34,7 +34,7 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `data/intro_flow_stub.json`, `data/slice_a_host_report.json` | Display-only JSON. Godot does not spawn Node. JS bridge missing |
 | `scripts/scene_flow.gd` | `go_next()`, `go_back()`, and `open_intro()` change scenes only |
 | `scenes/network_overlay.tscn`, `scripts/network_overlay.gd` | Temporary power/water/air ghost lines, default off |
-| `scenes/intro.tscn`, `scripts/intro.gd` | Intro Theora `.ogv` hook, autoplay off, Skip disabled |
+| `scenes/intro.tscn`, `scripts/intro_story.gd` | Hand-animated intro (The Sealing). Skip / Continue → menu |
 | `scenes/attack_interstitial.tscn` | Attack mood clip from bunker **Attack**; not playable combat |
 | `scenes/victory.tscn`, `scenes/game_over.tscn` | Outcome stubs. Continue → menu, Retry → bunker |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |

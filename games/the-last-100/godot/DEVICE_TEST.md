@@ -57,7 +57,7 @@ Flow: **Main menu → Crew builder → Bunker cutaway** (landscape taps).
 | Crew builder | Unbound shell; Add generalist/expert disabled; JS bridge missing |
 | Bunker cutaway | Orthographic modular rooms (no Label3D PLACEHOLDER captions); HUD chips Food 16 / Water 16 / Air 0 / Power 72 / Gold 60 from checked-in Slice A host report; alert `room.ventilation power dark`; Pause/1x disabled (no sidecar on device) |
 
-Intro/attack `VideoStreamPlayer` nodes now point at Theora `.ogv` copies. That APK export was not re-run. Script parse warnings on `network_overlay.gd` / `crew_accept_stub.gd` did not block the earlier APK.
+Intro is hand-animated (`intro_story.gd`); attack interstitial still uses Theora `.ogv`. A redeploy after the intro rewrite was not re-run in this note.
 
 ## Honest limits
 
