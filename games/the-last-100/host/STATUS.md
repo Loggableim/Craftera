@@ -26,3 +26,5 @@ Slice B smoke (not complete, not kernel-bound) lives in `slice-b/`: `runSliceBSm
 Minigame rewards (not a playable UI) live in `minigames/`: `applyMinigameResult`, `tests/theLast100Minigames.test.js`.
 
 Tower-defense smoke (descriptor only, not playable combat) lives in `tower-defense/`: `runTdSmoke()`, `tests/theLast100TowerDefenseSmoke.test.js`.
+
+Attack interstitial (not playable combat) lives in `attack/`: `runAttackInterstitial()`, `tests/theLast100AttackInterstitial.test.js`.
