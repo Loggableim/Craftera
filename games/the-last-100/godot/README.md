@@ -45,7 +45,8 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
 | `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle/right-drag, one-finger pan, pinch zoom |
 | `scripts/hud_binder.gd` | `apply_snapshot(shell, snapshot)` display copy only |
-| `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD; `apply_bay_progress` lights expandable bays |
+| `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD; `apply_bay_progress` lights expandable bays from the host or `Last100RunState` |
+| `scripts/run_state.gd` | Presentation-only continuous run bag (`user://last100_run_state.json`): materials, `itemInstances`, built bays, attraction/morale/day/flags. Not kernel authority |
 | `scripts/bunker_bay_state.gd` | Starter vs expandable bay visuals under `BunkerShell/Rooms` (no Label3D captions) |
 | `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
 | `assets/PLACEHOLDERS.md` | Cutaway room inventory + remaining overlay stubs |
