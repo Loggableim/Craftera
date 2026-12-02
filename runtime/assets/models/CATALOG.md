@@ -9,6 +9,7 @@ Engine-shared **glTF / FBX / GLB** packs under `runtime/assets/models/`. All ven
 | `quaternius/modular-scifi-megakit` | Modular sci-fi walls, doors, platforms, props, columns | glTF + shared PBR textures | Curated from Modular Sci-Fi MegaKit Standard ([OGA](https://opengameart.org/content/modular-sci-fi-megakit)) |
 | `quaternius/stylized-nature-megakit` | Trees, bushes, grass, rocks, flora | glTF (+ co-located textures) | Curated from Stylized Nature MegaKit Standard ([OGA](https://opengameart.org/content/stylized-nature-megakit)) |
 | `quaternius/animated-characters` | Rigged low-poly characters / animals | FBX | Curated from Ultimate Animated Character Pack ([OGA](https://opengameart.org/content/animated-characters-pack)) |
+| `quaternius/universal-animation-library` | Universal humanoid retarget clips (idle/walk/work/scavenge+) | GLB | Curated Standard free non-RM GLB only ([GAS](https://store.godotengine.org/asset/quaternius/universal-animation-library/) / [itch](https://quaternius.itch.io/universal-animation-library)); Unity FBX + RM + Pro omitted |
 
 ## Kenney
 
