@@ -5,6 +5,7 @@ extends Control
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 ## Flip to true after you approve `assets/cinematics/intro-sealing-review.mp4` / `.ogv`.
+## Default stays plates; do not enable without reviewing INTRO_REVIEW.md.
 const USE_REVIEW_VIDEO := false
 const REVIEW_VIDEO_PATH := "res://assets/cinematics/intro-sealing.ogv"
 
@@ -52,21 +53,24 @@ func _apply_safe_area_chrome() -> void:
 	var inset_right: float = maxf(screen.x - safe.end.x, 16.0)
 	var inset_bottom: float = maxf(screen.y - safe.end.y, 8.0)
 	if skip_button:
-		skip_button.offset_left = -200.0 - inset_right + 16.0
+		skip_button.offset_left = -220.0 - inset_right + 16.0
 		skip_button.offset_right = -inset_right
-		skip_button.offset_top = -48.0 - inset_bottom
+		skip_button.offset_top = -52.0 - inset_bottom
 		skip_button.offset_bottom = -inset_bottom
 	if continue_button:
 		continue_button.offset_left = inset_left
-		continue_button.offset_right = inset_left + 244.0
-		continue_button.offset_top = -48.0 - inset_bottom
+		continue_button.offset_right = inset_left + 264.0
+		continue_button.offset_top = -52.0 - inset_bottom
 		continue_button.offset_bottom = -inset_bottom
 	var caption_bar: Control = get_node_or_null("CaptionBar") as Control
 	if caption_bar:
 		caption_bar.offset_left = inset_left
 		caption_bar.offset_right = -inset_right
-		caption_bar.offset_top = -108.0 - inset_bottom
-		caption_bar.offset_bottom = -56.0 - inset_bottom
+		caption_bar.offset_top = -118.0 - inset_bottom
+		caption_bar.offset_bottom = -60.0 - inset_bottom
+	var vignette: Control = get_node_or_null("CaptionVignette") as Control
+	if vignette:
+		vignette.offset_top = -200.0 - inset_bottom
 
 
 func play_intro() -> void:
@@ -166,11 +170,11 @@ func _run_sequence() -> void:
 	_set_alpha(runners, 0.0)
 	_set_alpha(shaft, 1.0)
 	_beat("DESCENT", "Whoever reached the hydro-works shaft went down before the surface gate locked.")
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.4).timeout
 
 	_set_alpha(shaft, 0.0)
 	_set_alpha(seal_plate, 1.0)
-	_beat("THE SEAL", "The plate reads one hundred. Capacity is not a hope.")
+	_beat("THE SEAL", "The plate reads one hundred. Capacity is not a hope — it is a seal.")
 	await get_tree().create_timer(2.6).timeout
 
 	_set_alpha(seal_plate, 0.0)

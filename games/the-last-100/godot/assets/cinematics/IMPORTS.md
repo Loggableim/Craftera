@@ -6,7 +6,11 @@ Godot writes `.import` sidecars when the editor opens this project. Those sideca
 
 ## Intro
 
-Live intro is **hand-animated** (`res://scenes/intro.tscn` + `scripts/intro_story.gd`). Lore: `design/LORE.md`.
+Live intro is **hand-animated** (`res://scenes/intro.tscn` + `scripts/intro_story.gd`) with plates under `intro/`:
+
+- `ashfall_skyline.jpg`, `compact_runners.jpg`, `hatch_seal.jpg`, `shaft_descent.jpg`
+
+Default path stays plates (`USE_REVIEW_VIDEO=false`). Lore: `design/LORE.md`.
 
 Archived AI masters left unused on disk:
 

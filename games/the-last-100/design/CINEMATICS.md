@@ -10,8 +10,8 @@ Attack interstitial still uses Theora. The **intro** is hand-animated Godot UI (
 
 | ASSET id | File | Kind | Use |
 | --- | --- | --- | --- |
-| `ASSET_CINEMATIC_INTRO` | Godot: `scenes/intro.tscn` + `intro_story.gd`; plates `assets/cinematics/intro/*.jpg`; review clip `intro-sealing-review.mp4` / optional `intro-sealing.ogv` | plates (+ optional AI video) | **The Sealing**. Default = still plates + Tween (`USE_REVIEW_VIDEO=false`). AI video candidate gated by `design/cinematics/INTRO_REVIEW.md`. |
-| `ASSET_CINEMATIC_ATTACK_STILL` | `cinematics/attack-approach.jpg` (alias `ASSET_CINEMATIC_ATTACK_STILL.jpg`) | still | Raiders approach a blast door; turret silhouettes on the ridge. Used under the attack interstitial. |
+| `ASSET_CINEMATIC_INTRO` | Godot: `scenes/intro.tscn` + `intro_story.gd`; plates `assets/cinematics/intro/*.jpg` (`ashfall_skyline`, `compact_runners`, `hatch_seal`, `shaft_descent`); review clip `intro-sealing-review.mp4` / optional `intro-sealing.ogv` | plates (+ optional AI video) | **The Sealing**. Default = still plates + Tween (`USE_REVIEW_VIDEO=false`). AI video candidate gated by `design/cinematics/INTRO_REVIEW.md`. |
+| `ASSET_CINEMATIC_ATTACK_STILL` | `cinematics/attack-approach.jpg` (alias `ASSET_CINEMATIC_ATTACK_STILL.jpg`) | still | Raiders approach a blast door; turret silhouettes on the ridge. Full-bleed under the attack interstitial. |
 | `ASSET_CINEMATIC_ATTACK` | `cinematics/ASSET_CINEMATIC_ATTACK.mp4` (Godot: `ASSET_CINEMATIC_ATTACK.ogv`) | video | Image-to-video from the attack still. Hook: `scenes/attack_interstitial.tscn` only. |
 | `ASSET_CINEMATIC_MAIN_MENU_HERO` | `cinematics/ASSET_CINEMATIC_MAIN_MENU_HERO.jpg` | still | Main-menu establishing hillside / blast-door glow. Baked title lettering is **not** a UI spec. |
 | `ASSET_CINEMATIC_VICTORY` | `cinematics/ASSET_CINEMATIC_VICTORY.jpg` | still | Survival / thriving-bunker mood. Hook: `scenes/victory.tscn`. Presentation stub. |
@@ -27,16 +27,16 @@ Per-room Slice A cutaway targets and wall albedos live in `design/BUNKER_ROOMS.m
 
 `scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene runs `play_intro()` as a Tween beat sequence (no `VideoStreamPlayer`). Skip and Continue return to the main menu.
 
-`scenes/attack_interstitial.tscn` is a presentation-only beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Back and clip `finished` return to the cutaway. Not playable combat. No host event and no tower-defense rule plays the clip.
+`scenes/attack_interstitial.tscn` is a presentation-only beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Skip, Back, and clip `finished` return to the cutaway. Not playable combat. No host event and no tower-defense rule plays the clip.
 
 | Node | Type | Stream / texture | Bound? |
 | --- | --- | --- | --- |
 | `Intro` stage | Control + particles + runners | hand-animated (`intro_story.gd`) | Scene open calls `play_intro()`. Beats: Ashfall → Compact → Descent → Seal → title. |
 | `Intro/SkipButton` | `Button` | — | Enabled. Returns to `main_menu.tscn`. Does not accept a crew. |
 | `Intro/ContinueButton` | `Button` | — | Shown after the title beat. Returns to `main_menu.tscn`. |
-| `AttackInterstitial/Video` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Scene open calls `play_attack()`. `autoplay = false`. Still underneath. Back returns to the bunker. Victory / Game over open presentation stubs. |
-| `Victory/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_VICTORY.jpg` | Presentation stub. Continue → main menu. Retry → bunker. Not a kernel win. |
-| `GameOver/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | Presentation stub. Continue → main menu. Retry → bunker. Not a kernel loss. |
+| `AttackInterstitial/Video` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Scene open calls `play_attack()`. `autoplay = false`. Full-bleed still underneath. Caption bar + Skip / Back return to the bunker. Victory / Game over open presentation stubs. |
+| `Victory/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_VICTORY.jpg` | Full-bleed still + caption. Continue → main menu. Retry → bunker. Not a kernel win. |
+| `GameOver/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | Full-bleed still + caption. Continue → main menu. Retry → bunker. Not a kernel loss. |
 
 Not done:
 
