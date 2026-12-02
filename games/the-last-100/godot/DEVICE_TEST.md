@@ -64,5 +64,5 @@ Intro/attack `VideoStreamPlayer` nodes now point at Theora `.ogv` copies. That A
 - No live kernel tick on device. The desktop sidecar cannot run on Android.
 - The phone does not run Node. The APK shows the checked-in stub unless `data/live/` was written on the desktop and then packed by a new export. That packed file is still frozen. It is not a device-side host.
 - Desktop live demo: `node scripts/last100-sidecar.js`, then open the Godot project (see `DESKTOP_SIDECAR.md`). Static file refresh only: `node scripts/export-last100-host.js`.
-- Touch pan/pinch for the cutaway camera is not implemented.
+- Cutaway camera: one-finger drag pans; pinch zooms. Desktop keeps WASD/arrows, wheel, and middle/right-drag.
 - Battery was ~24% during first probe; keep the phone charged for longer soak taps.

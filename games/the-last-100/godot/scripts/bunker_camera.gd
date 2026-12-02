@@ -1,16 +1,20 @@
 extends Node3D
 ## Orthographic cutaway camera rig: pan and zoom hooks only.
-## Does not own simulation state. Touch/pinch can call pan_by / zoom_by later.
+## Does not own simulation state. Keyboard, mouse, one-finger drag, and pinch call pan_by / zoom_by.
 
 @export var pan_speed: float = 14.0
 @export var zoom_speed: float = 10.0
 @export var min_size: float = 8.0
 @export var max_size: float = 48.0
 @export var drag_pan_scale: float = 0.04
+@export var pinch_zoom_scale: float = 0.05
 
 @onready var camera: Camera3D = $Camera3D
 
 var _dragging: bool = false
+## Active screen touches: finger index -> viewport position.
+var _touches: Dictionary = {}
+var _pinch_distance: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +54,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_handle_screen_touch(event as InputEventScreenTouch)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenDrag:
+		_handle_screen_drag(event as InputEventScreenDrag)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_WHEEL_UP and mouse.pressed:
@@ -61,3 +73,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		var motion := event as InputEventMouseMotion
 		pan_by(Vector2(-motion.relative.x, motion.relative.y) * drag_pan_scale)
+
+
+func _handle_screen_touch(touch: InputEventScreenTouch) -> void:
+	if touch.pressed:
+		_touches[touch.index] = touch.position
+		if _touches.size() >= 2:
+			_pinch_distance = _touch_distance()
+		else:
+			_pinch_distance = 0.0
+	else:
+		_touches.erase(touch.index)
+		if _touches.size() >= 2:
+			_pinch_distance = _touch_distance()
+		else:
+			_pinch_distance = 0.0
+
+
+func _handle_screen_drag(drag: InputEventScreenDrag) -> void:
+	_touches[drag.index] = drag.position
+	if _touches.size() >= 2:
+		var dist := _touch_distance()
+		if _pinch_distance > 0.0:
+			# Pinch out → zoom in (smaller ortho size).
+			zoom_by(-((dist - _pinch_distance) * pinch_zoom_scale))
+		_pinch_distance = dist
+	elif _touches.size() == 1:
+		pan_by(Vector2(-drag.relative.x, drag.relative.y) * drag_pan_scale)
+
+
+func _touch_distance() -> float:
+	if _touches.size() < 2:
+		return 0.0
+	var positions: Array = _touches.values()
+	var a: Vector2 = positions[0] as Vector2
+	var b: Vector2 = positions[1] as Vector2
+	return a.distance_to(b)

@@ -37,7 +37,7 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `scenes/victory.tscn`, `scenes/game_over.tscn` | Outcome stubs. Continue → menu, Retry → bunker |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
-| `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle-drag |
+| `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle/right-drag, one-finger pan, pinch zoom |
 | `scripts/hud_binder.gd` | `apply_snapshot(shell, snapshot)` display copy only |
 | `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD |
 | `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
@@ -58,4 +58,4 @@ Details: `DESKTOP_SIDECAR.md`. Android APKs cannot use the sidecar.
 
 ## Next presentation task
 
-Keep Godot non-authoritative, deepen the sidecar command surface, and replace CSG stubs with reusable room meshes. Touch pan/pinch can follow. Do not mark the phone APK as a finished vertical slice.
+Keep Godot non-authoritative, deepen the sidecar command surface, and replace CSG stubs with reusable room meshes. Do not mark the phone APK as a finished vertical slice.

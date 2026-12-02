@@ -25,7 +25,7 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 
 | Piece | What it does now |
 | --- | --- |
-| Orthographic camera | `pan_by` / `zoom_by`. Keyboard, wheel, and middle-drag. |
+| Orthographic camera | `pan_by` / `zoom_by`. Keyboard, wheel, middle/right-drag, one-finger drag pan, and pinch zoom. |
 | HUD host | `scripts/hud.gd` calls `layout_profile` and instances the compact shell (phone landscape or portrait) or the comfortable shell (tablet and desktop). The default 1280×720 window is the tablet profile, not a locked layout. |
 | HUD binder | `HUD.apply_snapshot(snapshot: Dictionary)` copies chip and alert text. The cutaway root forwards that call. Missing keys stay `—`. |
 | Network overlay | `apply_network_overlay(graph: Dictionary)` draws `from` / `to` / `network` / `broken` ghost lines. Power, water, and air layers start **hidden**. Toggles only show lines. This is not a routing UI. |
@@ -64,4 +64,4 @@ UI frames and icons are listed in `assets/ASSET_INDEX.md`. They are art, not a r
 
 ## Still open
 
-Replace CSG rooms with reusable meshes. The file bridge is still static. The desktop sidecar is the live host path; Android cannot use it. Touch pan and pinch are not implemented. Do not treat the APK or unbound shells as a finished vertical slice.
+Replace CSG rooms with reusable meshes. The file bridge is still static. The desktop sidecar is the live host path; Android cannot use it. Do not treat the APK or unbound shells as a finished vertical slice.
