@@ -1,0 +1,199 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+[ext_resource type="Environment" path="res://environments/bunker_env.tres" id="4_env"]
+[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="5_concrete"]
+[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="6_steel"]
+[ext_resource type="Material" path="res://materials/rock_placeholder.tres" id="7_rock"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_generator"]
+size = Vector3(1.6, 2.2, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cable"]
+size = Vector3(22, 0.12, 0.18)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pipe"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 20.0
+
+[node name="BunkerCutaway" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("4_env")
+
+[node name="WarmKeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 6, 16, 10)
+light_color = Color(1, 0.86, 0.7, 1)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="FillLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 8)
+light_color = Color(1, 0.82, 0.62, 1)
+light_energy = 2.4
+omni_range = 28.0
+
+[node name="CameraRig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 32)
+script = ExtResource("2_cam")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+projection = 1
+current = true
+size = 24.0
+near = 0.05
+far = 400.0
+
+[node name="BunkerShell" type="Node3D" parent="."]
+
+[node name="PLACEHOLDER_SurfaceLandscape" type="CSGBox3D" parent="BunkerShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, 0)
+size = Vector3(56, 3, 18)
+material = ExtResource("7_rock")
+
+[node name="PLACEHOLDER_RockOverburden" type="CSGBox3D" parent="BunkerShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -6)
+size = Vector3(56, 2, 6)
+material = ExtResource("7_rock")
+
+[node name="PLACEHOLDER_SteelFrame" type="CSGBox3D" parent="BunkerShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, -3.6)
+size = Vector3(48, 10.2, 0.3)
+material = ExtResource("6_steel")
+
+[node name="PLACEHOLDER_Corridor" type="CSGBox3D" parent="BunkerShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+size = Vector3(46, 1.2, 3.2)
+material = ExtResource("5_concrete")
+
+[node name="Rooms" type="Node3D" parent="BunkerShell"]
+
+[node name="PLACEHOLDER_Room_Generator" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Generator"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Generator"
+modulate = Color(0.831373, 0.686275, 0.215686, 1)
+
+[node name="PLACEHOLDER_GeneratorCore" type="MeshInstance3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Generator"]
+mesh = SubResource("BoxMesh_generator")
+surface_material_override/0 = ExtResource("6_steel")
+
+[node name="PLACEHOLDER_Room_WaterTreatment" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_WaterTreatment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Water treatment"
+modulate = Color(0.34902, 0.721569, 0.878431, 1)
+
+[node name="PLACEHOLDER_Room_Ventilation" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Ventilation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Ventilation"
+modulate = Color(0.54902, 0.819608, 0.94902, 1)
+
+[node name="PLACEHOLDER_Room_Storage" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Storage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Storage"
+modulate = Color(0.901961, 0.882353, 0.815686, 1)
+
+[node name="PLACEHOLDER_Room_Workshop" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Workshop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Workshop"
+modulate = Color(0.419608, 0.45098, 0.501961, 1)
+
+[node name="PLACEHOLDER_Room_Dormitory" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 7.2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Dormitory"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Dormitory"
+modulate = Color(0.831373, 0.686275, 0.215686, 1)
+
+[node name="PLACEHOLDER_Room_Canteen" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 7.2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Canteen"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Canteen"
+modulate = Color(0.45098, 0.721569, 0.380392, 1)
+
+[node name="PLACEHOLDER_Room_Hydroponics" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 7.2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Hydroponics"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Hydroponics"
+modulate = Color(0.45098, 0.721569, 0.380392, 1)
+
+[node name="PLACEHOLDER_Room_Clinic" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 7.2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Clinic"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Clinic"
+modulate = Color(0.819608, 0.321569, 0.321569, 1)
+
+[node name="PLACEHOLDER_Room_Security" type="CSGBox3D" parent="BunkerShell/Rooms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 7.2, 0)
+size = Vector3(7, 4, 6)
+material = ExtResource("5_concrete")
+
+[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Security"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
+pixel_size = 0.02
+text = "PLACEHOLDER — Security"
+modulate = Color(0.94902, 0.717647, 0.219608, 1)
+
+[node name="PLACEHOLDER_CableTray" type="MeshInstance3D" parent="BunkerShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3.2, 2.4)
+mesh = SubResource("BoxMesh_cable")
+surface_material_override/0 = ExtResource("6_steel")
+
+[node name="PLACEHOLDER_WaterPipe" type="MeshInstance3D" parent="BunkerShell"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2, 1.1, 2.2)
+mesh = SubResource("CylinderMesh_pipe")
+surface_material_override/0 = ExtResource("6_steel")
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

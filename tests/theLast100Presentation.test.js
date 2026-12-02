@@ -1,0 +1,145 @@
+'use strict';
+
+/**
+ * Structure checks for The Last 100 Godot 4 presentation project.
+ * Does not spawn Godot. Does not claim a playable game.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const PRESENTATION = path.join(ROOT, 'games', 'the-last-100', 'godot');
+
+function read(rel) {
+  return fs.readFileSync(path.join(PRESENTATION, rel), 'utf8');
+}
+
+function walk(dir, visit) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '.godot') continue;
+      walk(full, visit);
+    } else {
+      visit(full);
+    }
+  }
+}
+
+test('Godot 4 presentation project files exist', () => {
+  const required = [
+    'project.godot',
+    'README.md',
+    'scenes/bunker_cutaway.tscn',
+    'scenes/hud.tscn',
+    'scripts/presentation_root.gd',
+    'scripts/bunker_camera.gd',
+    'scripts/hud.gd',
+    'themes/tokens.gd',
+    'themes/bunker_ui.tres',
+    'materials/concrete_placeholder.tres',
+    'materials/steel_placeholder.tres',
+    'materials/rock_placeholder.tres',
+    'environments/bunker_env.tres',
+    'assets/PLACEHOLDERS.md',
+    'icon.svg',
+  ];
+  for (const rel of required) {
+    assert.ok(fs.existsSync(path.join(PRESENTATION, rel)), rel);
+  }
+});
+
+test('project.godot is Godot 4.7 with orthographic cutaway main scene', () => {
+  const project = read('project.godot');
+  assert.match(project, /config_version=5/);
+  assert.match(project, /PackedStringArray\("4\.7"/);
+  assert.match(project, /run\/main_scene="res:\/\/scenes\/bunker_cutaway\.tscn"/);
+  assert.match(project, /window\/size\/viewport_width=1280/);
+  assert.match(project, /window\/size\/viewport_height=720/);
+  assert.match(project, /window\/handheld\/orientation=4/);
+  assert.match(project, /camera_pan_left/);
+  assert.match(project, /camera_zoom_in/);
+  assert.doesNotMatch(project, /leaderboard|store|iap|monetization/i);
+});
+
+test('cutaway scene is orthographic with labeled placeholder rooms', () => {
+  const scene = read('scenes/bunker_cutaway.tscn');
+  assert.match(scene, /\[node name="Camera3D" type="Camera3D"/);
+  assert.match(scene, /projection = 1/);
+  assert.match(scene, /type="CSGBox3D"/);
+  assert.match(scene, /type="MeshInstance3D"/);
+  const rooms = [
+    'Generator',
+    'Water treatment',
+    'Ventilation',
+    'Storage',
+    'Workshop',
+    'Dormitory',
+    'Canteen',
+    'Hydroponics',
+    'Clinic',
+    'Security',
+  ];
+  for (const room of rooms) {
+    assert.match(scene, new RegExp(`PLACEHOLDER — ${room}`));
+  }
+});
+
+test('camera script exposes pan and zoom hooks', () => {
+  const camera = read('scripts/bunker_camera.gd');
+  assert.match(camera, /func pan_by\(offset: Vector2\)/);
+  assert.match(camera, /func zoom_by\(delta: float\)/);
+  assert.match(camera, /PROJECTION_ORTHOGONAL/);
+  assert.doesNotMatch(camera, /gold_inventory|resident_count|tick\s*\+=/);
+});
+
+test('presentation GDScript is non-authoritative and has no fake store', () => {
+  const scripts = [];
+  walk(path.join(PRESENTATION, 'scripts'), (file) => {
+    if (file.endsWith('.gd')) scripts.push(fs.readFileSync(file, 'utf8'));
+  });
+  assert.ok(scripts.length >= 3);
+  const joined = scripts.join('\n');
+  assert.match(joined, /godot-presentation/);
+  assert.match(joined, /func apply_snapshot/);
+  assert.match(joined, /func submit_command/);
+  assert.doesNotMatch(joined, /EUR 0\.99|var gold\s*[:=]|gold_balance/);
+  assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'scenes', 'store.tscn')), false);
+  assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'scenes', 'leaderboard.tscn')), false);
+});
+
+test('theme tokens use dark charcoal and gold accents', () => {
+  const tokens = read('themes/tokens.gd');
+  const theme = read('themes/bunker_ui.tres');
+  assert.match(tokens, /const GOLD := Color\("d4af37"\)/);
+  assert.match(tokens, /const CHARCOAL := Color\("1a1c1e"\)/);
+  assert.match(tokens, /UTILITY_POWER/);
+  assert.match(tokens, /TOUCH_MIN_SIZE := Vector2\(48, 48\)/);
+  assert.match(theme, /Last100\/colors\/gold = Color\(0\.831373, 0\.686275, 0\.215686, 1\)/);
+  assert.match(theme, /Last100\/constants\/touch_min_height = 48/);
+});
+
+test('README states presentation-only and that Godot may be missing on CI', () => {
+  const readme = read('README.md');
+  assert.match(readme, /presentation-only/i);
+  assert.match(readme, /not a playable game/i);
+  assert.match(readme, /JavaScript kernel/);
+  assert.match(readme, /may be missing on CI/i);
+  assert.match(readme, /do not spawn `godot`/i);
+  assert.match(readme, /runtime\/godot\//);
+});
+
+test('presentation tree does not implement the simulation kernel', () => {
+  assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
+  const scripts = [];
+  walk(path.join(PRESENTATION, 'scripts'), (file) => {
+    if (file.endsWith('.gd')) scripts.push(fs.readFileSync(file, 'utf8'));
+  });
+  const joined = scripts.join('\n');
+  assert.doesNotMatch(joined, /func tick\s*\(/);
+  assert.doesNotMatch(joined, /simulation\/kernel/);
+});

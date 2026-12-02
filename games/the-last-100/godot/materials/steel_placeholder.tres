@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "PLACEHOLDER_steel"
+albedo_color = Color(0.419608, 0.45098, 0.501961, 1)
+metallic = 0.72
+roughness = 0.38

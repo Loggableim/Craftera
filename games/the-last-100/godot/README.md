@@ -1,0 +1,39 @@
+# The Last 100 — Godot 4 presentation
+
+This folder is a **presentation-only** Godot 4.7 project: orthographic bunker cutaway, camera pan/zoom hooks, dark industrial UI tokens, and labeled placeholder rooms. It is **not a playable game**.
+
+## Authority
+
+Simulation authority stays in the host-agnostic **JavaScript kernel** (`simulation/kernel/`, SIM-02). Godot is `godot-presentation`: it may later render snapshots and submit command envelopes. GDScript here must not tick the world, keep inventories, or invent residents, gold balances, scores, or store state.
+
+ADR-SIM-001 lists this role as `games/<game-id>/presentation/`. This workstream keeps a self-contained Godot project at `games/the-last-100/godot/` so `project.godot` is the editor root. Do not route bunker rules through `runtime/godot/` (that tree is the UGC compiler).
+
+## Godot binary
+
+The Godot 4 editor/runtime **may be missing on CI and on this machine**. Valid project files are still committed. Node tests under `tests/theLast100Presentation.test.js` check file presence and structure only; they do not spawn `godot`.
+
+If a Godot 4.7+ binary is installed:
+
+```text
+godot --path games/the-last-100/godot --quit
+```
+
+Headless import is optional. Opening the project in the editor generates `.godot/` locally (gitignored).
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `project.godot` | Godot 4.7, landscape 1280×720, main scene |
+| `scenes/bunker_cutaway.tscn` | Orthographic cutaway shell, CSG rooms, mesh stubs |
+| `scenes/hud.tscn` | Dark charcoal HUD with gold accents; chips show "—" |
+| `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle-drag |
+| `scripts/presentation_root.gd` | Empty `apply_snapshot` / `submit_command` hooks |
+| `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum |
+| `assets/PLACEHOLDERS.md` | Temporary CSG/mesh inventory |
+
+HUD navigation is disabled and unlabeled as bound UI. There is no store, speed purchase, monetization, or leaderboard screen.
+
+## Next presentation task
+
+After SIM-02 provides snapshots: bind HUD chips and room occupancy to kernel envelopes (SIM-10), keep Godot non-authoritative, and replace CSG stubs with reusable room meshes. Touch pan/pinch and an infrastructure overlay can follow. Do not mark a playable vertical slice until the kernel and snapshot bridge exist.
