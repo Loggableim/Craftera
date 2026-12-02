@@ -188,3 +188,93 @@ test('Godot event_decision posts event-choose when sidecar is connected', () => 
   assert.match(client, /event-advance-day/);
   assert.match(client, /\/event/);
 });
+
+test('event edge cases: choose without draw, double-choose, unknown choice, empty advance-day', () => {
+  const { SidecarSessionError } = require('../games/the-last-100/host/sidecar');
+  const session = createSidecarSession({ seed: 21, writeLiveEvent: false, eventDrawChance: 0 });
+
+  assert.throws(
+    () => session.command({ type: 'event-choose', eventId: 'event.refugee-at-door', choiceId: 'admit' }),
+    (error) => error instanceof SidecarSessionError && error.code === 'event-not-pending',
+  );
+  assert.strictEqual(session.snapshot().eventJournal.pendingCount, 0);
+  assert.strictEqual(session.snapshot().eventJournal.appliedToKernel, false);
+
+  const emptyDay = session.command({ type: 'event-advance-day', days: 2 });
+  assert.strictEqual(emptyDay.command.detail.day, 2);
+  assert.deepStrictEqual(emptyDay.command.detail.fired, []);
+  assert.strictEqual(emptyDay.command.detail.appliedToKernel, false);
+
+  session.command({ type: 'event-draw', eventId: 'event.refugee-at-door' });
+  assert.throws(
+    () => session.command({ type: 'event-choose', eventId: 'event.refugee-at-door', choiceId: 'nope' }),
+    (error) => error instanceof SidecarSessionError && error.code === 'unknown-choice',
+  );
+  assert.strictEqual(session.snapshot().pendingEvent.eventId, 'event.refugee-at-door');
+  assert.strictEqual(session.snapshot().eventJournal.pendingCount, 1);
+
+  session.command({ type: 'event-choose', eventId: 'event.refugee-at-door', choiceId: 'admit' });
+  assert.throws(
+    () => session.command({ type: 'event-choose', eventId: 'event.refugee-at-door', choiceId: 'admit' }),
+    (error) => error instanceof SidecarSessionError && error.code === 'event-not-pending',
+  );
+  assert.strictEqual(session.snapshot().pendingEvent, null);
+  assert.ok(session.snapshot().eventJournal.pendingConsequenceCount >= 1);
+});
+
+test('nested payload event commands and drawEvent force/skip on advance', () => {
+  const nested = createSidecarSession({ seed: 22, writeLiveEvent: false, eventDrawChance: 0 });
+  const drawn = nested.command({
+    type: 'event-draw',
+    payload: { eventId: 'event.raid-warning' },
+  });
+  assert.strictEqual(drawn.pendingEvent.eventId, 'event.raid-warning');
+  assert.strictEqual(drawn.pendingEvent.appliedToKernel, false);
+
+  const chosen = nested.command({
+    type: 'event-choose',
+    payload: { eventId: 'event.raid-warning', choiceId: 'deterrent' },
+  });
+  assert.strictEqual(chosen.command.detail.choiceId, 'deterrent');
+  assert.strictEqual(chosen.pendingEvent, null);
+  assert.strictEqual(chosen.eventJournal.flags['flag.showed-teeth'], true);
+
+  const advanced = nested.command({
+    type: 'event-advance-day',
+    payload: { days: 3 },
+  });
+  assert.strictEqual(advanced.command.detail.day, 3);
+  assert.strictEqual(advanced.command.detail.days, 3);
+  assert.strictEqual(advanced.command.detail.appliedToKernel, false);
+
+  const forceSession = createSidecarSession({ seed: 1, writeLiveEvent: false, eventDrawChance: 0 });
+  forceSession.command({ type: 'resume' });
+  const start = forceSession.snapshot().tick;
+  const toBoundary = ((24 - (start % 24)) % 24) || 24;
+  const forced = forceSession.command({
+    type: 'advance',
+    payload: { ticks: toBoundary, drawEvent: true },
+  });
+  assert.ok(forced.command.detail.daysApplied >= 1);
+  assert.strictEqual(forced.command.detail.chanceDrawn, true);
+  assert.ok(forced.pendingEvent);
+  assert.strictEqual(forced.pendingEvent.appliedToKernel, false);
+  assert.strictEqual(forced.commandCount, 2);
+
+  const skipSession = createSidecarSession({ seed: 1, writeLiveEvent: false, eventDrawChance: 1 });
+  skipSession.command({ type: 'resume' });
+  const skipStart = skipSession.snapshot().tick;
+  const skipBoundary = ((24 - (skipStart % 24)) % 24) || 24;
+  const skipped = skipSession.command({ type: 'advance', ticks: skipBoundary, drawEvent: false });
+  assert.ok(skipped.command.detail.daysApplied >= 1);
+  assert.strictEqual(skipped.command.detail.chanceDrawn, false);
+  assert.strictEqual(skipped.pendingEvent, null);
+
+  const accepted = forceSession.command({ type: 'accept-crew', templateId: 'crew.shape.mixed' });
+  assert.strictEqual(accepted.crew.crewSize, 8);
+  assert.strictEqual(accepted.pendingEvent, null);
+  assert.strictEqual(accepted.eventJournal.pendingCount, 0);
+  forceSession.command({ type: 'resume' });
+  const after = forceSession.command({ type: 'advance', ticks: 1 });
+  assert.strictEqual(after.command.detail.advanced, 1);
+});

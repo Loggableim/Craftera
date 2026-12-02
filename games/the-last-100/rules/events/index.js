@@ -827,17 +827,13 @@ function readUnit(rng, seed, drawCount) {
 function findPendingIndex(pending, id) {
   let byOccurrence = -1;
   let byEvent = -1;
-  let eventHits = 0;
   for (let i = 0; i < pending.length; i += 1) {
-    if (pending[i].occurrenceId === id) byOccurrence = i;
-    if (pending[i].eventId === id) {
-      byEvent = i;
-      eventHits += 1;
-    }
+    if (byOccurrence === -1 && pending[i].occurrenceId === id) byOccurrence = i;
+    // FIFO: first eventId match (matches Godot pending[0] when ids collide).
+    if (byEvent === -1 && pending[i].eventId === id) byEvent = i;
   }
   if (byOccurrence !== -1) return byOccurrence;
-  if (eventHits === 1) return byEvent;
-  return -1;
+  return byEvent;
 }
 
 function applyFlagLists(flags, flagSet, flagClear) {

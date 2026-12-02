@@ -344,7 +344,6 @@ function createSidecarSession(options) {
       chanceDrawn = maybeChanceDraw(true);
     }
 
-    commandCount += 1;
     return {
       advanced: ticks,
       daysApplied: stepped.daysApplied,
@@ -495,8 +494,20 @@ function createSidecarSession(options) {
     };
   }
 
+  function normalizeCommand(raw) {
+    const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const nested = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+      ? body.payload
+      : null;
+    // Accept flat Godot bodies and nested { type, payload } clients.
+    // Top-level fields win over payload so explicit overrides stay authoritative.
+    const merged = nested ? { ...nested, ...body } : { ...body };
+    delete merged.payload;
+    return merged;
+  }
+
   function command(raw) {
-    const body = raw && typeof raw === 'object' ? raw : {};
+    const body = normalizeCommand(raw);
     const type = typeof body.type === 'string' ? body.type.trim() : '';
     if (!type) fail('missing-type', 'command.type is required');
 

@@ -137,6 +137,45 @@ test('choices set flags and delayed consequences that fire on advanceDay', () =>
   );
 });
 
+test('edge cases: unknown choice, double resolve, empty advanceDay keep journal intact', () => {
+  const events = createEventRules();
+  let journal = events.schedule(events.createJournal({ seed: 'edge' }), 'event.refugee-at-door');
+
+  assert.throws(
+    () => events.resolveChoice(events.createJournal({ seed: 'edge' }), 'event.refugee-at-door', 'admit'),
+    (error) => error instanceof EventError && error.code === ERROR_CODES.EVENT_NOT_PENDING,
+  );
+
+  assert.throws(
+    () => events.resolveChoice(journal, 'event.refugee-at-door', 'not-a-choice'),
+    (error) => error instanceof EventError && error.code === ERROR_CODES.UNKNOWN_CHOICE,
+  );
+  assert.strictEqual(journal.pending.length, 1);
+  assert.strictEqual(journal.resolved.length, 0);
+
+  journal = events.resolveChoice(journal, 'event.refugee-at-door', 'admit');
+  assert.throws(
+    () => events.resolveChoice(journal, 'event.refugee-at-door', 'admit'),
+    (error) => error instanceof EventError && error.code === ERROR_CODES.EVENT_NOT_PENDING,
+  );
+
+  const empty = events.advanceDay(events.createJournal({ seed: 'edge-day' }), 2);
+  assert.strictEqual(empty.day, 2);
+  assert.deepStrictEqual(empty.events[0].fired, []);
+  assert.strictEqual(empty.events[0].appliedToKernel, false);
+  assert.strictEqual(empty.pendingConsequences.length, 0);
+
+  // Duplicate pending eventIds resolve FIFO by eventId (first occurrence).
+  let stacked = events.schedule(events.createJournal({ seed: 'stack' }), 'event.morale-dip');
+  stacked = events.schedule(stacked, 'event.morale-dip');
+  assert.strictEqual(stacked.pending.length, 2);
+  const firstId = stacked.pending[0].occurrenceId;
+  const choiceId = events.eventOf('event.morale-dip').choices[0].id;
+  stacked = events.resolveChoice(stacked, 'event.morale-dip', choiceId);
+  assert.strictEqual(stacked.resolved[0].occurrenceId, firstId);
+  assert.strictEqual(stacked.pending.length, 1);
+});
+
 test('event sources stay free of kernel and host builtins', () => {
   const files = [];
   walk(RULES_DIR, (file) => {
