@@ -5,8 +5,7 @@
  *
  * Hosts pass already-parsed content tables. This barrel does not import
  * the simulation kernel, tick a world, or claim playability.
- * Later-slice factories (refugees, trade, TD, speed, score, disease) stay
- * out of the Slice A harness.
+ * Later-slice factories stay out of the Slice A harness.
  */
 
 const { createFoundingCrewRules } = require('./founding-crew');
@@ -22,6 +21,7 @@ const { createTowerDefenseRules } = require('./tower-defense');
 const { createSpeedRules } = require('./speed');
 const { createScoreRules } = require('./score');
 const { createDiseaseRules } = require('./disease');
+const { createWeatherRules } = require('./weather');
 
 module.exports = {
   createFoundingCrewRules,
@@ -37,4 +37,5 @@ module.exports = {
   createSpeedRules,
   createScoreRules,
   createDiseaseRules,
+  createWeatherRules,
 };
