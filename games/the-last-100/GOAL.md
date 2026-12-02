@@ -1,0 +1,23 @@
+# The Last 100 — Master Game Design Goal
+
+Status: active design specification, not implemented. User-confirmed direction: bunker management inspired by the management depth of Theme Hospital, Fallout Shelter, Constructor and tower defense, with original identity, assets and rules.
+
+## Core rules
+- Start in a partially operational underground bunker with capacity for up to 100 residents, not exactly 100 starting residents. Expand capacity later; no open-world civilization-building requirement.
+- Founding crew is selected by the player before the run using a finite creation-point budget separate from starting trade currency (Credits). Many cheap generalists or fewer expensive experts are equally valid strategies; mixed crews allowed. Validate budget, capacity and minimum viable crew. Prices, starting budget and minimum crew size are balance parameters, not fixed commitments.
+- Residents receive no recurring salaries or weekly Credit charges. They consume food, water, oxygen, shelter, medicine and other physical supplies. External recruitment may have one-time transport, equipment or mediation costs; free arrivals are possible. No purchasable residents for real money.
+- Individual persistent NPCs have skills, learning aptitude, health, needs, personality, relationships, loyalty and autonomous behavior. Experts teach novices; teaching consumes time and facilities and competes with production. Knowledge can disappear when its last holder dies unless transferred or recoverable from records.
+- Build, furnish, staff, maintain and expand rooms; construction takes labor, materials and time. Simulate power, water, air, food, storage, logistics, maintenance and cascading failures. Player assigns jobs and priorities; NPCs perform them autonomously.
+- Outside clans have evolving inventories, needs, prices, relationships, reputation and intentions. Trade, production contracts, expeditions and services earn Credits. Offers may be honest, overpriced, defective, fraudulent or lead to ambushes. Inspection, negotiation and guarded exchange reduce but never eliminate risk. Use fictional game mechanics.
+- Refugees may be ordinary survivors, hidden talents, defectors, spies or hostile infiltrators. Hidden background and intent generated before the player's decision, not retroactively. Refugee status itself does not imply hostility. Admission, medical checks, interviews, probation, access permissions and observation are optional tools with costs, imperfect information and false positives. Loyalty may evolve; betrayal and sabotage follow simulated motives and opportunities, not arbitrary punishment.
+- Tower defense: fictional enemy waves and attacks, defensive rooms, guards, barriers and turrets; integrate resource use, maintenance, power and staffing. Attacks may damage rooms and interrupt production. Internal security and external defense interact.
+- Presentation: original atmospheric 2D/2.5D bunker cross-section, visible residents, rooms, corridors and infrastructure; Godot 4 intended. Mobile-first, responsive layout; orientation to be validated through playtesting.
+
+## Progression and content
+Early game: stabilize utilities and recruit/train crew. Midgame: expand rooms, specialize production, establish trade and defend against threats. Late game: larger bunker, research, automation, generational succession and faction diplomacy. Keep the bunker central. Candidate rooms: dormitory, canteen, hydroponics, generator, water treatment, ventilation, workshop, clinic, classroom, library, laboratory, storage, trade reception, quarantine, security and defense. Exact costs, names, clan archetypes and population tiers are provisional.
+
+## Economy and monetization
+Separate creation points and in-game Credits. Credits are earned/spent through simulation, not sold for real money. Proposed commercial model (not approved pricing): free introductory scenario, one-time full-game unlock, optional substantial scenario expansions and cosmetic packs. No forced ads, pay-to-win, paid resources, paid timers or lootboxes. No store integration in first vertical slice.
+
+## Acceptance and scope
+First prove a small playable loop: create crew within budget, start with capacity 100, assign work, sustain resources, train a novice, construct/repair a room, trade with a clan, evaluate a refugee arrival, and survive or fail a fictional attack. Test honest and dishonest offers, friendly and hostile arrivals, hidden state persistence, no recurring salaries, deterministic replay, resource conservation and meaningful tradeoffs. Later features must not block first slice. All numbers are configurable and must be playtested. Preserve generic engine separation and existing Craftera platform code.
