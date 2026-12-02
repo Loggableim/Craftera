@@ -19,9 +19,10 @@ UI frames, icons, and composable HUD scenes are catalogued in `ASSET_INDEX.md`. 
 | `room.clinic` | `room_clinic.tscn` | Exam bed, med cabinet, monitor |
 | `room.security` | `room_security.tscn` | Console desk, screen wall, weapon locker |
 
-Shared shell rock / steel / corridor decks and cable tray / water pipe / air duct runs live on the cutaway root. Materials under `materials/` are untextured `StandardMaterial3D` (concrete, steel, rock, plus warm / water / plant / fabric / panel / medical accents).
+Shared shell rock / steel / corridor decks and cable tray / water pipe / air duct runs live on the cutaway root. World materials under `materials/` now use authored albedos from `assets/bunker/rooms/` (`tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`) plus accent colors (warm / water / fabric / panel / medical). Per-room visual targets: `design/BUNKER_ROOMS.md`.
 
 ## Still temporary
 
 - Network overlay ghost meshes remain named `PLACEHOLDER_PowerGhost` / `WaterGhost` / `AirGhost` in `network_overlay.tscn` (hidden until toggled).
 - Room layout is presentation-only — not simulation authority. JS kernel remains authoritative.
+- CSG props remain stand-ins for future authored DCC meshes; textures remove flat solid-color walls.

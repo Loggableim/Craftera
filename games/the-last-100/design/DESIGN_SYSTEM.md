@@ -63,13 +63,13 @@ World presentation stays the stylized 3D miniature. HUD symbols are flat, so lea
 
 ## World materials
 
-Concrete, steel, and rock colors live on the same tokens. The 3D cutaway uses modular open-front CSG rooms under `godot/scenes/rooms/` (see `godot/assets/PLACEHOLDERS.md`). Authored DCC meshes can still replace CSG props later. UI frames do not stand in for room geometry.
+Concrete, steel, and rock colors live on the same tokens. The 3D cutaway uses modular open-front CSG rooms under `godot/scenes/rooms/` (see `godot/assets/PLACEHOLDERS.md`). Authored albedo JPGs under `godot/assets/bunker/rooms/` feed `concrete_placeholder`, `steel_placeholder`, `rock_placeholder`, and `plant_grow`. Per-room visual targets: `design/BUNKER_ROOMS.md`. Authored DCC meshes can still replace CSG props later. UI frames do not stand in for room geometry.
 
 ## Cinematics
 
 Mood stills and interstitial clips live in `design/cinematics/` with ASSET ids in `design/CINEMATICS.md`. Copies for Godot are under `godot/assets/cinematics/`. They are not slice A chrome and are not a playable UI. `scenes/intro.tscn` has unbound `VideoStreamPlayer` nodes for the intro and attack clips.
 
-Shipped mood plates: main-menu hero, victory, game over, refugee-at-door, hydroponics. Trade, teaching, and epidemic clips are shot-listed only.
+Shipped mood plates: main-menu hero, victory, game over, refugee-at-door, hydroponics. Trade, teaching, and epidemic clips are shot-listed only. Bunker room panels are catalogued separately in `design/BUNKER_ROOMS.md`.
 
 ## Approved screens still without images
 

@@ -1,7 +1,11 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bunker/rooms/tex_steel.jpg" id="1_albedo"]
 
 [resource]
-resource_name = "PLACEHOLDER_steel"
-albedo_color = Color(0.419608, 0.45098, 0.501961, 1)
+resource_name = "steel"
+albedo_color = Color(0.9, 0.92, 0.95, 1)
+albedo_texture = ExtResource("1_albedo")
 metallic = 0.72
-roughness = 0.38
+roughness = 0.45
+uv1_scale = Vector3(0.55, 0.55, 0.55)

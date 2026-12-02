@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bunker/rooms/tex_concrete_dark.jpg" id="1_concrete"]
+
+[resource]
+resource_name = "concrete_dark"
+albedo_texture = ExtResource("1_concrete")
+metallic = 0.05
+roughness = 0.92

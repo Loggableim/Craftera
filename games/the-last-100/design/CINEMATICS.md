@@ -21,6 +21,8 @@ Godot 4 core video playback is Theora. MP4 masters stay in `design/cinematics/`.
 
 Direction plates that are **not** cinematics remain in `design/mockups/`.
 
+Per-room Slice A cutaway targets and wall albedos live in `design/BUNKER_ROOMS.md` (`design/bunker/rooms/` masters, `godot/assets/bunker/rooms/` copies). Hydroponics room panel aligns with `ASSET_CINEMATIC_HYDROPONICS` above.
+
 ## Godot VideoStreamPlayer hook points
 
 `scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene then calls `play_intro()`. Skip stays disabled.

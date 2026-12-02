@@ -100,3 +100,10 @@ light_energy = 2.4
 omni_range = 7.5
 omni_attenuation = 1.2
 
+[node name="Plaque" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.35, 2.95)
+pixel_size = 0.008
+text = "Generator"
+modulate = Color(0.86, 0.82, 0.72, 0.7)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)

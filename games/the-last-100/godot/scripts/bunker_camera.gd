@@ -1,6 +1,7 @@
 extends Node3D
 ## Orthographic cutaway camera rig: pan and zoom hooks only.
 ## Does not own simulation state. Keyboard, mouse, one-finger drag, and pinch call pan_by / zoom_by.
+## Touch deltas map through ortho size / viewport height so phone landscape stays usable.
 
 @export var pan_speed: float = 14.0
 @export var zoom_speed: float = 10.0
@@ -15,6 +16,7 @@ var _dragging: bool = false
 ## Active screen touches: finger index -> viewport position.
 var _touches: Dictionary = {}
 var _pinch_distance: float = 0.0
+var _pinch_midpoint: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -72,34 +74,57 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dragging = mouse.pressed
 	elif event is InputEventMouseMotion and _dragging:
 		var motion := event as InputEventMouseMotion
-		pan_by(Vector2(-motion.relative.x, motion.relative.y) * drag_pan_scale)
+		_pan_from_screen_delta(motion.relative)
 
 
 func _handle_screen_touch(touch: InputEventScreenTouch) -> void:
 	if touch.pressed:
 		_touches[touch.index] = touch.position
-		if _touches.size() >= 2:
-			_pinch_distance = _touch_distance()
-		else:
-			_pinch_distance = 0.0
 	else:
 		_touches.erase(touch.index)
-		if _touches.size() >= 2:
-			_pinch_distance = _touch_distance()
-		else:
-			_pinch_distance = 0.0
+	_refresh_pinch_state()
 
 
 func _handle_screen_drag(drag: InputEventScreenDrag) -> void:
 	_touches[drag.index] = drag.position
 	if _touches.size() >= 2:
 		var dist := _touch_distance()
+		var mid := _touch_midpoint()
 		if _pinch_distance > 0.0:
-			# Pinch out → zoom in (smaller ortho size).
-			zoom_by(-((dist - _pinch_distance) * pinch_zoom_scale))
+			# Multiplicative pinch keeps phone landscape zoom stable across DPI.
+			var ratio := _pinch_distance / maxf(dist, 1.0)
+			if camera:
+				camera.size = clampf(camera.size * ratio, min_size, max_size)
+			var mid_delta: Vector2 = mid - _pinch_midpoint
+			_pan_from_screen_delta(mid_delta)
 		_pinch_distance = dist
+		_pinch_midpoint = mid
 	elif _touches.size() == 1:
-		pan_by(Vector2(-drag.relative.x, drag.relative.y) * drag_pan_scale)
+		_pan_from_screen_delta(drag.relative)
+		_pinch_distance = 0.0
+
+
+func _refresh_pinch_state() -> void:
+	if _touches.size() >= 2:
+		_pinch_distance = _touch_distance()
+		_pinch_midpoint = _touch_midpoint()
+	else:
+		_pinch_distance = 0.0
+		_pinch_midpoint = Vector2.ZERO
+
+
+func _pan_from_screen_delta(screen_delta: Vector2) -> void:
+	# Ortho height maps to viewport height; landscape phones keep world-speed pan.
+	var scale := _screen_to_world_scale()
+	pan_by(Vector2(-screen_delta.x, screen_delta.y) * scale)
+
+
+func _screen_to_world_scale() -> float:
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	var height := maxf(vp_size.y, 1.0)
+	var ortho := camera.size if camera else 24.0
+	# Fallback constant keeps desktop middle-drag feel if viewport is tiny.
+	return maxf(ortho / height, drag_pan_scale)
 
 
 func _touch_distance() -> float:
@@ -109,3 +134,12 @@ func _touch_distance() -> float:
 	var a: Vector2 = positions[0] as Vector2
 	var b: Vector2 = positions[1] as Vector2
 	return a.distance_to(b)
+
+
+func _touch_midpoint() -> Vector2:
+	if _touches.size() < 2:
+		return Vector2.ZERO
+	var positions: Array = _touches.values()
+	var a: Vector2 = positions[0] as Vector2
+	var b: Vector2 = positions[1] as Vector2
+	return (a + b) * 0.5

@@ -72,28 +72,34 @@ test('project.godot is Godot 4.7 and does not boot the intro cinematic', () => {
   assert.doesNotMatch(project, /leaderboard|store|iap|monetization/i);
 });
 
-test('cutaway scene is orthographic with subtle room plaques', () => {
+test('cutaway scene is orthographic with modular room scenes', () => {
   const scene = read('scenes/bunker_cutaway.tscn');
   assert.match(scene, /\[node name="Camera3D" type="Camera3D"/);
   assert.match(scene, /projection = 1/);
-  assert.match(scene, /type="CSGBox3D"/);
-  assert.match(scene, /type="MeshInstance3D"/);
-  assert.match(scene, /name="Plaque"/);
   assert.doesNotMatch(scene, /PLACEHOLDER —/);
-  const rooms = [
-    'Generator',
-    'Water',
-    'Ventilation',
-    'Storage',
-    'Workshop',
-    'Dormitory',
-    'Canteen',
-    'Hydroponics',
-    'Clinic',
-    'Security',
-  ];
-  for (const room of rooms) {
-    assert.match(scene, new RegExp(`name="Plaque"[\\s\\S]*?text = "${room}"`));
+  assert.doesNotMatch(scene, /PLACEHOLDER_Room_/);
+  assert.doesNotMatch(scene, /name="Label3D"|type="Label3D"/);
+  const rooms = {
+    'room_generator.tscn': 'room.generator',
+    'room_water_treatment.tscn': 'room.water-treatment',
+    'room_ventilation.tscn': 'room.ventilation',
+    'room_storage.tscn': 'room.storage',
+    'room_workshop.tscn': 'room.workshop',
+    'room_dormitory.tscn': 'room.dormitory',
+    'room_canteen.tscn': 'room.canteen',
+    'room_hydroponics.tscn': 'room.hydroponics',
+    'room_clinic.tscn': 'room.clinic',
+    'room_security.tscn': 'room.security',
+  };
+  for (const [file, nodeId] of Object.entries(rooms)) {
+    assert.match(scene, new RegExp(`scenes/rooms/${file.replace('.', '\\.')}`));
+    assert.match(scene, new RegExp(`name="${nodeId.replace('.', '\\.')}"`));
+    const room = read(`scenes/rooms/${file}`);
+    assert.match(room, /name="Shell"/);
+    assert.match(room, /name="Props"/);
+    assert.match(room, /type="OmniLight3D"/);
+    assert.doesNotMatch(room, /PLACEHOLDER —/);
+    assert.doesNotMatch(room, /type="Label3D"/);
   }
 });
 
@@ -152,6 +158,7 @@ test('HUD host instances adaptive shells and leaves values unbound', () => {
   assert.match(hud, /Last100ThemeTokens\.layout_profile/);
   assert.match(hud, /res:\/\/ui\/adaptive_hud_shell_compact\.tscn/);
   assert.match(hud, /res:\/\/ui\/adaptive_hud_shell_comfortable\.tscn/);
+  assert.match(hud, /Presentation clock/);
   assert.match(scene, /ShellSlot/);
   assert.match(scene, /kernel snapshot not connected/);
   assert.match(read('scenes/bunker_cutaway.tscn'), /res:\/\/scenes\/hud\.tscn/);
@@ -191,17 +198,33 @@ test('HUD snapshot binder exposes apply_snapshot and content chip ids', () => {
   assert.match(binder, /Last100AlertCritical/);
   assert.match(binder, /button\.disabled = not enabled/);
   assert.match(binder, /func set_time_controls_enabled/);
+  assert.match(binder, /presentation clock/i);
   assert.match(binder, /const UNBOUND := "—"/);
   assert.match(hud, /func apply_snapshot\(snapshot: Dictionary\)/);
   assert.match(hud, /Last100HudBinder\.apply_snapshot/);
   assert.match(hud, /advance_pressed|pause_pressed/);
+  assert.match(hud, /_control_source/);
   assert.match(root, /get_node_or_null\("HUD"\)/);
   assert.match(root, /hud\.apply_snapshot\(snapshot\)/);
   assert.match(readme, /apply_snapshot\(snapshot: Dictionary\)/);
   assert.match(readme, /not a finished playable bunker/i);
   assert.match(readme, /DESKTOP_SIDECAR/);
+  assert.match(readme, /presentation clock/i);
   assert.doesNotMatch(binder, /simulation\/kernel|gold_balance|func tick\s*\(/);
   assert.doesNotMatch(hud, /simulation\/kernel/);
+});
+
+test('bunker presentation clock enables Pause/1x without sidecar', () => {
+  const report = read('scripts/host_report_stub.gd');
+  const hud = read('scripts/hud.gd');
+  const status = read('PRESENTATION_STATUS.md');
+  assert.match(report, /Presentation clock/);
+  assert.match(report, /_presentation_tick/);
+  assert.match(report, /_reload_presentation_snapshot|_enable_presentation_controls/);
+  assert.match(report, /set_sidecar_controls\(true, _presentation_paused, _presentation_tick, "presentation"\)/);
+  assert.match(hud, /"presentation"/);
+  assert.match(status, /presentation clock/i);
+  assert.doesNotMatch(report, /func tick\s*\(|simulation\/kernel/);
 });
 
 test('network overlay ghost lines stay off until toggled', () => {
@@ -211,6 +234,7 @@ test('network overlay ghost lines stay off until toggled', () => {
   const readme = read('README.md');
   assert.match(script, /func apply_network_overlay\(graph: Dictionary\)/);
   assert.match(script, /func set_network_visible\(network: String, enabled: bool\)/);
+  assert.match(script, /_layer_on/);
   assert.match(script, /UTILITY_POWER/);
   assert.match(script, /UTILITY_WATER/);
   assert.match(script, /UTILITY_AIR/);
@@ -219,11 +243,13 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.match(script, /"network"/);
   assert.match(script, /"broken"/);
   assert.match(script, /brokenEdgeIds/);
+  assert.match(script, /PowerToggle/);
   assert.match(scene, /PLACEHOLDER_PowerGhost/);
   assert.match(scene, /PLACEHOLDER_WaterGhost/);
   assert.match(scene, /PLACEHOLDER_AirGhost/);
   assert.match(scene, /visible = false/);
   assert.match(scene, /button_pressed = false/);
+  assert.match(scene, /offset_top = 304\.0/);
   assert.match(read('scenes/bunker_cutaway.tscn'), /network_overlay\.tscn/);
   assert.match(root, /func apply_network_overlay\(graph: Dictionary\)/);
   assert.match(readme, /apply_network_overlay\(graph: Dictionary\)/);
@@ -241,29 +267,35 @@ test('presentation status and crew shell stay unbound', () => {
   assert.match(status, /does \*\*not\*\* spawn `godot`/);
   assert.match(status, /apply_snapshot/);
   assert.match(status, /apply_network_overlay/);
-  assert.match(status, /placeholder/i);
+  assert.match(status, /presentation clock/i);
   assert.match(status, /creation points/i);
   assert.match(status, /not\*\* instanced by the cutaway/);
+  assert.match(status, /presentation-only counters/i);
   assert.match(crew, /text = "Creation points —"/);
   assert.match(crew, /text = "Crew size —"/);
   assert.match(crew, /disabled = true/);
-  assert.match(crew, /Add generalist/);
-  assert.match(crew, /Add expert/);
+  assert.match(crew, /Add generalist \(presentation\)/);
+  assert.match(crew, /Add expert \(presentation\)/);
   assert.doesNotMatch(crew, /disabled = false|createFoundingCrewRules|founding-crew\.json|ext_resource type="Script"/);
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /crew_builder_shell/);
 });
 
-test('crew binder fills snapshot numbers and leaves buttons disabled', () => {
+test('crew binder fills snapshot numbers and enables presentation add buttons', () => {
   const binder = read('scripts/crew_binder.gd');
+  const stub = read('scripts/crew_accept_stub.gd');
   assert.match(binder, /func apply_crew_snapshot\(shell: Node, snapshot: Dictionary\)/);
+  assert.match(binder, /func set_presentation_add_buttons/);
   assert.match(binder, /pointsRemaining/);
   assert.match(binder, /crewSize/);
   assert.match(binder, /members/);
   assert.match(binder, /Creation points /);
   assert.match(binder, /Crew size /);
-  assert.match(binder, /button\.disabled = true/);
+  assert.match(binder, /Add generalist \(presentation\)/);
+  assert.match(binder, /presentation-only/i);
+  assert.match(stub, /_on_add_generalist|_add_presentation_member/);
+  assert.match(stub, /presentation-only/i);
   assert.match(read('ui/crew_builder_shell.tscn'), /text = "Members —"/);
-  assert.doesNotMatch(binder, /simulation\/kernel|createFoundingCrewRules|founding-crew\.json|disabled = false|func tick\s*\(/);
+  assert.doesNotMatch(binder, /simulation\/kernel|createFoundingCrewRules|founding-crew\.json|func tick\s*\(/);
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /apply_crew_snapshot/);
 });
 
@@ -379,7 +411,7 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(crew, /text = "Next — Bunker cutaway"/);
   assert.match(crew, /method="go_next"/);
   assert.match(crew, /method="go_back"/);
-  assert.match(crew, /Add generalist and Add expert stay disabled/);
+  assert.match(crew, /Add generalist and Add expert are presentation-only counters/);
   assert.match(crew, /does not call founding-crew rules/);
   assert.match(crew, /AcceptCrewButton/);
   assert.doesNotMatch(crew, /disabled = false|createFoundingCrewRules|founding-crew\.json|apply_crew_snapshot|scenes\/intro\.tscn/);
