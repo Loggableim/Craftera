@@ -19,7 +19,7 @@ var _snapshot: Dictionary = {}
 var _has_snapshot := false
 var _controls_live := false
 var _paused := true
-var _control_tick = null
+var _control_tick: Variant = null
 var _control_source := "none"
 
 
@@ -78,7 +78,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 
 ## source: "sidecar" | "presentation" | "none"
-func set_sidecar_controls(enabled: bool, paused: bool = true, tick = null, source: String = "sidecar") -> void:
+func set_sidecar_controls(enabled: bool, paused: bool = true, tick: Variant = null, source: String = "sidecar") -> void:
 	_controls_live = enabled
 	_paused = paused
 	_control_source = source if enabled else "none"

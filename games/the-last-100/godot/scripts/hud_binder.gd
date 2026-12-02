@@ -121,12 +121,12 @@ static func _alert_message(shell: Node) -> Label:
 
 
 static func _lookup(snapshot: Dictionary, keys: Array) -> Variant:
-	var chips = snapshot.get("chips")
+	var chips: Variant = snapshot.get("chips")
 	if chips is Dictionary:
 		for key in keys:
 			if chips.has(key) and _is_scalar(chips[key]):
 				return chips[key]
-	var resources = snapshot.get("resources")
+	var resources: Variant = snapshot.get("resources")
 	if resources is Dictionary:
 		for key in keys:
 			if resources.has(key) and _is_scalar(resources[key]):
@@ -137,11 +137,11 @@ static func _lookup(snapshot: Dictionary, keys: Array) -> Variant:
 	return null
 
 
-static func _is_scalar(value) -> bool:
+static func _is_scalar(value: Variant) -> bool:
 	return value is String or value is int or value is float
 
 
-static func _format_value(value) -> String:
+static func _format_value(value: Variant) -> String:
 	if not _is_scalar(value):
 		return UNBOUND
 	if value is String and (value as String).strip_edges().is_empty():

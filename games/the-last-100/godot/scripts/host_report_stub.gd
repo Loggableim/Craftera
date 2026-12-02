@@ -67,16 +67,16 @@ func _set_demo_buttons(sidecar_live: bool) -> void:
 			accept_button.tooltip_text = "Accept crew needs the desktop sidecar. Presentation clock cannot accept crew."
 
 
-func _scavenge_state():
+func _scavenge_state() -> Variant:
 	# Soft-load so a scavenge script miss cannot blank the bunker HUD on Android.
-	var path := "res://scripts/scavenge_demo_state.gd"
+	var path: String = "res://scripts/scavenge_demo_state.gd"
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path)
 
 
 func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
-	var script = _scavenge_state()
+	var script: Variant = _scavenge_state()
 	if script != null and script.has_method("apply_presentation_bonus"):
 		var boosted: Variant = script.call("apply_presentation_bonus", hud)
 		if boosted is Dictionary:
@@ -85,7 +85,7 @@ func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
 
 
 func _scavenge_summary() -> String:
-	var script = _scavenge_state()
+	var script: Variant = _scavenge_state()
 	if script == null:
 		return ""
 	if bool(script.get("has_result")) and script.has_method("reward_summary"):
@@ -113,7 +113,7 @@ func _write_hud_probe(hud: Dictionary) -> void:
 	# Pulled via adb from app files for device verification.
 	var chips_raw: Variant = hud.get("chips", {})
 	var chips: Dictionary = chips_raw if chips_raw is Dictionary else {}
-	var probe := {
+	var probe: Dictionary = {
 		"food": chips.get("hud.chip.food", null),
 		"water": chips.get("hud.chip.water", null),
 		"power": chips.get("hud.chip.power", null),
@@ -121,8 +121,8 @@ func _write_hud_probe(hud: Dictionary) -> void:
 		"gold": chips.get("hud.chip.gold", null),
 		"source": "host_report_stub",
 	}
-	var path := "user://hud_probe.json"
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var path: String = "user://hud_probe.json"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(probe))
 		file.close()

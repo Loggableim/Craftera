@@ -90,8 +90,8 @@ func _lines_for(network: String) -> MeshInstance3D:
 
 
 func _broken_ids(graph: Dictionary) -> Dictionary:
-	var ids := {}
-	var raw = graph.get("brokenEdgeIds", [])
+	var ids: Dictionary = {}
+	var raw: Variant = graph.get("brokenEdgeIds", [])
 	if raw is Array:
 		for edge_id in raw:
 			ids[str(edge_id)] = true
