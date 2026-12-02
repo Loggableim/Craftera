@@ -1,11 +1,13 @@
 'use strict';
 
 /**
- * SIM-02 simulation kernel.
+ * Simulation kernel.
  *
  * Host-agnostic world: deterministic tick, seeded RNG, stable entity ids,
  * ordered command application, and an append-only event journal.
- * Scenario rules, resources, needs, save files, and presentation stay outside.
+ * Resource inventories, needs, and health change only when a command says so.
+ * A tick does not consume stock or move stats.
+ * Scenario rules, save files, and presentation stay outside.
  *
  * Committed state is replaced only after a whole `apply` or `applyEnvelope`
  * call returns. A thrown KernelError leaves the previous state in place.

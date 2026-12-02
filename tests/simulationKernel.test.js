@@ -115,25 +115,41 @@ test('xoshiro128** reference step does not mutate its input', () => {
 test('fresh kernel state is only the canonical schema', () => {
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(SCHEMA_VERSION, 1);
-  assert.strictEqual(kernel.schemaVersion, 1);
+  assert.strictEqual(SCHEMA_VERSION, 2);
+  assert.strictEqual(kernel.schemaVersion, 2);
   assert.strictEqual(ID_STRATEGY, contract.ID_STRATEGY);
   assert.strictEqual(kernel.idStrategy, 'deterministic-counter-from-seed');
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
   assert.deepStrictEqual(COMMAND_TYPES, [
     'advance',
+    'change-health',
+    'change-need',
+    'close-health',
+    'close-inventory',
+    'close-need',
+    'consume',
     'create-entity',
+    'define-resource',
     'draw-random',
+    'open-health',
+    'open-inventory',
+    'open-need',
+    'produce',
     'remove-component',
     'remove-entity',
     'set-component',
+    'transfer',
   ]);
-  assert.strictEqual(state.schemaVersion, 1);
+  assert.strictEqual(state.schemaVersion, 2);
   assert.strictEqual(state.seed, 1);
   assert.strictEqual(state.tick, 0);
   assert.strictEqual(kernel.tick, 0);
   assert.strictEqual(state.nextEntitySeq, 1);
   assert.deepStrictEqual(state.entities, {});
+  assert.deepStrictEqual(state.resources, {});
+  assert.deepStrictEqual(state.inventories, {});
+  assert.deepStrictEqual(state.needs, {});
+  assert.deepStrictEqual(state.health, {});
   assert.deepStrictEqual(state.journal, []);
   assert.strictEqual(state.rng.algorithm, 'xoshiro128**');
   assert.strictEqual(state.rng.s.length, 4);
@@ -490,14 +506,19 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
   const dir = path.join(ROOT, 'simulation', 'kernel');
   const files = fs.readdirSync(dir).filter((name) => name.endsWith('.js')).sort();
   assert.deepStrictEqual(files, [
+    'accounts.js',
     'canonical.js',
     'clock.js',
     'commands.js',
     'entities.js',
     'errors.js',
+    'health.js',
     'ids.js',
     'index.js',
     'journal.js',
+    'names.js',
+    'needs.js',
+    'resources.js',
     'rng.js',
     'sha256.js',
     'state.js',

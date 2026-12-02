@@ -2,27 +2,28 @@
 
 const { fail } = require('./errors');
 const { cloneCanonical, isPlainObject } = require('./canonical');
+const { IDENTIFIER } = require('./names');
 const { advanceTick } = require('./clock');
 const { createEntity, removeEntity, setComponent, removeComponent } = require('./entities');
 const { drawUint32s } = require('./rng');
 const { appendEvent } = require('./journal');
 const { copyState } = require('./state');
+const { openHealth, changeHealth, closeHealth } = require('./health');
+const { openNeed, changeNeed, closeNeed } = require('./needs');
+const {
+  defineResource,
+  openInventory,
+  closeInventory,
+  produce,
+  consume,
+  transfer,
+} = require('./resources');
 
 /**
- * Generic commands. They carry no scenario rules. A batch applied by
- * `applyCommands` is atomic: the caller keeps the previous state if any
- * command in the batch throws.
+ * Generic commands. They carry no scenario rules. Resource, need, and health
+ * commands share the same batch: `applyCommands` is atomic, and the caller
+ * keeps the previous state if any command in the batch throws.
  */
-const COMMAND_TYPES = Object.freeze([
-  'advance',
-  'create-entity',
-  'draw-random',
-  'remove-component',
-  'remove-entity',
-  'set-component',
-]);
-
-const COMPONENT_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const MAX_DRAW = 32;
 
 function assertKeys(payload, required, optional, index) {
@@ -40,15 +41,51 @@ function assertKeys(payload, required, optional, index) {
   }
 }
 
-function assertEntityId(id, index) {
+function assertEntityId(id, index, field = 'id') {
   if (typeof id !== 'string' || id.length === 0) {
-    fail('invalid-payload', `commands[${index}].payload.id must be a non-empty string`);
+    fail('invalid-payload', `commands[${index}].payload.${field} must be a non-empty string`);
   }
 }
 
 function assertComponentName(name, index) {
-  if (typeof name !== 'string' || !COMPONENT_NAME.test(name)) {
+  if (typeof name !== 'string' || !IDENTIFIER.test(name)) {
     fail('invalid-payload', `commands[${index}].payload.name must be an identifier`);
+  }
+}
+
+function assertToken(value, index, field) {
+  if (typeof value !== 'string' || !IDENTIFIER.test(value)) {
+    fail('invalid-payload', `commands[${index}].payload.${field} must be an identifier`);
+  }
+}
+
+function assertPositiveAmount(amount, index) {
+  if (!Number.isSafeInteger(amount) || amount < 1) {
+    fail('invalid-payload', `commands[${index}].payload.amount must be a positive safe integer`);
+  }
+}
+
+function assertDelta(delta, index) {
+  if (!Number.isSafeInteger(delta) || delta === 0) {
+    fail('invalid-payload', `commands[${index}].payload.delta must be a non-zero safe integer`);
+  }
+}
+
+function assertBounds(payload, index) {
+  if (!Number.isSafeInteger(payload.min)) {
+    fail('invalid-payload', `commands[${index}].payload.min must be a safe integer`);
+  }
+  if (!Number.isSafeInteger(payload.max)) {
+    fail('invalid-payload', `commands[${index}].payload.max must be a safe integer`);
+  }
+  if (!Number.isSafeInteger(payload.value)) {
+    fail('invalid-payload', `commands[${index}].payload.value must be a safe integer`);
+  }
+  if (payload.min > payload.max) {
+    fail('invalid-payload', `commands[${index}].payload.min must not exceed max`);
+  }
+  if (payload.value < payload.min || payload.value > payload.max) {
+    fail('invalid-payload', `commands[${index}].payload.value must lie between min and max`);
   }
 }
 
@@ -60,7 +97,7 @@ function applyCreateEntity(state, payload, index) {
   }
   const names = Object.keys(components);
   for (let i = 0; i < names.length; i += 1) {
-    if (!COMPONENT_NAME.test(names[i])) {
+    if (!IDENTIFIER.test(names[i])) {
       fail('invalid-payload', `commands[${index}].payload.components.${names[i]} is not an identifier`);
     }
   }
@@ -117,14 +154,115 @@ function applyDrawRandom(state, payload, index) {
   });
 }
 
+function applyDefineResource(state, payload, index) {
+  assertKeys(payload, ['name', 'unit'], [], index);
+  assertToken(payload.name, index, 'name');
+  assertToken(payload.unit, index, 'unit');
+  return defineResource(state, payload.name, payload.unit);
+}
+
+function applyOpenInventory(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return openInventory(state, payload.id);
+}
+
+function applyCloseInventory(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return closeInventory(state, payload.id);
+}
+
+function applyProduce(state, payload, index) {
+  assertKeys(payload, ['id', 'resource', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.resource, index, 'resource');
+  assertPositiveAmount(payload.amount, index);
+  return produce(state, payload.id, payload.resource, payload.amount);
+}
+
+function applyConsume(state, payload, index) {
+  assertKeys(payload, ['id', 'resource', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.resource, index, 'resource');
+  assertPositiveAmount(payload.amount, index);
+  return consume(state, payload.id, payload.resource, payload.amount);
+}
+
+function applyTransfer(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'resource', 'amount'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.resource, index, 'resource');
+  assertPositiveAmount(payload.amount, index);
+  return transfer(state, payload.from, payload.to, payload.resource, payload.amount);
+}
+
+function applyOpenNeed(state, payload, index) {
+  assertKeys(payload, ['id', 'name', 'min', 'max', 'value'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.name, index, 'name');
+  assertBounds(payload, index);
+  return openNeed(state, payload.id, payload.name, payload.min, payload.max, payload.value);
+}
+
+function applyChangeNeed(state, payload, index) {
+  assertKeys(payload, ['id', 'name', 'delta'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.name, index, 'name');
+  assertDelta(payload.delta, index);
+  return changeNeed(state, payload.id, payload.name, payload.delta);
+}
+
+function applyCloseNeed(state, payload, index) {
+  assertKeys(payload, ['id', 'name'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.name, index, 'name');
+  return closeNeed(state, payload.id, payload.name);
+}
+
+function applyOpenHealth(state, payload, index) {
+  assertKeys(payload, ['id', 'min', 'max', 'value'], [], index);
+  assertEntityId(payload.id, index);
+  assertBounds(payload, index);
+  return openHealth(state, payload.id, payload.min, payload.max, payload.value);
+}
+
+function applyChangeHealth(state, payload, index) {
+  assertKeys(payload, ['id', 'delta'], [], index);
+  assertEntityId(payload.id, index);
+  assertDelta(payload.delta, index);
+  return changeHealth(state, payload.id, payload.delta);
+}
+
+function applyCloseHealth(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return closeHealth(state, payload.id);
+}
+
 const HANDLERS = {
   advance: applyAdvance,
+  'change-health': applyChangeHealth,
+  'change-need': applyChangeNeed,
+  'close-health': applyCloseHealth,
+  'close-inventory': applyCloseInventory,
+  'close-need': applyCloseNeed,
+  consume: applyConsume,
   'create-entity': applyCreateEntity,
+  'define-resource': applyDefineResource,
   'draw-random': applyDrawRandom,
+  'open-health': applyOpenHealth,
+  'open-inventory': applyOpenInventory,
+  'open-need': applyOpenNeed,
+  produce: applyProduce,
   'remove-component': applyRemoveComponent,
   'remove-entity': applyRemoveEntity,
   'set-component': applySetComponent,
+  transfer: applyTransfer,
 };
+
+const COMMAND_TYPES = Object.freeze(Object.keys(HANDLERS).sort());
 
 function applyOne(state, command, index) {
   if (command === null || typeof command !== 'object' || Array.isArray(command)) {

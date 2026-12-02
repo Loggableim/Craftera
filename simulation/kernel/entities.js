@@ -1,6 +1,7 @@
 'use strict';
 
 const { fail } = require('./errors');
+const { assertEntityClear } = require('./accounts');
 const { cloneCanonical } = require('./canonical');
 const { formatEntityId } = require('./ids');
 const { appendEvent } = require('./journal');
@@ -44,6 +45,7 @@ function createEntity(state, components) {
 
 function removeEntity(state, id) {
   const current = requireEntity(state, id);
+  assertEntityClear(state, id);
   const entities = copyEntities(state.entities);
   delete entities[id];
   return appendEvent(copyState(state, { entities }), {

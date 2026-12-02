@@ -1,17 +1,21 @@
 'use strict';
 
 /**
- * Canonical world shape for schema 1.
- * Every field that affects a replay is here: tick, seed, RNG state,
- * the entity counter, entities, and the journal. There is no hidden clock.
+ * Canonical world shape for schema 2.
+ * Replay state is the tick, seed, RNG, entity counter, entities, journal,
+ * resource catalog, inventories, needs, and health. Nothing is stored aside.
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const STATE_FIELDS = Object.freeze([
   'entities',
+  'health',
+  'inventories',
   'journal',
+  'needs',
   'nextEntitySeq',
+  'resources',
   'rng',
   'schemaVersion',
   'seed',
@@ -26,6 +30,10 @@ function copyState(state, patch = {}) {
     rng: Object.hasOwn(patch, 'rng') ? patch.rng : state.rng,
     nextEntitySeq: Object.hasOwn(patch, 'nextEntitySeq') ? patch.nextEntitySeq : state.nextEntitySeq,
     entities: Object.hasOwn(patch, 'entities') ? patch.entities : state.entities,
+    resources: Object.hasOwn(patch, 'resources') ? patch.resources : state.resources,
+    inventories: Object.hasOwn(patch, 'inventories') ? patch.inventories : state.inventories,
+    needs: Object.hasOwn(patch, 'needs') ? patch.needs : state.needs,
+    health: Object.hasOwn(patch, 'health') ? patch.health : state.health,
     journal: Object.hasOwn(patch, 'journal') ? patch.journal : state.journal,
   };
 }
@@ -38,6 +46,10 @@ function initialState(seed, rng) {
     rng,
     nextEntitySeq: 1,
     entities: {},
+    resources: {},
+    inventories: {},
+    needs: {},
+    health: {},
     journal: [],
   };
 }

@@ -1,6 +1,6 @@
 # Craftera Simulation Engine — The Last 100
 
-Status: active cycle. SIM-01 and SIM-02 are accepted. The kernel has a deterministic clock, seeded RNG, stable entity ids, ordered commands, and an append-only journal. Resources, needs, and health are not implemented. Preserve the existing UGC platform vision and code.
+Status: active cycle. SIM-01 through SIM-03 are accepted. The kernel has a deterministic clock, seeded RNG, stable entity ids, ordered commands, an append-only journal, and generic resource, need, and health accounting. Skills and knowledge are not implemented. Preserve the existing UGC platform vision and code.
 
 ## Product goal
 Build a reusable, deterministic, offline-first simulation core and prove it with a genuinely playable standalone mobile-first game, The Last 100 (working title). Godot 4 is the intended presentation/export layer. Audit the existing JavaScript engine/runtime before choosing the integration boundary; document an ADR comparing reuse of JS, a portable core, and GDScript. Do not maintain two competing authoritative simulations. Avoid rewriting working components without evidence.
@@ -21,7 +21,7 @@ The binding game-specific specification is [The Last 100 Master Game Design Goal
 ## Ordered work items (one per autonomous run)
 - [x] SIM-01: Audit repository, existing tests and runtime; run baseline; record blockers and architecture ADR, paths and integration contracts. Evidence: `docs/adr/ADR-SIM-001-simulation-kernel.md`, `docs/SIMULATION_STATUS.md`, `simulation/contract.js` (verified 2026-12-02; kernel not started).
 - [x] SIM-02: Implement deterministic clock, RNG, entities, commands and event journal with tests. Evidence: `simulation/kernel/`, `tests/simulationKernel.test.js` (22 tests). `npm test` on 2026-12-02, Node v22.22.3: 366 tests, 359 pass, 7 fail, `duration_ms` 12466.152. The 7 failures are the existing Godot `ENOENT` spawns and the non-hermetic `ollamaFreeKey` test.
-- [ ] SIM-03: Implement resources, needs, health and invariant tests.
+- [x] SIM-03: Implement resources, needs, health and invariant tests. Evidence: `simulation/kernel/` schema 2, `tests/simulationAccounting.test.js` (9 tests). `npm test` on 2026-12-02, Node v22.22.3: 433 tests, 426 pass, 7 fail, `duration_ms` 8215.531. The 7 failures are the existing Godot `ENOENT` spawns and the non-hermetic `ollamaFreeKey` test.
 - [ ] SIM-04: Implement skills, knowledge, teaching, records, prerequisites and knowledge-loss tests.
 - [ ] SIM-05: Implement relationships and explainable autonomous NPC decisions.
 - [ ] SIM-06: Implement aging, death, births and generational succession with tests.
