@@ -121,6 +121,7 @@ func _finish_round() -> void:
 		reward_label.text = Last100ScavengeDemoState.reward_summary(result)
 		var score: int = int(result.get("score", 0))
 		reward_label.add_theme_color_override("font_color", COLOR_OK if score >= 20 else COLOR_BAD)
+		Last100PresentationJuice.play_reward_sting(self, reward_label, result)
 	_set_play_enabled(false)
 	_refresh()
 

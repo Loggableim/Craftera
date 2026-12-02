@@ -47,5 +47,10 @@
     }
   ],
   "lootFundsExpansion": true,
-  "enemyAttractionScalesWithSize": true
+  "enemyAttractionScalesWithSize": true,
+  "presentationDailyGoals": {
+    "ref": "daily-goals.json",
+    "note": "Three rotating presentation goals for the Slice A early loop. Completions are display juice only — appliedToKernel false.",
+    "appliedToKernel": false
+  }
 }

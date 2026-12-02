@@ -50,6 +50,10 @@ static func record_finish(result: Dictionary) -> void:
 	presentation_food_bonus += food
 	presentation_scrap_bonus += scrap
 	presentation_fuel_bonus += fuel
+	# Continuous presentation run bag (user://). Not a kernel write.
+	Last100RunState.apply_minigame_result(result)
+	# Presentation goals / streak live in user:// — not kernel quests.
+	Last100PresentationGoals.note_minigame_finish(result)
 
 
 static func reward_preview(game_id: String) -> String:
@@ -149,7 +153,7 @@ static func _loot_line(source: Dictionary) -> String:
 
 static func apply_presentation_bonus(snapshot: Dictionary) -> Dictionary:
 	## Copy a host HUD dictionary and add local food bonus. Gold is unchanged.
-	var next: Dictionary = snapshot.duplicate(true)
+	var next: Dictionary = Last100PresentationGoals.apply_goal_alerts(snapshot)
 	if presentation_food_bonus <= 0:
 		return next
 	var chips_raw: Variant = next.get("chips", {})

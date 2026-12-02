@@ -127,12 +127,15 @@ static func finish(state: Dictionary) -> Dictionary:
 	var transcript_digest: String = Last100MinigameShared.transcript_digest(
 		GAME_ID, str(next.get("seed", "")), transcript
 	)
+	# Item drops stay off the resource reward digest so grant tables stay stable.
+	var item_drops: Array = _item_drops_for_score(str(next.get("seed", "")), score)
 	return {
 		"gameId": GAME_ID,
 		"seed": next.get("seed", ""),
 		"score": score,
 		"scoreScale": "points-0-100",
 		"rewards": rewards,
+		"itemDrops": item_drops,
 		"leaderboardSafe": false,
 		"deterministic": true,
 		"boardSource": next.get("boardSource", "seed"),
@@ -211,3 +214,60 @@ static func _resources_for_score(score: int) -> Array:
 		if score >= int(row["minScore"]) and score <= int(row["maxScore"]):
 			return (row["resources"] as Array).duplicate(true)
 	return []
+
+
+static func _item_drops_for_score(seed_value: String, score: int) -> Array:
+	## Presentation stubs mirroring minigames/ruinCrawl.js itemDrops shape.
+	## Not part of resultDigest. Host/run_state applies inventory later.
+	if score < 20:
+		return []
+	var pool := [
+		{
+			"itemId": "item.tool.crowbar",
+			"conditionId": "good",
+			"name": "Crowbar",
+			"sprite": {"base": "tools/crowbar.png"},
+			"tradeValue": 14,
+		},
+		{
+			"itemId": "item.materials.scrap-bundle",
+			"conditionId": "good",
+			"name": "Scrap bundle",
+			"sprite": {"base": "materials/scrap_bundle.png"},
+			"tradeValue": 10,
+		},
+		{
+			"itemId": "item.gear.filter-mask",
+			"conditionId": "poor",
+			"name": "Filter mask",
+			"sprite": {"base": "gear/filter_mask.png"},
+			"tradeValue": 8,
+		},
+		{
+			"itemId": "item.electronics.relay-board",
+			"conditionId": "good",
+			"name": "Relay board",
+			"sprite": {"base": "electronics/relay_board.png"},
+			"tradeValue": 22,
+		},
+		{
+			"itemId": "item.weapon.pipe-spear",
+			"conditionId": "good",
+			"name": "Pipe spear",
+			"sprite": {"base": "weapons/pipe_spear.png"},
+			"tradeValue": 18,
+		},
+	]
+	var lucky: bool = score >= 80
+	var count: int = 2 if lucky else 1
+	var drops: Array = []
+	var hash_base: int = Last100MinigameShared.hash_seed("%s:item-cat" % seed_value)
+	for i in range(count):
+		var idx: int = abs(hash_base + i * 17) % pool.size()
+		var row: Dictionary = (pool[idx] as Dictionary).duplicate(true)
+		if lucky:
+			row["conditionId"] = "top"
+			row["tradeValue"] = int(row.get("tradeValue", 1)) + 6
+		row["instanceId"] = "%s:item:%s" % [seed_value, str(i)]
+		drops.append(row)
+	return drops

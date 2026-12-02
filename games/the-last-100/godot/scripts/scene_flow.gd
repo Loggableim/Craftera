@@ -29,8 +29,24 @@ func _ready() -> void:
 	if win:
 		win.mode = Window.MODE_FULLSCREEN
 	_apply_compact_authority_label()
+	_wire_press_scale_buttons()
 	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
+
+
+func _wire_press_scale_buttons() -> void:
+	# Quiet micro-motion on flow chrome / menu buttons (charcoal+gold UI only).
+	for node_name in [
+		"Screen/Center/Panel/Column/Nav/BackButton",
+		"Screen/Center/Panel/Column/Nav/IntroButton",
+		"Screen/Center/Panel/Column/Nav/NextButton",
+		"Bar/BackButton",
+		"Bar/NextButton",
+		"Bar/AttackButton",
+	]:
+		var button := get_node_or_null(node_name) as BaseButton
+		if button:
+			Last100PresentationJuice.attach_press_scale(button)
 
 
 func _on_viewport_size_changed() -> void:

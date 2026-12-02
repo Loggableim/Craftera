@@ -227,6 +227,12 @@ func _on_choice_pressed(choice_id: String) -> void:
 		return
 	_chose = true
 	_set_choices_enabled(false)
+	# Presentation run bag only — tags never write the kernel.
+	Last100RunState.apply_event_tags(
+		_string_array(choice.get("immediateTags", [])),
+		str(_event.get("eventId", ""))
+	)
+	Last100PresentationGoals.note_incident_resolved()
 	if _sidecar != null and _sidecar.connected and _sidecar.is_desktop():
 		_sidecar_choice_posted = true
 		_sidecar.event_choose(
@@ -238,6 +244,7 @@ func _on_choice_pressed(choice_id: String) -> void:
 	if consequence_label:
 		consequence_label.visible = true
 		consequence_label.text = summary
+		Last100PresentationJuice.play_reward_sting(self, consequence_label, {"rewards": []})
 	if continue_button:
 		continue_button.visible = true
 		continue_button.disabled = false

@@ -22,7 +22,8 @@ Last updated: 2026-12-02.
 | `content/hud.json` | Adaptive HUD chip ids and mini-alert strip |
 | `content/refugees.json` | Slice B preview schema only |
 | `content/tower-defense.json` | Separate-levels flag; empty `levels` |
-| `content/progression.json` | Seal → scavenge → expand → hold arc data |
+| `content/progression.json` | Seal → scavenge → expand → hold arc data; refs presentation daily goals |
+| `content/daily-goals.json` | Rotating presentation goals (loot / expand / raid / incident); display juice only |
 | `content/loot-missions.json` | Early loot mission catalog funding expansion |
 | `content/loot-items.json` | Conditioned loot item drop catalog |
 | `content/events.json` | Consequential choice-event catalog (flags, delayed payoffs, attraction) |

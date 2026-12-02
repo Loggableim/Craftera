@@ -127,12 +127,16 @@ func _scavenge_state() -> Variant:
 
 
 func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
+	var next: Dictionary = hud
 	var script: Variant = _scavenge_state()
 	if script != null and script.has_method("apply_presentation_bonus"):
 		var boosted: Variant = script.call("apply_presentation_bonus", hud)
 		if boosted is Dictionary:
-			return boosted as Dictionary
-	return hud
+			next = boosted as Dictionary
+	# Continuous run summary on the alert strip (Day N · mats · attract).
+	Last100RunState.ensure_loaded()
+	next = Last100RunState.merge_into_hud(next)
+	return next
 
 
 func _scavenge_summary() -> String:
@@ -151,6 +155,10 @@ func _apply_hud_dictionary(hud: Dictionary) -> void:
 	var boosted: Dictionary = _with_presentation_bonus(hud)
 	root.apply_snapshot(boosted)
 	_write_hud_probe(boosted)
+	if Last100PresentationGoals.consume_pending_pulse():
+		var hud_node := root.get_node_or_null("HUD")
+		if hud_node:
+			Last100PresentationJuice.pulse_alert_strip(hud_node)
 
 
 func _decorate_label(base: String) -> String:

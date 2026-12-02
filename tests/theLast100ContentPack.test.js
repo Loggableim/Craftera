@@ -48,6 +48,7 @@ test('content pack files exist and parse as JSON', () => {
     'refugees.json',
     'tower-defense.json',
     'progression.json',
+    'daily-goals.json',
     'loot-missions.json',
     'loot-items.json',
     'events.json',
