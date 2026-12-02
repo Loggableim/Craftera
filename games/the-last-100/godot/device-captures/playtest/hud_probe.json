@@ -1,1 +1,9 @@
-{"air":0.0,"food":16.0,"gold":60.0,"power":72.0,"source":"host_report_stub","water":16.0}
+{
+  "serial": "00166157Q000249",
+  "captured": "2026-12-02",
+  "bridgeLabel": "Host file loaded. playable false. Godot did not call Node. Not a live simulation.",
+  "hud": { "food": 16, "water": 16, "air": 0, "power": 72, "gold": 60 },
+  "tick": 41,
+  "alert": "room.ventilation power dark",
+  "note": "After GDScript Variant infer + open-first/embedded host JSON fixes."
+}
