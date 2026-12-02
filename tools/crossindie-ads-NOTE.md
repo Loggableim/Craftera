@@ -15,9 +15,12 @@
 | Godot | **4.2 – 4.7** (tested 4.2.2 and 4.7.2) |
 | License | **MIT** on the Godot/Java bridge (`Copyright (c) 2026 CrossIndie`) |
 | Source (no login) | https://github.com/Cross-Indie/godot-admob |
+| Download (prefer) | GitHub Releases zip — no Asset Store login |
 | Store | https://store.godotengine.org/asset/crossindie/crossindie-ads/ |
 | Dependencies | Google **play-services-ads** (Maven at Android export); Google **UMP** consent; optional `https://api.crossindie.com` for fallback/share |
 | Platforms | Android: AdMob → CrossIndie. iOS / desktop / editor: CrossIndie fallback only (iOS AdMob still roadmap) |
+
+Prefer the GitHub release over the Asset Store CDN when vendoring later so installs stay login-free.
 
 ## License / ship rule
 
