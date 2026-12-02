@@ -23,6 +23,9 @@ const MESH_PLACEMENTS := {
 		{"file": "cog-b.glb", "pack": "kenney", "pos": Vector3(0.85, -0.95, 1.25), "scale": 0.4},
 		{"file": "lever-single.glb", "pack": "kenney", "pos": Vector3(2.15, -1.15, 0.35), "scale": 0.36},
 		{"file": "Prop_Light_Floor.gltf", "pack": "quaternius", "pos": Vector3(-0.35, -1.82, 1.45), "scale": 0.55},
+		{"file": "hopper-high-square.glb", "pack": "kenney", "pos": Vector3(-2.2, -1.55, -1.35), "scale": 0.32},
+		{"file": "cog-e.glb", "pack": "kenney", "pos": Vector3(1.15, -0.65, -1.25), "scale": 0.38},
+		{"file": "floor.glb", "pack": "kenney", "pos": Vector3(0.05, -1.85, -0.55), "scale": 0.42},
 	],
 	"room.storage": [
 		{"file": "box-large.glb", "pack": "kenney", "pos": Vector3(1.85, -1.55, -0.55), "scale": 0.5},
@@ -33,6 +36,7 @@ const MESH_PLACEMENTS := {
 		{"file": "Prop_Crate4.gltf", "pack": "quaternius", "pos": Vector3(1.15, -1.55, 1.45), "scale": 0.5},
 		{"file": "Prop_Clamp.gltf", "pack": "quaternius", "pos": Vector3(-2.25, -1.35, -0.35), "scale": 0.45},
 		{"file": "cargo_B_packed.gltf", "pack": "kaykit", "pos": Vector3(-0.15, -1.55, -1.35), "scale": 1.35},
+		{"file": "door-wide-open.glb", "pack": "kenney", "pos": Vector3(-2.45, -1.55, -1.35), "scale": 0.34},
 	],
 	"room.workshop": [
 		{"file": "box-long.glb", "pack": "kenney", "pos": Vector3(1.55, -1.55, 0.85), "scale": 0.42},
@@ -45,6 +49,7 @@ const MESH_PLACEMENTS := {
 		{"file": "hopper-round.glb", "pack": "kenney", "pos": Vector3(2.25, -1.55, 1.15), "scale": 0.35},
 		{"file": "cog-c.glb", "pack": "kenney", "pos": Vector3(0.55, -0.75, 1.25), "scale": 0.38},
 		{"file": "Prop_AccessPoint.gltf", "pack": "quaternius", "pos": Vector3(-2.15, -1.55, 1.25), "scale": 0.45},
+		{"file": "door-wide-half.glb", "pack": "kenney", "pos": Vector3(2.45, -1.55, -1.35), "scale": 0.34},
 	],
 	"room.canteen": [
 		{"file": "cargo_A_packed.gltf", "pack": "kaykit", "pos": Vector3(1.55, -1.55, 1.35), "scale": 1.4},
@@ -54,6 +59,7 @@ const MESH_PLACEMENTS := {
 		{"file": "chair_A.gltf", "pack": "furniture", "pos": Vector3(0.65, -1.85, 0.45), "scale": 0.7},
 		{"file": "cabinet_medium.gltf", "pack": "furniture", "pos": Vector3(-1.35, -1.85, -1.15), "scale": 0.65},
 		{"file": "shelf_B_large_decorated.gltf", "pack": "furniture", "pos": Vector3(2.05, -1.85, -0.55), "scale": 0.6},
+		{"file": "door.glb", "pack": "kenney", "pos": Vector3(-2.45, -1.55, -0.15), "scale": 0.36},
 	],
 	"room.clinic": [
 		{"file": "containers_C.gltf", "pack": "kaykit", "pos": Vector3(-2.2, -1.55, 1.25), "scale": 1.3},
@@ -61,6 +67,7 @@ const MESH_PLACEMENTS := {
 		{"file": "cone.glb", "pack": "kenney", "pos": Vector3(0.55, -1.55, 1.55), "scale": 0.42},
 		{"file": "bed_single_A.gltf", "pack": "furniture", "pos": Vector3(0.2, -1.85, -0.65), "scale": 0.65},
 		{"file": "cabinet_medium_decorated.gltf", "pack": "furniture", "pos": Vector3(2.05, -1.85, -0.85), "scale": 0.6},
+		{"file": "door.glb", "pack": "kenney", "pos": Vector3(-2.35, -1.55, -1.25), "scale": 0.36},
 	],
 	"room.security": [
 		{"file": "containers_D.gltf", "pack": "kaykit", "pos": Vector3(-1.85, -1.55, 1.35), "scale": 1.35},
@@ -71,6 +78,7 @@ const MESH_PLACEMENTS := {
 		{"file": "button-floor-round-small.glb", "pack": "kenney", "pos": Vector3(1.05, -1.82, -0.55), "scale": 0.5},
 		{"file": "lever-single.glb", "pack": "kenney", "pos": Vector3(-2.15, -1.15, 0.65), "scale": 0.34},
 		{"file": "Prop_AccessPoint.gltf", "pack": "quaternius", "pos": Vector3(0.85, -1.55, 1.35), "scale": 0.42},
+		{"file": "door-wide-closed.glb", "pack": "kenney", "pos": Vector3(2.35, -1.55, -1.25), "scale": 0.34},
 	],
 	"room.dormitory": [
 		{"file": "cabinet_medium.gltf", "pack": "furniture", "pos": Vector3(2.35, -1.85, 1.15), "scale": 0.65},
@@ -78,6 +86,7 @@ const MESH_PLACEMENTS := {
 		{"file": "box-small.glb", "pack": "kenney", "pos": Vector3(-2.55, -1.55, 1.35), "scale": 0.38},
 		{"file": "shelf_B_large_decorated.gltf", "pack": "furniture", "pos": Vector3(-2.45, -1.85, -1.25), "scale": 0.55},
 		{"file": "lights.gltf", "pack": "kaykit", "pos": Vector3(0.15, 0.85, 0.55), "scale": 1.1},
+		{"file": "door.glb", "pack": "kenney", "pos": Vector3(0.05, -1.55, -1.55), "scale": 0.36},
 	],
 	"room.ventilation": [
 		{"file": "Prop_Vent_Big.gltf", "pack": "quaternius", "pos": Vector3(0.15, 0.55, -0.85), "scale": 0.55},
@@ -87,6 +96,8 @@ const MESH_PLACEMENTS := {
 		{"file": "hopper-round.glb", "pack": "kenney", "pos": Vector3(-2.25, -1.55, -1.25), "scale": 0.35},
 		{"file": "lever-single.glb", "pack": "kenney", "pos": Vector3(2.35, -0.85, 1.15), "scale": 0.34},
 		{"file": "Prop_Clamp.gltf", "pack": "quaternius", "pos": Vector3(1.85, -1.35, -1.35), "scale": 0.42},
+		{"file": "pipe-glass-large-long.glb", "pack": "kenney", "pos": Vector3(-0.85, 0.25, -1.25), "scale": 0.22},
+		{"file": "hopper-high-round.glb", "pack": "kenney", "pos": Vector3(2.15, -1.55, 1.25), "scale": 0.32},
 	],
 	"room.water-treatment": [
 		{"file": "pipe-large-valve.glb", "pack": "kenney", "pos": Vector3(0.15, -0.55, 0.85), "scale": 0.3},
@@ -96,6 +107,9 @@ const MESH_PLACEMENTS := {
 		{"file": "cone.glb", "pack": "kenney", "pos": Vector3(-1.15, -1.55, 1.45), "scale": 0.4},
 		{"file": "Prop_Barrel_Large.gltf", "pack": "quaternius", "pos": Vector3(2.35, -1.55, -0.85), "scale": 0.48},
 		{"file": "pipe-large-junction.glb", "pack": "kenney", "pos": Vector3(-0.85, 0.15, -1.05), "scale": 0.24},
+		{"file": "pipe-glass-large-valve.glb", "pack": "kenney", "pos": Vector3(-1.85, -0.35, 0.55), "scale": 0.26},
+		{"file": "pipe-glass-large-bend.glb", "pack": "kenney", "pos": Vector3(1.55, 0.15, 0.25), "scale": 0.24},
+		{"file": "hopper-high-round.glb", "pack": "kenney", "pos": Vector3(0.85, -1.55, 1.35), "scale": 0.32},
 	],
 	"room.hydroponics": [
 		{"file": "shelf_B_large.gltf", "pack": "furniture", "pos": Vector3(2.25, -1.85, 1.05), "scale": 0.6},
@@ -104,6 +118,9 @@ const MESH_PLACEMENTS := {
 		{"file": "Prop_Crate4.gltf", "pack": "quaternius", "pos": Vector3(-1.85, -1.55, -1.15), "scale": 0.48},
 		{"file": "lights.gltf", "pack": "kaykit", "pos": Vector3(0.0, 0.95, 0.35), "scale": 1.15},
 		{"file": "Prop_Light_Floor.gltf", "pack": "quaternius", "pos": Vector3(0.55, -1.82, 1.35), "scale": 0.5},
+		{"file": "pipe-glass-large.glb", "pack": "kenney", "pos": Vector3(-0.55, 0.25, -0.85), "scale": 0.24},
+		{"file": "pipe-glass-large-curve.glb", "pack": "kenney", "pos": Vector3(1.15, 0.35, 0.95), "scale": 0.22},
+		{"file": "floor.glb", "pack": "kenney", "pos": Vector3(0.15, -1.85, -0.25), "scale": 0.4},
 	],
 }
 
@@ -213,8 +230,9 @@ const EXTINGUISHER_PLACEMENTS := {
 	"room.security": Vector3(-2.05, -0.85, 1.55),
 }
 
-## Optional imported mesh (CC0) when another agent vendors it under props/3d.
+## CC0 extinguisher mesh (ArishDev via GAS); fall back to stand-in CSG if missing.
 const EXTINGUISHER_MESH_CANDIDATES := [
+	"res://assets/props/3d/arishdev/fire-extinguisher.glb",
 	"res://assets/props/3d/kenney-factory/fire-extinguisher.glb",
 	"res://assets/props/3d/kaykit/fire_extinguisher.gltf",
 	"res://assets/props/3d/quaternius-scifi/Prop_Fire_Extinguisher.gltf",
