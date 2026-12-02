@@ -11,6 +11,7 @@ const {
 const { projectNetworkOverlay } = require('./networkOverlay');
 const { projectCrewSnapshot } = require('./crewSnapshot');
 const { projectHostReport } = require('./hostReport');
+const roomDevices = require('./roomDevices');
 
 module.exports = {
   ALERT_STRIP_ID,
@@ -22,4 +23,5 @@ module.exports = {
   projectHudSnapshot,
   projectNetworkOverlay,
   rankHudAlertSeverity,
+  roomDevices,
 };

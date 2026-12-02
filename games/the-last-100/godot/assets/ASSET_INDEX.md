@@ -90,7 +90,7 @@ To show caution or critical, set the strip's `theme_type_variation` to `Last100A
 
 `PLACEHOLDERS.md` lists the modular cutaway rooms and remaining overlay stubs. `design/mockups/concept-bunker-cutaway.jpg`, `concept-room-closeup.jpg`, and `concept-hud-resource-bar.jpg` are the approved direction plates. Cinematic stills and interstitial MP4s are copies under `assets/cinematics/`; catalog `games/the-last-100/design/CINEMATICS.md`.
 
-Slice A bunker room panels and albedos: `assets/bunker/rooms/` (`room_*_panel.jpg`, `tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`). Catalog `games/the-last-100/design/BUNKER_ROOMS.md`. Materials `concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, `crate_timber.tres`, `warm_emissive.tres`, `panel_console.tres`, and `plant_grow.tres` sample those albedos (charcoal concrete + steel + warm bulb; expandable empty bays use darker shell + steel rim via `scripts/bunker_bay_state.gd`). Modular rooms: `scenes/rooms/room_*.tscn` (starters keep warm props; expandable keep permanent `BayFixtures` conduit/pipe stubs when unbuilt).
+Slice A bunker room **targets** (on disk, unhooked / export-excluded): `assets/bunker/rooms/room_*_panel.jpg` + unclear `tex_*.jpg`. Live materials use **CC0** `assets/bunker/textures/` (`tex_industrial_tiles.png`, `kenney_factory_variation-a.png`, `tex_factory_tileset.png`) or solid albedo (`crate_timber`, `plant_grow`, `hydroponics_green`). Catalog `games/the-last-100/design/BUNKER_ROOMS.md`. Materials `concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, `crate_timber.tres`, `warm_emissive.tres`, `panel_console.tres`, and `plant_grow.tres` (charcoal/steel contrast; expandable empty bays use darker shell + steel rim via `scripts/bunker_bay_state.gd`). Modular rooms: `scenes/rooms/room_*.tscn` (starters keep warm props; expandable keep permanent `BayFixtures` conduit/pipe stubs when unbuilt).
 
 ## Looted industrial props (curated CC0)
 
@@ -119,8 +119,8 @@ Canonical exclude-from-ship mechanism: **`SHIP_EXCLUDE.md`** (do not delete larg
 | Area | Verdict |
 | --- | --- |
 | Curated `props/3d/*`, industrial tiles / textures, Kenney+GAS effects, HUD SVGs/frames, brand logo, procedural `loot/items`, loot/HUD CC0 icons | **Ship-safe** (CC0 / project-original) |
-| `cinematics/intro-bunker*`, `intro-sealing*`, `*.mp4` under assets | **Exclude** (AI / unused archives) |
-| Attack Theora + cinematic mood stills + room panel JPGs | **Exclude-from-commercial-ship until replaced** (wired in presentation; AI/unclear) |
+| `cinematics/*` (incl. attack Theora, mood stills, intro plates) | **Exclude** — on disk for review; **unhooked** from Slice A scenes (solid ColorRect / no-video) |
+| `bunker/rooms/room_*_panel.jpg` + `tex_*.jpg` | **Exclude** — panels never scene-wired; albedos **replaced** by CC0 textures / solid materials |
 | `runtime/.../sprites/restricted/atomic-realm-*` | **Never copy into this tree** |
 | FrameGauge / CrabbyConsole / Phantom | **Dev-only / skipped** — `tools/*-NOTE.md` |
 

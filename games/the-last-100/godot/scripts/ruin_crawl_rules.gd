@@ -257,6 +257,15 @@ static func _item_drops_for_score(seed_value: String, score: int) -> Array:
 			"sprite": {"base": "weapons/pipe_spear.png"},
 			"tradeValue": 18,
 		},
+		{
+			"itemId": "item.tool.fire-extinguisher",
+			"conditionId": "good",
+			"name": "Fire extinguisher",
+			"category": "tools",
+			"sprite": {"base": "tools/ratchet_set.png"},
+			"tradeValue": 18,
+			"tags": ["fire-safety"],
+		},
 	]
 	var lucky: bool = score >= 80
 	var count: int = 2 if lucky else 1

@@ -462,7 +462,13 @@ func _on_advance_pressed() -> void:
 	if _presentation_paused:
 		_presentation_paused = false
 	_presentation_tick += 1
+	## Presentation clock also ages roomDevices wear / fire risk (not kernel).
+	Last100RunState.advance_day(1)
 	_reload_presentation_snapshot()
+	var root := get_parent()
+	if root and root.has_method("_apply_room_fire_fx"):
+		root.call("_apply_room_fire_fx")
+	reapply_run_state_hud()
 
 
 func _on_accept_pressed() -> void:

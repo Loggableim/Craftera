@@ -49,6 +49,22 @@ static var builtRoomIds: Array:
 		return built_room_ids
 	set(value):
 		built_room_ids = value if value is Array else []
+## Room equipment maintenance + fire-risk bag (presentation only).
+static var room_devices: Dictionary = {}
+## CamelCase alias matching JSON callers (roomDevices).
+static var roomDevices: Dictionary:
+	get:
+		return room_devices
+	set(value):
+		room_devices = value if value is Dictionary else {}
+## Presentation-only founding Bewohner looks (not kernel residents).
+static var crew_roster: Array = []
+## CamelCase alias matching JSON callers (crewRoster).
+static var crewRoster: Array:
+	get:
+		return crew_roster
+	set(value):
+		crew_roster = value if value is Array else []
 static var attraction: float = 0.0
 static var morale: float = 50.0
 static var day: int = 1
@@ -62,6 +78,8 @@ static var last_mats_gained: Dictionary = {}
 ## Session-only guard so the same finish cannot double-apply bag rewards.
 static var _last_result_digest: String = ""
 static var _loaded: bool = false
+## Fire extinguisher loot id (also Last100RoomDevices.EXTINGUISHER_ITEM_ID).
+const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
 
 
 static func applied_to_kernel() -> bool:
@@ -89,6 +107,8 @@ static func reset() -> void:
 	materials = _empty_materials()
 	item_instances = []
 	built_room_ids = []
+	room_devices = Last100RoomDevices.create_state([])
+	crew_roster = []
 	attraction = 0.0
 	morale = 50.0
 	day = 1
@@ -113,6 +133,8 @@ static func save() -> bool:
 		"materials": materials.duplicate(true),
 		"itemInstances": item_instances.duplicate(true),
 		"builtRoomIds": built_room_ids.duplicate(true),
+		"roomDevices": room_devices.duplicate(true),
+		"crewRoster": crew_roster.duplicate(true),
 		"attraction": attraction,
 		"morale": morale,
 		"day": day,
@@ -253,6 +275,7 @@ static func mark_built_room(room_id: String, bump_attraction_flag: bool = true) 
 	if id == "" or has_built_room(id):
 		return false
 	built_room_ids.append(id)
+	ensure_room_devices()
 	if bump_attraction_flag:
 		bump_attraction(BUILD_ATTRACTION_BUMP)
 	save()
@@ -268,6 +291,7 @@ static func try_build_room(room_id: String, cost: Dictionary) -> bool:
 	if not spend_materials(cost):
 		return false
 	built_room_ids.append(id)
+	ensure_room_devices()
 	bump_attraction(BUILD_ATTRACTION_BUMP)
 	save()
 	return true
@@ -316,6 +340,8 @@ static func apply_minigame_result(result: Dictionary) -> void:
 		## Raid always raises presentation attraction (threat telegraph).
 		bump_attraction(RAID_ATTRACTION_BUMP)
 		flags["flag.raid-fought"] = true
+	## Mini-games that stress bunker gear add wear (presentation fire-risk loop).
+	record_device_use(game_id)
 	bump_streak(_coerce_nonneg_int(result.get("score", 0)) > 0)
 	if digest != "":
 		_last_result_digest = digest
@@ -372,6 +398,8 @@ static func bump_streak(success: bool) -> int:
 ## Lightweight incident tag → bag/flag/attraction updates. Display honesty only.
 static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> void:
 	ensure_loaded()
+	ensure_room_devices()
+	var device_id := str(room_devices.get("lastIncidentDeviceId", ""))
 	for raw in immediate_tags:
 		var tag := str(raw)
 		match tag:
@@ -379,6 +407,21 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 				add_material("spare-parts", -1)
 			"scrap-gain":
 				add_material("spare-parts", 1)
+			"spare-parts-spend":
+				add_material("spare-parts", -1)
+			"extinguisher-spend":
+				_consume_extinguisher_item()
+			"fire-extinguished":
+				extinguish_room_fire(device_id)
+			"device-serviced":
+				service_room_device(device_id)
+			"device-run-hot":
+				if device_id != "":
+					room_devices = Last100RoomDevices.force_wear(room_devices, device_id, 18.0, built_room_ids)
+			"fire-ignored":
+				attraction = maxf(0.0, attraction + 0.05)
+				morale = clampf(morale - 6.0, 0.0, 100.0)
+				flags["flag.room-fire-ignored"] = true
 			"attraction-down":
 				attraction = maxf(0.0, attraction - 0.02)
 			"attraction-up", "raid-pressure":
@@ -400,8 +443,115 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 
 static func advance_day(days: int = 1) -> void:
 	ensure_loaded()
-	day = maxi(1, day + maxi(0, days))
+	var steps: int = maxi(0, days)
+	day = maxi(1, day + steps)
+	if steps > 0:
+		tick_room_devices(steps)
 	save()
+
+
+static func ensure_room_devices() -> void:
+	ensure_loaded()
+	room_devices = Last100RoomDevices.ensure_devices(room_devices, built_room_ids)
+
+
+static func tick_room_devices(days: int = 1) -> Array:
+	ensure_loaded()
+	ensure_room_devices()
+	var stepped := Last100RoomDevices.tick(room_devices, days, day, built_room_ids)
+	room_devices = stepped
+	var ignited: Array = stepped.get("ignited", []) if stepped.get("ignited", []) is Array else []
+	if not ignited.is_empty():
+		flags["flag.room-fire"] = true
+		morale = clampf(morale - 3.0, 0.0, 100.0)
+		attraction = maxf(0.0, attraction + 0.03)
+	return ignited
+
+
+static func record_device_use(game_id: String) -> Array:
+	ensure_loaded()
+	ensure_room_devices()
+	var stepped := Last100RoomDevices.record_use(room_devices, game_id, built_room_ids)
+	room_devices = stepped
+	var ignited: Array = stepped.get("ignited", []) if stepped.get("ignited", []) is Array else []
+	if not ignited.is_empty():
+		flags["flag.room-fire"] = true
+		morale = clampf(morale - 2.0, 0.0, 100.0)
+	return ignited
+
+
+static func extinguish_room_fire(device_id: String = "") -> bool:
+	ensure_loaded()
+	ensure_room_devices()
+	var result := Last100RoomDevices.extinguish(room_devices, "", device_id, built_room_ids)
+	room_devices = result
+	var cleared: Array = result.get("cleared", []) if result.get("cleared", []) is Array else []
+	if cleared.is_empty():
+		## Clear any burning device when no id was pinned.
+		result = Last100RoomDevices.extinguish(room_devices, "", "", built_room_ids)
+		room_devices = result
+		cleared = result.get("cleared", []) if result.get("cleared", []) is Array else []
+	if not cleared.is_empty():
+		flags.erase("flag.room-fire")
+		morale = clampf(morale + 2.0, 0.0, 100.0)
+		return true
+	return false
+
+
+static func service_room_device(device_id: String) -> bool:
+	ensure_loaded()
+	ensure_room_devices()
+	var id := device_id
+	if id == "":
+		var failing: Array = Last100RoomDevices.list_failing(room_devices)
+		if failing.is_empty():
+			return false
+		id = str((failing[0] as Dictionary).get("id", ""))
+	var result := Last100RoomDevices.service(room_devices, id, built_room_ids)
+	room_devices = result
+	return bool(result.get("ok", false))
+
+
+static func has_extinguisher_item() -> bool:
+	ensure_loaded()
+	for row in item_instances:
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		if str((row as Dictionary).get("itemId", "")) == EXTINGUISHER_ITEM_ID:
+			return true
+	return false
+
+
+static func _consume_extinguisher_item() -> bool:
+	for i in range(item_instances.size()):
+		var row: Variant = item_instances[i]
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		if str((row as Dictionary).get("itemId", "")) == EXTINGUISHER_ITEM_ID:
+			item_instances.remove_at(i)
+			return true
+	return false
+
+
+static func pending_fire_or_wear_incident() -> Dictionary:
+	ensure_loaded()
+	ensure_room_devices()
+	var incident := Last100RoomDevices.build_fire_incident(room_devices)
+	if incident.is_empty():
+		return {}
+	room_devices["lastIncidentDeviceId"] = str(incident.get("deviceId", ""))
+	return incident
+
+
+static func burning_room_ids() -> Array:
+	ensure_loaded()
+	ensure_room_devices()
+	var out: Array = []
+	for row in Last100RoomDevices.list_burning(room_devices):
+		var room_id := str((row as Dictionary).get("roomId", ""))
+		if room_id != "" and not out.has(room_id):
+			out.append(room_id)
+	return out
 
 
 static func hud_summary() -> String:
@@ -420,6 +570,11 @@ static func hud_summary() -> String:
 
 static func auto_hint() -> String:
 	ensure_loaded()
+	ensure_room_devices()
+	if not Last100RoomDevices.list_burning(room_devices).is_empty():
+		return "Room on fire — open Incident to extinguish."
+	if not Last100RoomDevices.list_failing(room_devices).is_empty():
+		return "Equipment wearing out — Incident can service it."
 	if attraction >= ATTRACTION_ATTACK_HINT:
 		return "Threat rising — try Attack / Hold the ridge."
 	if can_afford_storage_bay():
@@ -434,12 +589,21 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 	var alerts: Array = []
 	var summary := {"text": hud_summary(), "severity": "info"}
 	alerts.append(summary)
+	ensure_room_devices()
+	for fire_alert in Last100RoomDevices.alert_lines(room_devices):
+		alerts.append(fire_alert)
 	var goals_line := Last100PresentationGoals.active_summary()
 	if goals_line != "":
 		alerts.append({"text": goals_line, "severity": "info"})
 	var hint := auto_hint()
 	if hint != "":
-		var severity := "caution" if attraction >= ATTRACTION_ATTACK_HINT else "info"
+		var severity := "caution"
+		if not Last100RoomDevices.list_burning(room_devices).is_empty():
+			severity = "critical"
+		elif attraction >= ATTRACTION_ATTACK_HINT:
+			severity = "caution"
+		else:
+			severity = "info"
 		alerts.append({"text": hint, "severity": severity})
 	var existing: Variant = next.get("alerts", [])
 	if existing is Array:
@@ -491,6 +655,124 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 	return next
 
 
+## Presentation Bewohner tone tables (procedural Color only — CC0 / project-original).
+const SKIN_TONES := [
+	Color(0.96, 0.86, 0.76),
+	Color(0.90, 0.76, 0.62),
+	Color(0.78, 0.62, 0.48),
+	Color(0.66, 0.50, 0.36),
+	Color(0.52, 0.38, 0.26),
+	Color(0.40, 0.28, 0.18),
+	Color(0.30, 0.20, 0.14),
+	Color(0.20, 0.14, 0.10),
+]
+const HAIR_TONES := [
+	Color(0.08, 0.07, 0.06),
+	Color(0.22, 0.14, 0.08),
+	Color(0.45, 0.28, 0.12),
+	Color(0.70, 0.52, 0.22),
+	Color(0.78, 0.35, 0.12),
+	Color(0.55, 0.55, 0.58),
+	Color(0.88, 0.86, 0.82),
+	Color(0.12, 0.22, 0.38),
+]
+const EYE_TONES := [
+	Color(0.22, 0.14, 0.08),
+	Color(0.35, 0.22, 0.10),
+	Color(0.25, 0.40, 0.22),
+	Color(0.18, 0.36, 0.55),
+	Color(0.45, 0.55, 0.62),
+	Color(0.55, 0.35, 0.18),
+	Color(0.12, 0.12, 0.12),
+	Color(0.62, 0.48, 0.28),
+]
+const ROLE_TAGS := ["scavenge", "repair", "grow", "guard", "care"]
+const ARCHETYPES := ["generalist", "expert"]
+
+
+static func get_crew_roster() -> Array:
+	ensure_loaded()
+	return crew_roster.duplicate(true)
+
+
+static func upsert_bewohner(raw: Dictionary) -> Dictionary:
+	## Save or replace one presentation inhabitant look. Never writes the kernel.
+	ensure_loaded()
+	var person := _normalize_bewohner(raw)
+	var id := str(person.get("id", ""))
+	if id == "":
+		id = "bewohner.%s" % str(crew_roster.size() + 1)
+		person["id"] = id
+	var replaced := false
+	for i in range(crew_roster.size()):
+		var row: Variant = crew_roster[i]
+		if row is Dictionary and str((row as Dictionary).get("id", "")) == id:
+			crew_roster[i] = person
+			replaced = true
+			break
+	if not replaced:
+		crew_roster.append(person)
+	save()
+	return person.duplicate(true)
+
+
+static func ensure_starter_bewohner() -> Dictionary:
+	## One editable founding look so the crew screen always has a Bewohner slot.
+	ensure_loaded()
+	if not crew_roster.is_empty():
+		return (crew_roster[0] as Dictionary).duplicate(true)
+	return upsert_bewohner({
+		"id": "bewohner.1",
+		"displayName": "Ash",
+		"archetype": "generalist",
+		"roleTag": "scavenge",
+		"skinTone": 2,
+		"hairTone": 1,
+		"eyeTone": 3,
+	})
+
+
+static func skin_tone_color(index: int) -> Color:
+	return _tone_at(SKIN_TONES, index)
+
+
+static func hair_tone_color(index: int) -> Color:
+	return _tone_at(HAIR_TONES, index)
+
+
+static func eye_tone_color(index: int) -> Color:
+	return _tone_at(EYE_TONES, index)
+
+
+static func _tone_at(table: Array, index: int) -> Color:
+	if table.is_empty():
+		return Color.WHITE
+	var i: int = clampi(index, 0, table.size() - 1)
+	return table[i] as Color
+
+
+static func _normalize_bewohner(raw: Dictionary) -> Dictionary:
+	var archetype := str(raw.get("archetype", "generalist")).strip_edges().to_lower()
+	if not ARCHETYPES.has(archetype):
+		archetype = "generalist"
+	var role := str(raw.get("roleTag", raw.get("role_tag", "scavenge"))).strip_edges().to_lower()
+	if not ROLE_TAGS.has(role):
+		role = "scavenge"
+	var name := str(raw.get("displayName", raw.get("display_name", "Bewohner"))).strip_edges()
+	if name == "":
+		name = "Bewohner"
+	return {
+		"id": str(raw.get("id", "")).strip_edges(),
+		"displayName": name,
+		"archetype": archetype,
+		"roleTag": role,
+		"skinTone": clampi(_coerce_nonneg_int(raw.get("skinTone", raw.get("skin_tone", 2)), 2), 0, SKIN_TONES.size() - 1),
+		"hairTone": clampi(_coerce_nonneg_int(raw.get("hairTone", raw.get("hair_tone", 1)), 1), 0, HAIR_TONES.size() - 1),
+		"eyeTone": clampi(_coerce_nonneg_int(raw.get("eyeTone", raw.get("eye_tone", 3)), 3), 0, EYE_TONES.size() - 1),
+		"appliedToKernel": false,
+	}
+
+
 static func _empty_materials() -> Dictionary:
 	var bag := {}
 	for key in MATERIAL_KEYS:
@@ -523,6 +805,19 @@ static func _apply_payload(data: Dictionary) -> void:
 			var id := str(room_id)
 			if id != "" and not built_room_ids.has(id):
 				built_room_ids.append(id)
+	var devices_raw: Variant = data.get("roomDevices", data.get("room_devices", {}))
+	if devices_raw is Dictionary:
+		room_devices = Last100RoomDevices.ensure_devices(devices_raw as Dictionary, built_room_ids)
+	else:
+		room_devices = Last100RoomDevices.create_state(built_room_ids)
+	crew_roster = []
+	var roster_raw: Variant = data.get("crewRoster", data.get("crew_roster", []))
+	if roster_raw is Array:
+		for row in roster_raw:
+			if typeof(row) == TYPE_DICTIONARY:
+				var person := _normalize_bewohner(row as Dictionary)
+				if str(person.get("id", "")) != "":
+					crew_roster.append(person)
 	attraction = maxf(0.0, _coerce_nonneg_float(data.get("attraction", 0.0)))
 	morale = clampf(_coerce_nonneg_float(data.get("morale", 50.0), 50.0), 0.0, 100.0)
 	day = maxi(1, _coerce_nonneg_int(data.get("day", 1), 1))
@@ -628,7 +923,7 @@ static func _normalize_item_instance(drop: Dictionary) -> Dictionary:
 
 
 static func _sample_item_rolls() -> Array:
-	## Five conditioned stubs spanning poor / good / top / ultrarare for the inventory demo.
+	## Conditioned stubs spanning poor / good / top / ultrarare + fire extinguisher for the inventory demo.
 	return [
 		{
 			"instanceId": "item.weapon.pipe-spear:poor",
@@ -710,4 +1005,5 @@ static func _sample_item_rolls() -> Array:
 			"grantsResource": null,
 			"appliedToKernel": false,
 		},
+		Last100RoomDevices.extinguisher_item_stub(),
 	]

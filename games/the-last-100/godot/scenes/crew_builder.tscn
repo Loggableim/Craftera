@@ -1,12 +1,15 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
-; Crew builder screen. Instances the presentation shell.
+; Crew builder screen. Instances the presentation shell + Bewohner look panel.
 ; Add generalist / Add expert are presentation-only counters (honest labels).
+; Bewohner look is procedural ColorRect only (CC0 / project-original).
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/crew_builder_shell.tscn" id="3_shell"]
 [ext_resource type="Script" path="res://scripts/crew_accept_stub.gd" id="4_stub"]
+[ext_resource type="PackedScene" path="res://ui/bewohner_builder_panel.tscn" id="5_bewohner"]
+[ext_resource type="Script" path="res://scripts/bewohner_builder.gd" id="6_bewohner_script"]
 
 [node name="CrewBuilder" type="CanvasLayer"]
 script = ExtResource("1_flow")
@@ -38,20 +41,20 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = 16.0
+offset_top = 12.0
 offset_right = -16.0
-offset_bottom = -16.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Screen/Center"]
-custom_minimum_size = Vector2(560, 500)
+custom_minimum_size = Vector2(560, 640)
 layout_mode = 2
 
 [node name="Column" type="VBoxContainer" parent="Screen/Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Screen/Center/Panel/Column"]
 layout_mode = 2
@@ -62,21 +65,21 @@ text = "Crew builder"
 horizontal_alignment = 1
 
 [node name="Note" type="Label" parent="Screen/Center/Panel/Column"]
-custom_minimum_size = Vector2(500, 64)
+custom_minimum_size = Vector2(500, 56)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 horizontal_alignment = 1
-text = "Add generalist and Add expert are presentation-only counters. Desktop: start node scripts/last100-sidecar.js for Accept crew. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
+text = "Add generalist and Add expert are presentation-only counters. Bewohner look is a local ColorRect editor (not third-party character art). Desktop: start node scripts/last100-sidecar.js for Accept crew. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
 
 [node name="BridgeLabel" type="Label" parent="Screen/Center/Panel/Column"]
-custom_minimum_size = Vector2(500, 40)
+custom_minimum_size = Vector2(500, 36)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 horizontal_alignment = 1
 text = "JS bridge missing. Checked-in intro-flow stub only. Not a live accept."
@@ -84,7 +87,10 @@ text = "JS bridge missing. Checked-in intro-flow stub only. Not a live accept."
 [node name="CrewBuilderShell" parent="Screen/Center/Panel/Column" instance=ExtResource("3_shell")]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+
+[node name="BewohnerBuilderPanel" parent="Screen/Center/Panel/Column" instance=ExtResource("5_bewohner")]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="AcceptCrewButton" type="Button" parent="Screen/Center/Panel/Column"]
 custom_minimum_size = Vector2(48, 48)
@@ -114,6 +120,9 @@ tooltip_text = "Opens the cutaway presentation. Does not start a simulation or a
 
 [node name="CrewAcceptStub" type="Node" parent="."]
 script = ExtResource("4_stub")
+
+[node name="BewohnerBuilder" type="Node" parent="."]
+script = ExtResource("6_bewohner_script")
 
 [connection signal="pressed" from="Screen/Center/Panel/Column/Nav/BackButton" to="." method="go_back"]
 [connection signal="pressed" from="Screen/Center/Panel/Column/Nav/NextButton" to="." method="go_next"]

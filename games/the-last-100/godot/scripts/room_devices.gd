@@ -1,0 +1,429 @@
+class_name Last100RoomDevices
+extends RefCounted
+## Presentation-only room equipment maintenance → fire-risk loop.
+## Mirrors games/the-last-100/presentation/roomDevices.js. appliedToKernel false.
+
+const APPLIED_TO_KERNEL := false
+const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
+
+## Warm starters + expandable bays with fire-prone gear.
+const DEVICE_CATALOG := [
+	{
+		"id": "device.generator",
+		"roomId": "room.generator",
+		"label": "Generator",
+		"startingPresent": true,
+		"wearPerDay": 6,
+		"useWear": 8,
+		"fireBias": 1.2,
+	},
+	{
+		"id": "device.water-pumps",
+		"roomId": "room.water-treatment",
+		"label": "Water pumps",
+		"startingPresent": true,
+		"wearPerDay": 4,
+		"useWear": 5,
+		"fireBias": 0.7,
+	},
+	{
+		"id": "device.vent-heater",
+		"roomId": "room.ventilation",
+		"label": "Vent heater",
+		"startingPresent": true,
+		"wearPerDay": 5,
+		"useWear": 6,
+		"fireBias": 1.0,
+	},
+	{
+		"id": "device.workshop-bench",
+		"roomId": "room.workshop",
+		"label": "Workshop bench",
+		"startingPresent": false,
+		"wearPerDay": 5,
+		"useWear": 7,
+		"fireBias": 0.9,
+	},
+	{
+		"id": "device.canteen-cooker",
+		"roomId": "room.canteen",
+		"label": "Canteen cooker",
+		"startingPresent": false,
+		"wearPerDay": 6,
+		"useWear": 8,
+		"fireBias": 1.3,
+	},
+	{
+		"id": "device.clinic-sterilizer",
+		"roomId": "room.clinic",
+		"label": "Clinic sterilizer",
+		"startingPresent": false,
+		"wearPerDay": 4,
+		"useWear": 5,
+		"fireBias": 0.8,
+	},
+	{
+		"id": "device.security-terminal",
+		"roomId": "room.security",
+		"label": "Security terminal",
+		"startingPresent": false,
+		"wearPerDay": 3,
+		"useWear": 4,
+		"fireBias": 0.6,
+	},
+]
+
+const USE_TAGS_BY_GAME := {
+	"power-balance": ["device.generator"],
+	"pipe-patch": ["device.water-pumps", "device.vent-heater"],
+	"cache-crack": ["device.security-terminal"],
+}
+
+## Rooms that get a wall extinguisher prop when their device bay is active.
+const EXTINGUISHER_ROOMS := [
+	"room.generator",
+	"room.water-treatment",
+	"room.ventilation",
+	"room.workshop",
+	"room.canteen",
+	"room.clinic",
+	"room.security",
+]
+
+
+static func create_state(built_room_ids: Array = []) -> Dictionary:
+	return ensure_devices({"schemaVersion": 1, "appliedToKernel": false, "devices": {}, "lastIncidentDeviceId": ""}, built_room_ids)
+
+
+static func ensure_devices(state: Dictionary, built_room_ids: Array = []) -> Dictionary:
+	var next: Dictionary = state.duplicate(true) if not state.is_empty() else {}
+	if not next.has("devices") or not (next["devices"] is Dictionary):
+		next["devices"] = {}
+	next["schemaVersion"] = 1
+	next["appliedToKernel"] = false
+	if not next.has("lastIncidentDeviceId"):
+		next["lastIncidentDeviceId"] = ""
+	var devices: Dictionary = next["devices"]
+	var active_ids: Dictionary = {}
+	for entry in DEVICE_CATALOG:
+		var room_id: String = str(entry["roomId"])
+		var device_id: String = str(entry["id"])
+		var starting: bool = bool(entry["startingPresent"])
+		if not _room_active(room_id, built_room_ids, starting):
+			if devices.has(device_id):
+				devices.erase(device_id)
+			continue
+		active_ids[device_id] = true
+		if not devices.has(device_id):
+			devices[device_id] = _fresh_device(entry)
+		else:
+			var row: Dictionary = devices[device_id]
+			row["id"] = device_id
+			row["roomId"] = room_id
+			row["label"] = str(entry["label"])
+			row["maintenance"] = clampf(float(row.get("maintenance", 100)), 0.0, 100.0)
+			row["fireRisk"] = clampf(float(row.get("fireRisk", 0)), 0.0, 100.0)
+			row["onFire"] = bool(row.get("onFire", false))
+			row["appliedToKernel"] = false
+			devices[device_id] = row
+	next["devices"] = devices
+	return next
+
+
+static func tick(state: Dictionary, days: int, day: int, built_room_ids: Array = []) -> Dictionary:
+	var next := ensure_devices(state, built_room_ids)
+	var ignited: Array = []
+	var steps: int = maxi(0, days)
+	var devices: Dictionary = next["devices"]
+	for d in range(steps):
+		for device_id in devices.keys():
+			var device: Dictionary = devices[device_id]
+			var entry := _catalog_entry(str(device_id))
+			if entry.is_empty():
+				continue
+			if bool(device.get("onFire", false)):
+				device["maintenance"] = clampf(float(device.get("maintenance", 0)) - 12.0, 0.0, 100.0)
+				_recompute_fire_risk(device, entry)
+				devices[device_id] = device
+				continue
+			device["maintenance"] = clampf(float(device.get("maintenance", 100)) - float(entry["wearPerDay"]), 0.0, 100.0)
+			_recompute_fire_risk(device, entry)
+			if _maybe_ignite(device, entry, "%s:%s" % [str(day + d), device_id]):
+				ignited.append(device_id)
+				next["lastIncidentDeviceId"] = device_id
+			devices[device_id] = device
+	next["devices"] = devices
+	next["ignited"] = ignited
+	return next
+
+
+static func record_use(state: Dictionary, game_id: String, built_room_ids: Array = []) -> Dictionary:
+	var next := ensure_devices(state, built_room_ids)
+	var device_ids: Array = USE_TAGS_BY_GAME.get(game_id, [])
+	var ignited: Array = []
+	var devices: Dictionary = next["devices"]
+	for device_id in device_ids:
+		if not devices.has(device_id):
+			continue
+		var device: Dictionary = devices[device_id]
+		var entry := _catalog_entry(str(device_id))
+		if entry.is_empty():
+			continue
+		device["maintenance"] = clampf(float(device.get("maintenance", 100)) - float(entry["useWear"]), 0.0, 100.0)
+		_recompute_fire_risk(device, entry)
+		if _maybe_ignite(device, entry, "use:%s:%s" % [game_id, device_id]):
+			ignited.append(device_id)
+			next["lastIncidentDeviceId"] = device_id
+		devices[device_id] = device
+	next["devices"] = devices
+	next["ignited"] = ignited
+	return next
+
+
+static func list_burning(state: Dictionary) -> Array:
+	var out: Array = []
+	var devices: Dictionary = state.get("devices", {}) if state.get("devices", {}) is Dictionary else {}
+	for device_id in devices.keys():
+		var row: Dictionary = devices[device_id]
+		if bool(row.get("onFire", false)):
+			out.append(row)
+	return out
+
+
+static func list_failing(state: Dictionary) -> Array:
+	var out: Array = []
+	var devices: Dictionary = state.get("devices", {}) if state.get("devices", {}) is Dictionary else {}
+	for device_id in devices.keys():
+		var row: Dictionary = devices[device_id]
+		if bool(row.get("onFire", false)):
+			continue
+		if float(row.get("maintenance", 100)) < 40.0:
+			out.append(row)
+	return out
+
+
+static func alert_lines(state: Dictionary) -> Array:
+	var alerts: Array = []
+	for row in list_burning(state):
+		alerts.append({
+			"text": "FIRE — %s in %s" % [str(row.get("label", "device")), _short_room(str(row.get("roomId", "")))],
+			"severity": "critical",
+		})
+	for row in list_failing(state):
+		var wear: int = int(round(100.0 - float(row.get("maintenance", 100))))
+		alerts.append({
+			"text": "Maintain %s (wear %s%%)" % [str(row.get("label", "device")), str(wear)],
+			"severity": "caution",
+		})
+	return alerts
+
+
+static func extinguish(state: Dictionary, room_id: String = "", device_id: String = "", built_room_ids: Array = []) -> Dictionary:
+	var next := ensure_devices(state, built_room_ids)
+	var cleared: Array = []
+	var devices: Dictionary = next["devices"]
+	for id in devices.keys():
+		var device: Dictionary = devices[id]
+		if not bool(device.get("onFire", false)):
+			continue
+		if device_id != "" and str(device.get("id", "")) != device_id:
+			continue
+		if room_id != "" and str(device.get("roomId", "")) != room_id:
+			continue
+		device["onFire"] = false
+		device["fireRisk"] = clampf(float(device.get("fireRisk", 0)) - 50.0, 0.0, 100.0)
+		device["maintenance"] = clampf(float(device.get("maintenance", 0)) + 10.0, 0.0, 100.0)
+		_recompute_fire_risk(device, _catalog_entry(str(id)))
+		devices[id] = device
+		cleared.append(id)
+	next["devices"] = devices
+	next["cleared"] = cleared
+	next["appliedToKernel"] = false
+	return next
+
+
+static func service(state: Dictionary, device_id: String, built_room_ids: Array = []) -> Dictionary:
+	var next := ensure_devices(state, built_room_ids)
+	var devices: Dictionary = next["devices"]
+	if not devices.has(device_id):
+		next["ok"] = false
+		return next
+	var device: Dictionary = devices[device_id]
+	if bool(device.get("onFire", false)):
+		next["ok"] = false
+		next["reason"] = "on-fire"
+		return next
+	device["maintenance"] = 100.0
+	device["fireRisk"] = 0.0
+	devices[device_id] = device
+	next["devices"] = devices
+	next["ok"] = true
+	next["deviceId"] = device_id
+	next["appliedToKernel"] = false
+	return next
+
+
+static func force_wear(state: Dictionary, device_id: String, amount: float, built_room_ids: Array = []) -> Dictionary:
+	var next := ensure_devices(state, built_room_ids)
+	var devices: Dictionary = next["devices"]
+	if not devices.has(device_id):
+		return next
+	var device: Dictionary = devices[device_id]
+	var entry := _catalog_entry(device_id)
+	device["maintenance"] = clampf(float(device.get("maintenance", 100)) - amount, 0.0, 100.0)
+	_recompute_fire_risk(device, entry)
+	devices[device_id] = device
+	next["devices"] = devices
+	return next
+
+
+static func build_fire_incident(state: Dictionary) -> Dictionary:
+	var burning := list_burning(state)
+	if not burning.is_empty():
+		var row: Dictionary = burning[0]
+		return {
+			"eventId": "event.room-fire",
+			"title": "%s on fire" % str(row.get("label", "Device")),
+			"prompt": "%s in %s is burning. Use a fire extinguisher from loot, or spend spare-parts on a foam jury-rig. Leaving it spreads smoke and draws attention." % [
+				str(row.get("label", "Device")),
+				_short_room(str(row.get("roomId", ""))),
+			],
+			"severity": "critical",
+			"polarity": "negative",
+			"appliedToKernel": false,
+			"deviceId": str(row.get("id", "")),
+			"roomId": str(row.get("roomId", "")),
+			"choices": [
+				{
+					"id": "extinguish-item",
+					"label": "Use fire extinguisher",
+					"hint": "Spend one extinguisher item. Clears the fire.",
+					"immediateTags": ["fire-extinguished", "extinguisher-spend"],
+					"delayed": [],
+				},
+				{
+					"id": "extinguish-parts",
+					"label": "Jury-rig foam (spare-parts)",
+					"hint": "Spend 1 spare-parts. Clears the fire.",
+					"immediateTags": ["fire-extinguished", "spare-parts-spend"],
+					"delayed": [],
+				},
+				{
+					"id": "let-burn",
+					"label": "Seal the bay and wait",
+					"hint": "Morale drop. Attraction rises.",
+					"immediateTags": ["fire-ignored", "morale-down", "attraction-up"],
+					"delayed": [{"afterDays": 1, "tags": ["infrastructure-damage"]}],
+				},
+			],
+		}
+	var failing := list_failing(state)
+	if not failing.is_empty():
+		var worn: Dictionary = failing[0]
+		return {
+			"eventId": "event.device-wear",
+			"title": "%s needs service" % str(worn.get("label", "Device")),
+			"prompt": "%s is wearing down (maintenance %s). Service it with spare-parts before fire risk spikes, or keep running it hot." % [
+				str(worn.get("label", "Device")),
+				str(int(round(float(worn.get("maintenance", 0))))),
+			],
+			"severity": "moderate",
+			"polarity": "negative",
+			"appliedToKernel": false,
+			"deviceId": str(worn.get("id", "")),
+			"roomId": str(worn.get("roomId", "")),
+			"choices": [
+				{
+					"id": "service-parts",
+					"label": "Service with spare-parts",
+					"hint": "Spend 1 spare-parts. Restores maintenance.",
+					"immediateTags": ["device-serviced", "spare-parts-spend"],
+					"delayed": [],
+				},
+				{
+					"id": "run-hot",
+					"label": "Keep running it hot",
+					"hint": "Wear rises. Fire risk climbs.",
+					"immediateTags": ["device-run-hot"],
+					"delayed": [{"afterDays": 1, "tags": ["fire-risk"]}],
+				},
+			],
+		}
+	return {}
+
+
+static func extinguisher_item_stub() -> Dictionary:
+	return {
+		"instanceId": "item.tool.fire-extinguisher:good",
+		"itemId": EXTINGUISHER_ITEM_ID,
+		"name": "Fire extinguisher",
+		"category": "tools",
+		"conditionId": "good",
+		"conditionLabel": "Serviceable",
+		"stats": {"charges": 1, "durability": 40},
+		"tradeValue": 18,
+		"breakChance": 0.05,
+		"tags": ["fire-safety"],
+		"sprite": "tools/conditions/ratchet_set__good.png",
+		"spriteBase": "tools/ratchet_set.png",
+		"grantsResource": null,
+		"appliedToKernel": false,
+	}
+
+
+static func _room_active(room_id: String, built_room_ids: Array, starting_present: bool) -> bool:
+	if starting_present:
+		return true
+	return built_room_ids.has(room_id)
+
+
+static func _fresh_device(entry: Dictionary) -> Dictionary:
+	return {
+		"id": str(entry["id"]),
+		"roomId": str(entry["roomId"]),
+		"label": str(entry["label"]),
+		"maintenance": 100.0,
+		"fireRisk": 0.0,
+		"onFire": false,
+		"appliedToKernel": false,
+	}
+
+
+static func _catalog_entry(device_id: String) -> Dictionary:
+	for entry in DEVICE_CATALOG:
+		if str(entry["id"]) == device_id:
+			return entry
+	return {}
+
+
+static func _recompute_fire_risk(device: Dictionary, entry: Dictionary) -> void:
+	var deficit: float = maxf(0.0, 55.0 - float(device.get("maintenance", 100)))
+	var bias: float = float(entry.get("fireBias", 1.0))
+	var risk: float = round(deficit * 1.6 * bias)
+	if bool(device.get("onFire", false)):
+		risk = maxf(risk, 90.0)
+	device["fireRisk"] = clampf(risk, 0.0, 100.0)
+
+
+static func _maybe_ignite(device: Dictionary, entry: Dictionary, day_seed: String) -> bool:
+	if bool(device.get("onFire", false)):
+		return false
+	if float(device.get("fireRisk", 0)) < 70.0:
+		return false
+	var seed := "%s:%s" % [day_seed, str(entry.get("id", ""))]
+	var hash: int = 0
+	for i in range(seed.length()):
+		hash = (hash * 31 + seed.unicode_at(i)) % 2147483647
+	var roll: int = absi(hash) % 100
+	var chance: int = mini(85, 15 + int(float(device.get("fireRisk", 0)) - 70.0) * 2)
+	if roll < chance:
+		device["onFire"] = true
+		device["fireRisk"] = 100.0
+		return true
+	return false
+
+
+static func _short_room(room_id: String) -> String:
+	if room_id.begins_with("room."):
+		return room_id.substr(5)
+	return room_id

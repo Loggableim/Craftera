@@ -148,6 +148,11 @@ func _normalize_event(payload: Dictionary) -> Dictionary:
 
 func _load_stub_or_embedded() -> Dictionary:
 	_loaded_from_sidecar = false
+	## Prefer live room-fire / device-wear incidents from Last100RunState roomDevices.
+	Last100RunState.ensure_loaded()
+	var fire_or_wear: Dictionary = Last100RunState.pending_fire_or_wear_incident()
+	if not fire_or_wear.is_empty():
+		return fire_or_wear
 	if ResourceLoader.exists(LIVE_EVENT_PATH) or FileAccess.file_exists(LIVE_EVENT_PATH):
 		var live := FileAccess.open(LIVE_EVENT_PATH, FileAccess.READ)
 		if live:
