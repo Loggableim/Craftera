@@ -1,0 +1,32 @@
+{
+  "id": "fry-hero",
+  "style": "pixel",
+  "view": "top-down",
+  "license": "CC0-1.0",
+  "attribution": "Fry",
+  "sourceUrl": "https://opengameart.org/content/hero-character-sprite-sheet",
+  "frameWidth": 40,
+  "frameHeight": 56,
+  "sheetColumns": 8,
+  "sheetRows": 1,
+  "gridLayout": "regular",
+  "characters": ["player"],
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 1,
+      "fps": 4,
+      "loop": true,
+      "sheet": "player.png",
+      "notes": "Use first frame of each facing row; see player_full_animation.png for mirrored directions."
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 8,
+      "loop": true,
+      "sheet": "player.png"
+    }
+  ],
+  "notes": "player.png is 320×56 (8×40×56). player_full_animation.png shows how to mirror for all facing directions. Measured cell height is 56 px (author description said 40×64)."
+}

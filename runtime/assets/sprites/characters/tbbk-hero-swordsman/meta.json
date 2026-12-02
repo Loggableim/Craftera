@@ -1,0 +1,62 @@
+{
+  "id": "tbbk-hero-swordsman",
+  "style": "pixel",
+  "view": "side",
+  "license": "CC0-1.0",
+  "attribution": "tbbk",
+  "sourceUrl": "https://opengameart.org/content/hero-swordsman",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "gridLayout": "regular",
+  "characters": ["hero_swordsman"],
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 2,
+      "fps": 6,
+      "loop": true,
+      "sheet": "hero_swordsman_idle.png",
+      "notes": "64×128 sheet → 1×2 of 64×64"
+    },
+    {
+      "name": "walk",
+      "frames": 9,
+      "fps": 10,
+      "loop": true,
+      "sheet": "hero_swordsman_run.png",
+      "notes": "Run sheet doubles as walk; 192×192 → 3×3 of 64×64"
+    },
+    {
+      "name": "run",
+      "frames": 9,
+      "fps": 12,
+      "loop": true,
+      "sheet": "hero_swordsman_run.png"
+    },
+    {
+      "name": "attack",
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "sheet": "hero_swordsman_attack.png",
+      "notes": "384×64 → 6×1"
+    },
+    {
+      "name": "jump",
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "sheet": "hero_swordsman_jump_and_fall.png",
+      "notes": "128×128 → 2×2"
+    },
+    {
+      "name": "hurt",
+      "frames": 12,
+      "fps": 10,
+      "loop": false,
+      "sheet": "hero_swordsman_hurt_and_die.png",
+      "notes": "192×256 → 3×4; includes death frames"
+    }
+  ],
+  "notes": "Compact side-view pixel hero with idle/run at minimum plus combat sheets."
+}

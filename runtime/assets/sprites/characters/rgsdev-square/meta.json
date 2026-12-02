@@ -1,0 +1,36 @@
+{
+  "id": "rgsdev-square",
+  "style": "hand-drawn-pixel",
+  "view": "top-down",
+  "license": "CC0-1.0",
+  "attribution": "rgsdev",
+  "sourceUrl": "https://opengameart.org/content/hand-drawn-square-characters-animated-8-directions-top-down-free-cc0",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "directions": 8,
+  "gridLayout": "per-frame",
+  "characters": ["hero", "base"],
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "notes": "Per direction folders: idle_down, idle_right, idle_up, idle_*_right diagonals. Mirror for left."
+    },
+    {
+      "name": "walk",
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "notes": "OGA free zip uses the 4-frame idle bob as the locomotion cycle (no separate walk sheets in this free build)."
+    },
+    {
+      "name": "jump",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    }
+  ],
+  "notes": "Separate 128×128 PNGs, not a single atlas. CrafteraSpriteLibrary will not auto-slice these — load frames manually or stitch sheets. Full pack also includes Skeleton/Monster (omitted here for size)."
+}

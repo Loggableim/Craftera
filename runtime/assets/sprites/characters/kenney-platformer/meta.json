@@ -1,0 +1,43 @@
+{
+  "id": "kenney-platformer",
+  "style": "vector-toon",
+  "view": "side",
+  "license": "CC0-1.0",
+  "attribution": "Kenney.nl",
+  "sourceUrl": "https://opengameart.org/content/platformer-characters-1-5-characters",
+  "canonicalUrl": "https://kenney.nl/assets/platformer-characters",
+  "frameWidth": 80,
+  "frameHeight": 110,
+  "sheetColumns": 9,
+  "sheetRows": 3,
+  "gridLayout": "regular",
+  "characters": ["player", "adventurer", "soldier"],
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 1,
+      "fps": 6,
+      "loop": true,
+      "sources": ["player/player_idle.png"]
+    },
+    {
+      "name": "walk",
+      "frames": 2,
+      "fps": 8,
+      "loop": true,
+      "sources": [
+        "player/player_walk1.png",
+        "player/player_walk2.png"
+      ]
+    },
+    {
+      "name": "tilesheet",
+      "frames": 27,
+      "fps": 8,
+      "loop": true,
+      "sheet": "player/player_tilesheet.png",
+      "notes": "720×330 sheet = 9×3 cells of 80×110. Pose order is Kenney’s packed grid; slice in atlas editor or use discrete poses."
+    }
+  ],
+  "notes": "Limbs/vectors omitted for repo size. Full pack URL recorded in SOURCE.md."
+}

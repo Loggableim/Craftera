@@ -1,0 +1,55 @@
+{
+  "id": "kenney-toon",
+  "style": "vector-toon",
+  "view": "side",
+  "license": "CC0-1.0",
+  "attribution": "Kenney.nl",
+  "sourceUrl": "https://opengameart.org/content/toon-characters-1",
+  "canonicalUrl": "https://kenney.nl/assets/toon-characters",
+  "frameWidth": 96,
+  "frameHeight": 128,
+  "sheetColumns": 9,
+  "sheetRows": 5,
+  "gridLayout": "regular",
+  "characters": ["male_adventurer", "female_adventurer"],
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 1,
+      "fps": 6,
+      "loop": true,
+      "sources": [
+        "male_adventurer/poses/character_maleAdventurer_idle.png",
+        "female_adventurer/poses/character_femaleAdventurer_idle.png"
+      ]
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 10,
+      "loop": true,
+      "sources": [
+        "male_adventurer/poses/character_maleAdventurer_walk0.png",
+        "male_adventurer/poses/character_maleAdventurer_walk1.png",
+        "male_adventurer/poses/character_maleAdventurer_walk2.png",
+        "male_adventurer/poses/character_maleAdventurer_walk3.png",
+        "male_adventurer/poses/character_maleAdventurer_walk4.png",
+        "male_adventurer/poses/character_maleAdventurer_walk5.png",
+        "male_adventurer/poses/character_maleAdventurer_walk6.png",
+        "male_adventurer/poses/character_maleAdventurer_walk7.png"
+      ]
+    },
+    {
+      "name": "run",
+      "frames": 3,
+      "fps": 12,
+      "loop": true,
+      "sources": [
+        "male_adventurer/poses/character_maleAdventurer_run0.png",
+        "male_adventurer/poses/character_maleAdventurer_run1.png",
+        "male_adventurer/poses/character_maleAdventurer_run2.png"
+      ]
+    }
+  ],
+  "notes": "Tilesheets are 9×5 pose grids (96×128). Prefer discrete pose PNGs for SpriteFrames; sheet indices vary by character — open the sheet in the Godot atlas editor if you need the packed layout."
+}
