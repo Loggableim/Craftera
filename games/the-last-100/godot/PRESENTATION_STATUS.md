@@ -1,6 +1,6 @@
 # The Last 100 — presentation status
 
-Status date: 2026-12-02 (kernel authority slice — desktop scavenge; Android offline-demo stance).
+Status date: 2026-12-02 (kernel authority slice — desktop scavenge / expand / incident; Android offline-demo stance).
 
 ## RELEASE_READY: no
 
@@ -12,14 +12,14 @@ Status date: 2026-12-02 (kernel authority slice — desktop scavenge; Android of
 | --- | --- | --- |
 | Slice A playable loop (presentation) | **PASS** on device | `device-captures/ON_DEVICE_PLAYTEST.md` — menu→crew→bunker→scavenge→inventory→expand→incident→attack; logo redeploy `687d3cd` / stamp `23743b6` |
 | Branding logo | **PASS** | `playtest/logo_pass_main_menu_20261202-205624.png`; brand `assets/ui/brand/` (original / CC0) |
-| Kernel authority in Godot / APK | **PARTIAL** | Desktop Scavenge → sidecar `minigame-reward` → live kernel (`appliedToKernel: true`). Expand / incident / raid / other minigames still false; APK has no Node host |
+| Kernel authority in Godot / APK | **PARTIAL** | Desktop Scavenge / Expand / Incident → sidecar (`minigame-reward` / `expand-spend` / `event-choose`) → live kernel (`appliedToKernel: true`). Raid / other minigames / loot panel still false; APK has no Node host |
 | Android live sidecar / host | **FAIL** (accepted for Slice A marketing) | Desktop-only `last100-sidecar.js`; phone = offline demo per `docs/ANDROID_AUTHORITY.md` (`host/sidecar/STATUS.md`) |
 | CC0-only commercial ship hygiene | **PARTIAL** | Industrial tiles **CC0 verified**. Attack Theora + mood/intro stills + unclear room albedos **unhooked** from Slice A (solid panels / CC0 textures; still on disk — `assets/SHIP_EXCLUDE.md`). Export filter drops `assets/cinematics/*` + room panel/tex JPGs. Residual: replace with authored CC0 art when polish allows; keep Atomic Realm out; MIT tools = NOTE-only. |
 | Store packaging | **FAIL** | Debug APK + debug keystore only (`android/KEYSTORE.md`); no release signing / store listing / IAP |
 
 ### Blockers (ordered)
 
-1. **Kernel authority** — Desktop scavenge loot grants are kernel-authoritative via sidecar; still need expand / incident / raid (and remaining minigames) on the same path. Phone stays presentation-only (offline-demo stance).
+1. **Kernel authority** — Desktop scavenge / expand / incident are kernel-authoritative via sidecar; still need raid (and remaining minigames) on the same path. Phone stays presentation-only (offline-demo stance).
 2. **Android live authority** — deferred by design for Slice A marketing (`docs/ANDROID_AUTHORITY.md`). Phone cannot Accept crew or live-tick; Phase 2 remote spike / Phase 3 bundled host are post-desktop-parity.
 3. **Release signing + store checklist** — debug keystore only; no production keystore, Play listing, privacy policy, IAP (SIM-13+).
 4. **CC0 ship polish** — Slice A no longer loads AI/unclear cinematics; optional authored CC0 replacements for solid panels; keep `SHIP_EXCLUDE` export filter + restricted/MIT tools out of release.
@@ -27,7 +27,7 @@ Status date: 2026-12-02 (kernel authority slice — desktop scavenge; Android of
 
 ### Recommended next work
 
-1. Wire desktop expand spend + incident resolution into sidecar/kernel (same pattern as scavenge `minigame-reward`).
+1. Wire desktop raid / remaining minigame rewards into sidecar/kernel (same pattern as scavenge / expand / incident).
 2. Keep Android marketing builds on the offline-demo stance; follow `docs/ANDROID_AUTHORITY.md` phases before claiming live kernel on phone.
 3. Optional CC0 cinematic art pass (solid panels are ship-safe); keep `SHIP_EXCLUDE.md` export filter + LICENSE_INDEX current.
 
@@ -37,8 +37,8 @@ Status date: 2026-12-02 (kernel authority slice — desktop scavenge; Android of
 | --- | --- | --- |
 | Scavenge Sweep rewards | **Yes (desktop sidecar)** | Finish POSTs `minigame-reward` (`minigame.scavenge`); host tiers produce into kernel; HUD chips refresh |
 | Pipe / Power / Ruin / Cache / Raid rewards | No | Presentation bag / text only |
-| Expand bay spend | No | Local `Last100RunState` / `builtRoomIds` |
-| Incident / event-choose | No | Sidecar journal tags only |
+| Expand bay spend | **Yes (desktop sidecar)** | Build POSTs `expand-spend`; host consumes materials + appends `builtRooms`; local bag still spends for bay lights |
+| Incident / event-choose | **Yes (desktop sidecar)** | Choice POSTs `event-choose`; journal resolve + stock tags write the live kernel |
 | Accept crew / Advance tick | Yes (desktop) | Existing sidecar commands |
 | Android all of the above | No | No Node sidecar on device |
 
@@ -67,9 +67,9 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 | Ruin Crawl demo | `scenes/ruin_crawl.tscn`. Offline GDScript port of `minigames/ruinCrawl.js`. Six enter/skip site picks for early-game construction loot; grants are presentation text only (`appliedToKernel` false). |
 | Cache Crack demo | `scenes/cache_crack.tscn`. Offline GDScript port of `minigames/cacheCrack.js`. Five dial sets (or early confirm) for electronics/spare-parts/construction-material; optional top-band Gold find is presentation text only (`appliedToKernel` false). |
 | Raid Hold demo | `scenes/raid_hold.tscn`. Offline GDScript port of `minigames/raidHold.js`. Five wave choices (place turret / reinforce / hold fire) from Attack → **Hold the ridge**. Status names pressure (RUSH / SUSTAINED / LIGHT), suggests the matching action, and tracks score vs the ≥50 hold gate; end screen labels HELD vs BREACHED. Ammo and spare-parts grants are presentation text only (`appliedToKernel` false). Score ≥50 unlocks Victory stub; lower unlocks Game over stub. |
-| Event decision | `scenes/event_decision.tscn`. Consequential incident panel (`apply_event(dict)`). Title, prompt, 2–3 choices; picking one shows immediate tags plus `later: …` delayed beats, then Continue → bunker. Offline path prefers live `Last100RunState` fire/wear incidents when a device is failing or on fire; else desktop sidecar `GET /event` / snapshot `pendingEvent` (POST `event-choose` when connected); else `data/live/pending_event.json`, then `data/event_decision_stub.json`, else an embedded demo. Tags stay journal/presentation-only (`appliedToKernel` false). Not kernel authority. |
+| Event decision | `scenes/event_decision.tscn`. Consequential incident panel (`apply_event(dict)`). Title, prompt, 2–3 choices; picking one shows immediate tags plus `later: …` delayed beats, then Continue → bunker. Offline path prefers live `Last100RunState` fire/wear incidents when a device is failing or on fire; else desktop sidecar `GET /event` / snapshot `pendingEvent`; else `data/live/pending_event.json`, then `data/event_decision_stub.json`, else an embedded demo. **Desktop:** choice POSTs `event-choose` so journal resolve + stock tags write the live kernel (`appliedToKernel` true). **Android / sidecar-down:** tags stay local (`appliedToKernel` false). |
 | Loot inventory | `scenes/loot_inventory.tscn` (bunker **Inventory**). Responsive grid of conditioned item cards (icon, charcoal/gold condition border, name, stats, trade value) from `Last100RunState.itemInstances`. Empty bag stubs 5 sample rolls. Category filter chips. Close → bunker. Sprites under `assets/loot/items/` (mirrored to `runtime/assets/sprites/loot-items/`). Presentation only (`appliedToKernel` false). |
-| Expand bay | `scenes/expand_bay.tscn`. Spend looted materials to build dim expandable bays (storage / workshop / canteen / hydroponics / clinic / security). Costs from `content/rooms.json` `build.materials` (embedded fallback). Bag from `Last100RunState` when present, else a demo bag written to `user://last100_run_state.json`. Build spends mats, appends `builtRoomIds`, bumps attraction slightly; Continue → bunker re-applies `apply_bay_progress`. Presentation only (`appliedToKernel` false). |
+| Expand bay | `scenes/expand_bay.tscn`. Spend looted materials to build dim expandable bays (storage / workshop / canteen / hydroponics / clinic / security). Costs from `content/rooms.json` `build.materials` (embedded fallback). Bag from `Last100RunState` when present, else a demo bag written to `user://last100_run_state.json`. Build spends mats, appends `builtRoomIds`, bumps attraction slightly; Continue → bunker re-applies `apply_bay_progress`. **Desktop:** also POSTs `expand-spend` so host consume + `builtRooms` land in the live kernel (`appliedToKernel` true). **Android / sidecar-down:** local bag only (`appliedToKernel` false). |
 
 ## Wired in the cutaway
 
@@ -82,7 +82,7 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 | HUD binder | `HUD.apply_snapshot(snapshot: Dictionary)` copies chip and alert text. The cutaway root forwards that call. Missing keys stay `—`. |
 | Network overlay | `apply_network_overlay(graph: Dictionary)` draws `from` / `to` / `network` / `broken` ghost lines. Power, water, and air layers start **hidden**. Toggles only show lines. This is not a routing UI. |
 | Bay progress | `apply_bay_progress(built_room_ids)` / `_apply_run_state_bay_progress` on `_ready` dims expandable empty bays (darker charcoal shell overlay, cold dim OmniLight, props hidden, brighter steel rim; `BayFixtures` stay). Loads `Last100RunState.builtRoomIds` from `user://last100_run_state.json` so loot-funded expands persist. No Label3D captions. |
-| Presentation run state | `scripts/run_state.gd` (`Last100RunState`) keeps a materials bag, `itemInstances`, built bays, `crewRoster` (Bewohner looks), attraction/morale/day/flags across loot → expand → incident → raid. Mini-game `record_finish` applies rewards into the bag; Ruin Crawl `itemDrops` become inventory. HUD alert strip shows `Day N · mats · attract X.XX` plus Expand/Attack hints. Bag itself is not the kernel; desktop Scavenge additionally posts host grants via sidecar (`appliedToKernel` true on that path). |
+| Presentation run state | `scripts/run_state.gd` (`Last100RunState`) keeps a materials bag, `itemInstances`, built bays, `crewRoster` (Bewohner looks), attraction/morale/day/flags across loot → expand → incident → raid. Mini-game `record_finish` applies rewards into the bag; Ruin Crawl `itemDrops` become inventory. HUD alert strip shows `Day N · mats · attract X.XX` plus Expand/Attack hints. Bag itself is not the kernel; desktop Scavenge / Expand / Incident additionally post host grants via sidecar (`appliedToKernel` true on those paths). |
 | Room device maintenance / fire risk | Presentation loop in `scripts/room_devices.gd` + `Last100RunState.roomDevices` (mirrored by `presentation/roomDevices.js`). Generator / pumps / vent heater (and expandable cooker / workshop / clinic / security gear) lose maintenance on Advance days and some mini-game use; low maintenance raises fire risk and can ignite. HUD shows caution/critical alerts. **Incident** prefers `event.room-fire` / `event.device-wear` with extinguish (loot extinguisher or spare-parts) or service choices. Red extinguisher stand-ins via `bunker_props.gd`; burning rooms get CC0 fire/smoke particles. Still `appliedToKernel` false — separate from after-Slice-A `rules/maintenance` stubs. |
 | Continuous loop | Bunker `_ready` / `refresh_from_run_state()` loads the bag, `apply_bay_progress(builtRoomIds)`, then `HostReportStub.reapply_run_state_hud` merges the Day/mats/attraction summary (and re-attaches `builtRoomIds` so bay lights survive HUD reapply). Expand / Inventory / Raid / Incident Close returns reload the cutaway so bay + HUD refresh. ~60s addictive path: loot mini-game → Inventory → Expand a bay → Incident choice → Attack / Hold the ridge (threat rises). Still presentation-only. |
 | Scene flow | `go_back()` opens the crew builder scene. `go_next()` / Attack opens the attack interstitial (`auto_translate` off). Victory and Game over open presentation stubs. |
@@ -102,7 +102,7 @@ Shell scenes under `ui/`: `adaptive_hud_shell_compact.tscn`, `adaptive_hud_shell
 - `scenes/intro.tscn` is a hand-animated cinematic hook (**The Sealing**), not the main scene. The cutaway does not instance it. The main menu scene file does not instance it either; `open_intro()` changes to that scene. Opening the intro scene calls `play_intro()` on Tween beats (no `VideoStreamPlayer`). Skip / Continue return to the main menu. Lore: `design/LORE.md`. Catalog: `design/CINEMATICS.md`.
 - `scenes/attack_interstitial.tscn` is a presentation beat from the bunker **Attack** button. It is not instanced by the cutaway. **Hold the ridge** opens Raid Hold (presentation scoring). It does not call tower-defense rules as kernel authority.
 - `scenes/victory.tscn` and `scenes/game_over.tscn` are presentation stubs from the bunker chrome, the attack interstitial, and Raid Hold. Continue opens the main menu. Retry opens the bunker. They do not record a kernel win or loss.
-- `scenes/scavenge_sweep.tscn` on **desktop with sidecar** posts `minigame-reward` so host scavenge tiers write the kernel; presentation bag still updates for Expand. `scenes/pipe_patch.tscn`, `scenes/power_balance.tscn`, `scenes/ruin_crawl.tscn`, `scenes/cache_crack.tscn`, `scenes/raid_hold.tscn`, `scenes/event_decision.tscn`, `scenes/loot_inventory.tscn`, and `scenes/expand_bay.tscn` remain presentation mini-loops / panels (`appliedToKernel` false). Loot / Expand may persist `user://last100_run_state.json`. The unbound TEMPORARY shells under `minigames/godot/` stay unbound.
+- `scenes/scavenge_sweep.tscn` on **desktop with sidecar** posts `minigame-reward`; `scenes/expand_bay.tscn` posts `expand-spend`; `scenes/event_decision.tscn` posts `event-choose` — all three write the live kernel (`appliedToKernel` true) while presentation bags / bay lights still update locally. `scenes/pipe_patch.tscn`, `scenes/power_balance.tscn`, `scenes/ruin_crawl.tscn`, `scenes/cache_crack.tscn`, `scenes/raid_hold.tscn`, and `scenes/loot_inventory.tscn` remain presentation mini-loops / panels (`appliedToKernel` false). Loot / Expand may persist `user://last100_run_state.json`. The unbound TEMPORARY shells under `minigames/godot/` stay unbound.
 - If `data/intro_flow_stub.json` or `data/slice_a_host_report.json` is missing, the labels stay on "JS bridge missing" and the shells keep their dashes. That is not a live host.
 
 JavaScript projectors in `games/the-last-100/presentation/` and the harness field `hudSnapshot` are outside this folder. Godot does not import them.

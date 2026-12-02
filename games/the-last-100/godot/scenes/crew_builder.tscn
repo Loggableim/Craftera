@@ -3,6 +3,7 @@
 ; Crew builder screen. Instances the presentation shell + Bewohner look panel.
 ; Add generalist / Add expert are presentation-only counters (honest labels).
 ; Bewohner look is procedural ColorRect only (CC0 / project-original).
+; Phone landscape: BodyScroll + pinned Nav so Next — Bunker stays tappable.
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -49,32 +50,43 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Screen/Center"]
-custom_minimum_size = Vector2(560, 640)
+custom_minimum_size = Vector2(600, 480)
 layout_mode = 2
 
-[node name="Column" type="VBoxContainer" parent="Screen/Center/Panel"]
+[node name="Outer" type="VBoxContainer" parent="Screen/Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Screen/Center/Panel/Column"]
+[node name="BodyScroll" type="ScrollContainer" parent="Screen/Center/Panel/Outer"]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Column" type="VBoxContainer" parent="Screen/Center/Panel/Outer/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Screen/Center/Panel/Outer/BodyScroll/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
-theme_override_font_sizes/font_size = 28
-text = "Crew builder"
+theme_override_font_sizes/font_size = 26
+text = "Founding crew"
 horizontal_alignment = 1
 
-[node name="Note" type="Label" parent="Screen/Center/Panel/Column"]
-custom_minimum_size = Vector2(500, 56)
+[node name="Note" type="Label" parent="Screen/Center/Panel/Outer/BodyScroll/Column"]
+custom_minimum_size = Vector2(520, 52)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 horizontal_alignment = 1
-text = "Add generalist and Add expert are presentation-only counters. Bewohner look is a local ColorRect editor (not third-party character art). Desktop: start node scripts/last100-sidecar.js for Accept crew. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
+text = "Add generalist and Add expert are presentation-only counters. Hire against a 100 creation-point budget (not gold): generalist 8, expert 25, min 4. Bewohner look is a local ColorRect editor (not third-party art). Seal roster saves locally; desktop Accept still needs the sidecar. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
 
-[node name="BridgeLabel" type="Label" parent="Screen/Center/Panel/Column"]
+[node name="BridgeLabel" type="Label" parent="Screen/Center/Panel/Outer/BodyScroll/Column"]
 custom_minimum_size = Vector2(500, 36)
 layout_mode = 2
 mouse_filter = 2
@@ -84,15 +96,15 @@ autowrap_mode = 3
 horizontal_alignment = 1
 text = "JS bridge missing. Checked-in intro-flow stub only. Not a live accept."
 
-[node name="CrewBuilderShell" parent="Screen/Center/Panel/Column" instance=ExtResource("3_shell")]
+[node name="CrewBuilderShell" parent="Screen/Center/Panel/Outer/BodyScroll/Column" instance=ExtResource("3_shell")]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BewohnerBuilderPanel" parent="Screen/Center/Panel/Column" instance=ExtResource("5_bewohner")]
+[node name="BewohnerBuilderPanel" parent="Screen/Center/Panel/Outer/BodyScroll/Column" instance=ExtResource("5_bewohner")]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="AcceptCrewButton" type="Button" parent="Screen/Center/Panel/Column"]
+[node name="AcceptCrewButton" type="Button" parent="Screen/Center/Panel/Outer/BodyScroll/Column"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 disabled = true
@@ -100,19 +112,19 @@ auto_translate_mode = 2
 text = "Accept crew (sidecar)"
 tooltip_text = "Accept crew needs the desktop sidecar. File/stub bridge cannot accept crew."
 
-[node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
+[node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Outer"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="BackButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
-custom_minimum_size = Vector2(48, 48)
+[node name="BackButton" type="Button" parent="Screen/Center/Panel/Outer/Nav"]
+custom_minimum_size = Vector2(48, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Back — Main menu"
 tooltip_text = "Returns to the main menu. Does not undo residents, because this screen creates none."
 
-[node name="NextButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
-custom_minimum_size = Vector2(48, 48)
+[node name="NextButton" type="Button" parent="Screen/Center/Panel/Outer/Nav"]
+custom_minimum_size = Vector2(48, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Next — Bunker cutaway"
@@ -124,5 +136,5 @@ script = ExtResource("4_stub")
 [node name="BewohnerBuilder" type="Node" parent="."]
 script = ExtResource("6_bewohner_script")
 
-[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/BackButton" to="." method="go_back"]
-[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/NextButton" to="." method="go_next"]
+[connection signal="pressed" from="Screen/Center/Panel/Outer/Nav/BackButton" to="." method="go_back"]
+[connection signal="pressed" from="Screen/Center/Panel/Outer/Nav/NextButton" to="." method="go_next"]
