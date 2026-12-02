@@ -2,8 +2,8 @@
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
-[ext_resource type="Material" path="res://materials/fabric_bunk.tres" id="6_fabric"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
+[ext_resource type="Material" path="res://materials/fabric_bunk.tres" id="6_fabric"]
 
 [node name="room.canteen" type="Node3D"]
 
@@ -57,64 +57,49 @@ material = ExtResource("2_steel")
 [node name="Props" type="Node3D" parent="."]
 
 [node name="Table0" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.05, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -1.05, -1.4)
 size = Vector3(3.2, 0.7, 0.9)
 material = ExtResource("2_steel")
 
 [node name="TableTop0" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -0.65, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -0.65, -1.4)
 size = Vector3(3.3, 0.1, 1.0)
 material = ExtResource("1_concrete")
 
 [node name="BenchL0" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.35, -2.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -1.35, -2.2)
 size = Vector3(3.0, 0.45, 0.4)
 material = ExtResource("6_fabric")
 
 [node name="BenchR0" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.35, -0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -1.35, -0.6)
 size = Vector3(3.0, 0.45, 0.4)
 material = ExtResource("6_fabric")
 
 [node name="Table1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.05, 0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -1.05, 0.7)
 size = Vector3(3.2, 0.7, 0.9)
 material = ExtResource("2_steel")
 
 [node name="TableTop1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -0.65, 0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -0.65, 0.7)
 size = Vector3(3.3, 0.1, 1.0)
 material = ExtResource("1_concrete")
 
 [node name="BenchL1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.35, -0.44999999999999996)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -1.35, -0.1)
 size = Vector3(3.0, 0.45, 0.4)
 material = ExtResource("6_fabric")
 
 [node name="BenchR1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.35, 1.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -1.35, 1.5)
 size = Vector3(3.0, 0.45, 0.4)
 material = ExtResource("6_fabric")
 
-[node name="Table2" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.05, 1.6)
-size = Vector3(3.2, 0.7, 0.9)
-material = ExtResource("2_steel")
-
-[node name="TableTop2" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -0.65, 1.6)
-size = Vector3(3.3, 0.1, 1.0)
+[node name="BowlStack" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.5, -1.4)
+size = Vector3(0.45, 0.2, 0.45)
 material = ExtResource("1_concrete")
-
-[node name="BenchL2" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.35, 0.7500000000000001)
-size = Vector3(3.0, 0.45, 0.4)
-material = ExtResource("6_fabric")
-
-[node name="BenchR2" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -1.35, 2.45)
-size = Vector3(3.0, 0.45, 0.4)
-material = ExtResource("6_fabric")
 
 [node name="ServingCounter" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, -0.9, 0.0)
@@ -131,10 +116,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.7, -1.6)
 size = Vector3(1.0, 1.5, 1.2)
 material = ExtResource("2_steel")
 
+[node name="ShelfBoard" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0.3, -0.4)
+size = Vector3(0.35, 0.1, 2.8)
+material = ExtResource("1_concrete")
+
+[node name="ShelfGlow" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0.15, -0.4)
+size = Vector3(0.25, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.55, 0.0)
+size = Vector3(0.4, 0.12, 0.4)
+material = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(1, 0.84, 0.65, 1)
-light_energy = 1.8
+light_color = Color(1, 0.82, 0.6, 1)
+light_energy = 1.9
 omni_range = 7.5
 omni_attenuation = 1.2

@@ -100,20 +100,48 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -1.35, 1.2)
 size = Vector3(1.4, 0.9, 1.2)
 material = ExtResource("2_steel")
 
-[node name="ShelfFrame" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.4, 1.2)
-size = Vector3(0.15, 3.0, 2.4)
+[node name="Barrel0" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, -1.15, 1.6)
+radius = 0.4
+height = 1.2
+sides = 12
+material = ExtResource("1_concrete")
+
+[node name="Barrel1" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, -1.15, 1.6)
+radius = 0.4
+height = 1.2
+sides = 12
 material = ExtResource("2_steel")
+
+[node name="ShelfFrame" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 0.4, 1.2)
+size = Vector3(0.12, 3.0, 2.4)
+material = ExtResource("2_steel")
+
+[node name="ShelfPlank" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.5, 1.2)
+size = Vector3(0.7, 0.08, 2.2)
+material = ExtResource("2_steel")
+
+[node name="ShelfBox" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.75, 0.6)
+size = Vector3(0.55, 0.4, 0.55)
+material = ExtResource("1_concrete")
 
 [node name="SparksLamp" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.55, 0.2)
 size = Vector3(0.35, 0.12, 0.35)
 material = ExtResource("3_warm")
 
+[node name="PendantGlow" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.55, 1.0)
+size = Vector3(0.28, 0.1, 0.28)
+material = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(1, 0.85, 0.7, 1)
-light_energy = 1.7
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 1.85
 omni_range = 7.5
 omni_attenuation = 1.2

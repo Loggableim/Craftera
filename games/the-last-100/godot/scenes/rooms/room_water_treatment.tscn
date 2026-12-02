@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
+[ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/water_tank.tres" id="4_water"]
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 
@@ -63,12 +64,26 @@ height = 2.8
 sides = 16
 material = ExtResource("4_water")
 
+[node name="TankBandA" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.4, -0.8)
+radius = 0.96
+height = 0.14
+sides = 16
+material = ExtResource("2_steel")
+
 [node name="TankB" type="CSGCylinder3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.3, -0.8)
 radius = 0.9
 height = 2.8
 sides = 16
 material = ExtResource("4_water")
+
+[node name="TankBandB" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.9, -0.8)
+radius = 0.96
+height = 0.14
+sides = 16
+material = ExtResource("2_steel")
 
 [node name="TankC" type="CSGCylinder3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, -0.55, -0.4)
@@ -84,20 +99,43 @@ height = 4.2
 sides = 16
 material = ExtResource("2_steel")
 
+[node name="PipeRiser" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.9, 0.35)
+radius = 0.1
+height = 1.6
+sides = 12
+material = ExtResource("4_water")
+
+[node name="ValveWheel" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.65, -0.9, 1.0)
+radius = 0.28
+height = 0.08
+sides = 12
+material = ExtResource("2_steel")
+
 [node name="FilterUnit" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, -0.8, 1.2)
 size = Vector3(1.2, 1.4, 1.0)
 material = ExtResource("2_steel")
+
+[node name="FilterGlow" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, -0.1, 1.55)
+size = Vector3(0.7, 0.12, 0.12)
+material = ExtResource("4_water")
 
 [node name="GaugePanel" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.2, 1.0)
 size = Vector3(0.2, 1.0, 1.2)
 material = ExtResource("7_panel")
 
+[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.95, 1.0)
+size = Vector3(0.18, 0.14, 0.3)
+material = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(0.55, 0.78, 0.95, 1)
-light_energy = 2.0
+light_color = Color(0.48, 0.74, 0.98, 1)
+light_energy = 2.15
 omni_range = 7.5
 omni_attenuation = 1.2

@@ -2,9 +2,9 @@
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
-[ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/fabric_bunk.tres" id="6_fabric"]
+[ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 
 [node name="room.security" type="Node3D"]
 
@@ -92,20 +92,34 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, -0.5, -0.6)
 size = Vector3(1.0, 2.4, 1.4)
 material = ExtResource("2_steel")
 
-[node name="AlertBeacon" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.2)
-size = Vector3(0.35, 0.25, 0.35)
-material = ExtResource("3_warm")
+[node name="SideLocker" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, -0.5, -0.6)
+size = Vector3(1.0, 2.4, 1.4)
+material = ExtResource("1_concrete")
+
+[node name="BlastLever" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 0.4, 1.0)
+size = Vector3(0.2, 0.7, 0.35)
+material = ExtResource("2_steel")
+
+[node name="AmmoCrate" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -1.4, 1.4)
+size = Vector3(0.9, 0.55, 0.7)
+material = ExtResource("2_steel")
 
 [node name="ChairBlock" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.35, 1.7)
 size = Vector3(0.9, 0.7, 0.7)
 material = ExtResource("6_fabric")
 
+[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.2)
+size = Vector3(0.35, 0.25, 0.35)
+material = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(1, 0.75, 0.4, 1)
-light_energy = 2.0
+light_color = Color(1, 0.7, 0.36, 1)
+light_energy = 2.1
 omni_range = 7.5
 omni_attenuation = 1.2

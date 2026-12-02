@@ -2,9 +2,9 @@
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
-[ext_resource type="Material" path="res://materials/plant_grow.tres" id="5_plant"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/water_tank.tres" id="4_water"]
+[ext_resource type="Material" path="res://materials/plant_grow.tres" id="5_plant"]
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 
 [node name="room.hydroponics" type="Node3D"]
@@ -79,7 +79,7 @@ size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
 
 [node name="GrowBar0_1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.14999999999999997, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
@@ -114,7 +114,7 @@ size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
 
 [node name="GrowBar1_1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.14999999999999997, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
@@ -149,7 +149,7 @@ size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
 
 [node name="GrowBar2_1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.14999999999999997, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
@@ -184,7 +184,7 @@ size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
 
 [node name="GrowBar3_1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0.14999999999999997, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
@@ -198,6 +198,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
+[node name="LeafCanopy" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, -0.95, 0.7)
+size = Vector3(0.55, 0.35, 0.55)
+material = ExtResource("5_plant")
+
 [node name="NutrientTank" type="CSGCylinder3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 1.8)
 radius = 0.55
@@ -205,15 +210,26 @@ height = 1.2
 sides = 16
 material = ExtResource("4_water")
 
+[node name="FeedPipe" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, -0.55, 0.7)
+radius = 0.08
+height = 2.0
+sides = 12
+material = ExtResource("2_steel")
+
 [node name="HydroPanel" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.3, 1.6)
 size = Vector3(0.2, 1.4, 1.0)
 material = ExtResource("7_panel")
 
+[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.55, 1.4)
+size = Vector3(0.35, 0.12, 0.35)
+material = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(0.55, 0.95, 0.55, 1)
-light_energy = 2.2
+light_color = Color(0.5, 0.96, 0.55, 1)
+light_energy = 2.3
 omni_range = 7.5
 omni_attenuation = 1.2

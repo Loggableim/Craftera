@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
+[ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 
 [node name="room.workshop" type="Node3D"]
 
@@ -65,14 +66,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.55, 0.6)
 size = Vector3(3.7, 0.12, 1.7)
 material = ExtResource("1_concrete")
 
-[node name="ToolCabinet" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.7, -1.4)
-size = Vector3(1.2, 2.2, 1.4)
-material = ExtResource("2_steel")
-
 [node name="ViceBlock" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.35, 0.9)
 size = Vector3(0.5, 0.35, 0.5)
+material = ExtResource("2_steel")
+
+[node name="ToolTray" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.4, 0.9)
+size = Vector3(0.9, 0.12, 0.45)
+material = ExtResource("7_panel")
+
+[node name="ElectronicsTray" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.4, 0.2)
+size = Vector3(0.7, 0.1, 0.5)
+material = ExtResource("7_panel")
+
+[node name="ToolCabinet" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.7, -1.4)
+size = Vector3(1.2, 2.2, 1.4)
 material = ExtResource("2_steel")
 
 [node name="PartsBin" type="CSGBox3D" parent="Props"]
@@ -85,15 +96,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.4, -1.0)
 size = Vector3(0.2, 1.8, 2.5)
 material = ExtResource("2_steel")
 
+[node name="PowerLead" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -1.55, -0.2)
+size = Vector3(1.6, 0.08, 0.16)
+material = ExtResource("3_warm")
+
+[node name="ClampLampArm" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.35, 0.6)
+size = Vector3(0.1, 1.4, 0.1)
+material = ExtResource("2_steel")
+
 [node name="SparksLamp" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.35, 0.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.15, 0.6)
 size = Vector3(0.4, 0.15, 0.4)
 material = ExtResource("3_warm")
 
-
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(1, 0.8, 0.55, 1)
-light_energy = 2.1
+light_color = Color(1, 0.76, 0.48, 1)
+light_energy = 2.2
 omni_range = 7.5
 omni_attenuation = 1.2
