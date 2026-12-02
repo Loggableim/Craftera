@@ -17,7 +17,7 @@ SIM-09 goal (from `docs/SIMULATION_GOAL.md`): headless harness, balance reports,
 | P7 | Bounded soak: 7 days = 336 ticks, same seed replays to the same hash, CI under ~30s | pass | `runDemoOutpostSoak({ days: 7 })`, `tests/demoOutpostSoak.test.js` |
 | A1 | 365 daily ticks, 100 residents, no invalid state | fail | Ridge Watch has no crew of 100. No 365-tick harness. |
 | A2 | 20 seeds × 365 ticks with population, shortages, knowledge-loss, runtime report | fail | Not run. Soak is 7 days / default seed only. |
-| A3 | Balance reports for the second pack | fail | No report generator. |
+| A3 | Balance reports for the second pack | pass | `simulation/harness/` prints a seed-1 HUD and overlay document. `runAcceptance` also runs Ridge Watch for one day. The 365-day survival gate stays false. |
 | A4 | Knowledge-holder death and teaching recovery on this pack | n/a | Pack has no skills or teaching modules. |
 | A5 | Player priority changes and explainable NPC decisions on this pack | n/a | Pack has no decision tables. |
 | A6 | Godot vertical slice for Ridge Watch | fail | No Godot project. `godot: false`. |

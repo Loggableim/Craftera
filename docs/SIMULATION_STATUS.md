@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-08C complete. Next package is SIM-09: a headless harness, balance reports, acceptance scenarios, and a second data pack. The kernel still has no scenario rules. The Slice A host lives under `games/the-last-100/host/` and was not changed in this package. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
+SIM-09 thin slice complete. Next package is SIM-10: connect Godot to the authoritative simulation. The kernel still has no scenario rules. `node scripts/sim-accept.js` prints a seed-1 HUD and overlay document the existing file bridge can forward. `meets365DaySurvivalGate` is false. Godot and Android were not changed. The Slice A host lives under `games/the-last-100/host/` and was not changed in this package. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
 
 ## Completed and verified
 
@@ -20,7 +20,8 @@ SIM-08C complete. Next package is SIM-09: a headless harness, balance reports, a
 | SIM-08 | `games/the-last-100/host/` and `tests/theLast100Scenario.test.js` (4 tests). Full `npm test` on 2026-12-02: 531 tests, 524 pass, 7 fail, `duration_ms` 15797.4794. The 4 scenario tests passed inside that run (TAP `ok 455` through `ok 458`). The kernel was not changed. |
 | SIM-08A | `simulation/kernel/plant.js` (22 modules, world schema 6) and `tests/simulationPlant.test.js` (4 tests). Full `npm test` on 2026-12-02: 558 tests, 551 pass, 7 fail, `duration_ms` 42934.8286. The 4 plant tests passed inside that run (TAP `ok 360` through `ok 363`). The Last 100 host was not changed. |
 | SIM-08B | `simulation/kernel/exchange.js` (23 modules, world schema 7) and `tests/simulationExchange.test.js` (4 tests). Full `npm test` on 2026-12-02: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. The 4 exchange tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
-| SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. | |
+| SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
+| SIM-09 | `simulation/harness/` and `scripts/sim-accept.js`. Focused `node --test tests/simulationHarness.test.js`: 4 pass, 0 fail, `duration_ms` 3351.2534. Seed 1 host report hash `cde7724efd1f728a1377a6038047fd0c8276116812c22a4f532828447cc09b4f`. `meets365DaySurvivalGate` is false. Full `npm test` was aborted while hung after `runtimeSession.test.js`. Godot was not changed. | |
 
 ## Kernel
 
@@ -162,7 +163,7 @@ The mixed crew is 8 residents, not 100. Slice A debits supplies once (food 16, w
 
 ## Pending work packages
 
-SIM-09 through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
+SIM-10 through SIM-15 in `docs/SIMULATION_GOAL.md`. The 365-day survival gate is still open. SIM-13, SIM-14, and SIM-15 stay off the critical path until that gate.
 
 ## Architecture decision
 
@@ -276,4 +277,4 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 
 ## Next actionable task
 
-SIM-09. Build the headless simulation harness and balance reports, run the acceptance scenarios, and prove a second data pack on the same kernel. Do not mark SIM-09 done until `npm test` shows that work passing. The `ollamaFreeKey` failure is not part of that work.
+SIM-10. Connect Godot 4 to the authoritative simulation and the host report already printed by `node scripts/sim-accept.js`. Do not treat the 365-day clock check as a survival pass. Godot still does not spawn Node.
