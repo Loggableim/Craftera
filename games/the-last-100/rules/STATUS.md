@@ -2,7 +2,7 @@
 
 Host-agnostic Last 100 rules. **Not playable.** This folder does not import `simulation/kernel`. Modules keep separate snapshots; there is no unified bunker world inside the rules layer.
 
-`require('../rules')` re-exports **17** `create*Rules` factories. Hosts pass already-parsed content JSON.
+`require('../rules')` re-exports **18** `create*Rules` factories. Hosts pass already-parsed content JSON.
 
 SIM-08's headless host (`games/the-last-100/host/`) imports the seven Slice A factories and mirrors those outcomes into the generic kernel. Later factories are tested stubs only and are not host-integrated.
 
@@ -27,6 +27,7 @@ SIM-08's headless host (`games/the-last-100/host/`) imports the seven Slice A fa
 | `createGovernmentRules` | `government/` | later | yes | no | no | no |
 | `createEventRules` | `events/` | later | yes | no | no | no |
 | `createDynamicDifficultyRules` | `dynamic-difficulty/` | later | yes | no | no | no |
+| `createSabotageRules` | `sabotage/` | B+ | yes | no | no | no |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -45,3 +46,4 @@ Headless Slice A smoke (not a kernel world): `games/the-last-100/harness/` — `
 - Government stubs are decrees and detain/release flags (`notInSliceA`); they are not a justice sim or politics UI.
 - Event table stubs draw from a seed or injected rng; effect tags are not applied to the kernel and are not narrative AI.
 - Dynamic-difficulty stubs raise time-only pressure tags after the tutorial (`notInSliceA`); they do not apply raid/drain tags to the kernel and do not model bunker strength or recovery windows.
+- Sabotage stubs schedule delay-then-tag attempts for admitted saboteurs (`notInSliceA`); effect tags are not applied to the kernel. Refugee `falseSentenceQuote` is composed at the call site, not imported here.

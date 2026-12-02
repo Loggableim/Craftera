@@ -1,13 +1,13 @@
 'use strict';
 
 /**
- * Catalog of Last 100 game-rules factories (17).
+ * Catalog of Last 100 game-rules factories (18).
  *
  * Slice A: founding-crew, labor, infrastructure, gold, teaching,
  * progression, construction.
  * Slice B: refugees, trade.
  * Later: tower-defense, speed, score, disease, weather, government, events,
- * dynamic-difficulty.
+ * dynamic-difficulty, sabotage.
  *
  * Hosts pass already-parsed content tables. This barrel does not import
  * the simulation kernel, tick a world, or claim playability.
@@ -32,6 +32,7 @@ const { createWeatherRules } = require('./weather');
 const { createGovernmentRules } = require('./government');
 const { createEventRules } = require('./events');
 const { createDynamicDifficultyRules } = require('./dynamic-difficulty');
+const { createSabotageRules } = require('./sabotage');
 
 module.exports = {
   createFoundingCrewRules,
@@ -51,4 +52,5 @@ module.exports = {
   createGovernmentRules,
   createEventRules,
   createDynamicDifficultyRules,
+  createSabotageRules,
 };

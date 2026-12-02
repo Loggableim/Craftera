@@ -28,6 +28,7 @@ const { createWeatherRules } = require('../games/the-last-100/rules/weather');
 const { createGovernmentRules } = require('../games/the-last-100/rules/government');
 const { createEventRules } = require('../games/the-last-100/rules/events');
 const { createDynamicDifficultyRules } = require('../games/the-last-100/rules/dynamic-difficulty');
+const { createSabotageRules } = require('../games/the-last-100/rules/sabotage');
 
 const ROOT = path.resolve(__dirname, '..');
 const RULES_ROOT = path.join(ROOT, 'games', 'the-last-100', 'rules');
@@ -45,6 +46,7 @@ const MODULES = [
   'labor',
   'progression',
   'refugees',
+  'sabotage',
   'score',
   'speed',
   'teaching',
@@ -71,6 +73,7 @@ const FACTORIES = [
   'createGovernmentRules',
   'createEventRules',
   'createDynamicDifficultyRules',
+  'createSabotageRules',
 ];
 
 function onDiskModules() {
@@ -81,8 +84,8 @@ function onDiskModules() {
 }
 
 test('rules barrel exports every create*Rules factory', () => {
-  assert.strictEqual(FACTORIES.length, 17);
-  assert.strictEqual(MODULES.length, 17);
+  assert.strictEqual(FACTORIES.length, 18);
+  assert.strictEqual(MODULES.length, 18);
   assert.deepStrictEqual(onDiskModules(), MODULES);
   assert.deepStrictEqual(Object.keys(rules).sort(), FACTORIES.slice().sort());
   assert.strictEqual(rules.createFoundingCrewRules, createFoundingCrewRules);
@@ -102,6 +105,7 @@ test('rules barrel exports every create*Rules factory', () => {
   assert.strictEqual(rules.createGovernmentRules, createGovernmentRules);
   assert.strictEqual(rules.createEventRules, createEventRules);
   assert.strictEqual(rules.createDynamicDifficultyRules, createDynamicDifficultyRules);
+  assert.strictEqual(rules.createSabotageRules, createSabotageRules);
   for (let i = 0; i < FACTORIES.length; i += 1) {
     assert.strictEqual(typeof rules[FACTORIES[i]], 'function', FACTORIES[i]);
   }
