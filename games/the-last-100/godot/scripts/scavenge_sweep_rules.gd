@@ -23,7 +23,7 @@ const GRANT_TABLE := [
 ]
 
 
-static func create_game(seed_value, options: Dictionary = {}) -> Dictionary:
+static func create_game(seed_value: Variant, options: Dictionary = {}) -> Dictionary:
 	var normalized := _normalize_seed(seed_value)
 	var board := _read_spawns(options, normalized)
 	return {
@@ -58,16 +58,21 @@ static func apply_input(state: Dictionary, input: Dictionary) -> Dictionary:
 	if not input.has("step") or int(input["step"]) != step:
 		push_error("input.step must be the next scavenge step")
 		return next
-	var lane = null
+	var lane: Variant = null
 	if type != "pass":
 		if not input.has("lane"):
 			push_error("lane must be 0, 1, or 2")
 			return next
 		lane = int(input["lane"])
-		if lane < 0 or lane >= LANES:
+		if int(lane) < 0 or int(lane) >= LANES:
 			push_error("lane must be 0, 1, or 2")
 			return next
-	var spawn: Dictionary = next["board"]["spawns"][step]
+	var board_raw: Variant = next.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var spawns_raw: Variant = board.get("spawns", [])
+	var spawns: Array = spawns_raw if spawns_raw is Array else []
+	var spawn_raw: Variant = spawns[step] if step >= 0 and step < spawns.size() else {}
+	var spawn: Dictionary = spawn_raw if spawn_raw is Dictionary else {}
 	var scored := _points_for(spawn, lane)
 	var resolutions: Array = next["resolutions"]
 	resolutions.append({
@@ -139,7 +144,7 @@ static func current_spawn(state: Dictionary) -> Dictionary:
 	return spawns[step]
 
 
-static func _normalize_seed(seed_value) -> String:
+static func _normalize_seed(seed_value: Variant) -> String:
 	if typeof(seed_value) == TYPE_INT:
 		return str(seed_value)
 	if typeof(seed_value) == TYPE_FLOAT and float(seed_value) == floor(float(seed_value)):
@@ -176,7 +181,7 @@ static func _spawn_from_seed(seed_value: String) -> Array:
 	return spawns
 
 
-static func _points_for(spawn: Dictionary, lane) -> Dictionary:
+static func _points_for(spawn: Dictionary, lane: Variant) -> Dictionary:
 	if lane == null or int(lane) != int(spawn.get("lane", -1)):
 		return {"points": 0, "outcome": "miss"}
 	var kind := str(spawn.get("kind", ""))

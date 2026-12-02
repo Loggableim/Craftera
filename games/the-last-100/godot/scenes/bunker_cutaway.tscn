@@ -250,5 +250,6 @@ offset_left = 16.0
 offset_top = 128.0
 offset_right = 220.0
 offset_bottom = 176.0
+auto_translate_mode = 2
 text = "Scavenge"
 tooltip_text = "Opens the Scavenge Sweep presentation demo. Rewards are local HUD text only."

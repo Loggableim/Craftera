@@ -5,8 +5,6 @@ extends CanvasLayer
 
 const FILE_FALLBACK := "File bridge only. Desktop sidecar not connected. Android cannot run the sidecar."
 const NODE_STUB := "JS bridge missing. Node was not called. Showing the checked-in report only."
-const SCAVENGE_STATE := "res://scripts/scavenge_demo_state.gd"
-
 @onready var bridge_label: Label = $BridgeLabel
 @onready var advance_button: Button = $DesktopDemoRow/AdvanceButton
 @onready var accept_button: Button = $DesktopDemoRow/AcceptCrewButton
@@ -51,37 +49,27 @@ func _set_demo_buttons(enabled: bool) -> void:
 		accept_button.disabled = not enabled
 
 
-func _scavenge_script():
-	if not ResourceLoader.exists(SCAVENGE_STATE):
-		return null
-	return load(SCAVENGE_STATE)
-
-
 func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
-	var script = _scavenge_script()
-	if script and script.has_method("apply_presentation_bonus"):
-		return script.apply_presentation_bonus(hud)
-	return hud
+	# Direct class_name keeps a typed Dictionary return (no Variant infer on export).
+	return Last100ScavengeDemoState.apply_presentation_bonus(hud)
 
 
 func _scavenge_summary() -> String:
-	var script = _scavenge_script()
-	if script == null:
+	if not Last100ScavengeDemoState.has_result:
 		return ""
-	if bool(script.get("has_result")) and script.has_method("reward_summary"):
-		return str(script.reward_summary())
-	return ""
+	return Last100ScavengeDemoState.reward_summary()
 
 
 func _apply_hud_dictionary(hud: Dictionary) -> void:
-	var root := get_parent()
+	var root: Node = get_parent()
 	if root == null or not root.has_method("apply_snapshot"):
 		return
-	root.apply_snapshot(_with_presentation_bonus(hud))
+	var boosted: Dictionary = _with_presentation_bonus(hud)
+	root.apply_snapshot(boosted)
 
 
 func _decorate_label(base: String) -> String:
-	var extra := _scavenge_summary()
+	var extra: String = _scavenge_summary()
 	if extra == "":
 		return base
 	return "%s | %s" % [base, extra]
@@ -115,24 +103,26 @@ func _apply_file_bridge(from_stub_button: bool) -> void:
 
 
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
-	var root := get_parent()
-	if snapshot.get("hud") is Dictionary:
-		_apply_hud_dictionary(snapshot["hud"] as Dictionary)
-	if root and root.has_method("apply_network_overlay") and snapshot.get("overlay") is Dictionary:
-		root.apply_network_overlay(snapshot["overlay"] as Dictionary)
-	var paused := bool(snapshot.get("paused", true))
-	var tick = snapshot.get("tick", null)
+	var root: Node = get_parent()
+	var hud_raw: Variant = snapshot.get("hud", null)
+	if hud_raw is Dictionary:
+		_apply_hud_dictionary(hud_raw as Dictionary)
+	var overlay_raw: Variant = snapshot.get("overlay", null)
+	if root != null and root.has_method("apply_network_overlay") and overlay_raw is Dictionary:
+		root.apply_network_overlay(overlay_raw as Dictionary)
+	var paused: bool = bool(snapshot.get("paused", true))
+	var tick: Variant = snapshot.get("tick", null)
 	if _hud and _hud.has_method("set_sidecar_controls"):
 		_hud.set_sidecar_controls(true, paused, tick)
 	_set_demo_buttons(true)
 	if bridge_label:
-		var scope := snapshot.get("playableScope", "desktop-sidecar")
-		var cmd := snapshot.get("command", {})
-		var detail := ""
-		if cmd is Dictionary and cmd.get("type", "") != "":
-			detail = " last=%s" % str(cmd.get("type"))
+		var scope: String = str(snapshot.get("playableScope", "desktop-sidecar"))
+		var cmd_raw: Variant = snapshot.get("command", {})
+		var detail: String = ""
+		if cmd_raw is Dictionary and str((cmd_raw as Dictionary).get("type", "")) != "":
+			detail = " last=%s" % str((cmd_raw as Dictionary).get("type"))
 		bridge_label.text = _decorate_label(
-			"Desktop sidecar (%s). tick %s%s. Use Advance or Accept crew. Incomplete — Android cannot run this." % [str(scope), str(tick), detail]
+			"Desktop sidecar (%s). tick %s%s. Use Advance or Accept crew. Incomplete — Android cannot run this." % [scope, str(tick), detail]
 		)
 
 

@@ -24,9 +24,28 @@ func _ready() -> void:
 	_seed = DEFAULT_SEED
 	_state = Last100ScavengeSweepRules.create_game(_seed)
 	_finished = false
+	_disable_auto_translate()
 	if reward_label:
 		reward_label.text = "Finish all 8 steps for a presentation-only reward. Kernel stocks stay untouched."
+	_set_play_enabled(true)
 	_refresh()
+
+
+func _disable_auto_translate() -> void:
+	# Keep captions literal so phone UI does not show "_Sweep lane 0" / "_Scavenge".
+	for node in [status_label, reward_label, lane0_button, lane1_button, lane2_button, pass_button, close_button]:
+		if node:
+			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	if lane0_button:
+		lane0_button.text = "Sweep lane 0"
+	if lane1_button:
+		lane1_button.text = "Sweep lane 1"
+	if lane2_button:
+		lane2_button.text = "Sweep lane 2"
+	if pass_button:
+		pass_button.text = "Pass"
+	if close_button:
+		close_button.text = "Close — Bunker cutaway"
 
 
 func _on_lane0_pressed() -> void:
@@ -67,7 +86,7 @@ func _submit(input: Dictionary) -> void:
 
 func _finish_round() -> void:
 	_finished = true
-	var result := Last100ScavengeSweepRules.finish(_state)
+	var result: Dictionary = Last100ScavengeSweepRules.finish(_state)
 	Last100ScavengeDemoState.record_finish(result)
 	_write_input_log(result)
 	if reward_label:
@@ -82,11 +101,11 @@ func _refresh() -> void:
 	if _finished:
 		status_label.text = "Scavenge complete. Close returns to the bunker cutaway."
 		return
-	var step := int(_state.get("step", 0))
-	var limit := int(_state.get("timeLimit", 8))
-	var spawn := Last100ScavengeSweepRules.current_spawn(_state)
-	var kind := str(spawn.get("kind", "?"))
-	var lane := int(spawn.get("lane", -1))
+	var step: int = int(_state.get("step", 0))
+	var limit: int = int(_state.get("timeLimit", 8))
+	var spawn: Dictionary = Last100ScavengeSweepRules.current_spawn(_state)
+	var kind: String = str(spawn.get("kind", "?"))
+	var lane: int = int(spawn.get("lane", -1))
 	status_label.text = "Step %s/%s — %s in lane %s. Sweep the matching lane or Pass." % [
 		str(step + 1),
 		str(limit),
@@ -104,7 +123,7 @@ func _set_play_enabled(enabled: bool) -> void:
 func _write_input_log(result: Dictionary) -> void:
 	## user://scavenge_input_log.json for desktop Node re-score:
 	## node scripts/score-last100-minigame.js --in <path> --write
-	var payload := {
+	var payload: Dictionary = {
 		"gameId": "scavenge-sweep",
 		"seed": _seed,
 		"inputs": _state.get("inputs", []),
@@ -118,8 +137,8 @@ func _write_input_log(result: Dictionary) -> void:
 			"resultDigest": result.get("resultDigest", ""),
 		},
 	}
-	var path := "user://scavenge_input_log.json"
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var path: String = "user://scavenge_input_log.json"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(payload, "\t"))
 		file.close()
