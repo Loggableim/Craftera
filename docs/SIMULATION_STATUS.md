@@ -82,7 +82,7 @@ Runtime: `node server/src/index.js` with `PORT=3017` answered `GET http://127.0.
 
 - Godot 4 is not installed, so every test that starts a real Godot process fails. Project-file generation tests that do not spawn Godot still pass.
 - `docs/DEVELOPMENT_PLAN.md` marks the Godot phase done. That claim is not true on this machine.
-- The Ollama key test depends on the developer environment.
+- The Ollama key test depends on the developer environment. It is not a prompt to add providers. Early authoring tools are Codex and OpenCode Go only.
 - D-003 still says the Godot adapter is pending, while `runtime/godot/` now contains a compiler. The compiler cannot be executed here.
 - There is no in-process JavaScript host for Godot. Mobile export therefore cannot run the kernel yet. That is an open gate, not a second implementation.
 
@@ -91,7 +91,7 @@ Runtime: `node server/src/index.js` with `PORT=3017` answered `GET http://127.0.
 - Godot 4 executable (the adapter looks for a 4.7.1 Windows console build, then falls back to `godot` on `PATH`).
 - Android SDK, already recorded against AP-14 in `docs/SKIPPED_POINTS.md`.
 - iOS/Xcode verification needs macOS. This machine is Windows.
-- No API key is required for the simulation. Gameplay must not call an LLM.
+- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-02 or the first playable slice.
 
 ## Next actionable task
 

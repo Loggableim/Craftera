@@ -147,8 +147,12 @@ Fixed logical ticks. Wall-clock speed (later 1x/2x/5x) never changes rules, hash
 | `runtime/godot/*` | Keep for the UGC editor. Do not route bunker state through it. |
 | Platform, client, studio, AI, server | Preserve. Out of the simulation critical path. |
 
+## Early AI tooling
+
+Authoring help in this phase is Codex and OpenCode Go only. Do not add further BYOK vendors or expand the provider matrix while the simulation kernel and the first playable bunker slice are unfinished. Gameplay still must not call an LLM. The existing `ollamaFreeKey` test failure is recorded as a non-hermetic UGC test, not as a task to integrate Ollama or any other vendor.
+
 ## Blockers left open
 
 - Godot 4 binary is not installed on this machine, so phase-7 launch claims are not reproducible here.
-- `OLLAMA_FREE_KEY_*` is unset, so AP-8.6’s environment test fails. Gameplay must not require that provider.
+- `OLLAMA_FREE_KEY_*` is unset, so AP-8.6’s environment test fails. That failure stays out of the simulation critical path. No additional AI provider will be wired to “fix” it.
 - Android SDK / iOS toolchain were not re-probed beyond the existing skip record. They are not required for SIM-02.
