@@ -22,11 +22,12 @@ const EXPAND_LABEL := "Expand"
 const COLUMN_TOP := 148.0
 const BUTTON_HEIGHT := 48.0
 const BUTTON_GAP := 8.0
-const PHONE_TOP := 128.0
-const PHONE_COL_WIDTH := 168.0
+## Clear compact HUD chips + alert strip so Goals / Expand / Inventory stay readable.
+const PHONE_TOP := 152.0
+const PHONE_COL_WIDTH := 172.0
 const PHONE_COL_GAP := 8.0
-const PHONE_BTN_MIN_H := 36.0
-const PHONE_BTN_MAX_H := 44.0
+const PHONE_BTN_MIN_H := 40.0
+const PHONE_BTN_MAX_H := 48.0
 const FLOW_CHROME_RESERVE := 76.0
 const ACTION_SCROLL_NAME := "ActionScroll"
 const ACTION_GRID_NAME := "ActionGrid"
@@ -56,11 +57,11 @@ func _ready() -> void:
 	_wire_button(loot_button, LOOT_LABEL, _on_loot_pressed)
 	_wire_button(expand_button, EXPAND_LABEL, _on_expand_pressed)
 	if incident_button:
-		incident_button.tooltip_text = "Opens the consequential event choice panel. Tags are presentation-only — appliedToKernel false."
+		incident_button.tooltip_text = "Opens the consequential event choice panel. Desktop posts event-choose (appliedToKernel true when sidecar is up)."
 	if loot_button:
 		loot_button.tooltip_text = "Opens the loot inventory panel (conditioned item icons). Presentation only — appliedToKernel false."
 	if expand_button:
-		expand_button.tooltip_text = "Spend looted materials to expand dim bays. Presentation only — appliedToKernel false."
+		expand_button.tooltip_text = "Spend looted materials to expand dim bays. Desktop posts expand-spend (appliedToKernel true when sidecar is up)."
 	_refresh_goal_label()
 	_layout_column()
 	var viewport := get_viewport()
@@ -119,15 +120,24 @@ func _layout_column() -> void:
 	var top: float = PHONE_TOP if phone else COLUMN_TOP
 	var safe_bottom: float = maxf(top + 120.0, size.y - FLOW_CHROME_RESERVE)
 	if goal_label:
-		goal_label.offset_left = 16.0
-		goal_label.offset_top = top - 40.0
-		goal_label.offset_right = 420.0 if phone else 380.0
-		goal_label.offset_bottom = top - 4.0
+		# Sit to the right of the action rail on phone so the alert strip does not cover Goals.
+		if phone:
+			var grid_right: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
+			goal_label.offset_left = grid_right + 12.0
+			goal_label.offset_top = 96.0
+			goal_label.offset_right = minf(size.x - 200.0, grid_right + 420.0)
+			goal_label.offset_bottom = 148.0
+		else:
+			goal_label.offset_left = 16.0
+			goal_label.offset_top = top - 40.0
+			goal_label.offset_right = 380.0
+			goal_label.offset_bottom = top - 4.0
 	var buttons: Array[Button] = _buttons()
 	if phone:
 		_layout_phone_columns(buttons, top, safe_bottom)
 	else:
 		_layout_desktop_column(buttons, top)
+	_ensure_action_buttons_live(buttons)
 
 
 func _layout_desktop_column(buttons: Array[Button], top: float) -> void:
@@ -166,7 +176,7 @@ func _layout_phone_columns(buttons: Array[Button], top: float, safe_bottom: floa
 		var button: Button = buttons[i]
 		if button == null:
 			continue
-		button.custom_minimum_size = Vector2.ZERO
+		button.custom_minimum_size = Vector2(col_w, h)
 		button.size_flags_horizontal = Control.SIZE_FILL
 		button.size_flags_vertical = Control.SIZE_FILL
 		var col: int = i / rows
@@ -241,6 +251,17 @@ func _restore_buttons_to_layer(buttons: Array[Button]) -> void:
 			add_child(button)
 	if _action_scroll and is_instance_valid(_action_scroll):
 		_action_scroll.visible = false
+
+
+func _ensure_action_buttons_live(buttons: Array[Button]) -> void:
+	## Inventory / Expand / Incident must stay visible + tappable on phone landscape.
+	for button in buttons:
+		if button == null:
+			continue
+		button.visible = true
+		button.disabled = false
+		button.mouse_filter = Control.MOUSE_FILTER_STOP
+		button.z_index = maxi(button.z_index, 8)
 
 
 func _wire_button(button: Button, label: String, handler: Callable) -> void:

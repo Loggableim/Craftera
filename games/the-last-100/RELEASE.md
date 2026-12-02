@@ -37,7 +37,7 @@ Smoke: `npm run last100:smoke-bridge`
 powershell -NoProfile -ExecutionPolicy Bypass -File games/the-last-100/tools/android-deploy.ps1 -DeviceSerial 00166157Q000249
 ```
 
-Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation clock (no Node sidecar).
+Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation clock (no Node sidecar). Product stance for Slice A marketing: **scoped offline demo** — see `godot/docs/ANDROID_AUTHORITY.md` (do not claim live kernel on APK).
 
 ## Controls
 

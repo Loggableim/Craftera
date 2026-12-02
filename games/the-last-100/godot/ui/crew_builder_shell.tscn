@@ -1,81 +1,55 @@
 [gd_scene load_steps=1 format=3]
 
-; Founding crew shell. Roster + creation-point budget (not gold).
-; Buttons start disabled; crew_accept_stub enables them at runtime.
-; Not wired to founding-crew JS rules. Not instanced by the cutaway.
+; Unbound crew-builder shell. Not instanced by the cutaway.
+; Not wired to founding-crew rules. Not a playable game.
 
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
 
 [node name="CrewBuilderShell" type="PanelContainer"]
-custom_minimum_size = Vector2(280, 320)
-mouse_filter = 0
+custom_minimum_size = Vector2(280, 240)
+mouse_filter = 2
 theme = ExtResource("1_theme")
-tooltip_text = "Founding crew shell. Creation points are not gold. Presentation roster only."
+tooltip_text = "Unbound crew shell. Creation points are not gold. Not a playable builder."
 
 [node name="Body" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 8
+mouse_filter = 2
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
 theme_override_font_sizes/font_size = 18
-text = "Founding crew"
+text = "Crew"
 
 [node name="BudgetLabel" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 15
 text = "Creation points —"
-tooltip_text = "Points remaining. Creation points are not gold."
-
-[node name="SpentLabel" type="Label" parent="Body"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
-text = "Spent —"
-tooltip_text = "Running total vs founding budget (100). Not gold."
+tooltip_text = "Unbound. Creation points are not gold and are not read from founding-crew rules."
 
 [node name="SizeLabel" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 15
 text = "Crew size —"
-tooltip_text = "Founding roster size. Minimum viable is 4."
+tooltip_text = "Unbound. This shell does not count residents."
 
 [node name="MembersLabel" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
+size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 text = "Members —"
-tooltip_text = "Archetype counts. Individual looks live in the roster list."
-
-[node name="CostHint" type="Label" parent="Body"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
-autowrap_mode = 3
-text = "Costs: generalist 8 · expert 25 · budget 100 · min 4. Points ≠ gold."
-
-[node name="RosterScroll" type="ScrollContainer" parent="Body"]
-custom_minimum_size = Vector2(0, 110)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="RosterList" type="VBoxContainer" parent="Body/RosterScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 4
+tooltip_text = "Unbound. Member lines are display-only and do not add residents."
 
 [node name="Actions" type="HBoxContainer" parent="Body"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="GeneralistButton" type="Button" parent="Body/Actions"]
 custom_minimum_size = Vector2(48, 48)
@@ -85,7 +59,7 @@ disabled = true
 focus_mode = 0
 auto_translate_mode = 2
 text = "Add generalist (presentation)"
-tooltip_text = "Disabled until the crew builder enables presentation hires."
+tooltip_text = "Presentation-only counter. Does not call founding-crew rules."
 
 [node name="ExpertButton" type="Button" parent="Body/Actions"]
 custom_minimum_size = Vector2(48, 48)
@@ -95,52 +69,4 @@ disabled = true
 focus_mode = 0
 auto_translate_mode = 2
 text = "Add expert (presentation)"
-tooltip_text = "Disabled until the crew builder enables presentation hires."
-
-[node name="RosterActions" type="HBoxContainer" parent="Body"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="RemoveLastButton" type="Button" parent="Body/RosterActions"]
-custom_minimum_size = Vector2(48, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-disabled = true
-focus_mode = 0
-auto_translate_mode = 2
-text = "Remove last"
-tooltip_text = "Disabled until the crew builder enables presentation edits."
-
-[node name="SealRosterButton" type="Button" parent="Body/RosterActions"]
-custom_minimum_size = Vector2(48, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-disabled = true
-focus_mode = 0
-auto_translate_mode = 2
-text = "Seal roster (local)"
-tooltip_text = "Disabled until the crew builder enables presentation edits."
-
-[node name="PresetRow" type="HBoxContainer" parent="Body"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TemplateScavengerButton" type="Button" parent="Body/PresetRow"]
-custom_minimum_size = Vector2(48, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-disabled = true
-focus_mode = 0
-auto_translate_mode = 2
-text = "Preset: 4 scavengers (32)"
-tooltip_text = "Disabled until the crew builder enables presentation edits."
-
-[node name="TemplateMixedButton" type="Button" parent="Body/PresetRow"]
-custom_minimum_size = Vector2(48, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-disabled = true
-focus_mode = 0
-auto_translate_mode = 2
-text = "Preset: mixed (98)"
-tooltip_text = "Disabled until the crew builder enables presentation edits."
+tooltip_text = "Presentation-only counter. Does not call founding-crew rules."

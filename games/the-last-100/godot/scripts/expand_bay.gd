@@ -1,14 +1,16 @@
 extends Control
 ## godot-presentation bay expand panel.
 ## Spend looted materials to light dim expandable bays.
-## Costs match content/rooms.json build.materials. appliedToKernel stays false.
+## Costs match content/rooms.json build.materials.
+## Desktop: posts expand-spend to the Node sidecar so host consume + builtRooms
+## land in the live kernel (appliedToKernel true). Android / sidecar-down stay local.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const RUN_STATE_SCRIPT := "res://scripts/run_state.gd"
 const RUN_STATE_PATH := "user://last100_run_state.json"
 const CONTINUE_LABEL := "Continue — Bunker"
-const CONTINUE_TIP := "Returns to the bunker cutaway and applies bay progress. Spend is presentation-only — appliedToKernel false."
-const HONESTY_TIP := "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."
+const CONTINUE_TIP := "Returns to the bunker cutaway and applies bay progress. Desktop may have posted expand-spend to the sidecar."
+const HONESTY_TIP := "Bay expand. Desktop sidecar expand-spend writes builtRooms into the live kernel (appliedToKernel true). Android / sidecar-down stay local."
 const LOCAL_ATTRACTION_BUMP := 1.0
 
 ## Expandable bays from content/rooms.json (startingPresent false, Slice A cutaway).
@@ -50,11 +52,16 @@ const DEMO_MATERIALS := {
 @onready var status_label: Label = $Center/Panel/Margin/Column/Status
 @onready var continue_button: Button = $Center/Panel/Margin/Column/ContinueButton
 @onready var honesty_label: Label = $Center/Panel/Margin/Column/Honesty
+@onready var panel: PanelContainer = $Center/Panel
 
 var _rooms: Array = []
 var _local_bag: Dictionary = {}
 var _use_run_state: bool = false
 var _room_buttons: Array[Button] = []
+var _sidecar: Last100HostSidecarClient
+var _kernel_post_pending: bool = false
+var _last_built_room_id: String = ""
+var _last_applied_to_kernel: bool = false
 
 
 func _ready() -> void:
@@ -62,19 +69,53 @@ func _ready() -> void:
 	if continue_button:
 		continue_button.text = CONTINUE_LABEL
 		continue_button.tooltip_text = CONTINUE_TIP
-		continue_button.custom_minimum_size = Vector2(48, 48)
+		continue_button.custom_minimum_size = Last100ThemeTokens.TOUCH_ACTION_SIZE
 		if not continue_button.pressed.is_connected(_on_continue_pressed):
 			continue_button.pressed.connect(_on_continue_pressed)
+		Last100PresentationJuice.attach_press_scale(continue_button)
 	if honesty_label:
 		honesty_label.text = "appliedToKernel false — display only"
 		honesty_label.tooltip_text = HONESTY_TIP
 	if title_label:
 		title_label.text = "Expand bay"
 		title_label.tooltip_text = HONESTY_TIP
+	_sidecar = Last100HostSidecarClient.new()
+	_sidecar.name = "ExpandSidecarClient"
+	add_child(_sidecar)
+	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
+	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
+	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	_rooms = _load_expandable_rooms()
 	_use_run_state = _run_state_available()
 	_bootstrap_bag()
 	_refresh()
+	var viewport := get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_layout_for_viewport):
+		viewport.size_changed.connect(_layout_for_viewport)
+	_layout_for_viewport()
+
+
+func _layout_for_viewport() -> void:
+	## Phone landscape: widen the panel and grow Continue so mid-bottom taps land.
+	var viewport := get_viewport()
+	if viewport == null or panel == null:
+		return
+	var size: Vector2 = viewport.get_visible_rect().size
+	if size.x <= 0.0 or size.y <= 0.0:
+		size = Vector2(1280.0, 720.0)
+	var phone := (
+		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+	)
+	if phone:
+		panel.custom_minimum_size = Vector2(minf(720.0, size.x - 48.0), minf(size.y - 36.0, 640.0))
+		if continue_button:
+			continue_button.custom_minimum_size = Vector2(48, 64)
+	else:
+		panel.custom_minimum_size = Vector2(560, 480)
+		if continue_button:
+			continue_button.custom_minimum_size = Last100ThemeTokens.TOUCH_ACTION_SIZE
 
 
 func _disable_auto_translate() -> void:
@@ -212,8 +253,27 @@ func _read_json(path: String) -> Variant:
 func _refresh() -> void:
 	_refresh_bag_summary()
 	_rebuild_room_rows()
+	_refresh_honesty()
 	if status_label and status_label.text == "":
-		status_label.text = "Pick a bay. Spend is presentation-only — appliedToKernel false."
+		status_label.text = (
+			"Pick a bay. Desktop posts expand-spend to the sidecar when connected."
+			if _sidecar != null and _sidecar.is_desktop()
+			else "Pick a bay. Spend is presentation-only — appliedToKernel false."
+		)
+
+
+func _refresh_honesty() -> void:
+	if honesty_label == null:
+		return
+	if _last_applied_to_kernel:
+		honesty_label.text = "appliedToKernel true — desktop sidecar"
+	elif _kernel_post_pending:
+		honesty_label.text = "posting expand-spend…"
+	elif _sidecar != null and _sidecar.connected and _sidecar.is_desktop():
+		honesty_label.text = "sidecar ready · expand-spend → kernel"
+	else:
+		honesty_label.text = "appliedToKernel false — display only"
+	honesty_label.tooltip_text = HONESTY_TIP
 
 
 func _refresh_bag_summary() -> void:
@@ -251,7 +311,10 @@ func _rebuild_room_rows() -> void:
 		var empty := Label.new()
 		empty.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.text = "All expandable bays are built. appliedToKernel false."
+		empty.text = (
+			"All expandable bays are built."
+			+ (" appliedToKernel true." if _last_applied_to_kernel else " appliedToKernel false.")
+		)
 		room_column.add_child(empty)
 
 
@@ -271,17 +334,18 @@ func _make_room_row(room: Dictionary) -> HBoxContainer:
 	info.tooltip_text = HONESTY_TIP
 	row.add_child(info)
 	var build := Button.new()
-	build.custom_minimum_size = Vector2(96, 48)
+	build.custom_minimum_size = Vector2(112, 52)
 	build.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	build.text = "Build"
 	build.disabled = not can_afford
 	build.tooltip_text = (
-		"Spend materials and mark this bay built. Presentation only — appliedToKernel false."
+		"Spend materials and mark this bay built. Desktop posts expand-spend (appliedToKernel true)."
 		if can_afford
-		else "Need more materials. Loot missions stock the bag — appliedToKernel false."
+		else "Need more materials. Loot missions stock the bag — appliedToKernel false until funded."
 	)
 	var room_id: String = str(room.get("id", ""))
 	build.pressed.connect(_on_build_pressed.bind(room_id))
+	Last100PresentationJuice.attach_press_scale(build)
 	row.add_child(build)
 	_room_buttons.append(build)
 	return row
@@ -339,12 +403,15 @@ func _on_build_pressed(room_id: String) -> void:
 		_refresh()
 		return
 	Last100PresentationGoals.note_bay_expanded(room_id)
+	_last_built_room_id = room_id
+	_last_applied_to_kernel = false
 	if status_label:
 		status_label.text = "Built %s. Attraction bumped. appliedToKernel false." % str(room.get("name", room_id))
 		Last100PresentationJuice.play_reward_sting(self, status_label, {
 			"rewards": [{"kind": "resource", "resource": "construction-material", "amount": 1}],
 		})
 	_refresh()
+	_try_post_expand_spend(room_id)
 
 
 func _local_build(room_id: String, cost: Dictionary) -> bool:
@@ -395,6 +462,64 @@ func _find_room(room_id: String) -> Dictionary:
 		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == room_id:
 			return entry as Dictionary
 	return {}
+
+
+func _try_post_expand_spend(room_id: String) -> void:
+	## Desktop vertical slice: local spend → sidecar expand-spend → kernel builtRooms.
+	if _sidecar == null or not _sidecar.is_desktop():
+		return
+	_kernel_post_pending = true
+	if honesty_label:
+		honesty_label.text = "Posting expand-spend to desktop sidecar…"
+	if status_label:
+		status_label.text = (
+			"Built %s. Posting host expand-spend to desktop sidecar…"
+			% str(_find_room(room_id).get("name", room_id))
+		)
+	_sidecar.expand_spend(room_id)
+
+
+func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
+	if not _kernel_post_pending:
+		return
+	var cmd_raw: Variant = snapshot.get("command", {})
+	if not (cmd_raw is Dictionary):
+		return
+	var cmd: Dictionary = cmd_raw as Dictionary
+	var cmd_type: String = str(cmd.get("type", ""))
+	if cmd_type != "expand-spend" and cmd_type != "expand_spend" and cmd_type != "bay-expand":
+		return
+	_kernel_post_pending = false
+	var detail_raw: Variant = cmd.get("detail", {})
+	var detail: Dictionary = detail_raw if detail_raw is Dictionary else {}
+	if bool(detail.get("appliedToKernel", snapshot.get("appliedToKernel", false))):
+		_last_applied_to_kernel = true
+		if honesty_label:
+			honesty_label.text = "appliedToKernel true — desktop sidecar"
+		if status_label and _last_built_room_id != "":
+			var room: Dictionary = _find_room(_last_built_room_id)
+			status_label.text = (
+				"Built %s. Attraction bumped. appliedToKernel true — desktop sidecar."
+				% str(room.get("name", _last_built_room_id))
+			)
+
+
+func _on_sidecar_unavailable(_message: String) -> void:
+	_kernel_post_pending = false
+
+
+func _on_sidecar_command_failed(message: String) -> void:
+	if not _kernel_post_pending:
+		return
+	_kernel_post_pending = false
+	_last_applied_to_kernel = false
+	if honesty_label:
+		honesty_label.text = "appliedToKernel false — sidecar expand failed"
+	if status_label:
+		status_label.text = (
+			"Built %s locally. Sidecar expand-spend failed: %s"
+			% [str(_find_room(_last_built_room_id).get("name", _last_built_room_id)), message]
+		)
 
 
 func _on_continue_pressed() -> void:

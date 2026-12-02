@@ -1,14 +1,15 @@
 extends Control
 ## godot-presentation consequential event choice panel.
 ## Prefers desktop sidecar pendingEvent when connected; else local stub.
-## Choice tags update the sidecar journal only — appliedToKernel stays false.
+## Desktop: posts event-choose so host journal + stock tags write the live kernel
+## (appliedToKernel true). Android / sidecar-down stay presentation-only.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const STUB_PATH := "res://data/event_decision_stub.json"
 const LIVE_EVENT_PATH := "res://data/live/pending_event.json"
 const CONTINUE_LABEL := "Continue — Bunker"
-const CONTINUE_TIP := "Returns to the bunker cutaway. Choice tags are presentation-only — appliedToKernel false."
-const HONESTY_TIP := "Presentation incident panel. Choice tags and delayed beats are display-only — appliedToKernel false. Not kernel authority."
+const CONTINUE_TIP := "Returns to the bunker cutaway. Desktop may have posted event-choose to the sidecar."
+const HONESTY_TIP := "Incident panel. Desktop sidecar event-choose applies journal + stock tags into the live kernel (appliedToKernel true). Android / sidecar-down stay display-only."
 
 ## Embedded demo when apply_event gets an empty dict and the stub file is missing.
 const EMBEDDED_EVENT := {
@@ -57,6 +58,9 @@ var _chose: bool = false
 var _sidecar: Last100HostSidecarClient
 var _sidecar_choice_posted: bool = false
 var _loaded_from_sidecar: bool = false
+var _kernel_post_pending: bool = false
+var _last_applied_to_kernel: bool = false
+var _last_choice: Dictionary = {}
 
 
 func _ready() -> void:
@@ -89,6 +93,9 @@ func _ready() -> void:
 func apply_event(payload: Dictionary) -> void:
 	_chose = false
 	_sidecar_choice_posted = false
+	_kernel_post_pending = false
+	_last_applied_to_kernel = false
+	_last_choice = {}
 	_event = _normalize_event(payload)
 	_refresh_copy()
 	_rebuild_choices()
@@ -100,7 +107,7 @@ func apply_event(payload: Dictionary) -> void:
 		continue_button.disabled = true
 	if honesty_label:
 		if _loaded_from_sidecar:
-			honesty_label.text = "sidecar journal · appliedToKernel false"
+			honesty_label.text = "sidecar pending · choose posts event-choose"
 		else:
 			honesty_label.text = "appliedToKernel false — display only"
 
@@ -216,7 +223,10 @@ func _rebuild_choices() -> void:
 		var label: String = str(choice.get("label", "Choose"))
 		var hint: String = str(choice.get("hint", ""))
 		button.text = label if hint == "" else "%s\n%s" % [label, hint]
-		button.tooltip_text = HONESTY_TIP if hint == "" else "%s — %s" % [hint, "appliedToKernel false"]
+		button.tooltip_text = (
+			HONESTY_TIP if hint == ""
+			else "%s — desktop event-choose appliedToKernel true when sidecar is up" % hint
+		)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var choice_id: String = str(choice.get("id", "choice-%s" % i))
 		button.pressed.connect(_on_choice_pressed.bind(choice_id))
@@ -231,8 +241,10 @@ func _on_choice_pressed(choice_id: String) -> void:
 	if choice.is_empty():
 		return
 	_chose = true
+	_last_choice = choice
+	_last_applied_to_kernel = false
 	_set_choices_enabled(false)
-	# Presentation run bag only — tags never write the kernel.
+	# Presentation run bag only — local tags never write the kernel.
 	Last100RunState.apply_event_tags(
 		_string_array(choice.get("immediateTags", [])),
 		str(_event.get("eventId", ""))
@@ -240,6 +252,7 @@ func _on_choice_pressed(choice_id: String) -> void:
 	Last100PresentationGoals.note_incident_resolved()
 	if _sidecar != null and _sidecar.connected and _sidecar.is_desktop():
 		_sidecar_choice_posted = true
+		_kernel_post_pending = true
 		_sidecar.event_choose(
 			choice_id,
 			str(_event.get("occurrenceId", "")),
@@ -253,6 +266,8 @@ func _on_choice_pressed(choice_id: String) -> void:
 	if continue_button:
 		continue_button.visible = true
 		continue_button.disabled = false
+	if honesty_label and _kernel_post_pending:
+		honesty_label.text = "Posting event-choose to desktop sidecar…"
 
 
 func _find_choice(choice_id: String) -> Dictionary:
@@ -283,8 +298,10 @@ func _consequence_summary(choice: Dictionary) -> String:
 				lines.append("later: %s" % tag_text)
 	else:
 		lines.append("later: none")
-	if _sidecar_choice_posted:
-		lines.append("Posted to sidecar journal — appliedToKernel false.")
+	if _last_applied_to_kernel:
+		lines.append("Posted to sidecar — appliedToKernel true.")
+	elif _sidecar_choice_posted or _kernel_post_pending:
+		lines.append("Posted to sidecar journal — awaiting appliedToKernel.")
 	else:
 		lines.append("appliedToKernel false — not written to the kernel.")
 	return "\n".join(lines)
@@ -297,6 +314,23 @@ func _set_choices_enabled(enabled: bool) -> void:
 
 
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
+	if _kernel_post_pending:
+		var cmd_raw: Variant = snapshot.get("command", {})
+		if cmd_raw is Dictionary:
+			var cmd: Dictionary = cmd_raw as Dictionary
+			var cmd_type: String = str(cmd.get("type", ""))
+			if cmd_type == "event-choose" or cmd_type == "event_choose":
+				_kernel_post_pending = false
+				var detail_raw: Variant = cmd.get("detail", {})
+				var detail: Dictionary = detail_raw if detail_raw is Dictionary else {}
+				if bool(detail.get("appliedToKernel", snapshot.get("appliedToKernel", false))):
+					_last_applied_to_kernel = true
+					if honesty_label:
+						honesty_label.text = "appliedToKernel true — desktop sidecar"
+					if consequence_label and not _last_choice.is_empty():
+						consequence_label.visible = true
+						consequence_label.text = _consequence_summary(_last_choice)
+				return
 	if _chose:
 		return
 	var pending: Variant = snapshot.get("pendingEvent", null)
@@ -309,12 +343,22 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 
 func _on_sidecar_unavailable(_message: String) -> void:
 	# Keep local stub / live file path working offline.
-	pass
+	_kernel_post_pending = false
 
 
-func _on_command_failed(_message: String) -> void:
+func _on_command_failed(message: String) -> void:
 	# Local consequence summary already shown; keep Continue enabled.
-	pass
+	if not _kernel_post_pending:
+		return
+	_kernel_post_pending = false
+	_last_applied_to_kernel = false
+	if honesty_label:
+		honesty_label.text = "appliedToKernel false — sidecar choose failed"
+	if consequence_label and not _last_choice.is_empty():
+		consequence_label.text = (
+			_consequence_summary(_last_choice)
+			+ "\nSidecar event-choose failed: %s" % message
+		)
 
 
 func _on_continue_pressed() -> void:

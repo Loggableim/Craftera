@@ -6,7 +6,8 @@
  * HUD / overlay snapshots for Godot. Desktop demo only — not a finished game.
  *
  * Also keeps an event journal (flags / attraction / morale / delayed
- * consequences). Tags stay host-side — appliedToKernel false.
+ * consequences). Desktop event-choose and expand-spend write the live kernel
+ * (appliedToKernel true), matching minigame-reward.
  */
 
 const fs = require('node:fs');
@@ -17,7 +18,10 @@ const { applyMinigameResult } = require('../minigames');
 const { advanceWithDayCycle } = require('../dayCycle');
 const { projectHostReport } = require('../../presentation');
 const { createEventRules, EventError } = require('../../rules/events');
+const { createConstructionRules, ConstructionError } = require('../../rules/construction');
 const eventsTable = require('../../content/events.json');
+const roomsTable = require('../../content/rooms.json');
+const resourcesTable = require('../../content/resources.json');
 const {
   readChipValues,
   diffChipValues,
@@ -29,6 +33,29 @@ const DEFAULT_TEMPLATE = 'crew.shape.mixed';
 const DEFAULT_DIFFICULTY = 'standard';
 /** Low rate: chance to draw when an Advance crosses a day and nothing is pending. */
 const DEFAULT_EVENT_DRAW_CHANCE = 0.08;
+/** Expandable bays Godot Expand can spend into (matches expand_bay.gd). */
+const EXPANDABLE_ROOM_IDS = Object.freeze([
+  'room.storage',
+  'room.workshop',
+  'room.canteen',
+  'room.hydroponics',
+  'room.clinic',
+  'room.security',
+]);
+/**
+ * Incident choice tags → kernel stock deltas (1 unit). Soft-consumes when thin.
+ * Journal flags / attraction / morale still come from rules/events.
+ */
+const EVENT_TAG_STOCK_DELTAS = Object.freeze({
+  'gold-spend': Object.freeze({ gold: -1 }),
+  'food-spend': Object.freeze({ food: -1 }),
+  'water-loss': Object.freeze({ water: -1 }),
+  'water-stabilize': Object.freeze({ water: 1 }),
+  'scrap-gain': Object.freeze({ 'spare-parts': 1 }),
+  'scrap-loss': Object.freeze({ 'spare-parts': -1 }),
+  'spare-parts-spend': Object.freeze({ 'spare-parts': -1 }),
+  'ammunition-spend': Object.freeze({ ammunition: -1 }),
+});
 const LIVE_EVENT_PATH = path.join(
   __dirname,
   '..',
@@ -91,6 +118,22 @@ function buildKernel(scenario) {
   return replay(scenario.seed, scenario.batches);
 }
 
+/** Prefer kernel builtRooms component; fall back to Slice A construction list. */
+function readBuiltRoomsFromKernel(kernel, stockId, scenario) {
+  const state = kernel.exportState();
+  const entity = state.entities && state.entities[stockId];
+  const value = entity && entity.components && entity.components.builtRooms;
+  if (Array.isArray(value) && value.length > 0) return value.slice();
+  if (
+    scenario
+    && scenario.construction
+    && Array.isArray(scenario.construction.completedRoomIds)
+  ) {
+    return scenario.construction.completedRoomIds.slice();
+  }
+  return Array.isArray(value) ? value.slice() : [];
+}
+
 function journalSeedFrom(seed) {
   return `sidecar-${String(seed)}`;
 }
@@ -132,14 +175,20 @@ function createSidecarSession(options) {
   const writeLiveEvent = opts.writeLiveEvent !== false;
 
   const eventRules = createEventRules(eventsTable);
+  const construction = createConstructionRules({
+    rooms: roomsTable,
+    resources: resourcesTable,
+  });
 
   let scenario = runSliceAScenario({ seed, templateId, difficultyId });
   let kernel = buildKernel(scenario);
   let intro = runIntroFlow({ seed, templateId });
   let paused = true;
   let lastMinigame = null;
+  let lastExpand = null;
   let commandCount = 0;
   let eventJournal = eventRules.createJournal({ seed: journalSeedFrom(seed) });
+  let builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
 
   function syncResourcesFromKernel() {
     const stocks = readKernelStocks(kernel, scenario.stockId);
@@ -192,7 +241,7 @@ function createSidecarSession(options) {
       severity: event.severity,
       polarity: event.polarity,
       appliedToKernel: false,
-      note: 'Sidecar pending incident for Godot. Choice tags update the event journal only — appliedToKernel false.',
+      note: 'Sidecar pending incident for Godot. Choosing posts event-choose; stock tags write the live kernel (appliedToKernel true).',
       choices: event.choices.map((choice) => ({
         id: choice.id,
         label: choice.label,
@@ -259,6 +308,8 @@ function createSidecarSession(options) {
       overlay,
       crew: crewDocFromIntro(intro),
       lastMinigame,
+      lastExpand,
+      builtRoomIds: builtRoomIds.slice(),
       features: scenario.features,
       pendingEvent,
       eventJournal: journalView(),
@@ -293,6 +344,37 @@ function createSidecarSession(options) {
     }]);
   }
 
+  function consumeStock(resource, amount) {
+    if (!Number.isInteger(amount) || amount <= 0) return 0;
+    ensureResource(resource);
+    const have = stockOf(kernel.exportState(), scenario.stockId, resource);
+    const spend = have < amount ? have : amount;
+    if (spend <= 0) return 0;
+    kernel.apply([{
+      type: 'consume',
+      payload: { id: scenario.stockId, resource, amount: spend },
+    }]);
+    return spend;
+  }
+
+  function ensureStockAtLeast(resource, amount) {
+    if (!Number.isInteger(amount) || amount <= 0) return;
+    ensureResource(resource);
+    const have = stockOf(kernel.exportState(), scenario.stockId, resource);
+    if (have < amount) produceStock(resource, amount - have);
+  }
+
+  function syncBuiltRoomsToKernel() {
+    kernel.apply([{
+      type: 'set-component',
+      payload: {
+        id: scenario.stockId,
+        name: 'builtRooms',
+        value: builtRoomIds.slice(),
+      },
+    }]);
+  }
+
   function chipBagFromKernel() {
     const stocks = readKernelStocks(kernel, scenario.stockId);
     return readChipValues({
@@ -304,6 +386,31 @@ function createSidecarSession(options) {
         gold: stocks.gold,
       },
     });
+  }
+
+  function applyEventTagsToKernel(tags) {
+    const list = Array.isArray(tags) ? tags : [];
+    const stockChanges = {};
+    for (let i = 0; i < list.length; i += 1) {
+      const deltas = EVENT_TAG_STOCK_DELTAS[list[i]];
+      if (!deltas) continue;
+      const keys = Object.keys(deltas);
+      for (let k = 0; k < keys.length; k += 1) {
+        const resource = keys[k];
+        const amount = deltas[resource];
+        if (!Number.isInteger(amount) || amount === 0) continue;
+        if (amount > 0) {
+          produceStock(resource, amount);
+          stockChanges[resource] = (stockChanges[resource] || 0) + amount;
+        } else {
+          const spent = consumeStock(resource, -amount);
+          if (spent > 0) {
+            stockChanges[resource] = (stockChanges[resource] || 0) - spent;
+          }
+        }
+      }
+    }
+    return stockChanges;
   }
 
   function maybeChanceDraw(force) {
@@ -384,6 +491,8 @@ function createSidecarSession(options) {
     kernel = buildKernel(scenario);
     paused = true;
     lastMinigame = null;
+    lastExpand = null;
+    builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
     resetEventJournal();
     return {
       accepted: true,
@@ -466,9 +575,14 @@ function createSidecarSession(options) {
         ? body.eventId.trim()
         : '');
     if (!id) fail('missing-event', 'occurrenceId or eventId is required');
+    const chipsBefore = chipBagFromKernel();
     eventJournal = runEvents(() => eventRules.resolveChoice(eventJournal, id, choiceId));
     const pendingEvent = persistPendingEvent();
     const resolved = eventJournal.resolved[eventJournal.resolved.length - 1] || null;
+    const tags = resolved && Array.isArray(resolved.effects) ? resolved.effects : [];
+    const stockChanges = applyEventTagsToKernel(tags);
+    const chipsAfter = chipBagFromKernel();
+    const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
     return {
       chosen: true,
       choiceId,
@@ -476,8 +590,75 @@ function createSidecarSession(options) {
       pendingConsequences: eventJournal.pendingConsequences.slice(),
       pendingEvent,
       eventJournal: journalView(),
-      appliedToKernel: false,
+      stockChanges,
+      chipDeltas,
+      // Host resolved the incident and applied stock tags into the live kernel.
+      appliedToKernel: true,
     };
+  }
+
+  function handleExpandSpend(body) {
+    const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
+    if (!roomId) fail('missing-room', 'roomId is required');
+    if (EXPANDABLE_ROOM_IDS.indexOf(roomId) === -1) {
+      fail('room-not-expandable', `${roomId} is not an expandable bay`, { roomId });
+    }
+    if (builtRoomIds.indexOf(roomId) !== -1) {
+      fail('already-built', `${roomId} is already built`, { roomId });
+    }
+
+    let cost;
+    try {
+      cost = construction.buildCost(roomId);
+    } catch (err) {
+      if (err instanceof ConstructionError) {
+        fail(err.code || 'construction-error', err.message);
+      }
+      throw err;
+    }
+    const materials = cost.materials && typeof cost.materials === 'object'
+      ? cost.materials
+      : {};
+    const materialKeys = Object.keys(materials);
+    if (materialKeys.length === 0) {
+      fail('invalid-cost', `${roomId} has no material cost`);
+    }
+
+    // Presentation Expand already gated afford from Last100RunState. Seed any
+    // missing construction stocks so the host consume is authoritative.
+    const chipsBefore = chipBagFromKernel();
+    for (let i = 0; i < materialKeys.length; i += 1) {
+      ensureStockAtLeast(materialKeys[i], materials[materialKeys[i]]);
+    }
+    const spent = {};
+    for (let i = 0; i < materialKeys.length; i += 1) {
+      const id = materialKeys[i];
+      const need = materials[id];
+      const took = consumeStock(id, need);
+      if (took < need) {
+        fail('insufficient-materials', `not enough ${id} to build ${roomId}`, {
+          roomId,
+          materialId: id,
+          required: need,
+          available: took,
+        });
+      }
+      spent[id] = took;
+    }
+
+    builtRoomIds.push(roomId);
+    syncBuiltRoomsToKernel();
+    const chipsAfter = chipBagFromKernel();
+    const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
+    lastExpand = {
+      roomId,
+      spent,
+      laborHours: cost.laborHours,
+      builtRoomIds: builtRoomIds.slice(),
+      appliedToKernel: true,
+      chipDeltas,
+    };
+    return lastExpand;
   }
 
   function handleEventAdvanceDay(body) {
@@ -553,12 +734,19 @@ function createSidecarSession(options) {
       case 'event_advance_day':
         detail = handleEventAdvanceDay(body);
         break;
+      case 'expand-spend':
+      case 'expand_spend':
+      case 'bay-expand':
+        detail = handleExpandSpend(body);
+        break;
       case 'reset':
         scenario = runSliceAScenario({ seed, templateId, difficultyId });
         kernel = buildKernel(scenario);
         intro = runIntroFlow({ seed, templateId });
         paused = true;
         lastMinigame = null;
+        lastExpand = null;
+        builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
         resetEventJournal();
         detail = { reset: true };
         break;
@@ -604,4 +792,6 @@ module.exports = {
   createSidecarSession,
   LIVE_EVENT_PATH,
   DEFAULT_EVENT_DRAW_CHANCE,
+  EXPANDABLE_ROOM_IDS,
+  EVENT_TAG_STOCK_DELTAS,
 };

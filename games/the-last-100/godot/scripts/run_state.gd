@@ -688,54 +688,11 @@ const EYE_TONES := [
 ]
 const ROLE_TAGS := ["scavenge", "repair", "grow", "guard", "care"]
 const ARCHETYPES := ["generalist", "expert"]
-## Mirrors content/founding-crew.json (presentation copy — not JS rules).
-const FOUNDING_BUDGET := 100
-const FOUNDING_MIN_SIZE := 4
-const GENERALIST_COST := 8
-const EXPERT_COST := 25
-const ARCHETYPE_COST := {
-	"generalist": 8,
-	"expert": 25,
-}
 
 
 static func get_crew_roster() -> Array:
 	ensure_loaded()
 	return crew_roster.duplicate(true)
-
-
-static func set_crew_roster(roster: Array) -> void:
-	## Replace the full presentation founding roster. Never writes the kernel.
-	ensure_loaded()
-	crew_roster = []
-	for row in roster:
-		if typeof(row) != TYPE_DICTIONARY:
-			continue
-		var person := _normalize_bewohner(row as Dictionary)
-		if str(person.get("id", "")) == "":
-			person["id"] = "bewohner.%s" % str(crew_roster.size() + 1)
-		crew_roster.append(person)
-	save()
-
-
-static func founding_spent() -> int:
-	ensure_loaded()
-	var spent := 0
-	for row in crew_roster:
-		if row is Dictionary:
-			spent += archetype_cost(str((row as Dictionary).get("archetype", "generalist")))
-	return spent
-
-
-static func founding_remaining() -> int:
-	return maxi(0, FOUNDING_BUDGET - founding_spent())
-
-
-static func archetype_cost(archetype: String) -> int:
-	var key := archetype.strip_edges().to_lower()
-	if ARCHETYPE_COST.has(key):
-		return int(ARCHETYPE_COST[key])
-	return GENERALIST_COST
 
 
 static func upsert_bewohner(raw: Dictionary) -> Dictionary:
@@ -759,22 +716,8 @@ static func upsert_bewohner(raw: Dictionary) -> Dictionary:
 	return person.duplicate(true)
 
 
-static func remove_bewohner(id: String) -> bool:
-	ensure_loaded()
-	var target := str(id).strip_edges()
-	if target == "":
-		return false
-	for i in range(crew_roster.size()):
-		var row: Variant = crew_roster[i]
-		if row is Dictionary and str((row as Dictionary).get("id", "")) == target:
-			crew_roster.remove_at(i)
-			save()
-			return true
-	return false
-
-
 static func ensure_starter_bewohner() -> Dictionary:
-	## Prefer an existing roster member; otherwise seed a cheap generalist.
+	## One editable founding look so the crew screen always has a Bewohner slot.
 	ensure_loaded()
 	if not crew_roster.is_empty():
 		return (crew_roster[0] as Dictionary).duplicate(true)
@@ -786,7 +729,6 @@ static func ensure_starter_bewohner() -> Dictionary:
 		"skinTone": 2,
 		"hairTone": 1,
 		"eyeTone": 3,
-		"creationPointCost": GENERALIST_COST,
 	})
 
 
@@ -827,7 +769,6 @@ static func _normalize_bewohner(raw: Dictionary) -> Dictionary:
 		"skinTone": clampi(_coerce_nonneg_int(raw.get("skinTone", raw.get("skin_tone", 2)), 2), 0, SKIN_TONES.size() - 1),
 		"hairTone": clampi(_coerce_nonneg_int(raw.get("hairTone", raw.get("hair_tone", 1)), 1), 0, HAIR_TONES.size() - 1),
 		"eyeTone": clampi(_coerce_nonneg_int(raw.get("eyeTone", raw.get("eye_tone", 3)), 3), 0, EYE_TONES.size() - 1),
-		"creationPointCost": archetype_cost(archetype),
 		"appliedToKernel": false,
 	}
 

@@ -168,12 +168,29 @@ function formatPlayLoopFeedback(command, opts) {
       ? detail.pendingConsequences.length
       : null;
     if (queued !== null && queued > 0) parts.push(`queued ${queued}`);
+    if (detail && detail.appliedToKernel === true) parts.push('appliedToKernel');
+    const deltas = options.chipDeltas
+      || (detail && detail.chipDeltas)
+      || null;
+    const deltaLine = formatChipDeltas(deltas);
+    if (deltaLine) parts.push(`chips ${deltaLine}`);
   } else if (type === 'event-advance-day' || type === 'event_advance_day') {
     parts.push('event-advance-day');
     const day = detail ? asFiniteNumber(detail.day) : null;
     if (day !== null) parts.push(`day ${day}`);
     const fired = detail && Array.isArray(detail.fired) ? detail.fired.length : null;
     if (fired !== null && fired > 0) parts.push(`fired ${fired}`);
+  } else if (type === 'expand-spend' || type === 'expand_spend' || type === 'bay-expand') {
+    parts.push('expand-spend');
+    if (detail && typeof detail.roomId === 'string' && detail.roomId) {
+      parts.push(detail.roomId);
+    }
+    if (detail && detail.appliedToKernel === true) parts.push('appliedToKernel');
+    const deltas = options.chipDeltas
+      || (detail && detail.chipDeltas)
+      || null;
+    const deltaLine = formatChipDeltas(deltas);
+    if (deltaLine) parts.push(`chips ${deltaLine}`);
   } else if (type === 'minigame-reward' || type === 'apply-minigame' || type === 'minigame') {
     parts.push('minigame-reward');
     if (detail && typeof detail.minigameId === 'string' && detail.minigameId) {

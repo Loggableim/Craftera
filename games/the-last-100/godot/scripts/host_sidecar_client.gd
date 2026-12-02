@@ -71,6 +71,10 @@ func apply_minigame_reward(minigame_id: String, score: int) -> void:
 	})
 
 
+func expand_spend(room_id: String) -> void:
+	post_command("expand-spend", {"roomId": room_id})
+
+
 func event_draw(event_id: String = "") -> void:
 	var payload := {}
 	if event_id.strip_edges() != "":

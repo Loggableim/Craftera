@@ -57,6 +57,7 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 { "type": "advance", "ticks": 1 }
 { "type": "accept-crew", "templateId": "crew.shape.mixed" }
 { "type": "minigame-reward", "result": { "minigameId": "minigame.scavenge", "score": 80 } }
+{ "type": "expand-spend", "roomId": "room.storage" }
 { "type": "event-draw" }
 { "type": "event-draw", "eventId": "event.refugee-at-door" }
 { "type": "event-choose", "occurrenceId": "event-drawn-0", "choiceId": "admit" }
@@ -67,10 +68,13 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 
 `advance` detail includes day-cycle fields (`foodConsumed`, `waterConsumed`, `aged`, …) plus `chipDeltas` when stocks moved. Crossing a day also runs event `advanceDay` (delayed consequences) and may chance-draw an incident at a low rate (`drawEvent: true` forces a draw when nothing is pending). Snapshot also carries a safe `feedback` string for the Godot bridge label.
 
-**Kernel authority (desktop):** `minigame-reward` for host id `minigame.scavenge` produces stocks into the live kernel and returns **`appliedToKernel: true`** plus chip deltas. Godot Scavenge Sweep posts this on finish when the sidecar is up; bunker HUD chips refresh from the next snapshot. Event commands (`event-draw` / `event-choose` / `event-advance-day`) keep **appliedToKernel false**. Expand / raid / other minigames are still presentation-only.
+**Kernel authority (desktop):**
+- `minigame-reward` for host id `minigame.scavenge` produces stocks into the live kernel (`appliedToKernel: true`, chip deltas). Godot Scavenge Sweep posts this on finish when the sidecar is up.
+- `expand-spend` consumes bay build materials into the live kernel and appends `builtRooms` (`appliedToKernel: true`). Godot Expand posts this after a local bag spend.
+- `event-choose` resolves the incident journal and applies stock tags (gold/food/water/scrap/ammo spends) into the live kernel (`appliedToKernel: true`). Godot Incident posts this when connected.
+- `event-draw` / `event-advance-day` stay journal-only (`appliedToKernel` false). Raid / Pipe / Power / Ruin / Cache remain presentation-only.
 
 ## What they cannot do yet
 
-- Android / phone APK: no live kernel tick over the sidecar (scavenge stays presentation bag only on device)
-- Expand bay spend and incident choice tags are not kernel-authoritative yet
+- Android / phone APK: no live kernel tick over the sidecar (scavenge / expand / incident stay presentation bag only on device). Slice A marketing stance = scoped offline demo — see `docs/ANDROID_AUTHORITY.md`.
 - No 2x/5x, trade, refugees, tower defense, or finished economy loop

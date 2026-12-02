@@ -817,6 +817,7 @@ test('bunker Incident opens consequential event decision presentation panel', ()
   assert.match(script, /bunker_cutaway\.tscn/);
   assert.match(script, /event_decision_stub\.json/);
   assert.match(script, /event_choose|event-choose/);
+  assert.match(script, /appliedToKernel true|_kernel_post_pending|last_applied_to_kernel/);
   assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(stub, /"eventId"/);
   assert.match(stub, /"choices"/);
@@ -824,7 +825,7 @@ test('bunker Incident opens consequential event decision presentation panel', ()
   assert.match(stub, /"afterDays"/);
   assert.match(stub, /"appliedToKernel": false/);
   assert.match(status, /Event decision/);
-  assert.match(status, /appliedToKernel/);
+  assert.match(status, /event-choose|appliedToKernel.*true/i);
   assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
 });
 
@@ -966,6 +967,8 @@ test('bunker Expand opens bay expand spend-loot presentation panel', () => {
   assert.match(script, /Last100RunState/);
   assert.match(script, /user:\/\/last100_run_state\.json/);
   assert.match(script, /appliedToKernel/);
+  assert.match(script, /expand_spend|_try_post_expand_spend/);
+  assert.match(script, /appliedToKernel true|last_applied_to_kernel/);
   assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(script, /bunker_cutaway\.tscn/);
   assert.match(script, /room\.storage/);
@@ -977,7 +980,7 @@ test('bunker Expand opens bay expand spend-loot presentation panel', () => {
   assert.match(root, /_apply_run_state_bay_progress|apply_bay_progress/);
   assert.match(root, /last100_run_state\.json|built_room_ids|builtRoomIds/);
   assert.match(status, /Expand bay|Expand/);
-  assert.match(status, /appliedToKernel/);
+  assert.match(status, /expand-spend|appliedToKernel.*true/i);
   assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
 });
 

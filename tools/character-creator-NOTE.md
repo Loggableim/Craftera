@@ -41,18 +41,15 @@ Upstream pipeline video (ideas only, no ship art): https://www.youtube.com/watch
 - MIT Grumoth code is legally redistributable with notice, but **its art is not CC0-cleared** → never put those textures/meshes on a ship path. Treat whole tree as **skip** for this project.
 - LordVasilescu: **no rights to vendor** even for adopt-dev-only.
 
-## Player path (chosen) — implemented presentation builder
+## Player path (chosen)
 
-1. Main menu → **Next — Crew builder / Founding crew**
-2. Hire against **creation-point budget 100** (not gold): **generalist 8**, **expert 25**, **min 4**
-3. Presets: scavenger 4×8=32 · mixed 2×25+6×8=98; Remove last refunds; **Seal roster (local)** persists `crewRoster`
-4. Select a hire → **Bewohner look** edits name / role / skin·hair·eye tones (archetype locked at hire)
-5. Optional desktop **Accept crew (sidecar)** still posts a founding template to Node
-6. Next → Bunker cutaway
+1. Main menu → **Next — Crew builder**
+2. On Crew: keep Add generalist / Add expert + Accept (sidecar); open **Bewohner look** panel to name + tone + role a presentation inhabitant
+3. Next → Bunker cutaway (looks stay presentation-only until kernel resident appearance exists)
 
 ## Remaining Bewohner work
 
 - Kernel / host resident records still lack appearance fields; wire later when recruitment/labor snapshots grow.
 - Cutaway / dormitory still have no visible inhabitant sprites — needs a **CC0** 2D/2.5D silhouette set (Kenney-style or original).
-- Sidecar Accept is still **template-based**; per-member roster + looks are not posted to Node yet.
-- Full 3D face/body customizer deferred (no Grumoth art; no LordVasilescu code).
+- Founding-crew accept still template-based via sidecar; per-member look is not posted to Node yet.
+- Optional: revisit modular **CC0** body kits + an in-house shader swatch panel *inspired by* public tutorials (not LordVasilescu source).

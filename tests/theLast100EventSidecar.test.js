@@ -2,7 +2,8 @@
 
 /**
  * Sidecar consequential events: draw / choose / advanceDay journal.
- * appliedToKernel stays false. Does not break advance / accept-crew.
+ * event-choose writes stock tags into the live kernel (appliedToKernel true).
+ * Does not break advance / accept-crew.
  */
 
 const test = require('node:test');
@@ -104,12 +105,14 @@ test('event-choose queues delayed consequences that fire on event-advance-day', 
     choiceId: 'admit',
   });
   assert.strictEqual(chosen.command.detail.chosen, true);
-  assert.strictEqual(chosen.command.detail.appliedToKernel, false);
+  assert.strictEqual(chosen.command.detail.appliedToKernel, true);
+  assert.strictEqual(chosen.appliedToKernel, true);
   assert.strictEqual(chosen.pendingEvent, null);
   assert.ok(chosen.command.detail.pendingConsequences.length >= 1);
   assert.strictEqual(chosen.eventJournal.flags['flag.admitted-unknowns'], true);
   assert.ok(chosen.eventJournal.attraction > 0);
   assert.match(chosen.feedback, /event-choose/);
+  assert.match(chosen.feedback, /appliedToKernel/);
 
   const advanced = session.command({ type: 'event-advance-day', days: 4 });
   assert.strictEqual(advanced.command.detail.day, 4);
@@ -181,12 +184,29 @@ test('Godot event_decision posts event-choose when sidecar is connected', () => 
   assert.match(script, /event_choose/);
   assert.match(script, /event_decision_stub\.json/);
   assert.match(script, /appliedToKernel/);
+  assert.match(script, /appliedToKernel true|last_applied_to_kernel|_kernel_post_pending/);
   assert.match(script, /LIVE_EVENT_PATH|pending_event\.json/);
   assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
   assert.match(client, /event-draw/);
   assert.match(client, /event-choose/);
   assert.match(client, /event-advance-day/);
   assert.match(client, /\/event/);
+});
+
+test('event-choose with gold-spend depletes kernel gold', () => {
+  const session = createSidecarSession({ seed: 11, writeLiveEvent: false, eventDrawChance: 0 });
+  session.command({ type: 'event-draw', eventId: 'event.raid-warning' });
+  const goldBefore = session.snapshot().hud.resources.gold;
+  const chosen = session.command({
+    type: 'event-choose',
+    eventId: 'event.raid-warning',
+    choiceId: 'bribe',
+  });
+  assert.strictEqual(chosen.command.detail.appliedToKernel, true);
+  assert.ok(chosen.command.detail.stockChanges);
+  assert.ok(chosen.command.detail.stockChanges.gold < 0);
+  assert.ok(chosen.hud.resources.gold < goldBefore);
+  assert.ok(chosen.chipDeltas.gold < 0);
 });
 
 test('event edge cases: choose without draw, double-choose, unknown choice, empty advance-day', () => {

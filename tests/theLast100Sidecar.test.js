@@ -240,3 +240,65 @@ test('godot desktop client is honest about android and localhost', () => {
   assert.match(demoState, /mark_kernel_applied/);
   assert.match(demoState, /last_applied_to_kernel/);
 });
+
+test('sidecar expand-spend consumes materials and marks builtRooms', () => {
+  const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
+  const before = session.snapshot();
+  assert.ok(Array.isArray(before.builtRoomIds));
+  assert.ok(before.builtRoomIds.includes('room.hydroponics'));
+  assert.ok(!before.builtRoomIds.includes('room.storage'));
+
+  const expanded = session.command({ type: 'expand-spend', roomId: 'room.storage' });
+  assert.strictEqual(expanded.command.type, 'expand-spend');
+  assert.strictEqual(expanded.command.detail.appliedToKernel, true);
+  assert.strictEqual(expanded.appliedToKernel, true);
+  assert.strictEqual(expanded.command.detail.roomId, 'room.storage');
+  assert.ok(expanded.command.detail.spent);
+  assert.ok(expanded.command.detail.spent.wood >= 1);
+  assert.ok(expanded.builtRoomIds.includes('room.storage'));
+  assert.ok(expanded.lastExpand);
+  assert.strictEqual(expanded.lastExpand.appliedToKernel, true);
+  assert.match(expanded.feedback, /expand-spend/);
+  assert.match(expanded.feedback, /appliedToKernel/);
+
+  assert.throws(
+    () => session.command({ type: 'expand-spend', roomId: 'room.storage' }),
+    (err) => err instanceof SidecarSessionError && err.code === 'already-built',
+  );
+  assert.throws(
+    () => session.command({ type: 'expand-spend', roomId: 'room.generator' }),
+    (err) => err instanceof SidecarSessionError && err.code === 'room-not-expandable',
+  );
+
+  const source = fs.readFileSync(CLIENT, 'utf8');
+  const expand = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'expand_bay.gd'),
+    'utf8',
+  );
+  assert.match(source, /expand_spend|expand-spend/);
+  assert.match(expand, /expand_spend|_try_post_expand_spend/);
+  assert.match(expand, /appliedToKernel true|last_applied_to_kernel/);
+});
+
+test('play-loop feedback formats expand-spend and event-choose kernel markers', () => {
+  assert.strictEqual(
+    formatPlayLoopFeedback(
+      {
+        type: 'expand-spend',
+        detail: { roomId: 'room.storage', appliedToKernel: true },
+      },
+      { tick: 41 },
+    ),
+    'tick 41 · expand-spend · room.storage · appliedToKernel',
+  );
+  assert.strictEqual(
+    formatPlayLoopFeedback(
+      {
+        type: 'event-choose',
+        detail: { choiceId: 'bribe', pendingConsequences: [{}], appliedToKernel: true },
+      },
+      { tick: 41, chipDeltas: { gold: -1 } },
+    ),
+    'tick 41 · event-choose · bribe · queued 1 · appliedToKernel · chips gold -1',
+  );
+});

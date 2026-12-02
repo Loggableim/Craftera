@@ -1,7 +1,7 @@
 extends Node
-## Presentation-only Bewohner look editor for a selected founding hire.
+## Presentation-only Bewohner (inhabitant) look editor for the crew screen.
 ## Procedural ColorRect swatches — no third-party character meshes.
-## Writes Last100RunState.crewRoster via the crew accept stub. Never kernel.
+## Writes Last100RunState.crewRoster only. Never founding-crew rules / kernel.
 
 const TIP_EDIT := "Presentation Bewohner look. Saves to local run state. Not kernel residents."
 
@@ -20,13 +20,11 @@ var _eye_button: Button
 var _save_button: Button
 var _person: Dictionary = {}
 var _bridge: Label
-var _crew_stub: Node
 
 
 func _ready() -> void:
 	_panel = _find("BewohnerBuilderPanel") as Control
 	_bridge = _find("BridgeLabel") as Label
-	_crew_stub = get_parent().find_child("CrewAcceptStub", true, false) if get_parent() else null
 	if _panel == null:
 		return
 	_preview_skin = _panel.find_child("PreviewSkin", true, false) as ColorRect
@@ -42,20 +40,13 @@ func _ready() -> void:
 	_eye_button = _panel.find_child("EyeButton", true, false) as Button
 	_save_button = _panel.find_child("SaveLookButton", true, false) as Button
 	_wire_buttons()
-	if _crew_stub and _crew_stub.has_signal("roster_selection_changed"):
-		if not _crew_stub.roster_selection_changed.is_connected(_on_roster_selection):
-			_crew_stub.roster_selection_changed.connect(_on_roster_selection)
 	_load_person()
 	_paint()
 
 
 func _wire_buttons() -> void:
-	## Archetype is locked at hire time (creation-point cost). Role + tones edit freely.
-	if _archetype_button:
-		_archetype_button.disabled = true
-		_archetype_button.tooltip_text = "Archetype locked at hire (costs creation points). Hire via Add generalist / Add expert."
-		_archetype_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	for entry in [
+		{"button": _archetype_button, "fn": _on_cycle_archetype},
 		{"button": _role_button, "fn": _on_cycle_role},
 		{"button": _skin_button, "fn": _on_cycle_skin},
 		{"button": _hair_button, "fn": _on_cycle_hair},
@@ -80,13 +71,6 @@ func _wire_buttons() -> void:
 			_name_edit.focus_exited.connect(_on_name_focus_exit)
 
 
-func _on_roster_selection(person: Dictionary) -> void:
-	if person.is_empty():
-		return
-	_person = person.duplicate(true)
-	_paint()
-
-
 func _load_person() -> void:
 	Last100RunState.ensure_loaded()
 	_person = Last100RunState.ensure_starter_bewohner()
@@ -109,9 +93,7 @@ func _paint() -> void:
 	if _name_edit and _name_edit.text != str(_person.get("displayName", "")):
 		_name_edit.text = str(_person.get("displayName", "Ash"))
 	if _archetype_button:
-		var arch := str(_person.get("archetype", "generalist"))
-		var cost := Last100RunState.archetype_cost(arch)
-		_archetype_button.text = "Archetype: %s (%s pts)" % [arch, str(cost)]
+		_archetype_button.text = "Archetype: %s" % str(_person.get("archetype", "generalist"))
 	if _role_button:
 		_role_button.text = "Role: %s" % str(_person.get("roleTag", "scavenge"))
 	if _skin_button:
@@ -121,11 +103,10 @@ func _paint() -> void:
 	if _eye_button:
 		_eye_button.text = "Eyes %s" % str(eye_i + 1)
 	if _summary:
-		_summary.text = "%s · %s · %s · %s pts · look local (not kernel)" % [
+		_summary.text = "%s · %s · %s · look local (not kernel)" % [
 			str(_person.get("displayName", "Ash")),
 			str(_person.get("archetype", "generalist")),
 			str(_person.get("roleTag", "scavenge")),
-			str(Last100RunState.archetype_cost(str(_person.get("archetype", "generalist")))),
 		]
 
 
@@ -148,6 +129,14 @@ func _on_name_focus_exit() -> void:
 	_paint()
 
 
+func _on_cycle_archetype() -> void:
+	var cur := str(_person.get("archetype", "generalist"))
+	var idx := Last100RunState.ARCHETYPES.find(cur)
+	idx = (idx + 1) % Last100RunState.ARCHETYPES.size()
+	_person["archetype"] = Last100RunState.ARCHETYPES[idx]
+	_paint()
+
+
 func _on_cycle_role() -> void:
 	var cur := str(_person.get("roleTag", "scavenge"))
 	var idx := Last100RunState.ROLE_TAGS.find(cur)
@@ -157,26 +146,26 @@ func _on_cycle_role() -> void:
 
 
 func _on_cycle_skin() -> void:
-	_person["skinTone"] = (int(_person.get("skinTone", 0)) + 1) % Last100RunState.SKIN_TONES.size()
+	var next: int = (int(_person.get("skinTone", 0)) + 1) % Last100RunState.SKIN_TONES.size()
+	_person["skinTone"] = next
 	_paint()
 
 
 func _on_cycle_hair() -> void:
-	_person["hairTone"] = (int(_person.get("hairTone", 0)) + 1) % Last100RunState.HAIR_TONES.size()
+	var next: int = (int(_person.get("hairTone", 0)) + 1) % Last100RunState.HAIR_TONES.size()
+	_person["hairTone"] = next
 	_paint()
 
 
 func _on_cycle_eye() -> void:
-	_person["eyeTone"] = (int(_person.get("eyeTone", 0)) + 1) % Last100RunState.EYE_TONES.size()
+	var next: int = (int(_person.get("eyeTone", 0)) + 1) % Last100RunState.EYE_TONES.size()
+	_person["eyeTone"] = next
 	_paint()
 
 
 func _on_save() -> void:
 	_sync_name_from_edit()
-	if _crew_stub and _crew_stub.has_method("apply_look_update"):
-		_crew_stub.call("apply_look_update", _person)
-	else:
-		_person = Last100RunState.upsert_bewohner(_person)
+	_person = Last100RunState.upsert_bewohner(_person)
 	_paint()
 	if _bridge:
 		_bridge.text = "Saved Bewohner look for %s (presentation crewRoster). Not founding-crew rules / not kernel." % str(_person.get("displayName", ""))
