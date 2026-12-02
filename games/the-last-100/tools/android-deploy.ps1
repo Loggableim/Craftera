@@ -230,8 +230,25 @@ function Invoke-Export {
   Write-Step "APK ready ($len bytes)"
 }
 
+function Resolve-DeviceSerial {
+  param([string]$AdbPath, [string]$Preferred)
+  $want = ("$Preferred").Trim()
+  if ($want) {
+    $state = & $AdbPath -s $want get-state 2>&1
+    if ("$state".Trim() -eq 'device') { return $want }
+  }
+  $lines = & $AdbPath devices 2>&1 | ForEach-Object { "$_" }
+  foreach ($line in $lines) {
+    if ($line -match '^\s*([^\s]+)\s+device\s*$') {
+      return $Matches[1]
+    }
+  }
+  throw "No adb device in 'device' state. Preferred='$want'. Enable USB debugging / authorize this PC."
+}
+
 function Invoke-DeviceInstall {
   param([string]$AdbPath, [string]$Serial)
+  $Serial = Resolve-DeviceSerial -AdbPath $AdbPath -Preferred $Serial
   Write-Step "Checking device $Serial"
   $state = & $AdbPath -s $Serial get-state 2>&1
   if ("$state".Trim() -ne 'device') {
