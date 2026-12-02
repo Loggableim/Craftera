@@ -129,6 +129,12 @@ One mixed-crew run, seeds 1, 2, and 7:
 
 `games/the-last-100/host/STATUS.md` says the same limit: headless proof, not a finished playable bunker.
 
+## Headless soak (not the acceptance gate)
+
+`games/the-last-100/soak/` replays the Slice A host, then applies kernel `advance` only. `tests/theLast100Soak.test.js` is 4 tests: seeds 1, 2, and 7 for 72 extra hour-ticks, seed 1 for 168, a repeated same-seed hash, and the CLI JSON report. Measured twice with `node --test tests/theLast100Soak.test.js` on 2026-12-02, Node v22.22.3, Windows 10: 4 pass, 0 fail, `duration_ms` 1575.1019 and 4053.7367. The slower figure is mostly the CLI child process. The same seed, including a mid-run save/load, kept `stateHash`. Nothing threw.
+
+The mixed crew is 8 residents, not 100. Slice A debits supplies once (food 16, water 16, oxygen 0, power 72 on this run). Further `advance` commands do not keep consuming, do not move needs or health, and do not age lives. Twenty seeds for 365 daily ticks was not run. `meetsAcceptanceGate` is false. Godot is not started. Printed `stateHash` values follow the kernel schema and are not a contract. Detail and the loggable CLI: `games/the-last-100/soak/STATUS.md`. `node scripts/soak-last100.js`.
+
 ## Pending work packages
 
 SIM-08B through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
