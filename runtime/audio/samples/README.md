@@ -1,10 +1,7 @@
-# Engine audio samples (scaffolding)
+# Engine audio samples
 
-No WAV/OGG files are vendored in this pass.
+CC0 UI clicks are vendored under:
 
-| Intent | Status |
-| --- | --- |
-| Kenney UI Audio (CC0 click / switch / rollover) | **Deferred** — network download failed; sibling game audio owns SFX packs for now |
-| Future CC0 UI confirm/cancel subset | Place under `samples/ui/` and register in `runtime/assets/LICENSE_INDEX.md` |
+`runtime/assets/audio/kenney-ui-audio/`
 
-When a pack is added: include `SOURCE.md` + `License.txt` (CC0), keep the set small (click + confirm + cancel is enough for engine defaults), and point games at `res://vendor/audio/...` mirrors.
+Do not duplicate WAVs here. Games should copy/symlink that pack to `res://vendor/audio/kenney-ui-audio/` and call `CrafteraAudio.play_ui(...)`.

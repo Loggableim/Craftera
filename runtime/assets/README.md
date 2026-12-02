@@ -7,8 +7,10 @@ Shared art under `runtime/assets/` so any Craftera game can reuse packs without 
 | `sprites/` | 2D characters, props, UI icons, effects, loot icons. See `sprites/README.md` + catalogs. |
 | `sprites/LICENSE/` | Shared CC0 legal text and pack license excerpts. |
 | `models/` | 3D model packs (reserved). License texts go in `models/LICENSE/`. |
+| `audio/` | CC0 SFX/UI sample packs for the shared Godot audio layer (`runtime/audio/`). |
+| `audio/LICENSE/` | Shared CC0 legal text for audio packs. |
 | `LICENSE_INDEX.md` | **Canonical** pack path → license → attribution → commercial-use table. |
-| `../audio/` | Engine Godot audio facade + bus layout (`CrafteraAudio`). Samples scaffold under `../audio/samples/` until CC0 packs are vendored. |
+| `../audio/` | Engine Godot audio facade + bus layout (`CrafteraAudio`). |
 
 ## How games consume assets
 

@@ -9,7 +9,8 @@ Shared **Godot 4** audio layer: default bus layout, autoload facade, Asset Store
 | `audio_buses.gd` | `CrafteraAudioBuses` name constants |
 | `plugin.cfg` / `plugin.gd` | Optional editor plugin (registers autoload) |
 | `GODOT_ASSET_STORE_NOTES.md` | `#audio` evaluate / adopt / skip |
-| `samples/` | CC0 sample scaffolding (empty this pass) |
+| `../assets/audio/kenney-ui-audio/` | CC0 curated UI clicks (Kenney / AssetLib 796) |
+| `samples/` | Pointer only — WAVs live under `runtime/assets/audio/` |
 
 ## How a game wires this
 
@@ -24,7 +25,7 @@ Shared **Godot 4** audio layer: default bus layout, autoload facade, Asset Store
 ## Sibling (THE LAST 100 game audio) — call surface
 
 ```gdscript
-CrafteraAudio.play_ui(preload("res://assets/audio/ui/click.wav"))
+CrafteraAudio.play_ui(preload("res://vendor/audio/kenney-ui-audio/click1.wav"))
 CrafteraAudio.play_sfx(stream, {"volume_db": -2.0, "pitch_scale": 1.05})
 CrafteraAudio.play_music(menu_theme, {"fade_sec": 0.8})
 CrafteraAudio.play_ambience(loop_stream)

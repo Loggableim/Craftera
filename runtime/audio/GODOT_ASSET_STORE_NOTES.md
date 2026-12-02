@@ -8,6 +8,7 @@ Policy: **CC0 samples for commercial ship**; MIT/code plugins OK with a clear NO
 | Item | License | Decision |
 | --- | --- | --- |
 | **Craftera Audio** (`runtime/audio/`) | Project original (MIT-style reuse OK) | **Implemented** — bus layout + `CrafteraAudio` facade. API shape informed by Asset Store managers below; no third-party addon vendored. |
+| **Kenney UI Audio** (Calinou AssetLib 796) | CC0 | **Vendored (curated)** → `runtime/assets/audio/kenney-ui-audio/` (15 WAVs: clicks / mouse / rollover / switches). Full 50-file pack not vendored. Fetched via codeload.github.com (no login). |
 
 ## Skipped / NOTE only
 
@@ -23,9 +24,8 @@ Policy: **CC0 samples for commercial ship**; MIT/code plugins OK with a clear NO
 | **Opus GDExtension / MIDI / VoIP / Lipsync / TTS** | MIT / Apache | Format or niche features — out of scope for shared facade. |
 | **Ovani Sound FX / Music Loops Mini / ENTROPY / Villain / SHADOWS** | Proprietary / RF / CC BY / custom | **Sample packs — skip for engine ship** (not CC0). Game audio sibling may evaluate separately under ship policy. |
 | **Game Sound Pack (Soundza)** | Custom free commercial | Not CC0 — **skip** for shared engine tree. |
-| **Kenney UI Audio** | CC0 | Ideal engine UI click pack; **download blocked this pass** (curl/GitHub failed). Scaffold only under `samples/`; sibling owns game SFX packs. Fetch later from https://kenney.nl/assets/ui-audio or Asset Library asset/796. |
 
 ## Sibling ownership
 
-- **Engine (this tree):** buses, `CrafteraAudio` API, docs, optional future CC0 UI clicks under `runtime/audio/samples/` or `runtime/assets/audio/`.
+- **Engine (this tree):** buses, `CrafteraAudio` API, docs, CC0 UI clicks under `runtime/assets/audio/`.
 - **THE LAST 100 game audio:** cue maps, music, stingers, HUD/fire/character SFX — call `CrafteraAudio.*`, do not thrash this facade.
