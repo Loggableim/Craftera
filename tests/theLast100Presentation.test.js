@@ -97,7 +97,7 @@ test('cutaway scene is orthographic with subtle room plaques', () => {
   }
 });
 
-test('camera script exposes pan and zoom hooks', () => {
+test('camera script exposes pan, zoom, and phone touch hooks', () => {
   const camera = read('scripts/bunker_camera.gd');
   assert.match(camera, /func pan_by\(offset: Vector2\)/);
   assert.match(camera, /func zoom_by\(delta: float\)/);
@@ -105,6 +105,7 @@ test('camera script exposes pan and zoom hooks', () => {
   assert.match(camera, /InputEventScreenTouch/);
   assert.match(camera, /InputEventScreenDrag/);
   assert.match(camera, /_screen_to_world_scale/);
+  assert.match(camera, /_pinch_midpoint/);
   assert.doesNotMatch(camera, /gold_inventory|resident_count|tick\s*\+=/);
 });
 

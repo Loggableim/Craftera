@@ -1,0 +1,95 @@
+[gd_scene load_steps=3 format=3]
+
+; Presentation Pipe Patch demo. Offline GDScript scoring stub.
+; Rewards are presentation-only. Not kernel authority.
+
+[ext_resource type="Script" path="res://scripts/pipe_patch_play.gd" id="1_play"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="PipePatch" type="Control"]
+custom_minimum_size = Vector2(360, 640)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_play")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101961, 0.109804, 0.117647, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 520.0
+offset_bottom = 48.0
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 20
+text = "Pipe Patch"
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 56.0
+offset_right = 720.0
+offset_bottom = 120.0
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+text = "Attempts —/6"
+
+[node name="LinkColumn" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 128.0
+offset_right = 320.0
+offset_bottom = 420.0
+theme_override_constants/separation = 8
+
+[node name="FinishButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 436.0
+offset_right = 280.0
+offset_bottom = 496.0
+auto_translate_mode = 2
+text = "Finish round"
+tooltip_text = "Score the current pipe connections. Presentation only."
+
+[node name="Reward" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 508.0
+offset_right = 720.0
+offset_bottom = 580.0
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+text = "Connect the inlet→outlet chain in 6 attempts. Presentation rewards only."
+
+[node name="CloseButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 592.0
+offset_right = 320.0
+offset_bottom = 652.0
+auto_translate_mode = 2
+text = "Close — Bunker cutaway"
+tooltip_text = "Returns to the bunker. Infra rewards stay presentation-only."
+
+[connection signal="pressed" from="FinishButton" to="." method="_on_finish_pressed"]
+[connection signal="pressed" from="CloseButton" to="." method="_on_close_pressed"]

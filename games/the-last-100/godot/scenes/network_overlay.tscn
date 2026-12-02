@@ -23,9 +23,10 @@ layer = 9
 
 [node name="Toggles" type="VBoxContainer" parent="OverlayToggles"]
 offset_left = 12.0
-offset_top = 148.0
+offset_top = 304.0
 offset_right = 196.0
-offset_bottom = 308.0
+offset_bottom = 464.0
+
 mouse_filter = 1
 theme = ExtResource("2_theme")
 theme_override_constants/separation = 4

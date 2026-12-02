@@ -1,0 +1,111 @@
+[gd_scene load_steps=3 format=3]
+
+; Presentation Power Balance demo. Offline GDScript scoring stub.
+; Rewards are presentation-only. Not kernel authority.
+
+[ext_resource type="Script" path="res://scripts/power_balance_play.gd" id="1_play"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="PowerBalance" type="Control"]
+custom_minimum_size = Vector2(360, 640)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_play")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101961, 0.109804, 0.117647, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 520.0
+offset_bottom = 48.0
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 20
+text = "Power Balance"
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 56.0
+offset_right = 720.0
+offset_bottom = 140.0
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+text = "Step —/8"
+
+[node name="DownButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 160.0
+offset_right = 280.0
+offset_bottom = 220.0
+auto_translate_mode = 2
+text = "Nudge −1"
+tooltip_text = "Nudge needle down by 8 against the drift."
+
+[node name="HoldButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 236.0
+offset_right = 280.0
+offset_bottom = 296.0
+auto_translate_mode = 2
+text = "Hold 0"
+tooltip_text = "Accept drift only this step."
+
+[node name="UpButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 312.0
+offset_right = 280.0
+offset_bottom = 372.0
+auto_translate_mode = 2
+text = "Nudge +1"
+tooltip_text = "Nudge needle up by 8 against the drift."
+
+[node name="Reward" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 400.0
+offset_right = 720.0
+offset_bottom = 520.0
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+text = "Keep the needle in green (−15..15) for 8 steps. Fuel grant is presentation-only."
+
+[node name="CloseButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 540.0
+offset_right = 320.0
+offset_bottom = 600.0
+auto_translate_mode = 2
+text = "Close — Bunker cutaway"
+tooltip_text = "Returns to the bunker. Fuel grant stays presentation-only."
+
+[connection signal="pressed" from="DownButton" to="." method="_on_down_pressed"]
+[connection signal="pressed" from="HoldButton" to="." method="_on_hold_pressed"]
+[connection signal="pressed" from="UpButton" to="." method="_on_up_pressed"]
+[connection signal="pressed" from="CloseButton" to="." method="_on_close_pressed"]
