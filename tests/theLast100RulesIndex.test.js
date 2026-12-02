@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Last 100 rules barrel. Asserts create*Rules exports exist.
+ * Last 100 rules barrel. Asserts every on-disk create*Rules factory is exported.
  * Not playable. Does not import the simulation kernel.
  */
 
@@ -29,7 +29,27 @@ const { createGovernmentRules } = require('../games/the-last-100/rules/governmen
 const { createEventRules } = require('../games/the-last-100/rules/events');
 
 const ROOT = path.resolve(__dirname, '..');
-const BARREL = path.join(ROOT, 'games', 'the-last-100', 'rules', 'index.js');
+const RULES_ROOT = path.join(ROOT, 'games', 'the-last-100', 'rules');
+const BARREL = path.join(RULES_ROOT, 'index.js');
+
+const MODULES = [
+  'construction',
+  'disease',
+  'events',
+  'founding-crew',
+  'gold',
+  'government',
+  'infrastructure',
+  'labor',
+  'progression',
+  'refugees',
+  'score',
+  'speed',
+  'teaching',
+  'tower-defense',
+  'trade',
+  'weather',
+];
 
 const FACTORIES = [
   'createFoundingCrewRules',
@@ -50,7 +70,17 @@ const FACTORIES = [
   'createEventRules',
 ];
 
+function onDiskModules() {
+  return fs.readdirSync(RULES_ROOT, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
 test('rules barrel exports every create*Rules factory', () => {
+  assert.strictEqual(FACTORIES.length, 16);
+  assert.strictEqual(MODULES.length, 16);
+  assert.deepStrictEqual(onDiskModules(), MODULES);
   assert.deepStrictEqual(Object.keys(rules).sort(), FACTORIES.slice().sort());
   assert.strictEqual(rules.createFoundingCrewRules, createFoundingCrewRules);
   assert.strictEqual(rules.createLaborRules, createLaborRules);

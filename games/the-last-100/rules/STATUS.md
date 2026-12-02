@@ -1,40 +1,42 @@
 # Last 100 game-rules inventory
 
-Host-agnostic Last 100 rules. **Not playable.** The kernel is not bound. Modules keep separate snapshots; there is no unified bunker world.
+Host-agnostic Last 100 rules. **Not playable.** This folder does not import `simulation/kernel`. Modules keep separate snapshots; there is no unified bunker world inside the rules layer.
 
-`require('../rules')` re-exports the `create*Rules` factories. Hosts pass already-parsed content JSON. This folder does not import `simulation/kernel`.
+`require('../rules')` re-exports **16** `create*Rules` factories. Hosts pass already-parsed content JSON.
 
-## What exists and is tested
+SIM-08's headless host (`games/the-last-100/host/`) imports the seven Slice A factories and mirrors those outcomes into the generic kernel. Later factories are tested stubs only and are not host-integrated.
 
-| Factory | Module | Test |
-| --- | --- | --- |
-| `createFoundingCrewRules` | `founding-crew/` | `tests/theLast100FoundingCrew.test.js` |
-| `createLaborRules` | `labor/` | `tests/theLast100Labor.test.js` |
-| `createInfrastructureRules` | `infrastructure/` | `tests/theLast100Infrastructure.test.js` |
-| `createGoldRules` | `gold/` | `tests/theLast100Gold.test.js` |
-| `createTeachingRules` | `teaching/` | `tests/theLast100Teaching.test.js` |
-| `createProgressionRules` | `progression/` | `tests/theLast100Progression.test.js` |
-| `createConstructionRules` | `construction/` | `tests/theLast100Construction.test.js` |
-| `createRefugeeRules` | `refugees/` (Slice B) | `tests/theLast100Refugees.test.js` |
-| `createTradeRules` | `trade/` (Slice B) | `tests/theLast100Trade.test.js` |
-| `createTowerDefenseRules` | `tower-defense/` (after Slice A) | `tests/theLast100TowerDefense.test.js` |
-| `createSpeedRules` | `speed/` (entitlement flags) | `tests/theLast100Speed.test.js` |
-| `createScoreRules` | `score/` (offline payload) | `tests/theLast100Score.test.js` |
-| `createDiseaseRules` | `disease/` (after Slice A) | `tests/theLast100Disease.test.js` |
-| `createWeatherRules` | `weather/` (after Slice A) | `tests/theLast100Weather.test.js` |
-| `createGovernmentRules` | `government/` (after Slice A) | `tests/theLast100Government.test.js` |
-| `createEventRules` | `events/` (after Slice A) | `tests/theLast100Events.test.js` |
+## Catalog
+
+| Factory | Module | Slice | Tested | Kernel-bound | Playable | Host-integrated |
+| --- | --- | --- | --- | --- | --- | --- |
+| `createFoundingCrewRules` | `founding-crew/` | A | yes | no | no | yes (SIM-08 host) |
+| `createLaborRules` | `labor/` | A | yes | no | no | yes (SIM-08 host) |
+| `createInfrastructureRules` | `infrastructure/` | A | yes | no | no | yes (SIM-08 host) |
+| `createGoldRules` | `gold/` | A | yes | no | no | yes (SIM-08 host) |
+| `createTeachingRules` | `teaching/` | A | yes | no | no | yes (SIM-08 host) |
+| `createProgressionRules` | `progression/` | A | yes | no | no | yes (SIM-08 host) |
+| `createConstructionRules` | `construction/` | A | yes | no | no | yes (SIM-08 host) |
+| `createRefugeeRules` | `refugees/` | B | yes | no | no | no |
+| `createTradeRules` | `trade/` | B | yes | no | no | no |
+| `createTowerDefenseRules` | `tower-defense/` | later | yes | no | no | no |
+| `createSpeedRules` | `speed/` | later | yes | no | no | no |
+| `createScoreRules` | `score/` | later | yes | no | no | no |
+| `createDiseaseRules` | `disease/` | later | yes | no | no | no |
+| `createWeatherRules` | `weather/` | later | yes | no | no | no |
+| `createGovernmentRules` | `government/` | later | yes | no | no | no |
+| `createEventRules` | `events/` | later | yes | no | no | no |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
-Headless smoke path (not a kernel world): `games/the-last-100/harness/` — `runSliceASmoke()`, `tests/theLast100SliceAHarness.test.js`.
+Headless Slice A smoke (not a kernel world): `games/the-last-100/harness/` — `runSliceASmoke()`, `tests/theLast100SliceAHarness.test.js`. Harness uses the same seven Slice A factories and still omits Slice B / later modules.
 
 ## Honest limits
 
-- No playable loop, no SIM-08 host, no Godot binding.
+- No playable loop and no Godot binding from this folder. SIM-08 host exists and uses Slice A rules only.
+- Kernel-bound is **no** for every factory here: the host, not the rules barrel, talks to the kernel.
 - Construction does not run production chains (hydroponics does not grow food here).
 - Teaching practical-work is a stub flag, not an XP economy.
-- Slice A harness still omits refugees, trade, and TD. Those modules are after Slice A (`sliceBOnly` / `notInSliceA`).
 - Paid 2x/5x entitlements exist as flags only (no store). Offline survival score exists; it does not submit to a network.
 - Tower-defense combat is not simulated; outcomes are explicit host records.
 - Disease stubs are flags only (`notInSliceA`); they do not claim a SEIR model.
