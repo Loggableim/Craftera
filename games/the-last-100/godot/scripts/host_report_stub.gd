@@ -139,6 +139,14 @@ func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
 	return next
 
 
+## Re-merge Day/mats/attraction after Expand / Raid / Incident return (or bunker _ready).
+func reapply_run_state_hud() -> void:
+	if _using_sidecar and _sidecar and _sidecar.connected:
+		_sidecar.refresh_snapshot()
+		return
+	_apply_file_bridge(false)
+
+
 func _scavenge_summary() -> String:
 	var script: Variant = _scavenge_state()
 	if script == null:

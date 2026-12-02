@@ -828,22 +828,27 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   const status = read('PRESENTATION_STATUS.md');
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'scenes', 'loot_inventory.tscn')));
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'scripts', 'loot_inventory.gd')));
-  assert.match(cutaway, /text = "Loot"/);
+  assert.match(cutaway, /text = "Inventory"/);
   assert.match(cutaway, /LootButton/);
   assert.match(launch, /scenes\/loot_inventory\.tscn/);
-  assert.match(launch, /LOOT_LABEL := "Loot"/);
+  assert.match(launch, /LOOT_LABEL := "Inventory"/);
   assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(scene, /loot_inventory\.gd/);
+  assert.match(scene, /ItemGrid/);
   assert.match(scene, /Close — Bunker cutaway/);
   assert.match(scene, /auto_translate_mode = 2/);
+  assert.match(scene, /custom_minimum_size = Vector2\(48, 48\)/);
   assert.match(script, /Last100RunState/);
   assert.match(script, /item_instances|itemInstances/);
   assert.match(script, /ensure_sample_inventory/);
   assert.match(script, /CONDITION_BORDERS|conditionId/);
+  assert.match(script, /Trade value/);
   assert.match(script, /assets\/loot\/items/);
   assert.match(script, /appliedToKernel/);
   assert.match(script, /bunker_cutaway\.tscn/);
   assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(script, /ffe08a|ultrarare/);
+  assert.doesNotMatch(script, /b388ff/);
   assert.match(runState, /ensure_sample_inventory/);
   assert.match(runState, /itemInstances/);
   assert.match(runState, /_sample_item_rolls/);
@@ -890,6 +895,48 @@ test('bunker Expand opens bay expand spend-loot presentation panel', () => {
   assert.match(status, /Expand bay|Expand/);
   assert.match(status, /appliedToKernel/);
   assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
+});
+
+test('continuous presentation loop wires loot expand incident raid refresh', () => {
+  const root = read('scripts/presentation_root.gd');
+  const host = read('scripts/host_report_stub.gd');
+  const demoState = read('scripts/scavenge_demo_state.gd');
+  const launch = read('scripts/scavenge_demo_launch.gd');
+  const flow = read('scripts/scene_flow.gd');
+  const cutaway = read('scenes/bunker_cutaway.tscn');
+  const chrome = read('scenes/flow_chrome.tscn');
+  const playFiles = [
+    'scripts/scavenge_sweep_play.gd',
+    'scripts/pipe_patch_play.gd',
+    'scripts/power_balance_play.gd',
+    'scripts/ruin_crawl_play.gd',
+    'scripts/cache_crack_play.gd',
+    'scripts/raid_hold_play.gd',
+  ];
+  const status = read('PRESENTATION_STATUS.md');
+  assert.match(root, /refresh_from_run_state/);
+  assert.match(root, /_merge_run_state_hud_summary|reapply_run_state_hud/);
+  assert.match(root, /apply_bay_progress/);
+  assert.match(root, /Last100RunState/);
+  assert.match(host, /reapply_run_state_hud/);
+  assert.match(host, /merge_into_hud/);
+  assert.match(demoState, /Last100RunState\.apply_minigame_result/);
+  for (const rel of playFiles) {
+    assert.match(read(rel), /Last100ScavengeDemoState\.record_finish/);
+  }
+  assert.match(launch, /EXPAND_LABEL := "Expand"/);
+  assert.match(launch, /LOOT_LABEL := "Inventory"/);
+  assert.match(launch, /INCIDENT_LABEL := "Incident"/);
+  assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(cutaway, /ExpandButton/);
+  assert.match(cutaway, /LootButton/);
+  assert.match(cutaway, /IncidentButton/);
+  assert.match(chrome, /text = "Attack"/);
+  assert.match(chrome, /auto_translate_mode = 2/);
+  assert.match(flow, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(flow, /text = "Attack"/);
+  assert.match(status, /Continuous loop|refresh_from_run_state/);
+  assert.match(status, /appliedToKernel/);
 });
 
 test('Attack Hold the ridge opens Raid Hold presentation combat mini-loop', () => {

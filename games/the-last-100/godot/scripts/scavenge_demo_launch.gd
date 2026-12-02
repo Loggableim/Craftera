@@ -16,7 +16,7 @@ const POWER_LABEL := "Power Balance"
 const RUIN_LABEL := "Ruin Crawl"
 const CACHE_LABEL := "Cache Crack"
 const INCIDENT_LABEL := "Incident"
-const LOOT_LABEL := "Loot"
+const LOOT_LABEL := "Inventory"
 const EXPAND_LABEL := "Expand"
 ## Left column sits under compact HUD (~120px) and above network toggles.
 const COLUMN_TOP := 148.0

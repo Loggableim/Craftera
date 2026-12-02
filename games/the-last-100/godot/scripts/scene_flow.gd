@@ -37,16 +37,22 @@ func _ready() -> void:
 func _wire_press_scale_buttons() -> void:
 	# Quiet micro-motion on flow chrome / menu buttons (charcoal+gold UI only).
 	for node_name in [
-		"Screen/Center/Panel/Column/Nav/BackButton",
-		"Screen/Center/Panel/Column/Nav/IntroButton",
-		"Screen/Center/Panel/Column/Nav/NextButton",
+		"Screen/Brand/Nav/BackButton",
+		"Screen/Brand/Nav/IntroButton",
+		"Screen/Brand/Nav/NextButton",
 		"Bar/BackButton",
 		"Bar/NextButton",
 		"Bar/AttackButton",
 	]:
 		var button := get_node_or_null(node_name) as BaseButton
 		if button:
+			button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			Last100PresentationJuice.attach_press_scale(button)
+	# Bunker Attack is Bar/NextButton (text "Attack") — keep the literal label.
+	var attack := get_node_or_null("Bar/NextButton") as Button
+	if attack and flow_screen == "bunker_cutaway":
+		attack.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		attack.text = "Attack"
 
 
 func _on_viewport_size_changed() -> void:
