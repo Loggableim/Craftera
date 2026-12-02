@@ -37,26 +37,46 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/kenney/prototype-textures` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/prototype-textures | Yes | Author: Kenney (www.kenney.nl). All PNG prototype textures (81 files). Vector sources omitted. |
 | `sprites/kenney/ui-pack` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/ui-pack | Yes | Author: Kenney (www.kenney.nl). PNG sprites only (871 files). Vector/Font/Sounds omitted. |
 | `sprites/loot-items` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/oga/blarumyrran-chests` | CC0 1.0 | No (welcome) | https://opengameart.org/content/treasure-chests-32x32-and-16x16 | Yes | Author: Blarumyrran. Treasure chests 16/32. |
+| `sprites/oga/bonsai-gold-treasure` | CC0 1.0 | No (welcome) | https://opengameart.org/content/gold-treasure-icons-16x16 | Yes | Author: Bonsaiheldin. Gold/treasure 16×16 icons. |
+| `sprites/oga/buch-ui-pieces` | CC0 1.0 | No (welcome) | https://opengameart.org/content/ui-pieces | Yes | Author: Buch. Pixel HUD bars / UI pieces. |
+| `sprites/oga/codemanu-pixel-fx` | CC0 1.0 | No (welcome) | https://opengameart.org/content/free-pixel-effects-pack | Yes | Author: CodeManu. Pixel VFX frames. |
+| `sprites/oga/enyph-dungeon-32` | CC0 1.0 | No (welcome) | https://opengameart.org/content/dungeon-tileset-32x32 | Yes | Author: Enyph Games. 32×32 dungeon tileset. |
+| `sprites/oga/kenney-tiny-dungeon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/tiny-dungeon | Yes | Author: Kenney (www.kenney.nl). Dungeon tiles / items / characters. |
+| `sprites/oga/kit-rpg-items` | CC0 1.0 | No (welcome) | https://opengameart.org/content/2d-rpg-item-icons | Yes | Author: Kit. RPG items, potions, crafting. |
+| `sprites/oga/owlish-rpg-ui` | CC0 1.0 | No (welcome) | https://opengameart.org/content/rpg-ui-icons | Yes | Author: OwlishMedia. RPG status / element / item UI icons. |
+| `sprites/oga/puny-dungeon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/16x16-puny-dungeon-tileset | Yes | Author: Shade. 16×16 dungeon tiles + traps. |
+| `sprites/oga/rubberduck-2d-fx` | CC0 1.0 | No (welcome) | https://opengameart.org/content/5x-special-effects-2d | Yes | Author: rubberduck. Magic / fire / glow / spark FX (no .xcf). |
+| `sprites/oga/sevensoul-496-icons` | CC0 1.0 | No (welcome) | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg | Yes | Author: Henrique Lazarini (7Soul1). Medieval/fantasy craft & item icons. |
+| `sprites/oga/stealthix-16x16-icons` | CC0 1.0 | No (welcome) | https://opengameart.org/content/16x16-rpg-icon-pack | Yes | Author: stealthix. 16×16 RPG item/craft sheet. |
+| `sprites/oga/tinyrpg-font-kit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/tiny-rpg-font-kit-ii | Yes | Author: tiopalada. Pixel RPG fonts (TTF + PNG). |
 | `sprites/props/kenney-platformer-boxes` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-art-complete-pack-often-updated | Yes | Author: Kenney (www.kenney.nl). Curated crate/box tiles only (`box`, `boxAlt`, `boxEmpty`, `boxItem`, `boxWarning`, `boxExplosive`) |
 | `sprites/props/kenney-topdown-obstacles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/topdown-tanks | Yes | Author: Kenney (www.kenney.nl). Curated obstacle subset only (barrels, oil spill, sandbags) — tanks/roads omitted |
-| `sprites/tiles/industrial` | CC0 1.0 (per-sheet; authors below) | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/tiles/0x72-industrial` | CC0 1.0 | No (welcome) | https://0x72.itch.io/16x16-industrial-tileset | Yes | Author: 0x72. industrial.v1.png + industrial.v2.png |
+| `sprites/tiles/coldcoffee-factory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/factory-tileset-0 | Yes | Author: ColdCoffee. Large factory tilesheet (150×150 tiles) |
+| `sprites/tiles/fuzzywuzzie-bunker-office` | CC0 1.0 | No (welcome) | https://opengameart.org/content/bunker-office-tiles | Yes | Author: FuzzyWuzzie. Bunker office tilesheet |
+| `sprites/tiles/gimicko-industrial-punk` | CC0 1.0 | No (welcome) | https://gimicko.itch.io/industrial-punk | Yes | Author: GiMiCkO. 16×16 industrial cityscape tileset sheet |
+| `sprites/tiles/industrial` | CC0 1.0 (index / browse mirrors) | No (welcome) | (see SOURCE.md) | Yes | Index pointing at dedicated packs; leftover OGA sheet mirrors |
+| `sprites/tiles/kenney-platformer-industrial` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-pack-industrial-100 | Yes | Author: Kenney. Tilesheets + curated PNG subset |
 | `sprites/tiles/kenney-roguelike-cave` | CC0 1.0 | No (welcome) | https://opengameart.org/content/roguelike-caves-dungeons-pack | Yes | Author: Kenney (www.kenney.nl). Full spritesheet(s) from the pack (~189 KB ZIP; underground walls/ores/doors) |
+| `sprites/tiles/omniclause-1bit-scifi` | CC0 1.0 | No (welcome) | https://omniclause.itch.io/1-bit-sci-fi | Yes | Author: Omniclause. 1-bit sci-fi tileset + animated PNG strips |
 | `sprites/tiles/rubberduck-factory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/factory-tileset | Yes | Author: rubberduck (Kenney collaborator). Full 16×16-friendly factory/pipe tilesheet (single PNG, ~54 KB) |
 | `sprites/tiles/spring-industrial-mine` | CC0 1.0 | No (welcome) | https://opengameart.org/content/industrial-mine-tileset | Yes | Author: Spring Spring. Full 32×32 JRPG-style industrial mine tilesheet |
 | `sprites/tiles/tebruno-industrial` | CC0 1.0 / Public Domain | No (welcome) | https://opengameart.org/content/industrial-tilepack | Yes | Author: tebruno99. Full 64×64 concrete floors + misc boxes sheet |
+| `sprites/restricted/atomic-realm-industrial-free` | Custom — attribution required; **no redistribute** | **Yes** (link https://atomicrealm.itch.io/) | https://atomicrealm.itch.io/industrial-assets | Yes (in games; not as asset redistrib) | **RESTRICTED** — FREE collectibles sample only; see pack `LICENSE.md` |
 | `sprites/ui/idylwild-inventory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/idylwilds-inventory | Yes | Author: Idylwild. Curated 32x32 icons useful as scrap/metal/food/tools (ingots, ores, apple, bread, bucket, mug, pickaxe, …) |
 | `sprites/ui/kenney-game-icons` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Small black/white 2x PNG subset (power, gear, wrench, warning, coin, cpu, cloud, key, locked, pause, …) |
 | `sprites/ui/kenney-pixel-ui` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
 | `sprites/ui/last100-hud-png` | CC0 1.0 (derived from upstream CC0 packs listed below) | No (welcome) | (see SOURCE.md) | Yes |  |
 | `sprites/ui/oga-food-icons` | CC0 1.0 (compiled / source packs CC0) | No (welcome) | (see SOURCE.md) | Yes | Curated handful (apple, bread, water mug, drinks, soup, takeout, elements) — not the full food-ocal tree |
 
-**Row count:** 40 packs (from `**/SOURCE.md` at index time; includes `models/kaykit-space`, `models/quaternius/animated-characters`, `models/quaternius/stylized-nature-megakit`).
+**Row count:** provisional — includes industrial/sci-fi tiles, models loot, and 13 `sprites/oga/*` packs from OGA CC0 loot.
 
 ## Restricted / non-CC0 policy
 
-Do **not** add packs that require mandatory attribution, share-alike, non-commercial clauses, or paid licenses into `runtime/assets/` unless listed here with clear restrictions and shipping games carry credits.
-
 Prefer **CC0** for the shared engine library.
+
+Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live under `sprites/restricted/<pack-id>/` (or an equivalent `restricted/` tree) with a clear `LICENSE.md`, and must be listed here with a **RESTRICTED** note. Do **not** mix them into CC0 catalogs without the RESTRICTED flag. Shipping games must carry required credits.
 
 ## Primary bunker 3D loot paths
 
@@ -66,5 +86,6 @@ Prefer **CC0** for the shared engine library.
 | `models/kenney/factory-kit/` | Kenney Factory Kit GLB + previews (OBJ/FBX omitted) |
 | `models/kenney/modular-space-kit/` | Kenney Modular Space Kit GLB + previews |
 | `models/quaternius/modular-scifi-standard/` | Quaternius Standard — small wall/door/crate subset only |
-| `sprites/tiles/industrial/` | Curated OGA industrial 2D sheets |
+| `sprites/tiles/` | Industrial / bunker / sci-fi 2D tilesets (CC0 packs) |
+| `sprites/restricted/atomic-realm-industrial-free/` | Atomic Realm FREE sample (**RESTRICTED**) |
 
