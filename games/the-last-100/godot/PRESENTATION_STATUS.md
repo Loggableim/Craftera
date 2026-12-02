@@ -62,4 +62,4 @@ UI frames and icons are listed in `assets/ASSET_INDEX.md`. They are art, not a r
 
 ## Still open
 
-Authored DCC meshes can still replace CSG props later. The file bridge is still static. The desktop sidecar is the live host path; Android cannot use it. JS kernel remains authority. Do not treat the APK or unbound shells as a finished vertical slice.
+Authored DCC meshes can still replace CSG props later. The file bridge is still static. The desktop sidecar is the live host path; Android cannot use it. Node bridge smoke: `node scripts/smoke-last100-bridge.js` (no Godot required; optional headless load). JS kernel remains authority. Do not treat the APK or unbound shells as a finished vertical slice.

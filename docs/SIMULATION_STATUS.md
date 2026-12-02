@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-10 file-bridge slice is in. `node scripts/sim-accept.js --write` and `node scripts/export-last100-host.js` write `sim_accept_report.json` under `games/the-last-100/godot/data/live/`. When the desktop sidecar is down, the bunker HUD loads that file, then the Slice A host report. Godot does not spawn Node. `meets365DaySurvivalGate` stays false. Playable UI and an end-to-end Godot smoke are still open. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
+SIM-10 file-bridge plus Node bridge smoke is in. `node scripts/sim-accept.js --write` and `node scripts/export-last100-host.js` write `sim_accept_report.json` under `games/the-last-100/godot/data/live/`. `node scripts/smoke-last100-bridge.js` (`games/the-last-100/host/smoke/`) starts an ephemeral sidecar, asserts positive food/water/power/gold HUD chips, posts resume/advance/accept-crew and checks the tick moved, writes the file bridge, and optionally headless-loads the Godot project when a binary exists (`GODOT_BIN` or `%USERPROFILE%\craftera-tools\godot\`). Godot does not spawn Node. Android cannot use the sidecar. `meets365DaySurvivalGate` stays false. Playable Godot UI and a full editor playthrough smoke are still open. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
 
 ## Completed and verified
 
@@ -22,7 +22,8 @@ SIM-10 file-bridge slice is in. `node scripts/sim-accept.js --write` and `node s
 | SIM-08B | `simulation/kernel/exchange.js` (23 modules, world schema 7) and `tests/simulationExchange.test.js` (4 tests). Full `npm test` on 2026-12-02: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. The 4 exchange tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
 | SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
 | SIM-09 | `simulation/harness/` and `scripts/sim-accept.js`. Focused harness tests: 4 pass. Full suite `node --test --test-force-exit "tests/**/*.test.js"` on 2026-12-02: 634 tests, 632 pass, 2 fail, `duration_ms` 101369.0867. Harness cases passed (TAP `ok 334`, `ok 335`, `ok 337`). `meets365DaySurvivalGate` is false. Plain `npm test` stalled after `runtimeSession.test.js`. Godot was not changed. |
-| SIM-10 file bridge | `simulation/harness/liveReport.js`, `scripts/sim-accept.js --write`, `scripts/export-last100-host.js`, and `games/the-last-100/godot/scripts/host_file_bridge.gd`. Focused `node --test tests/simulationHarness.test.js tests/theLast100HostExport.test.js` on 2026-12-02: 8 pass, 0 fail, `duration_ms` 3990.5483. The bunker prefers `data/live/sim_accept_report.json`. `meets365DaySurvivalGate` stays false. Playable UI is not in this slice. Full `npm test` was not re-run. |
+| SIM-10 file bridge | `simulation/harness/liveReport.js`, `scripts/sim-accept.js --write`, `scripts/export-last100-host.js`, and `games/the-last-100/godot/scripts/host_file_bridge.gd`. Focused harness+export tests earlier on 2026-12-02: 8 pass. The bunker prefers `data/live/sim_accept_report.json`. `meets365DaySurvivalGate` stays false. |
+| SIM-10 Node bridge smoke | `games/the-last-100/host/smoke/`, `scripts/smoke-last100-bridge.js`, `tests/theLast100BridgeSmoke.test.js`. Measured on 2026-12-02, Node v22.22.3: CLI smoke `ok` with steps `sidecar`, `file`, `godot-headless` (tick 41→42; chips food 16 / water 16 / power 72 / gold 60; Godot `--quit-after 2` exit 0, `durationMs` 983). Focused `node --test --test-force-exit tests/simulationHarness.test.js tests/theLast100HostExport.test.js tests/theLast100BridgeSmoke.test.js tests/theLast100Sidecar.test.js`: 16 pass, 0 fail, `duration_ms` 8294.7741. Playable UI and full editor playthrough remain open. Full `npm test` was not re-run. |
 
 ## Kernel
 
@@ -164,7 +165,7 @@ The mixed crew is 8 residents, not 100. Slice A debits supplies once (food 16, w
 
 ## Pending work packages
 
-The rest of SIM-10 (playable UI and an end-to-end Godot smoke), then SIM-11 through SIM-15, in `docs/SIMULATION_GOAL.md`. The 365-day survival gate is still open. SIM-13, SIM-14, and SIM-15 stay off the critical path until that gate.
+The rest of SIM-10 (playable Godot UI and a full editor playthrough smoke), then SIM-11 through SIM-15, in `docs/SIMULATION_GOAL.md`. The Node bridge smoke and optional headless project load are in; they are not a playable vertical slice. The 365-day survival gate is still open. SIM-13, SIM-14, and SIM-15 stay off the critical path until that gate.
 
 ## Architecture decision
 
@@ -198,12 +199,12 @@ Not reusable as simulation state:
 
 ## Test and runtime results
 
-Environment: Windows 10, Node v22.22.3, shell PowerShell. `godot` is not on `PATH`. `GODOT_BIN` is unset. These files are absent:
+Environment: Windows 10, Node v22.22.3, shell PowerShell. `godot` is not on `PATH`. `GODOT_BIN` is unset. Earlier SIM notes recorded the craftera-tools Godot binaries as absent. On the 2026-12-02 bridge-smoke run they were present:
 
 - `%USERPROFILE%\craftera-tools\godot\Godot_v4.7.1-stable_win64_console.exe`
 - `%USERPROFILE%\craftera-tools\godot\Godot_v4.7.1-stable_win64.exe`
 
-Command: `npm test` (`node --test "tests/**/*.test.js"`).
+Optional headless `--path games/the-last-100/godot --quit-after 2` exited 0. Command: `npm test` (`node --test "tests/**/*.test.js"`).
 
 | Run | Tests | Pass | Fail | Duration |
 | --- | --- | --- | --- | --- |
@@ -281,4 +282,4 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 
 ## Next actionable task
 
-The rest of SIM-10. The bunker can already load `data/live/sim_accept_report.json`. Playable UI and an end-to-end Godot smoke are still open. Do not treat the 365-day clock check, or this file, as a survival pass. Godot still does not spawn Node.
+The rest of SIM-10. The bunker can already load `data/live/sim_accept_report.json`, and `node scripts/smoke-last100-bridge.js` proves sidecar + file chips + advance. Playable Godot UI and a full editor playthrough smoke are still open. Do not treat the 365-day clock check, or this file, as a survival pass. Godot still does not spawn Node.

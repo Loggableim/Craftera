@@ -24,6 +24,18 @@ Without the sidecar, desktop still loads file/embedded HUD; Advance becomes a lo
 
 Optional static JSON only (no live commands): `node scripts/export-last100-host.js`.
 
+## Node bridge smoke (no Godot required)
+
+From the **repo root**:
+
+```powershell
+node scripts/smoke-last100-bridge.js
+# or
+npm run last100:smoke-bridge
+```
+
+This starts an ephemeral sidecar, writes the file-bridge export, asserts HUD chips are positive, posts resume / advance / accept-crew, and checks the tick moved. Optional headless Godot load runs when a binary is present; use `--skip-godot` to skip it. This is **not** a playable UI proof. See `games/the-last-100/host/smoke/STATUS.md`.
+
 ## API (127.0.0.1 only)
 
 Default: `http://127.0.0.1:8765`  
