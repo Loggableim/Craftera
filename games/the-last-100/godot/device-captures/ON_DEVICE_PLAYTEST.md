@@ -3,6 +3,19 @@
 Date: 2026-12-02 ~20:45–20:51 CET (flow). Logo redeploy ~20:53–20:56 CET. Device: Nothing Phone A059P (`00166157Q000249`).
 Package: `com.craftera.thelast100`. Orientation: `user_rotation=1` locked → logical `2392×1080` (`ROTATION_90`).
 
+## Follow-up — Expand / Inventory / props (2026-12-02 evening)
+
+Local gap pass after Slice A PASS stamps. **No KEYCODE_BACK** (leaves to launcher). Prefer in-UI Close / Continue.
+
+| Gap | Fix |
+| --- | --- |
+| Inventory / Expand hard to find or tap under alert strip | Phone 2-col rail: `PHONE_TOP` 152, taller touch buttons (40–48), Goals moved right of rail; `_ensure_action_buttons_live` keeps Inventory/Expand visible + tappable |
+| Expand Continue / Inventory Close mid-bottom misses | Expand panel grows on phone; Continue + Close min height **64**; Build buttons 112×52 |
+| Looted props invisible / unbuilt bay drift after deferred mesh place | `bunker_props` always places stand-ins with meshes; `presentation_root` re-applies bay progress after deferred loot props |
+| Crew **Next — Bunker** clipped under Bewohner panel on phone | `crew_builder.tscn` BodyScroll + pinned Nav; phone panel fits viewport (`scene_flow._apply_crew_builder_layout`) |
+
+Retest smoke target: menu → crew (Next visible) → bunker → Inventory → Close → Expand → Continue. Never system BACK. Calibrated bunker taps still Inventory `413,374` / Expand `413,449` / Close Continue `~1196,926`.
+
 **RELEASE_READY: no** — this doc records **on-device presentation PASS** only (Slice A loop + logo). Not commercial ship-ready: kernel authority, Android sidecar, release signing, and full CC0 ship audit remain open. See `../PRESENTATION_STATUS.md` § RELEASE_READY. Stamp commit: `23743b6` (logo PASS); logo content: `687d3cd`.
 
 ## Deploy

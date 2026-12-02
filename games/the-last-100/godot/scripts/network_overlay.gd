@@ -61,9 +61,9 @@ func _layout_toggles() -> void:
 	var flow_pad := 76.0
 	var toggle_h := 160.0
 	if phone:
-		# Match scavenge_demo_launch phone grid: top 128, 4×44 + gaps ≈ 326, width ≈ 360.
-		var grid_bottom := 340.0
-		var grid_right := 368.0
+		# Match scavenge_demo_launch phone grid: top 152, 4×48 + gaps ≈ 366, width ≈ 368.
+		var grid_bottom := 366.0
+		var grid_right := 376.0
 		var below_top := grid_bottom + 8.0
 		if below_top + toggle_h <= size.y - flow_pad:
 			toggles.offset_left = 16.0
@@ -73,7 +73,7 @@ func _layout_toggles() -> void:
 		else:
 			# Very short height: park toggles to the right of the action columns.
 			toggles.offset_left = grid_right + 12.0
-			toggles.offset_top = 128.0
+			toggles.offset_top = 152.0
 			toggles.offset_right = toggles.offset_left + 184.0
 			toggles.offset_bottom = toggles.offset_top + toggle_h
 	else:
