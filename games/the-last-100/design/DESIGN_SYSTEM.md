@@ -65,8 +65,14 @@ World presentation stays the stylized 3D miniature. HUD symbols are flat, so lea
 
 Concrete, steel, and rock colors live on the same tokens. The 3D cutaway still uses labeled placeholder meshes. See `godot/assets/PLACEHOLDERS.md`. Replace those with authored meshes later. UI frames do not stand in for room geometry.
 
+## Cinematics
+
+Mood stills and interstitial clips live in `design/cinematics/` with ASSET ids in `design/CINEMATICS.md`. Copies for Godot are under `godot/assets/cinematics/`. They are not slice A chrome and are not a playable UI. `scenes/intro.tscn` has unbound `VideoStreamPlayer` nodes for the intro and attack clips.
+
+Shipped mood plates: main-menu hero, victory, game over, refugee-at-door, hydroponics. Trade, teaching, and epidemic clips are shot-listed only.
+
 ## Approved screens still without images
 
-These directions are approved and are not slice A chrome. They do not have files in `design/mockups/` yet: main menu, build placement, crew builder, resident profile, infrastructure overlay, government and decrees, defense, clan trading, leaderboard, game over, tutorial, and site selection.
+These directions are approved and are not slice A chrome. They do not have files in `design/mockups/` yet: build placement, crew builder, resident profile, infrastructure overlay, government and decrees, defense, clan trading, leaderboard, tutorial, and site selection. Main menu and game over have cinematic stills in `design/cinematics/`, not HUD mockups.
 
 Crew builder uses a flexible creation-point budget and a variable crew size. Gold is the only currency. Trade, when it exists, shows uncertainty and inspection. Infrastructure overlays show manually routed power, water, and air, plus damage and repair.

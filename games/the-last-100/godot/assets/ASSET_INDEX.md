@@ -82,6 +82,6 @@ To show caution or critical, set the strip's `theme_type_variation` to `Last100A
 
 ## Other presentation files
 
-`PLACEHOLDERS.md` lists the temporary 3D room stubs. `design/mockups/concept-bunker-cutaway.jpg`, `concept-room-closeup.jpg`, and `concept-hud-resource-bar.jpg` are the approved direction plates.
+`PLACEHOLDERS.md` lists the temporary 3D room stubs. `design/mockups/concept-bunker-cutaway.jpg`, `concept-room-closeup.jpg`, and `concept-hud-resource-bar.jpg` are the approved direction plates. Cinematic stills and interstitial MP4s are copies under `assets/cinematics/`; catalog `games/the-last-100/design/CINEMATICS.md`.
 
 Godot writes `.import` sidecars on open. They are not required for the structure checks, and this index does not ship them.

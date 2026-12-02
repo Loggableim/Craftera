@@ -283,6 +283,34 @@ test('intro cinematic hook stays unbound and is not the main scene', () => {
   assert.match(status, /not the main scene/i);
 });
 
+test('cinematic catalog stills exist and shot list does not claim unauthored clips', () => {
+  const design = path.join(ROOT, 'games', 'the-last-100', 'design');
+  const catalog = fs.readFileSync(path.join(design, 'CINEMATICS.md'), 'utf8');
+  const stills = [
+    'ASSET_CINEMATIC_MAIN_MENU_HERO.jpg',
+    'ASSET_CINEMATIC_VICTORY.jpg',
+    'ASSET_CINEMATIC_GAME_OVER.jpg',
+    'ASSET_CINEMATIC_REFUGEE_AT_DOOR.jpg',
+    'ASSET_CINEMATIC_HYDROPONICS.jpg',
+    'ASSET_CINEMATIC_ATTACK_STILL.jpg',
+  ];
+  for (const name of stills) {
+    assert.ok(fs.existsSync(path.join(design, 'cinematics', name)), name);
+    assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', name)), name);
+  }
+  assert.match(catalog, /ASSET_CINEMATIC_INTRO/);
+  assert.match(catalog, /ASSET_CINEMATIC_ATTACK/);
+  assert.match(catalog, /VideoStreamPlayer/);
+  assert.match(catalog, /Shot list — not generated/);
+  assert.match(catalog, /ASSET_CINEMATIC_TRADE/);
+  assert.match(catalog, /ASSET_CINEMATIC_TEACHING/);
+  assert.match(catalog, /ASSET_CINEMATIC_EPIDEMIC/);
+  assert.match(catalog, /The files do not exist/);
+  assert.strictEqual(fs.existsSync(path.join(design, 'cinematics', 'ASSET_CINEMATIC_TRADE.mp4')), false);
+  assert.strictEqual(fs.existsSync(path.join(design, 'cinematics', 'ASSET_CINEMATIC_TEACHING.mp4')), false);
+  assert.strictEqual(fs.existsSync(path.join(design, 'cinematics', 'ASSET_CINEMATIC_EPIDEMIC.mp4')), false);
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];
