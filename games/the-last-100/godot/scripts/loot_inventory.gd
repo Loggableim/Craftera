@@ -122,7 +122,8 @@ func _refresh_grid() -> void:
 		return
 	for child in item_grid.get_children():
 		child.queue_free()
-	var instances: Array = Last100RunState.item_instances
+	## Prefer camelCase alias (JSON / docs); getter shares the same array.
+	var instances: Array = Last100RunState.itemInstances
 	var shown: int = 0
 	for entry in instances:
 		if typeof(entry) != TYPE_DICTIONARY:

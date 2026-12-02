@@ -154,9 +154,9 @@ func _materials_bag() -> Dictionary:
 func _built_room_ids() -> Array:
 	if _use_run_state:
 		Last100RunState.ensure_loaded()
-		return Last100RunState.built_room_ids.duplicate()
+		return Last100RunState.builtRoomIds.duplicate()
 	var saved: Dictionary = _read_run_state_file()
-	var built: Variant = saved.get("builtRoomIds", [])
+	var built: Variant = saved.get("builtRoomIds", saved.get("built_room_ids", []))
 	if built is Array:
 		return (built as Array).duplicate()
 	return []
@@ -310,8 +310,13 @@ func _can_afford(cost: Dictionary) -> bool:
 
 
 func _on_build_pressed(room_id: String) -> void:
+	## Disable build buttons immediately so a double-tap cannot race spend.
+	for button in _room_buttons:
+		if button:
+			button.disabled = true
 	var room: Dictionary = _find_room(room_id)
 	if room.is_empty():
+		_refresh()
 		return
 	var cost: Dictionary = {}
 	var mats: Variant = room.get("materials", {})
@@ -320,15 +325,18 @@ func _on_build_pressed(room_id: String) -> void:
 	if not _can_afford(cost):
 		if status_label:
 			status_label.text = "Not enough materials for %s — appliedToKernel false." % str(room.get("name", room_id))
+		_refresh()
 		return
 	var ok: bool = false
 	if _use_run_state:
+		## try_build_room re-checks afford + built atomically before spending.
 		ok = Last100RunState.try_build_room(room_id, cost)
 	else:
 		ok = _local_build(room_id, cost)
 	if not ok:
 		if status_label:
 			status_label.text = "Could not build %s — appliedToKernel false." % str(room.get("name", room_id))
+		_refresh()
 		return
 	Last100PresentationGoals.note_bay_expanded(room_id)
 	if status_label:
@@ -340,28 +348,40 @@ func _on_build_pressed(room_id: String) -> void:
 
 
 func _local_build(room_id: String, cost: Dictionary) -> bool:
-	for key in cost.keys():
-		var id: String = str(key)
-		_local_bag[id] = int(_local_bag.get(id, 0)) - int(cost[key])
+	## Affordance + already-built checks happen before any spend (no race wipe).
+	if not _can_afford(cost):
+		return false
 	var saved: Dictionary = _read_run_state_file()
 	var built: Array = []
-	var prior: Variant = saved.get("builtRoomIds", [])
+	var prior: Variant = saved.get("builtRoomIds", saved.get("built_room_ids", []))
 	if prior is Array:
 		built = (prior as Array).duplicate()
 	if built.has(room_id):
 		return false
+	for key in cost.keys():
+		var id: String = str(key)
+		_local_bag[id] = int(_local_bag.get(id, 0)) - int(cost[key])
 	built.append(room_id)
+	var prior_items: Variant = saved.get("itemInstances", saved.get("item_instances", []))
+	var items: Array = (prior_items as Array).duplicate(true) if prior_items is Array else []
+	var flags_raw: Variant = saved.get("flags", {})
+	var goals_raw: Variant = saved.get("goalsCompleted", saved.get("goals_completed", {}))
+	## Full schema so a local expand write cannot corrupt / drop run-state keys.
 	var payload := {
+		"schemaVersion": 1,
+		"appliedToKernel": false,
 		"materials": _local_bag.duplicate(true),
+		"itemInstances": items,
 		"builtRoomIds": built,
 		"attraction": float(saved.get("attraction", 0)) + LOCAL_ATTRACTION_BUMP,
-		"day": int(saved.get("day", 0)),
-		"itemInstances": [],
-		"appliedToKernel": false,
+		"morale": float(saved.get("morale", 50)),
+		"day": maxi(1, int(saved.get("day", 1))),
+		"flags": (flags_raw as Dictionary).duplicate(true) if flags_raw is Dictionary else {},
+		"streak": maxi(0, int(saved.get("streak", 0))),
+		"bestStreak": maxi(0, int(saved.get("bestStreak", saved.get("best_streak", 0)))),
+		"goalsRotation": maxi(0, int(saved.get("goalsRotation", saved.get("goals_rotation", 0)))),
+		"goalsCompleted": (goals_raw as Dictionary).duplicate(true) if goals_raw is Dictionary else {},
 	}
-	var prior_items: Variant = saved.get("itemInstances", [])
-	if prior_items is Array:
-		payload["itemInstances"] = (prior_items as Array).duplicate(true)
 	var file := FileAccess.open(RUN_STATE_PATH, FileAccess.WRITE)
 	if file == null:
 		return false

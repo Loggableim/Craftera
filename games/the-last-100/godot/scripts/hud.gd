@@ -77,6 +77,13 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_paint()
 
 
+func get_snapshot() -> Dictionary:
+	## Used by presentation_root merge so empty run-state merges do not wipe chips.
+	if not _has_snapshot:
+		return {}
+	return _snapshot.duplicate(true)
+
+
 ## source: "sidecar" | "presentation" | "none"
 func set_sidecar_controls(enabled: bool, paused: bool = true, tick: Variant = null, source: String = "sidecar") -> void:
 	_controls_live = enabled
