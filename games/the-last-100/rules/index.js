@@ -5,7 +5,7 @@
  *
  * Hosts pass already-parsed content tables. This barrel does not import
  * the simulation kernel, tick a world, or claim playability.
- * Refugee admit-preview and clan trade are Slice B only.
+ * Refugee admit-preview, clan trade, and TD level stubs are after Slice A.
  */
 
 const { createFoundingCrewRules } = require('./founding-crew');
@@ -17,6 +17,7 @@ const { createProgressionRules } = require('./progression');
 const { createConstructionRules } = require('./construction');
 const { createRefugeeRules } = require('./refugees');
 const { createTradeRules } = require('./trade');
+const { createTowerDefenseRules } = require('./tower-defense');
 
 module.exports = {
   createFoundingCrewRules,
@@ -28,4 +29,5 @@ module.exports = {
   createConstructionRules,
   createRefugeeRules,
   createTradeRules,
+  createTowerDefenseRules,
 };

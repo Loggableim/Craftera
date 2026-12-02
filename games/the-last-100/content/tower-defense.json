@@ -2,7 +2,10 @@
   "schemaVersion": 1,
   "status": "stub",
   "includedInSliceA": false,
+  "notInSliceA": true,
   "separateLevels": true,
   "inBunkerTickOnly": false,
+  "combatSimulated": false,
+  "playableCombat": false,
   "levels": []
 }
