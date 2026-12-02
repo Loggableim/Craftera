@@ -1,13 +1,27 @@
-# Temporary presentation assets
+# Presentation geometry notes
 
-UI frames, icons, and composable HUD scenes are catalogued in `ASSET_INDEX.md`. They are separate from the 3D stand-ins below.
+UI frames, icons, and composable HUD scenes are catalogued in `ASSET_INDEX.md`. They are separate from the 3D cutaway below.
 
-These CSG boxes, `MeshInstance3D` stubs, and untextured `StandardMaterial3D` resources are **labeled placeholders**. They stand in for reusable room shells, industrial equipment, pipes, cables, and character meshes from the design system.
+## Cutaway rooms (implemented)
 
-Do not treat room sizes, colors, or layout as simulation data. Replace them with authored meshes after the kernel snapshot bridge exists.
+`scenes/bunker_cutaway.tscn` instances modular rooms from `scenes/rooms/`. Each room is an open-front CSG shell with steel door frames, distinctive props, and a soft OmniLight. Node names match overlay anchors (`room.generator`, `room.water-treatment`, …). There are **no** floating `Label3D` PLACEHOLDER captions on the main bunker screen.
 
-Current stubs in `scenes/bunker_cutaway.tscn`:
+| Room id | Scene | Readable props |
+| --- | --- | --- |
+| `room.generator` | `room_generator.tscn` | Generator cylinder, warm cap, control panel, cable riser |
+| `room.water-treatment` | `room_water_treatment.tscn` | Water tanks, filter unit, pipe run |
+| `room.ventilation` | `room_ventilation.tscn` | Ducts, fan hub, filter bank |
+| `room.storage` | `room_storage.tscn` | Stacked crates, shelf frame |
+| `room.workshop` | `room_workshop.tscn` | Workbench, tool cabinet, wall rack |
+| `room.dormitory` | `room_dormitory.tscn` | Bunk beds, lockers |
+| `room.canteen` | `room_canteen.tscn` | Tables, benches, serving counter |
+| `room.hydroponics` | `room_hydroponics.tscn` | Grow racks, trays, nutrient tank |
+| `room.clinic` | `room_clinic.tscn` | Exam bed, med cabinet, monitor |
+| `room.security` | `room_security.tscn` | Console desk, screen wall, weapon locker |
 
-- CSG room volumes: Generator, Water treatment, Ventilation, Storage, Workshop, Dormitory, Canteen, Hydroponics, Clinic, Security
-- Mesh stubs: generator core, cable tray, water pipe
-- Materials: `materials/*_placeholder.tres` (`PLACEHOLDER_concrete`, `PLACEHOLDER_steel`, `PLACEHOLDER_rock`)
+Shared shell rock / steel / corridor decks and cable tray / water pipe / air duct runs live on the cutaway root. Materials under `materials/` are untextured `StandardMaterial3D` (concrete, steel, rock, plus warm / water / plant / fabric / panel / medical accents).
+
+## Still temporary
+
+- Network overlay ghost meshes remain named `PLACEHOLDER_PowerGhost` / `WaterGhost` / `AirGhost` in `network_overlay.tscn` (hidden until toggled).
+- Room layout is presentation-only — not simulation authority. JS kernel remains authoritative.

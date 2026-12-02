@@ -63,7 +63,7 @@ World presentation stays the stylized 3D miniature. HUD symbols are flat, so lea
 
 ## World materials
 
-Concrete, steel, and rock colors live on the same tokens. The 3D cutaway still uses labeled placeholder meshes. See `godot/assets/PLACEHOLDERS.md`. Replace those with authored meshes later. UI frames do not stand in for room geometry.
+Concrete, steel, and rock colors live on the same tokens. The 3D cutaway uses modular open-front CSG rooms under `godot/scenes/rooms/` (see `godot/assets/PLACEHOLDERS.md`). Authored DCC meshes can still replace CSG props later. UI frames do not stand in for room geometry.
 
 ## Cinematics
 

@@ -1,0 +1,220 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="1_concrete"]
+[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="2_steel"]
+[ext_resource type="Material" path="res://materials/plant_grow.tres" id="5_plant"]
+[ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
+[ext_resource type="Material" path="res://materials/water_tank.tres" id="4_water"]
+[ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
+
+[node name="room.hydroponics" type="Node3D"]
+
+[node name="Shell" type="CSGCombiner3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.9, 0)
+size = Vector3(6.9, 0.2, 5.9)
+material = ExtResource("1_concrete")
+
+[node name="Ceiling" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+size = Vector3(6.9, 0.2, 5.9)
+material = ExtResource("1_concrete")
+
+[node name="BackWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.9)
+size = Vector3(6.9, 3.8, 0.2)
+material = ExtResource("1_concrete")
+
+[node name="LeftWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 0, 0)
+size = Vector3(0.2, 3.8, 5.8)
+material = ExtResource("1_concrete")
+
+[node name="RightWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
+size = Vector3(0.2, 3.8, 5.8)
+material = ExtResource("1_concrete")
+
+[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7, 2.85)
+size = Vector3(6.9, 0.35, 0.2)
+material = ExtResource("2_steel")
+
+[node name="DoorFrameL" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.2, 2.85)
+size = Vector3(0.18, 2.8, 0.18)
+material = ExtResource("2_steel")
+
+[node name="DoorFrameR" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.2, 2.85)
+size = Vector3(0.18, 2.8, 0.18)
+material = ExtResource("2_steel")
+
+[node name="DoorHeader" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
+size = Vector3(3.0, 0.18, 0.18)
+material = ExtResource("2_steel")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="RackFrame0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.2, -0.4)
+size = Vector3(0.9, 3.0, 2.8)
+material = ExtResource("2_steel")
+
+[node name="Tray0_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -1.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar0_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.85, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray0_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar0_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.14999999999999997, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray0_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.8, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar0_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.15, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="RackFrame1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.2, -0.4)
+size = Vector3(0.9, 3.0, 2.8)
+material = ExtResource("2_steel")
+
+[node name="Tray1_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -1.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar1_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.85, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray1_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar1_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.14999999999999997, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray1_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.8, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar1_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 1.15, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="RackFrame2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.2, -0.4)
+size = Vector3(0.9, 3.0, 2.8)
+material = ExtResource("2_steel")
+
+[node name="Tray2_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar2_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.85, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray2_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar2_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.14999999999999997, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray2_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.8, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar2_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1.15, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="RackFrame3" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.2, -0.4)
+size = Vector3(0.9, 3.0, 2.8)
+material = ExtResource("2_steel")
+
+[node name="Tray3_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -1.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar3_0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.85, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray3_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.2, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar3_1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0.14999999999999997, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="Tray3_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0.8, -0.4)
+size = Vector3(0.75, 0.12, 2.5)
+material = ExtResource("5_plant")
+
+[node name="GrowBar3_2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.15, -0.4)
+size = Vector3(0.7, 0.06, 2.4)
+material = ExtResource("3_warm")
+
+[node name="NutrientTank" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 1.8)
+radius = 0.55
+height = 1.2
+sides = 16
+material = ExtResource("4_water")
+
+[node name="HydroPanel" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.3, 1.6)
+size = Vector3(0.2, 1.4, 1.0)
+material = ExtResource("7_panel")
+
+
+[node name="RoomLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
+light_color = Color(0.55, 0.95, 0.55, 1)
+light_energy = 2.2
+omni_range = 7.5
+omni_attenuation = 1.2
+

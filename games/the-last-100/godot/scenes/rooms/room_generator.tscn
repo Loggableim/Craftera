@@ -1,0 +1,102 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="1_concrete"]
+[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="2_steel"]
+[ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
+[ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
+
+[node name="room.generator" type="Node3D"]
+
+[node name="Shell" type="CSGCombiner3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.9, 0)
+size = Vector3(6.9, 0.2, 5.9)
+material = ExtResource("1_concrete")
+
+[node name="Ceiling" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+size = Vector3(6.9, 0.2, 5.9)
+material = ExtResource("1_concrete")
+
+[node name="BackWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.9)
+size = Vector3(6.9, 3.8, 0.2)
+material = ExtResource("1_concrete")
+
+[node name="LeftWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 0, 0)
+size = Vector3(0.2, 3.8, 5.8)
+material = ExtResource("1_concrete")
+
+[node name="RightWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
+size = Vector3(0.2, 3.8, 5.8)
+material = ExtResource("1_concrete")
+
+[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7, 2.85)
+size = Vector3(6.9, 0.35, 0.2)
+material = ExtResource("2_steel")
+
+[node name="DoorFrameL" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.2, 2.85)
+size = Vector3(0.18, 2.8, 0.18)
+material = ExtResource("2_steel")
+
+[node name="DoorFrameR" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.2, 2.85)
+size = Vector3(0.18, 2.8, 0.18)
+material = ExtResource("2_steel")
+
+[node name="DoorHeader" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
+size = Vector3(3.0, 0.18, 0.18)
+material = ExtResource("2_steel")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="GeneratorBody" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, -0.6)
+radius = 1.05
+height = 2.6
+sides = 16
+material = ExtResource("2_steel")
+
+[node name="GeneratorCap" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.6)
+radius = 0.85
+height = 0.35
+sides = 16
+material = ExtResource("3_warm")
+
+[node name="ControlPanel" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.4, 0.6)
+size = Vector3(0.35, 1.4, 1.6)
+material = ExtResource("7_panel")
+
+[node name="CableRiser" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0.2, -1.8)
+size = Vector3(0.25, 3.0, 0.25)
+material = ExtResource("2_steel")
+
+[node name="FloorGrate" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.75, 1.2)
+size = Vector3(3.5, 0.08, 2.0)
+material = ExtResource("2_steel")
+
+[node name="ExhaustPipe" type="CSGCylinder3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.1, 1.4, -0.2)
+radius = 0.18
+height = 2.2
+sides = 16
+material = ExtResource("2_steel")
+
+
+[node name="RoomLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
+light_color = Color(1, 0.78, 0.45, 1)
+light_energy = 2.4
+omni_range = 7.5
+omni_attenuation = 1.2
+

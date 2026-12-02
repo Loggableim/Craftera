@@ -1,0 +1,114 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="1_concrete"]
+[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="2_steel"]
+
+[node name="room.storage" type="Node3D"]
+
+[node name="Shell" type="CSGCombiner3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.9, 0)
+size = Vector3(6.9, 0.2, 5.9)
+material = ExtResource("1_concrete")
+
+[node name="Ceiling" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+size = Vector3(6.9, 0.2, 5.9)
+material = ExtResource("1_concrete")
+
+[node name="BackWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.9)
+size = Vector3(6.9, 3.8, 0.2)
+material = ExtResource("1_concrete")
+
+[node name="LeftWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 0, 0)
+size = Vector3(0.2, 3.8, 5.8)
+material = ExtResource("1_concrete")
+
+[node name="RightWall" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
+size = Vector3(0.2, 3.8, 5.8)
+material = ExtResource("1_concrete")
+
+[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7, 2.85)
+size = Vector3(6.9, 0.35, 0.2)
+material = ExtResource("2_steel")
+
+[node name="DoorFrameL" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.2, 2.85)
+size = Vector3(0.18, 2.8, 0.18)
+material = ExtResource("2_steel")
+
+[node name="DoorFrameR" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.2, 2.85)
+size = Vector3(0.18, 2.8, 0.18)
+material = ExtResource("2_steel")
+
+[node name="DoorHeader" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
+size = Vector3(3.0, 0.18, 0.18)
+material = ExtResource("2_steel")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Crate0" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -1.2, -1.5)
+size = Vector3(1.2, 1.2, 1.2)
+material = ExtResource("1_concrete")
+
+[node name="Crate1" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.2, -1.5)
+size = Vector3(1.2, 1.2, 1.2)
+material = ExtResource("2_steel")
+
+[node name="Crate2" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -1.2, -1.5)
+size = Vector3(1.2, 1.2, 1.2)
+material = ExtResource("2_steel")
+
+[node name="Crate3" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.05, -1.5)
+size = Vector3(1.2, 1.2, 1.2)
+material = ExtResource("1_concrete")
+
+[node name="Crate4" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.05, -1.5)
+size = Vector3(1.2, 1.2, 1.2)
+material = ExtResource("2_steel")
+
+[node name="Crate5" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, -1.35, -0.4)
+size = Vector3(1.5, 0.9, 2.4)
+material = ExtResource("2_steel")
+
+[node name="Crate6" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, -0.35, -0.4)
+size = Vector3(1.5, 0.9, 2.4)
+material = ExtResource("1_concrete")
+
+[node name="Crate7" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -1.35, 1.2)
+size = Vector3(2.0, 0.9, 1.2)
+material = ExtResource("2_steel")
+
+[node name="Crate8" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -1.35, 1.2)
+size = Vector3(1.4, 0.9, 1.2)
+material = ExtResource("2_steel")
+
+[node name="ShelfFrame" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.4, 1.2)
+size = Vector3(0.15, 3.0, 2.4)
+material = ExtResource("2_steel")
+
+
+[node name="RoomLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
+light_color = Color(1, 0.85, 0.7, 1)
+light_energy = 1.7
+omni_range = 7.5
+omni_attenuation = 1.2
+

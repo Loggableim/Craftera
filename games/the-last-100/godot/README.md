@@ -1,6 +1,6 @@
 # The Last 100 — Godot 4 presentation
 
-This folder is a **presentation** Godot 4.7 project: orthographic bunker cutaway, camera pan/zoom hooks, dark industrial UI tokens, and labeled placeholder rooms. It is **not a finished playable bunker**. Desktop can run a localhost sidecar demo (`DESKTOP_SIDECAR.md`); **Android cannot**.
+This folder is a **presentation** Godot 4.7 project: orthographic bunker cutaway with modular open-front rooms, camera pan/zoom hooks, and dark industrial UI tokens. It is **not a finished playable bunker**. Desktop can run a localhost sidecar demo (`DESKTOP_SIDECAR.md`); **Android cannot**. Authority stays in the JS host/kernel.
 
 ## Authority
 
@@ -27,8 +27,10 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `project.godot` | Godot 4.7, editor window 1280×720, stretch aspect expand, main scene |
 | `scenes/main_menu.tscn` | Boot scene. Next opens the crew builder. Intro opens the cinematic hook |
 | `scenes/crew_builder.tscn` | Founding-crew accept screen. Checked-in intro-flow stub. Buttons stay disabled |
-| `scenes/bunker_cutaway.tscn` | Orthographic cutaway shell, CSG rooms, mesh stubs, checked-in Slice A host report, **Scavenge** demo entry |
+| `scenes/bunker_cutaway.tscn` | Orthographic cutaway; modular rooms under `scenes/rooms/`; checked-in Slice A host report; mini-game demo entry |
 | `scenes/scavenge_sweep.tscn` | Offline Scavenge Sweep presentation demo (GDScript scoring stub). Not kernel authority |
+| `scenes/pipe_patch.tscn` | Offline Pipe Patch presentation demo (GDScript scoring stub). Not kernel authority |
+| `scenes/power_balance.tscn` | Offline Power Balance presentation demo (GDScript scoring stub). Not kernel authority |
 | `data/intro_flow_stub.json`, `data/slice_a_host_report.json` | Display-only JSON. Godot does not spawn Node. JS bridge missing |
 | `scripts/scene_flow.gd` | `go_next()`, `go_back()`, and `open_intro()` change scenes only |
 | `scenes/network_overlay.tscn`, `scripts/network_overlay.gd` | Temporary power/water/air ghost lines, default off |
@@ -41,11 +43,11 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `scripts/hud_binder.gd` | `apply_snapshot(shell, snapshot)` display copy only |
 | `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD |
 | `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
-| `assets/PLACEHOLDERS.md` | Temporary CSG/mesh inventory |
+| `assets/PLACEHOLDERS.md` | Cutaway room inventory + remaining overlay stubs |
 | `assets/ASSET_INDEX.md` | 9-slice frames and flat icons |
 | `assets/cinematics/` | Copies of intro/attack clips and mood stills; see `IMPORTS.md` |
 
-`hud.gd` mounts `ui/adaptive_hud_shell_comfortable.tscn` for tablet and desktop profiles, and `ui/adaptive_hud_shell_compact.tscn` for phone landscape and portrait. The default 1280×720 window is the tablet profile, not a locked layout. `HUD.apply_snapshot(snapshot: Dictionary)` accepts a dictionary and does not embed the JavaScript kernel. Chip keys follow `content/hud.json`: `hud.chip.food` / `food`, `hud.chip.water` / `water`, `hud.chip.air` / `oxygen`, `hud.chip.power` / `power`, and `hud.chip.gold` / `gold`. A missing key stays an em dash. `snapshot.alerts` (or `hud.strip.mini-alerts`) can set the strip text and severity `info`, `caution`, or `critical`. Pause and 1x stay disabled until the desktop sidecar connects; then they talk to Node on `127.0.0.1`. There is no store, speed purchase, monetization, or leaderboard screen. `apply_network_overlay(graph: Dictionary)` draws edges with `from`, `to`, `network`, and `broken` (or `brokenEdgeIds`). Power, water, and air layers start hidden. The toggles only show those ghost lines. This is not a playable routing UI.
+`hud.gd` mounts `ui/adaptive_hud_shell_comfortable.tscn` for tablet and desktop profiles, and `ui/adaptive_hud_shell_compact.tscn` for phone landscape and portrait. The default 1280×720 window is the tablet profile, not a locked layout. `HUD.apply_snapshot(snapshot: Dictionary)` accepts a dictionary and does not embed the JavaScript kernel. Chip keys follow `content/hud.json`: `hud.chip.food` / `food`, `hud.chip.water` / `water`, `hud.chip.air` / `oxygen`, `hud.chip.power` / `power`, and `hud.chip.gold` / `gold`. A missing key stays an em dash. `snapshot.alerts` (or `hud.strip.mini-alerts`) can set the strip text and severity `info`, `caution`, or `critical`. Pause and 1x enable for the desktop sidecar (Node on `127.0.0.1`) or a local presentation clock that advances a display tick and reloads the file/embedded snapshot. There is no store, speed purchase, monetization, or leaderboard screen. `apply_network_overlay(graph: Dictionary)` draws edges with `from`, `to`, `network`, and `broken` (or `brokenEdgeIds`). Power, water, and air layers start hidden. The toggles only show those ghost lines. This is not a playable routing UI.
 
 ## Desktop sidecar demo
 
