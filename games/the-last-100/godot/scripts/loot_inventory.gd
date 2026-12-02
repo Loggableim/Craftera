@@ -10,11 +10,12 @@ const CLOSE_LABEL := "Close — Bunker cutaway"
 const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
 const HONESTY := "Loot inventory — presentation only · appliedToKernel false"
 
+## Industrial charcoal + gold condition frames (no purple tiers).
 const CONDITION_BORDERS := {
 	"poor": Color("8a6a4a"),
 	"good": Color("d4af37"),
 	"top": Color("f2d56b"),
-	"ultrarare": Color("b388ff"),
+	"ultrarare": Color("ffe08a"),
 }
 
 const CATEGORY_CHIPS := [
@@ -51,10 +52,16 @@ func _ready() -> void:
 	if close_button:
 		close_button.text = CLOSE_LABEL
 		close_button.tooltip_text = CLOSE_TIP
+		close_button.custom_minimum_size = Last100ThemeTokens.TOUCH_MIN_SIZE
 		if not close_button.pressed.is_connected(_on_close_pressed):
 			close_button.pressed.connect(_on_close_pressed)
+		Last100PresentationJuice.attach_press_scale(close_button)
 	_build_filter_chips()
 	_refresh_grid()
+	var viewport := get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_on_viewport_resized):
+		viewport.size_changed.connect(_on_viewport_resized)
+	_on_viewport_resized()
 
 
 func _disable_auto_translate() -> void:
@@ -62,6 +69,21 @@ func _disable_auto_translate() -> void:
 	for node in [title_label, status_label, honesty_label, close_button]:
 		if node:
 			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+
+
+func _on_viewport_resized() -> void:
+	if item_grid == null:
+		return
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var width: float = viewport.get_visible_rect().size.x
+	if width >= 1100.0:
+		item_grid.columns = 3
+	elif width >= 720.0:
+		item_grid.columns = 2
+	else:
+		item_grid.columns = 1
 
 
 func _build_filter_chips() -> void:
@@ -83,6 +105,7 @@ func _build_filter_chips() -> void:
 		button.pressed.connect(_on_chip_pressed.bind(category_id))
 		filter_row.add_child(button)
 		_chip_buttons.append(button)
+		Last100PresentationJuice.attach_press_scale(button)
 
 
 func _on_chip_pressed(category_id: String) -> void:
@@ -110,6 +133,8 @@ func _refresh_grid() -> void:
 			continue
 		item_grid.add_child(_make_card(item))
 		shown += 1
+	if shown == 0:
+		item_grid.add_child(_make_empty_state())
 	if status_label:
 		if _filter_category == "":
 			status_label.text = "%s item%s · conditioned loot" % [
@@ -124,6 +149,30 @@ func _refresh_grid() -> void:
 			]
 
 
+func _make_empty_state() -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(280, 96)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = Last100ThemeTokens.CHARCOAL_RAISED
+	style.border_color = Last100ThemeTokens.GOLD_DIM
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
+	panel.add_theme_stylebox_override("panel", style)
+	var label := Label.new()
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.text = "No conditioned loot in this filter. Scavenge ruins to fill the bag."
+	label.add_theme_color_override("font_color", Last100ThemeTokens.MUTED)
+	label.add_theme_font_size_override("font_size", 13)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(label)
+	return panel
+
+
 func _make_card(item: Dictionary) -> Control:
 	var border_color: Color = CONDITION_BORDERS.get(
 		str(item.get("conditionId", "good")),
@@ -131,33 +180,47 @@ func _make_card(item: Dictionary) -> Control:
 	) as Color
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(200, 148)
+	panel.custom_minimum_size = Vector2(220, 156)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := StyleBoxFlat.new()
 	style.bg_color = Last100ThemeTokens.CHARCOAL_PANEL
 	style.border_color = border_color
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(4)
-	style.content_margin_left = 8
-	style.content_margin_right = 8
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", style)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	panel.add_child(row)
+
+	var icon_frame := PanelContainer.new()
+	icon_frame.custom_minimum_size = Vector2(72, 72)
+	var icon_style := StyleBoxFlat.new()
+	icon_style.bg_color = Last100ThemeTokens.CHARCOAL
+	icon_style.border_color = border_color.darkened(0.25)
+	icon_style.set_border_width_all(1)
+	icon_style.set_corner_radius_all(3)
+	icon_style.content_margin_left = 4
+	icon_style.content_margin_right = 4
+	icon_style.content_margin_top = 4
+	icon_style.content_margin_bottom = 4
+	icon_frame.add_theme_stylebox_override("panel", icon_style)
+	row.add_child(icon_frame)
 
 	var icon := TextureRect.new()
 	icon.custom_minimum_size = Vector2(64, 64)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture = _load_sprite(str(item.get("sprite", "")), str(item.get("spriteBase", "")))
-	row.add_child(icon)
+	icon_frame.add_child(icon)
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", 3)
 	row.add_child(col)
 
 	var name_label := Label.new()
@@ -188,7 +251,7 @@ func _make_card(item: Dictionary) -> Control:
 
 	var trade_label := Label.new()
 	trade_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	trade_label.text = "Trade %s" % str(item.get("tradeValue", 0))
+	trade_label.text = "Trade value %s" % str(item.get("tradeValue", 0))
 	trade_label.add_theme_color_override("font_color", Last100ThemeTokens.GOLD)
 	trade_label.add_theme_font_size_override("font_size", 13)
 	col.add_child(trade_label)

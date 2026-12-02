@@ -37,14 +37,14 @@ CONDITION_BORDER = {
     "poor": (138, 106, 74, 255),
     "good": (212, 175, 55, 255),
     "top": (242, 213, 107, 255),
-    "ultrarare": (179, 136, 255, 255),
+    "ultrarare": (255, 224, 138, 255),
 }
 
 CONDITION_GLOW = {
     "poor": (80, 60, 40, 40),
     "good": (212, 175, 55, 35),
     "top": (255, 230, 140, 70),
-    "ultrarare": (180, 120, 255, 95),
+    "ultrarare": (255, 220, 120, 100),
 }
 
 
@@ -168,7 +168,8 @@ def apply_condition(base: Image.Image, condition: str) -> Image.Image:
         scratch.line((40, 12, 50, 36), fill=(40, 30, 20, 90), width=1)
     if condition == "ultrarare":
         star = ImageDraw.Draw(img)
-        star.ellipse((SIZE - 16, 6, SIZE - 8, 14), fill=(255, 240, 255, 220))
+        star.ellipse((SIZE - 16, 6, SIZE - 8, 14), fill=(255, 236, 160, 230))
+        star.ellipse((SIZE - 14, 8, SIZE - 10, 12), fill=(255, 250, 220, 255))
     return img
 
 

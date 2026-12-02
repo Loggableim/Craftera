@@ -42,8 +42,8 @@
       "tradeValueMultiplier": 3.2,
       "breakChance": 0.0,
       "lootWeight": 5,
-      "tint": "#e8d6ff",
-      "border": "#b388ff",
+      "tint": "#fff6d6",
+      "border": "#ffe08a",
       "tags": ["ultrarare", "attraction-beacon"]
     }
   ],
