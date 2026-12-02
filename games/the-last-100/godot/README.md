@@ -24,15 +24,17 @@ Headless import is optional. Opening the project in the editor generates `.godot
 
 | Path | Role |
 | --- | --- |
-| `project.godot` | Godot 4.7, landscape 1280×720, main scene |
+| `project.godot` | Godot 4.7, editor window 1280×720, stretch aspect expand, main scene |
 | `scenes/bunker_cutaway.tscn` | Orthographic cutaway shell, CSG rooms, mesh stubs |
-| `scenes/hud.tscn` | Dark charcoal HUD with gold accents; chips show "—" |
+| `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
+| `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
 | `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle-drag |
 | `scripts/presentation_root.gd` | Empty `apply_snapshot` / `submit_command` hooks |
-| `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum |
+| `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
 | `assets/PLACEHOLDERS.md` | Temporary CSG/mesh inventory |
+| `assets/ASSET_INDEX.md` | 9-slice frames and flat icons |
 
-HUD navigation is disabled and unlabeled as bound UI. There is no store, speed purchase, monetization, or leaderboard screen.
+`hud.gd` mounts `ui/adaptive_hud_shell_comfortable.tscn` for tablet and desktop profiles, and `ui/adaptive_hud_shell_compact.tscn` for phone landscape and portrait. The default 1280×720 window is the tablet profile, not a locked layout. Resource values stay an em dash. Pause and 1x stay disabled. There is no store, speed purchase, monetization, or leaderboard screen.
 
 ## Next presentation task
 

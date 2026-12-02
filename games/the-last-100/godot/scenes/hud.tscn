@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="2_hud"]
@@ -17,101 +17,28 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("1_theme")
 
-[node name="TopBar" type="PanelContainer" parent="Root"]
+[node name="ShellSlot" type="Control" parent="Root"]
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 15
 anchor_right = 1.0
-offset_bottom = 64.0
+anchor_bottom = 1.0
 grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="TopRow" type="HBoxContainer" parent="Root/TopBar"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Title" type="Label" parent="Root/TopBar/TopRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 20
-text = "THE LAST 100"
-
-[node name="Status" type="Label" parent="Root/TopBar/TopRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Presentation shell — kernel snapshot not connected"
-
-[node name="ResourceChips" type="HBoxContainer" parent="Root/TopBar/TopRow"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PowerChip" type="Label" parent="Root/TopBar/TopRow/ResourceChips"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.94902, 0.717647, 0.219608, 1)
-text = "Power —"
-tooltip_text = "Unbound. Values come from a kernel snapshot, not this HUD."
-
-[node name="WaterChip" type="Label" parent="Root/TopBar/TopRow/ResourceChips"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.34902, 0.721569, 0.878431, 1)
-text = "Water —"
-tooltip_text = "Unbound. Values come from a kernel snapshot, not this HUD."
-
-[node name="AirChip" type="Label" parent="Root/TopBar/TopRow/ResourceChips"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.819608, 0.94902, 1)
-text = "Air —"
-tooltip_text = "Unbound. Values come from a kernel snapshot, not this HUD."
-
-[node name="FoodChip" type="Label" parent="Root/TopBar/TopRow/ResourceChips"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.45098, 0.721569, 0.380392, 1)
-text = "Food —"
-tooltip_text = "Unbound. Values come from a kernel snapshot, not this HUD."
-
-[node name="GoldChip" type="Label" parent="Root/TopBar/TopRow/ResourceChips"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-text = "Gold —"
-tooltip_text = "Unbound. Gold is a kernel inventory, not a client balance."
-
-[node name="BottomNav" type="PanelContainer" parent="Root"]
+[node name="Status" type="Label" parent="Root"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -72.0
+offset_left = 8.0
+offset_top = -32.0
+offset_right = -8.0
 grow_horizontal = 2
 grow_vertical = 0
-
-[node name="NavRow" type="HBoxContainer" parent="Root/BottomNav"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="OverviewButton" type="Button" parent="Root/BottomNav/NavRow"]
-custom_minimum_size = Vector2(120, 48)
-layout_mode = 2
-disabled = true
-text = "Overview"
-tooltip_text = "Unbound navigation slot. Not a fake screen."
-
-[node name="BuildButton" type="Button" parent="Root/BottomNav/NavRow"]
-custom_minimum_size = Vector2(120, 48)
-layout_mode = 2
-disabled = true
-text = "Build"
-tooltip_text = "Unbound navigation slot. Not a fake screen."
-
-[node name="CrewButton" type="Button" parent="Root/BottomNav/NavRow"]
-custom_minimum_size = Vector2(120, 48)
-layout_mode = 2
-disabled = true
-text = "Crew"
-tooltip_text = "Unbound navigation slot. Not a fake screen."
-
-[node name="InfraButton" type="Button" parent="Root/BottomNav/NavRow"]
-custom_minimum_size = Vector2(160, 48)
-layout_mode = 2
-disabled = true
-text = "Infrastructure"
-tooltip_text = "Unbound navigation slot. Not a fake screen."
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
+theme_override_font_sizes/font_size = 14
+text = "Presentation shell — kernel snapshot not connected"
+horizontal_alignment = 1

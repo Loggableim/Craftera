@@ -133,6 +133,32 @@ test('README states presentation-only and that Godot may be missing on CI', () =
   assert.match(readme, /runtime\/godot\//);
 });
 
+test('HUD host instances adaptive shells and leaves values unbound', () => {
+  const hud = read('scripts/hud.gd');
+  const scene = read('scenes/hud.tscn');
+  assert.match(hud, /Last100ThemeTokens\.layout_profile/);
+  assert.match(hud, /res:\/\/ui\/adaptive_hud_shell_compact\.tscn/);
+  assert.match(hud, /res:\/\/ui\/adaptive_hud_shell_comfortable\.tscn/);
+  assert.match(scene, /ShellSlot/);
+  assert.match(scene, /kernel snapshot not connected/);
+  assert.match(read('scenes/bunker_cutaway.tscn'), /res:\/\/scenes\/hud\.tscn/);
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'ui', 'adaptive_hud_shell_compact.tscn')));
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'ui', 'adaptive_hud_shell_comfortable.tscn')));
+  for (const rel of [
+    'ui/resource_row_compact.tscn',
+    'ui/resource_row_labeled.tscn',
+    'ui/alert_strip.tscn',
+  ]) {
+    assert.match(read(rel), /text = "—"/);
+  }
+  assert.match(read('ui/time_controls_compact.tscn'), /disabled = true/);
+  assert.match(read('ui/time_controls_labeled.tscn'), /disabled = true/);
+  assert.match(read('ui/time_controls_compact.tscn'), /text = "1x"/);
+  assert.doesNotMatch(hud, /disabled = false/);
+  assert.doesNotMatch(hud, /EUR|gold_balance|func tick\s*\(/);
+  assert.doesNotMatch(scene, /BuildButton|OverviewButton|2x|5x/);
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];
