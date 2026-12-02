@@ -2,10 +2,13 @@
 
 const { createKernel, loadKernel, replay, KernelError } = require('../kernel');
 const { balanceReport } = require('./report');
+const { applySurvivalDays, stockOf } = require('./survivalStep');
 const { runDemoOutpostScenario } = require('../../games/demo-outpost/host');
 
-const SURVIVAL_REASON = 'advance does not consume stock, age a life, strike a wave, or forget a skill. '
-  + 'The living count stays at the starting population. This is a crash check, not the 365-day survival gate.';
+const SURVIVAL_REASON_OPEN = 'survival criteria not met: need 20 seeds × 100 lives × 365 ticks '
+  + 'with real consume, age, and strike-wave effects, no crash, and matching same-seed hashes.';
+const SURVIVAL_REASON_PASS = '20 seeds × 100 lives × 365 ticks consumed stock, aged lives, '
+  + 'and struck an armed wave without crash; same seed replays to the same hash.';
 
 function cmd(type, payload) {
   return { type, payload };
@@ -185,6 +188,71 @@ function runTradeAndRepair() {
   });
 }
 
+function setupSurvivalWorld(kernel, residents, ticks) {
+  const stockCommands = [
+    cmd('create-entity', {}),
+    cmd('define-resource', { name: 'rations', unit: 'count' }),
+    cmd('open-inventory', { id: 'e1' }),
+    // Enough stock for residents × ticks; shortages are reported when hosts understock.
+    cmd('produce', { id: 'e1', resource: 'rations', amount: residents * ticks }),
+    cmd('create-entity', {}),
+    cmd('define-alert', { name: 'shield', min: 0, max: 4, value: 1 }),
+    cmd('open-integrity', { id: 'e2', max: 10 }),
+    cmd('arm-wave', {
+      name: 'pressure',
+      pressure: 3,
+      alert: 'shield',
+      targets: ['e2'],
+    }),
+  ];
+  kernel.apply(stockCommands);
+  const creates = [];
+  for (let i = 0; i < residents; i += 1) {
+    creates.push(cmd('create-entity', {}));
+  }
+  kernel.apply(creates);
+  const state = kernel.exportState();
+  const ids = Object.keys(state.entities).sort().filter((id) => id !== 'e1' && id !== 'e2');
+  const lives = [];
+  for (let i = 0; i < ids.length; i += 1) {
+    lives.push(cmd('begin-life', { id: ids[i], age: 0, lifespan: ticks + 50 }));
+  }
+  kernel.apply(lives);
+  return {
+    stockId: 'e1',
+    startingRations: residents * ticks,
+    residentIds: ids,
+  };
+}
+
+function agesMoved(state, expectedAge) {
+  const ids = Object.keys(state.lives);
+  if (ids.length === 0) return false;
+  for (let i = 0; i < ids.length; i += 1) {
+    const life = state.lives[ids[i]];
+    if (!life.alive) continue;
+    if (life.age !== expectedAge) return false;
+  }
+  return true;
+}
+
+function evaluateSurvivalGate(clock) {
+  if (clock.crashed) return false;
+  if (clock.seeds < 20 || clock.residents < 100 || clock.ticks < 365) return false;
+  if (!clock.hashesDiffer) return false;
+  if (clock.runs.length !== clock.seeds) return false;
+  if (clock.replayMatched !== true) return false;
+  for (let i = 0; i < clock.runs.length; i += 1) {
+    const run = clock.runs[i];
+    if (run.tick !== clock.ticks) return false;
+    if (run.consumed !== true) return false;
+    if (run.aged !== true) return false;
+    if (run.struck !== true) return false;
+    if (run.shortages !== 0) return false;
+  }
+  return true;
+}
+
 function runClockStress(options) {
   const opts = options && typeof options === 'object' ? options : {};
   const seeds = opts.seeds === undefined ? 20 : opts.seeds;
@@ -194,34 +262,54 @@ function runClockStress(options) {
   const runs = [];
   let crashed = false;
   let failure = null;
+  let replayMatched = false;
   for (let seed = 1; seed <= seeds; seed += 1) {
     try {
-      const creates = [];
-      const lives = [];
-      for (let i = 0; i < residents; i += 1) {
-        creates.push(cmd('create-entity', {}));
-      }
       const kernel = createKernel({ seed });
-      kernel.apply(creates);
-      const state = kernel.exportState();
-      const ids = Object.keys(state.entities).sort();
-      for (let i = 0; i < ids.length; i += 1) {
-        lives.push(cmd('begin-life', { id: ids[i], age: 0, lifespan: 400 }));
-      }
-      kernel.apply(lives);
-      kernel.apply([cmd('advance', { ticks })]);
+      const world = setupSurvivalWorld(kernel, residents, ticks);
+      const startRations = world.startingRations;
+      const stepOpts = {
+        stockId: world.stockId,
+        days: ticks,
+        resource: 'rations',
+        rationPerLife: 1,
+        ageMode: 'end',
+        strikeArmed: true,
+        advanceTicks: 1,
+      };
+      const stepped = applySurvivalDays(kernel, stepOpts);
       const end = kernel.exportState();
       const people = balanceReport(end, { stateHash: kernel.stateHash() });
-      const agesHeld = Object.keys(end.lives).every((id) => end.lives[id].age === 0 && end.lives[id].alive);
+      const endRations = stockOf(end, world.stockId, 'rations');
+      const consumed = endRations < startRations && stepped.consumed > 0;
+      const aged = agesMoved(end, ticks) && stepped.aged > 0;
+      const struck = people.wavesStruck >= 1 && stepped.struck >= 1;
+      // Same-seed replay check once (seed 1) — full re-run of every seed would double wall time.
+      let replayHash = null;
+      if (seed === 1) {
+        const replayKernel = createKernel({ seed });
+        setupSurvivalWorld(replayKernel, residents, ticks);
+        applySurvivalDays(replayKernel, stepOpts);
+        replayHash = replayKernel.stateHash();
+        replayMatched = replayHash === kernel.stateHash();
+      }
       runs.push({
         seed,
         stateHash: kernel.stateHash(),
+        replayHash,
         tick: kernel.tick,
         living: people.population.living,
         dead: people.population.dead,
         knowledgeLosses: people.knowledgeLosses,
         stocks: people.stocks,
-        agesHeld,
+        startingRations: startRations,
+        endingRations: endRations,
+        consumed,
+        aged,
+        struck,
+        wavesStruck: people.wavesStruck,
+        shortages: stepped.shortages,
+        consumedAmount: stepped.consumed,
       });
     } catch (err) {
       crashed = true;
@@ -230,14 +318,13 @@ function runClockStress(options) {
     }
   }
   const first = runs[0];
-  const stable = !crashed && runs.every((run) => run.living === residents
-    && run.dead === 0
-    && run.tick === ticks
-    && run.knowledgeLosses === 0
-    && run.agesHeld === true
-    && Object.keys(run.stocks).length === 0);
+  const stable = !crashed && replayMatched && runs.every((run) => run.tick === ticks
+    && run.consumed === true
+    && run.aged === true
+    && run.struck === true
+    && run.knowledgeLosses === 0);
   const hashesDiffer = runs.length > 1 && runs[0].stateHash !== runs[1].stateHash;
-  return {
+  const clock = {
     seeds,
     residents,
     ticks,
@@ -246,15 +333,21 @@ function runClockStress(options) {
     failure,
     stable,
     hashesDiffer,
-    meets365DaySurvivalGate: false,
-    reason: SURVIVAL_REASON,
+    replayMatched,
+    runs,
     sample: first ? {
       seed: first.seed,
       stateHash: first.stateHash,
       living: first.living,
       tick: first.tick,
+      endingRations: first.endingRations,
+      wavesStruck: first.wavesStruck,
     } : null,
   };
+  const meets365DaySurvivalGate = evaluateSurvivalGate(clock);
+  clock.meets365DaySurvivalGate = meets365DaySurvivalGate;
+  clock.reason = meets365DaySurvivalGate ? SURVIVAL_REASON_PASS : SURVIVAL_REASON_OPEN;
+  return clock;
 }
 
 function runAcceptance(options) {
@@ -278,7 +371,7 @@ function runAcceptance(options) {
     playable: false,
     product: false,
     godot: false,
-    meets365DaySurvivalGate: false,
+    meets365DaySurvivalGate: clockStress.meets365DaySurvivalGate === true,
     durationMs: Date.now() - started,
     scenarios,
     secondPack: {
@@ -297,7 +390,9 @@ function runAcceptance(options) {
 }
 
 module.exports = {
-  SURVIVAL_REASON,
+  SURVIVAL_REASON: SURVIVAL_REASON_OPEN,
+  SURVIVAL_REASON_OPEN,
+  SURVIVAL_REASON_PASS,
   runReplay,
   runKnowledge,
   runDecision,

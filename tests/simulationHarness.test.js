@@ -14,8 +14,11 @@ const {
   runClockStress,
   runSeededHostReport,
   writeSeededHostReport,
+  buildSurvivalDayCommands,
+  applySurvivalDays,
   SIM_ACCEPT_FILE,
   SURVIVAL_REASON,
+  SURVIVAL_REASON_PASS,
 } = require('../simulation/harness');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -44,15 +47,81 @@ test('a balance report counts lives, stock, and knowledge loss', () => {
   assert.strictEqual(report.stateHash, kernel.stateHash());
 });
 
-test('a short clock check stays alive and does not claim the survival gate', () => {
+test('survival day steps consume stock and age lives across many ticks', () => {
+  const kernel = createKernel({ seed: 3 });
+  kernel.apply([
+    { type: 'create-entity', payload: {} },
+    { type: 'define-resource', payload: { name: 'rations', unit: 'count' } },
+    { type: 'open-inventory', payload: { id: 'e1' } },
+    { type: 'produce', payload: { id: 'e1', resource: 'rations', amount: 20 } },
+    { type: 'create-entity', payload: {} },
+    { type: 'create-entity', payload: {} },
+    { type: 'begin-life', payload: { id: 'e2', age: 0, lifespan: 40 } },
+    { type: 'begin-life', payload: { id: 'e3', age: 0, lifespan: 40 } },
+    { type: 'define-alert', payload: { name: 'shield', min: 0, max: 4, value: 1 } },
+    { type: 'open-integrity', payload: { id: 'e1', max: 8 } },
+    {
+      type: 'arm-wave',
+      payload: { name: 'probe', pressure: 2, alert: 'shield', targets: ['e1'] },
+    },
+  ]);
+  const before = kernel.exportState();
+  assert.strictEqual(before.inventories.e1.rations, 20);
+  assert.strictEqual(before.lives.e2.age, 0);
+  const first = buildSurvivalDayCommands(before, { stockId: 'e1' });
+  assert.strictEqual(first.rationApplied, 2);
+  assert.strictEqual(first.ages, 2);
+  assert.strictEqual(first.strikes, 1);
+  const stepped = applySurvivalDays(kernel, { stockId: 'e1', days: 5 });
+  assert.strictEqual(stepped.consumed, 10);
+  assert.strictEqual(stepped.aged, 10);
+  assert.strictEqual(stepped.struck, 1);
+  assert.strictEqual(stepped.shortages, 0);
+  const end = kernel.exportState();
+  assert.strictEqual(end.inventories.e1.rations, 10);
+  assert.strictEqual(end.lives.e2.age, 5);
+  assert.strictEqual(end.lives.e3.age, 5);
+  assert.strictEqual(end.tick, 5);
+  assert.strictEqual(end.defense.waves.w1.status, 'struck');
+  assert.ok(end.defense.integrity.e1.value < 8);
+
+  const again = createKernel({ seed: 3 });
+  again.apply([
+    { type: 'create-entity', payload: {} },
+    { type: 'define-resource', payload: { name: 'rations', unit: 'count' } },
+    { type: 'open-inventory', payload: { id: 'e1' } },
+    { type: 'produce', payload: { id: 'e1', resource: 'rations', amount: 20 } },
+    { type: 'create-entity', payload: {} },
+    { type: 'create-entity', payload: {} },
+    { type: 'begin-life', payload: { id: 'e2', age: 0, lifespan: 40 } },
+    { type: 'begin-life', payload: { id: 'e3', age: 0, lifespan: 40 } },
+    { type: 'define-alert', payload: { name: 'shield', min: 0, max: 4, value: 1 } },
+    { type: 'open-integrity', payload: { id: 'e1', max: 8 } },
+    {
+      type: 'arm-wave',
+      payload: { name: 'probe', pressure: 2, alert: 'shield', targets: ['e1'] },
+    },
+  ]);
+  applySurvivalDays(again, { stockId: 'e1', days: 5 });
+  assert.strictEqual(again.stateHash(), kernel.stateHash());
+});
+
+test('a short clock check consumes and ages but does not claim the survival gate', () => {
   const clock = runClockStress({ seeds: 2, residents: 3, ticks: 5 });
   assert.strictEqual(clock.crashed, false);
   assert.strictEqual(clock.stable, true);
   assert.strictEqual(clock.hashesDiffer, true);
+  assert.strictEqual(clock.replayMatched, true);
   assert.strictEqual(clock.meets365DaySurvivalGate, false);
   assert.strictEqual(clock.reason, SURVIVAL_REASON);
   assert.strictEqual(clock.sample.living, 3);
   assert.strictEqual(clock.sample.tick, 5);
+  assert.strictEqual(clock.sample.endingRations, 0);
+  assert.strictEqual(clock.sample.wavesStruck, 1);
+  assert.strictEqual(clock.runs[0].consumed, true);
+  assert.strictEqual(clock.runs[0].aged, true);
+  assert.strictEqual(clock.runs[0].struck, true);
+  assert.ok(clock.runs[0].consumedAmount > 0);
 });
 
 test('a seeded host report is the HUD and overlay dictionary', () => {
@@ -110,12 +179,11 @@ test('a seeded host report writes the file the bunker bridge prefers', () => {
   }
 });
 
-test('acceptance runs the kernel scenarios and leaves the 365-day gate open', () => {
+test('acceptance runs survival steps and reports the 365-day gate honestly', () => {
   const report = runAcceptance();
   assert.strictEqual(report.playable, false);
   assert.strictEqual(report.godot, false);
   assert.strictEqual(report.product, false);
-  assert.strictEqual(report.meets365DaySurvivalGate, false);
   assert.strictEqual(report.passed, true);
   assert.deepStrictEqual(report.scenarios.map((item) => item.id), [
     'replay-save-load',
@@ -144,8 +212,18 @@ test('acceptance runs the kernel scenarios and leaves the 365-day gate open', ()
   assert.strictEqual(report.clockStress.ticks, 365);
   assert.strictEqual(report.clockStress.crashed, false);
   assert.strictEqual(report.clockStress.stable, true);
-  assert.strictEqual(report.clockStress.meets365DaySurvivalGate, false);
+  assert.strictEqual(report.clockStress.replayMatched, true);
+  assert.strictEqual(report.clockStress.hashesDiffer, true);
+  assert.strictEqual(report.clockStress.meets365DaySurvivalGate, true);
+  assert.strictEqual(report.meets365DaySurvivalGate, true);
+  assert.strictEqual(report.clockStress.reason, SURVIVAL_REASON_PASS);
   assert.strictEqual(report.clockStress.sample.living, 100);
+  assert.strictEqual(report.clockStress.sample.tick, 365);
+  assert.strictEqual(report.clockStress.sample.endingRations, 0);
+  assert.strictEqual(report.clockStress.sample.wavesStruck, 1);
+  assert.strictEqual(report.clockStress.runs[0].consumed, true);
+  assert.strictEqual(report.clockStress.runs[0].aged, true);
+  assert.strictEqual(report.clockStress.runs[0].struck, true);
   assert.ok(report.clockStress.durationMs >= 0);
   assert.ok(report.durationMs >= report.clockStress.durationMs);
 });

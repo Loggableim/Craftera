@@ -9,7 +9,9 @@
 const { runSliceAScenario, acceptCrew, replay } = require('../index');
 const { runIntroFlow } = require('../intro');
 const { applyMinigameResult } = require('../minigames');
+const { advanceWithDayCycle } = require('../dayCycle');
 const { projectHostReport } = require('../../presentation');
+const time = require('../../content/time.json');
 
 const DEFAULT_TEMPLATE = 'crew.shape.mixed';
 const DEFAULT_DIFFICULTY = 'standard';
@@ -174,8 +176,21 @@ function createSidecarSession(options) {
       fail('paused', 'session is paused; resume or unpause before advancing');
     }
     const ticks = ensureTicks(body.ticks);
-    kernel.apply([{ type: 'advance', payload: { ticks } }]);
-    return { advanced: ticks };
+    const stepped = advanceWithDayCycle(kernel, {
+      ticks,
+      stockId: scenario.stockId,
+      ticksPerDay: time.ticksPerDay,
+    });
+    commandCount += 1;
+    return {
+      advanced: ticks,
+      daysApplied: stepped.daysApplied,
+      foodConsumed: stepped.foodConsumed,
+      waterConsumed: stepped.waterConsumed,
+      aged: stepped.aged,
+      struck: stepped.struck,
+      shortages: stepped.shortages,
+    };
   }
 
   function handleAcceptCrew(body) {
