@@ -235,6 +235,20 @@ test('presentation status and crew shell stay unbound', () => {
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /crew_builder_shell/);
 });
 
+test('crew binder fills snapshot numbers and leaves buttons disabled', () => {
+  const binder = read('scripts/crew_binder.gd');
+  assert.match(binder, /func apply_crew_snapshot\(shell: Node, snapshot: Dictionary\)/);
+  assert.match(binder, /pointsRemaining/);
+  assert.match(binder, /crewSize/);
+  assert.match(binder, /members/);
+  assert.match(binder, /Creation points /);
+  assert.match(binder, /Crew size /);
+  assert.match(binder, /button\.disabled = true/);
+  assert.match(read('ui/crew_builder_shell.tscn'), /text = "Members —"/);
+  assert.doesNotMatch(binder, /simulation\/kernel|createFoundingCrewRules|founding-crew\.json|disabled = false|func tick\s*\(/);
+  assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /apply_crew_snapshot/);
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];
