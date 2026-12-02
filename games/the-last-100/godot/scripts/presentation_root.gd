@@ -11,6 +11,13 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		hud.apply_snapshot(snapshot)
 
 
+func apply_network_overlay(graph: Dictionary) -> void:
+	# Draws temporary ghost lines. Does not route networks or invent edges.
+	var overlay := get_node_or_null("NetworkOverlay")
+	if overlay and overlay.has_method("apply_network_overlay"):
+		overlay.apply_network_overlay(graph)
+
+
 func submit_command(_type: String, _payload: Dictionary) -> void:
 	# Command envelopes go to an in-process host. This node must not apply rules.
 	pass

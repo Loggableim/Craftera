@@ -76,6 +76,10 @@ Pause and 1x buttons are `disabled` and carry tooltips. They do not change time.
 
 To show caution or critical, set the strip's `theme_type_variation` to `Last100AlertCaution` or `Last100AlertCritical` and tint `Icon` with `UTILITY_POWER` or `UTILITY_HEALTH`. Leave the strip in the tree when the message is still a dash.
 
+## Network overlay
+
+`scenes/network_overlay.tscn` draws temporary ghost lines in code (`ImmediateMesh`), not from a texture. Colors are the theme tokens: power amber, water blue, air pale. The three layers start hidden. `apply_network_overlay` is not a routing tool.
+
 ## Other presentation files
 
 `PLACEHOLDERS.md` lists the temporary 3D room stubs. `design/mockups/concept-bunker-cutaway.jpg`, `concept-room-closeup.jpg`, and `concept-hud-resource-bar.jpg` are the approved direction plates.

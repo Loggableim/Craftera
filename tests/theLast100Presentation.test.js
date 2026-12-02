@@ -188,6 +188,33 @@ test('HUD snapshot binder exposes apply_snapshot and content chip ids', () => {
   assert.doesNotMatch(hud, /simulation\/kernel|disabled = false/);
 });
 
+test('network overlay ghost lines stay off until toggled', () => {
+  const script = read('scripts/network_overlay.gd');
+  const scene = read('scenes/network_overlay.tscn');
+  const root = read('scripts/presentation_root.gd');
+  const readme = read('README.md');
+  assert.match(script, /func apply_network_overlay\(graph: Dictionary\)/);
+  assert.match(script, /func set_network_visible\(network: String, enabled: bool\)/);
+  assert.match(script, /UTILITY_POWER/);
+  assert.match(script, /UTILITY_WATER/);
+  assert.match(script, /UTILITY_AIR/);
+  assert.match(script, /"from"/);
+  assert.match(script, /"to"/);
+  assert.match(script, /"network"/);
+  assert.match(script, /"broken"/);
+  assert.match(script, /brokenEdgeIds/);
+  assert.match(scene, /PLACEHOLDER_PowerGhost/);
+  assert.match(scene, /PLACEHOLDER_WaterGhost/);
+  assert.match(scene, /PLACEHOLDER_AirGhost/);
+  assert.match(scene, /visible = false/);
+  assert.match(scene, /button_pressed = false/);
+  assert.match(read('scenes/bunker_cutaway.tscn'), /network_overlay\.tscn/);
+  assert.match(root, /func apply_network_overlay\(graph: Dictionary\)/);
+  assert.match(readme, /apply_network_overlay\(graph: Dictionary\)/);
+  assert.match(readme, /not a playable routing UI/);
+  assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|place_cable|route_edge/);
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];

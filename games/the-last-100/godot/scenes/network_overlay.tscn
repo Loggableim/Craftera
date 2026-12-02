@@ -1,0 +1,52 @@
+[gd_scene load_steps=2 format=3]
+
+; TEMPORARY network overlay. Ghost lines stay hidden until a toggle is on.
+; Not a routing UI and not a playable game.
+
+[ext_resource type="Script" path="res://scripts/network_overlay.gd" id="1_overlay"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="NetworkOverlay" type="Node3D"]
+script = ExtResource("1_overlay")
+
+[node name="PLACEHOLDER_PowerGhost" type="MeshInstance3D" parent="."]
+visible = false
+
+[node name="PLACEHOLDER_WaterGhost" type="MeshInstance3D" parent="."]
+visible = false
+
+[node name="PLACEHOLDER_AirGhost" type="MeshInstance3D" parent="."]
+visible = false
+
+[node name="OverlayToggles" type="CanvasLayer" parent="."]
+layer = 9
+
+[node name="Toggles" type="VBoxContainer" parent="OverlayToggles"]
+offset_left = 12.0
+offset_top = 148.0
+offset_right = 196.0
+offset_bottom = 308.0
+mouse_filter = 1
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 4
+
+[node name="PowerToggle" type="CheckButton" parent="OverlayToggles/Toggles"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+button_pressed = false
+text = "Power"
+tooltip_text = "Temporary power ghost lines. Does not route a network."
+
+[node name="WaterToggle" type="CheckButton" parent="OverlayToggles/Toggles"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+button_pressed = false
+text = "Water"
+tooltip_text = "Temporary water ghost lines. Does not route a network."
+
+[node name="AirToggle" type="CheckButton" parent="OverlayToggles/Toggles"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+button_pressed = false
+text = "Air"
+tooltip_text = "Temporary air ghost lines. Does not route a network."

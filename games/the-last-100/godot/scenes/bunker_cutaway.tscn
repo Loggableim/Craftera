@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
@@ -7,6 +7,7 @@
 [ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="5_concrete"]
 [ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="6_steel"]
 [ext_resource type="Material" path="res://materials/rock_placeholder.tres" id="7_rock"]
+[ext_resource type="PackedScene" path="res://scenes/network_overlay.tscn" id="8_overlay"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_generator"]
 size = Vector3(1.6, 2.2, 1.6)
@@ -195,5 +196,7 @@ surface_material_override/0 = ExtResource("6_steel")
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2, 1.1, 2.2)
 mesh = SubResource("CylinderMesh_pipe")
 surface_material_override/0 = ExtResource("6_steel")
+
+[node name="NetworkOverlay" parent="." instance=ExtResource("8_overlay")]
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
