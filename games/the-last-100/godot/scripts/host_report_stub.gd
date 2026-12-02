@@ -139,7 +139,7 @@ func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
 	return next
 
 
-## Re-merge Day/mats/attraction after Expand / Raid / Incident return (or bunker _ready).
+## Re-merge Day/mats/attraction after Expand / Inventory / Raid / Incident return (or bunker _ready).
 func reapply_run_state_hud() -> void:
 	if _using_sidecar and _sidecar and _sidecar.connected:
 		_sidecar.refresh_snapshot()

@@ -9,9 +9,11 @@ const SAVE_PATH := "user://last100_run_state.json"
 const APPLIED_TO_KERNEL := false
 
 ## Materials tracked in the presentation bag (content naming).
+## Includes sand (hydroponics build.materials) so afford checks cannot skip it.
 const MATERIAL_KEYS := [
 	"metal",
 	"wood",
+	"sand",
 	"construction-material",
 	"spare-parts",
 	"food",
@@ -57,6 +59,8 @@ static var goals_rotation: int = 0
 static var goals_completed: Dictionary = {}
 ## Session-only delta from the latest mini-game finish (not persisted).
 static var last_mats_gained: Dictionary = {}
+## Session-only guard so the same finish cannot double-apply bag rewards.
+static var _last_result_digest: String = ""
 static var _loaded: bool = false
 
 
@@ -94,11 +98,15 @@ static func reset() -> void:
 	goals_rotation = 0
 	goals_completed = {}
 	last_mats_gained = {}
+	_last_result_digest = ""
 	_loaded = true
 
 
 static func save() -> bool:
-	ensure_loaded()
+	## Persist current memory. Never load-from-disk here — that would clobber
+	## in-memory bumps (raid attraction, spends) that have not been flushed yet.
+	if not _loaded:
+		_loaded = true
 	var payload := {
 		"schemaVersion": 1,
 		"appliedToKernel": false,
@@ -161,7 +169,7 @@ static func set_materials(bag: Dictionary) -> void:
 	for key in bag.keys():
 		var resource := str(key)
 		if MATERIAL_KEYS.has(resource):
-			materials[resource] = maxi(0, int(bag[key]))
+			materials[resource] = _coerce_nonneg_int(bag[key])
 
 
 static func get_built_room_ids() -> Array:
@@ -190,7 +198,7 @@ static func bump_attraction(delta: float) -> void:
 
 static func material_amount(resource: String) -> int:
 	ensure_loaded()
-	return int(materials.get(resource, 0))
+	return _coerce_nonneg_int(materials.get(resource, 0))
 
 
 static func add_material(resource: String, amount: int) -> void:
@@ -202,24 +210,30 @@ static func add_material(resource: String, amount: int) -> void:
 
 
 static func spend_materials(cost: Dictionary) -> bool:
+	## Atomic afford+spend. Unknown cost keys fail closed (no silent skip).
 	ensure_loaded()
 	if not can_afford(cost):
 		return false
 	for key in cost.keys():
 		var resource := str(key)
-		if not MATERIAL_KEYS.has(resource):
+		var need: int = _coerce_nonneg_int(cost[key])
+		if need <= 0:
 			continue
-		add_material(resource, -int(cost[key]))
+		add_material(resource, -need)
 	return true
 
 
 static func can_afford(cost: Dictionary) -> bool:
+	## Fail closed: every positive cost key must be a known material and in-bag.
 	ensure_loaded()
 	for key in cost.keys():
 		var resource := str(key)
-		if not MATERIAL_KEYS.has(resource):
+		var need: int = _coerce_nonneg_int(cost[key])
+		if need <= 0:
 			continue
-		if material_amount(resource) < int(cost[key]):
+		if not MATERIAL_KEYS.has(resource):
+			return false
+		if material_amount(resource) < need:
 			return false
 	return true
 
@@ -233,19 +247,20 @@ static func has_built_room(room_id: String) -> bool:
 	return built_room_ids.has(room_id)
 
 
-static func mark_built_room(room_id: String, bump_attraction: bool = true) -> bool:
+static func mark_built_room(room_id: String, bump_attraction_flag: bool = true) -> bool:
 	ensure_loaded()
 	var id := str(room_id).strip_edges()
 	if id == "" or has_built_room(id):
 		return false
 	built_room_ids.append(id)
-	if bump_attraction:
-		attraction = maxf(0.0, attraction + BUILD_ATTRACTION_BUMP)
+	if bump_attraction_flag:
+		bump_attraction(BUILD_ATTRACTION_BUMP)
 	save()
 	return true
 
 
 static func try_build_room(room_id: String, cost: Dictionary) -> bool:
+	## Single gated path: built check → afford check → spend → mark → save.
 	ensure_loaded()
 	var id := str(room_id).strip_edges()
 	if id == "" or has_built_room(id):
@@ -253,7 +268,7 @@ static func try_build_room(room_id: String, cost: Dictionary) -> bool:
 	if not spend_materials(cost):
 		return false
 	built_room_ids.append(id)
-	attraction = maxf(0.0, attraction + BUILD_ATTRACTION_BUMP)
+	bump_attraction(BUILD_ATTRACTION_BUMP)
 	save()
 	return true
 
@@ -273,6 +288,10 @@ static func apply_minigame_result(result: Dictionary) -> void:
 	ensure_loaded()
 	if result.is_empty():
 		return
+	## Same finish digest must not double-apply bag rewards / attraction.
+	var digest: String = str(result.get("resultDigest", result.get("result_digest", "")))
+	if digest != "" and digest == _last_result_digest:
+		return
 	last_mats_gained = {}
 	var rewards_raw: Variant = result.get("rewards", [])
 	var rewards: Array = rewards_raw if rewards_raw is Array else []
@@ -283,20 +302,23 @@ static func apply_minigame_result(result: Dictionary) -> void:
 		if str(reward.get("kind", "")) == "infra-damage":
 			continue
 		var resource: String = str(reward.get("resource", ""))
-		var amount: int = int(reward.get("amount", 0))
+		var amount: int = _coerce_nonneg_int(reward.get("amount", 0))
 		if amount > 0 and MATERIAL_KEYS.has(resource):
 			last_mats_gained[resource] = int(last_mats_gained.get(resource, 0)) + amount
-		add_material(resource, amount)
-	var drops_raw: Variant = result.get("itemDrops", [])
+			add_material(resource, amount)
+	var drops_raw: Variant = result.get("itemDrops", result.get("item_drops", []))
 	if drops_raw is Array:
 		for drop_item in drops_raw:
 			if typeof(drop_item) == TYPE_DICTIONARY:
 				add_item_instance(drop_item as Dictionary)
-	var game_id: String = str(result.get("gameId", ""))
+	var game_id: String = str(result.get("gameId", result.get("game_id", "")))
 	if game_id == "raid-hold":
-		attraction = maxf(0.0, attraction + RAID_ATTRACTION_BUMP)
+		## Raid always raises presentation attraction (threat telegraph).
+		bump_attraction(RAID_ATTRACTION_BUMP)
 		flags["flag.raid-fought"] = true
-	bump_streak(int(result.get("score", 0)) > 0)
+	bump_streak(_coerce_nonneg_int(result.get("score", 0)) > 0)
+	if digest != "":
+		_last_result_digest = digest
 	save()
 
 
@@ -423,23 +445,49 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 	if existing is Array:
 		alerts.append_array(existing as Array)
 	next["alerts"] = alerts
+	# Preserve host chips. Never replace a missing/corrupt chips value with {} —
+	# that would wipe water/power/air when apply_snapshot replaces the HUD.
+	var chips: Dictionary = {}
+	var had_chips: bool = false
+	var chips_raw: Variant = next.get("chips", null)
+	if chips_raw is Dictionary:
+		chips = chips_raw as Dictionary
+		had_chips = true
+	elif next.has("chips"):
+		next.erase("chips")
+	var resources: Dictionary = {}
+	var had_resources: bool = false
+	var resources_raw: Variant = next.get("resources", null)
+	if resources_raw is Dictionary:
+		resources = resources_raw as Dictionary
+		had_resources = true
+	elif next.has("resources"):
+		next.erase("resources")
 	# Optional chip hints from the presentation bag (food/gold only; not kernel).
-	var chips_raw: Variant = next.get("chips", {})
-	var chips: Dictionary = chips_raw if chips_raw is Dictionary else {}
-	next["chips"] = chips
-	var resources_raw: Variant = next.get("resources", {})
-	var resources: Dictionary = resources_raw if resources_raw is Dictionary else {}
-	next["resources"] = resources
 	var bag_food: int = material_amount("food")
+	var bag_gold: int = material_amount("gold")
+	if bag_food > 0 or bag_gold > 0:
+		if not had_chips:
+			next["chips"] = chips
+			had_chips = true
+		if not had_resources:
+			next["resources"] = resources
+			had_resources = true
 	if bag_food > 0:
-		var food: int = _as_int(chips.get("hud.chip.food", resources.get("food", 0))) + bag_food
+		var food: int = _coerce_nonneg_int(chips.get("hud.chip.food", resources.get("food", 0))) + bag_food
 		chips["hud.chip.food"] = food
 		resources["food"] = food
-	var bag_gold: int = material_amount("gold")
 	if bag_gold > 0:
-		var gold_chip: int = _as_int(chips.get("hud.chip.gold", resources.get("gold", 0))) + bag_gold
+		var gold_chip: int = _coerce_nonneg_int(chips.get("hud.chip.gold", resources.get("gold", 0))) + bag_gold
 		chips["hud.chip.gold"] = gold_chip
 		resources["gold"] = gold_chip
+	if had_chips:
+		next["chips"] = chips
+	if had_resources:
+		next["resources"] = resources
+	# Keep expandable bays lit across Expand / Inventory / Incident / Raid returns.
+	# Host HUD reapply goes through apply_snapshot — without this, empty host builtRoomIds wipe progress.
+	next["builtRoomIds"] = built_room_ids.duplicate(true)
 	return next
 
 
@@ -451,12 +499,14 @@ static func _empty_materials() -> Dictionary:
 
 
 static func _apply_payload(data: Dictionary) -> void:
+	## Tolerant load: missing keys keep defaults; floats/strings coerce safely.
 	materials = _empty_materials()
 	var mats_raw: Variant = data.get("materials", {})
 	if mats_raw is Dictionary:
 		for key in MATERIAL_KEYS:
-			materials[key] = maxi(0, int((mats_raw as Dictionary).get(key, 0)))
+			materials[key] = _coerce_nonneg_int((mats_raw as Dictionary).get(key, 0))
 	item_instances = []
+	## Accept camelCase (JSON) and snake_case aliases.
 	var items_raw: Variant = data.get("itemInstances", data.get("item_instances", []))
 	if items_raw is Array:
 		for row in items_raw:
@@ -473,14 +523,14 @@ static func _apply_payload(data: Dictionary) -> void:
 			var id := str(room_id)
 			if id != "" and not built_room_ids.has(id):
 				built_room_ids.append(id)
-	attraction = maxf(0.0, float(data.get("attraction", 0.0)))
-	morale = clampf(float(data.get("morale", 50.0)), 0.0, 100.0)
-	day = maxi(1, int(data.get("day", 1)))
+	attraction = maxf(0.0, _coerce_nonneg_float(data.get("attraction", 0.0)))
+	morale = clampf(_coerce_nonneg_float(data.get("morale", 50.0), 50.0), 0.0, 100.0)
+	day = maxi(1, _coerce_nonneg_int(data.get("day", 1), 1))
 	var flags_raw: Variant = data.get("flags", {})
 	flags = (flags_raw as Dictionary).duplicate(true) if flags_raw is Dictionary else {}
-	streak = maxi(0, int(data.get("streak", 0)))
-	best_streak = maxi(streak, int(data.get("bestStreak", data.get("best_streak", 0))))
-	goals_rotation = maxi(0, int(data.get("goalsRotation", data.get("goals_rotation", 0))))
+	streak = _coerce_nonneg_int(data.get("streak", 0))
+	best_streak = maxi(streak, _coerce_nonneg_int(data.get("bestStreak", data.get("best_streak", 0))))
+	goals_rotation = _coerce_nonneg_int(data.get("goalsRotation", data.get("goals_rotation", 0)))
 	goals_completed = {}
 	var goals_raw: Variant = data.get("goalsCompleted", data.get("goals_completed", {}))
 	if goals_raw is Dictionary:
@@ -490,27 +540,56 @@ static func _apply_payload(data: Dictionary) -> void:
 static func _material_total() -> int:
 	var total := 0
 	for key in MATERIAL_KEYS:
-		total += int(materials.get(key, 0))
+		total += _coerce_nonneg_int(materials.get(key, 0))
 	return total
 
 
 static func _as_int(value: Variant) -> int:
-	if typeof(value) == TYPE_INT:
-		return value
-	if typeof(value) == TYPE_FLOAT:
-		return int(value)
-	if typeof(value) == TYPE_STRING and str(value).is_valid_int():
-		return int(value)
-	return 0
+	return _coerce_nonneg_int(value)
+
+
+static func _coerce_nonneg_int(value: Variant, fallback: int = 0) -> int:
+	if value == null:
+		return maxi(0, fallback)
+	match typeof(value):
+		TYPE_INT:
+			return maxi(0, value as int)
+		TYPE_FLOAT:
+			return maxi(0, int(value))
+		TYPE_STRING:
+			var text := str(value).strip_edges()
+			if text.is_valid_int():
+				return maxi(0, int(text))
+			if text.is_valid_float():
+				return maxi(0, int(float(text)))
+			return maxi(0, fallback)
+		_:
+			return maxi(0, fallback)
+
+
+static func _coerce_nonneg_float(value: Variant, fallback: float = 0.0) -> float:
+	if value == null:
+		return maxf(0.0, fallback)
+	match typeof(value):
+		TYPE_INT, TYPE_FLOAT:
+			return maxf(0.0, float(value))
+		TYPE_STRING:
+			var text := str(value).strip_edges()
+			if text.is_valid_float():
+				return maxf(0.0, float(text))
+			return maxf(0.0, fallback)
+		_:
+			return maxf(0.0, fallback)
 
 
 static func _normalize_item_instance(drop: Dictionary) -> Dictionary:
 	## Keep conditioned loot fields for the inventory panel (sprite path, stats, border tier).
-	var item_id := str(drop.get("itemId", drop.get("id", "")))
-	var condition_id := str(drop.get("conditionId", "good"))
+	## Accept itemId / id and conditionId aliases from either casing convention.
+	var item_id := str(drop.get("itemId", drop.get("item_id", drop.get("id", ""))))
+	var condition_id := str(drop.get("conditionId", drop.get("condition_id", "good")))
 	var sprite_raw: Variant = drop.get("sprite", "")
 	var sprite: String = ""
-	var sprite_base := str(drop.get("spriteBase", ""))
+	var sprite_base := str(drop.get("spriteBase", drop.get("sprite_base", "")))
 	if typeof(sprite_raw) == TYPE_STRING:
 		sprite = str(sprite_raw)
 	elif typeof(sprite_raw) == TYPE_DICTIONARY:
@@ -521,18 +600,18 @@ static func _normalize_item_instance(drop: Dictionary) -> Dictionary:
 	var instance := {
 		"itemId": item_id,
 		"conditionId": condition_id,
-		"conditionLabel": str(drop.get("conditionLabel", condition_id)),
+		"conditionLabel": str(drop.get("conditionLabel", drop.get("condition_label", condition_id))),
 		"name": str(drop.get("name", item_id)),
 		"category": str(drop.get("category", "")),
 		"sprite": sprite,
 		"spriteBase": sprite_base,
-		"tradeValue": int(drop.get("tradeValue", 0)),
+		"tradeValue": _coerce_nonneg_int(drop.get("tradeValue", drop.get("trade_value", 0))),
 		"stats": {},
 		"tags": [],
 		"appliedToKernel": false,
 	}
-	if drop.has("instanceId"):
-		instance["instanceId"] = str(drop.get("instanceId"))
+	if drop.has("instanceId") or drop.has("instance_id"):
+		instance["instanceId"] = str(drop.get("instanceId", drop.get("instance_id", "")))
 	else:
 		instance["instanceId"] = "%s:%s" % [item_id, condition_id]
 	var stats_raw: Variant = drop.get("stats", {})
@@ -541,10 +620,10 @@ static func _normalize_item_instance(drop: Dictionary) -> Dictionary:
 	var tags_raw: Variant = drop.get("tags", [])
 	if tags_raw is Array:
 		instance["tags"] = (tags_raw as Array).duplicate()
-	if drop.has("grantsResource"):
-		instance["grantsResource"] = drop.get("grantsResource")
-	if drop.has("breakChance"):
-		instance["breakChance"] = float(drop.get("breakChance"))
+	if drop.has("grantsResource") or drop.has("grants_resource"):
+		instance["grantsResource"] = drop.get("grantsResource", drop.get("grants_resource"))
+	if drop.has("breakChance") or drop.has("break_chance"):
+		instance["breakChance"] = _coerce_nonneg_float(drop.get("breakChance", drop.get("break_chance", 0.0)))
 	return instance
 
 

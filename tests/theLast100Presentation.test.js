@@ -784,6 +784,9 @@ test('presentation run state persists loot bag across mini-games', () => {
   const demoState = read('scripts/scavenge_demo_state.gd');
   const root = read('scripts/presentation_root.gd');
   const host = read('scripts/host_report_stub.gd');
+  const hud = read('scripts/hud.gd');
+  const expand = read('scripts/expand_bay.gd');
+  const loot = read('scripts/loot_inventory.gd');
   const ruinRules = read('scripts/ruin_crawl_rules.gd');
   const event = read('scripts/event_decision.gd');
   const status = read('PRESENTATION_STATUS.md');
@@ -792,11 +795,13 @@ test('presentation run state persists loot bag across mini-games', () => {
   assert.match(runState, /user:\/\/last100_run_state\.json/);
   assert.match(runState, /"metal"/);
   assert.match(runState, /"wood"/);
+  assert.match(runState, /"sand"/);
   assert.match(runState, /"construction-material"/);
   assert.match(runState, /"spare-parts"/);
   assert.match(runState, /"ammunition"/);
   assert.match(runState, /"electronics"/);
   assert.match(runState, /itemInstances/);
+  assert.match(runState, /item_instances/);
   assert.match(runState, /builtRoomIds/);
   assert.match(runState, /attraction/);
   assert.match(runState, /morale/);
@@ -809,7 +814,37 @@ test('presentation run state persists loot bag across mini-games', () => {
   assert.match(runState, /merge_into_hud/);
   assert.match(runState, /can_afford_storage_bay/);
   assert.match(runState, /appliedToKernel/);
+  // Persist / coerce: save must not reload-from-disk; load coerces missing keys safely.
+  assert.match(runState, /Never load-from-disk here/);
+  assert.match(runState, /_coerce_nonneg_int/);
+  assert.match(runState, /_coerce_nonneg_float/);
+  assert.match(runState, /item_instances/);
+  assert.match(runState, /data\.get\("itemInstances", data\.get\("item_instances"/);
+  // Double-apply guard + raid attraction bump.
+  assert.match(runState, /_last_result_digest/);
+  assert.match(runState, /resultDigest/);
+  assert.match(runState, /gameId", result\.get\("game_id"/);
+  assert.match(runState, /RAID_ATTRACTION_BUMP/);
+  assert.match(runState, /bump_attraction\(RAID_ATTRACTION_BUMP\)/);
+  // Afford fail-closed (unknown cost keys / sand) + atomic try_build.
+  assert.match(runState, /Fail closed/);
+  assert.match(runState, /not MATERIAL_KEYS\.has\(resource\):\s*\n\s*return false/m);
+  assert.match(runState, /try_build_room/);
+  // HUD merge must preserve chips (no empty {} wipe).
+  assert.match(runState, /Preserve host chips|wipe water\/power\/air/);
+  assert.match(runState, /next\.erase\("chips"\)/);
+  assert.match(root, /get_snapshot/);
+  assert.match(hud, /func get_snapshot\(/);
+  // Demo food note must not re-bump chips already merged from the bag.
   assert.match(demoState, /Last100RunState\.apply_minigame_result/);
+  assert.match(demoState, /do not double-count|double-count after record_finish/);
+  assert.doesNotMatch(demoState, /chips\["hud\.chip\.food"\]/);
+  // Expand local path: afford/built before spend; both itemInstances keys.
+  assert.match(expand, /Affordance \+ already-built checks happen before any spend/);
+  assert.match(expand, /itemInstances", saved\.get\("item_instances"/);
+  assert.match(expand, /builtRoomIds", saved\.get\("built_room_ids"/);
+  assert.match(expand, /button\.disabled = true/);
+  assert.match(loot, /Last100RunState\.itemInstances/);
   assert.match(root, /_apply_run_state_bay_progress/);
   assert.match(root, /Last100RunState/);
   assert.match(host, /merge_into_hud/);
@@ -901,6 +936,7 @@ test('continuous presentation loop wires loot expand incident raid refresh', () 
   const root = read('scripts/presentation_root.gd');
   const host = read('scripts/host_report_stub.gd');
   const demoState = read('scripts/scavenge_demo_state.gd');
+  const runState = read('scripts/run_state.gd');
   const launch = read('scripts/scavenge_demo_launch.gd');
   const flow = read('scripts/scene_flow.gd');
   const cutaway = read('scenes/bunker_cutaway.tscn');
@@ -913,29 +949,48 @@ test('continuous presentation loop wires loot expand incident raid refresh', () 
     'scripts/cache_crack_play.gd',
     'scripts/raid_hold_play.gd',
   ];
+  const returnScripts = [
+    'scripts/expand_bay.gd',
+    'scripts/loot_inventory.gd',
+    'scripts/event_decision.gd',
+    'scripts/raid_hold_play.gd',
+  ];
   const status = read('PRESENTATION_STATUS.md');
   assert.match(root, /refresh_from_run_state/);
   assert.match(root, /_merge_run_state_hud_summary|reapply_run_state_hud/);
   assert.match(root, /apply_bay_progress/);
   assert.match(root, /Last100RunState/);
+  assert.match(root, /Expand \/ Inventory \/ Raid \/ Incident/);
   assert.match(host, /reapply_run_state_hud/);
   assert.match(host, /merge_into_hud/);
   assert.match(demoState, /Last100RunState\.apply_minigame_result/);
+  // Food chips come from the run bag — presentation_food_bonus must not also bump chips.
+  assert.doesNotMatch(demoState, /food \+= presentation_food_bonus/);
+  assert.match(demoState, /merge_into_hud|session bag/);
+  assert.match(runState, /next\["builtRoomIds"\]/);
   for (const rel of playFiles) {
     assert.match(read(rel), /Last100ScavengeDemoState\.record_finish/);
   }
+  for (const rel of returnScripts) {
+    assert.match(read(rel), /bunker_cutaway\.tscn/);
+  }
   assert.match(launch, /EXPAND_LABEL := "Expand"/);
   assert.match(launch, /LOOT_LABEL := "Inventory"/);
+  assert.doesNotMatch(launch, /LOOT_LABEL := "Loot"/);
   assert.match(launch, /INCIDENT_LABEL := "Incident"/);
   assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(cutaway, /ExpandButton/);
   assert.match(cutaway, /LootButton/);
+  assert.match(cutaway, /text = "Inventory"/);
+  assert.doesNotMatch(cutaway, /text = "Loot"/);
   assert.match(cutaway, /IncidentButton/);
   assert.match(chrome, /text = "Attack"/);
   assert.match(chrome, /auto_translate_mode = 2/);
   assert.match(flow, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(flow, /text = "Attack"/);
   assert.match(status, /Continuous loop|refresh_from_run_state/);
+  assert.match(status, /Expand \/ Inventory \/ Raid \/ Incident/);
+  assert.match(status, /builtRoomIds/);
   assert.match(status, /appliedToKernel/);
 });
 

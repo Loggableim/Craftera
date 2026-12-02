@@ -152,20 +152,11 @@ static func _loot_line(source: Dictionary) -> String:
 
 
 static func apply_presentation_bonus(snapshot: Dictionary) -> Dictionary:
-	## Copy a host HUD dictionary and add local food bonus. Gold is unchanged.
+	## Alert-only food note. Chip bumps are owned by Last100RunState.merge_into_hud
+	## (session bag) so presentation_food_bonus does not double-count after record_finish.
 	var next: Dictionary = Last100PresentationGoals.apply_goal_alerts(snapshot)
 	if presentation_food_bonus <= 0:
 		return next
-	var chips_raw: Variant = next.get("chips", {})
-	var chips: Dictionary = chips_raw if chips_raw is Dictionary else {}
-	next["chips"] = chips
-	var resources_raw: Variant = next.get("resources", {})
-	var resources: Dictionary = resources_raw if resources_raw is Dictionary else {}
-	next["resources"] = resources
-	var food: int = _as_int(chips.get("hud.chip.food", resources.get("food", 0)))
-	food += presentation_food_bonus
-	chips["hud.chip.food"] = food
-	resources["food"] = food
 	var alerts_raw: Variant = next.get("alerts", [])
 	var alerts: Array = alerts_raw if alerts_raw is Array else []
 	var note: String = "Mini-game demo food +%s (presentation only, not kernel)." % str(presentation_food_bonus)

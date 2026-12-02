@@ -20,7 +20,7 @@ func _ready() -> void:
 	refresh_from_run_state()
 
 
-## Called on bunker _ready and after Expand / Raid / Incident scene returns (full reload).
+## Called on bunker _ready and after Expand / Inventory / Raid / Incident returns (full reload).
 ## Loads Last100RunState, lights builtRoomIds, merges Day/mats/attraction into the HUD.
 func refresh_from_run_state() -> void:
 	_apply_run_state_bay_progress()
@@ -57,8 +57,13 @@ func _merge_run_state_hud_summary() -> void:
 	if host and host.has_method("reapply_run_state_hud"):
 		host.call("reapply_run_state_hud")
 		return
+	## Preserve any chips already painted — merge_into_hud({}) would wipe them.
 	Last100RunState.ensure_loaded()
-	apply_snapshot(Last100RunState.merge_into_hud({}))
+	var base: Dictionary = {}
+	var hud := get_node_or_null("HUD")
+	if hud and hud.has_method("get_snapshot"):
+		base = hud.call("get_snapshot") as Dictionary
+	apply_snapshot(Last100RunState.merge_into_hud(base))
 
 
 func _start_deck_warm_pulse() -> void:
