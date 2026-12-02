@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-; Presentation main menu. Next opens the unbound crew shell. Not a playable game.
+; Slice A demo main menu. Next opens the crew shell. Authority stays in the JS host/kernel.
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -58,14 +58,14 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
 theme_override_font_sizes/font_size = 14
-text = "Presentation scaffold"
+text = "Slice A demo"
 
 [node name="Body" type="Label" parent="Screen/Center/Panel/Column"]
 custom_minimum_size = Vector2(460, 72)
 layout_mode = 2
 mouse_filter = 2
 autowrap_mode = 3
-text = "Not a playable game. Authority stays in the JavaScript host and kernel. Next and back only change scenes."
+text = "Bunker demo build. Play intro, found a crew, explore the cutaway and mini-games. Authority stays in the JavaScript host and kernel."
 
 [node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
 layout_mode = 2
@@ -85,7 +85,7 @@ custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Intro"
-tooltip_text = "Opens the hand-animated intro (The Sealing). Skip / Continue return here. Not a playable game."
+tooltip_text = "Opens The Sealing intro. Skip / Continue return here."
 
 [node name="NextButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
 custom_minimum_size = Vector2(48, 48)

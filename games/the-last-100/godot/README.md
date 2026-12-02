@@ -1,6 +1,6 @@
 # The Last 100 — Godot 4 presentation
 
-This folder is a **presentation** Godot 4.7 project: orthographic bunker cutaway with modular open-front rooms, camera pan/zoom hooks, and dark industrial UI tokens. It is **not a finished playable bunker**. Desktop can run a localhost sidecar demo (`DESKTOP_SIDECAR.md`); **Android cannot**. Authority stays in the JS host/kernel.
+This folder is the **Slice A demo** Godot 4.7 presentation: orthographic bunker cutaway with modular open-front rooms, camera pan/zoom, intro, mini-games, and dark industrial UI. It is **not** a store-final 1.0. Desktop can run a localhost sidecar (`DESKTOP_SIDECAR.md`); **Android cannot**. Authority stays in the JS host/kernel. Ship notes: `../RELEASE.md`.
 
 ## Authority
 

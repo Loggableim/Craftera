@@ -357,12 +357,14 @@ test('intro cinematic hook stays unbound and is not the main scene', () => {
   assert.match(scene, /Continue — Main menu/);
   assert.match(scene, /\[node name="SkipButton"/);
   assert.match(scene, /\[node name="ContinueButton"/);
-  assert.doesNotMatch(scene, /VideoStreamPlayer/);
+  assert.match(scene, /ashfall_skyline\.jpg/);
+  assert.match(scene, /compact_runners\.jpg/);
+  assert.match(scene, /\[node name="ReviewVideo"/);
   assert.doesNotMatch(scene, /intro-bunker\.ogv/);
   assert.doesNotMatch(scene, /intro-bunker\.mp4/);
-  assert.doesNotMatch(scene, /VideoStreamTheora/);
   assert.match(script, /func play_intro\(\)/);
   assert.match(script, /func play_attack\(\)/);
+  assert.match(script, /USE_REVIEW_VIDEO := false/);
   assert.match(script, /func _apply_safe_area_chrome\(\)/);
   assert.match(script, /get_display_safe_area/);
   assert.match(script, /continue_button\.visible = true/);
@@ -458,7 +460,7 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(menu, /method="go_next"/);
   assert.match(menu, /method="go_back"/);
   assert.match(menu, /Authority stays in the JavaScript host and kernel/);
-  assert.match(menu, /Not a playable game/);
+  assert.match(menu, /Slice A demo/);
   assert.doesNotMatch(menu, /crew_builder_shell|disabled = false|scenes\/intro\.tscn/);
 
   assert.match(crew, /flow_screen = "crew_builder"/);

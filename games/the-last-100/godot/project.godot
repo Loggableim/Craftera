@@ -2,14 +2,15 @@
 ; The Last 100 — Godot 4 presentation project (non-authoritative).
 ; Authoritative simulation lives in the host-agnostic JavaScript kernel.
 ; Boot scene is the main menu. Scene flow does not tick the world.
-; See ADR-SIM-001 and res://README.md. This is not a playable game.
+; See ADR-SIM-001 and res://README.md. Slice A demo — kernel authority stays in JS.
 
 config_version=5
 
 [application]
 
 config/name="The Last 100"
-config/description="Presentation-only scene flow: main menu, unbound crew shell, orthographic bunker cutaway. Snapshots come from the JS kernel; this project does not tick the world."
+config/description="Slice A demo: intro, crew shell, orthographic bunker cutaway, mini-games. Snapshots from the JS host/kernel; Godot does not tick the world."
+config/version="0.1.0-slice-a"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"

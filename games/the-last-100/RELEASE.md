@@ -1,0 +1,86 @@
+# THE LAST 100 — Release readiness (Slice A demo)
+
+Status date: 2026-12-02. **Not** a store-final 1.0. This is a **Slice A demo release candidate**: shippable for internal/device playtests, honest about kernel authority.
+
+## What this build is
+
+| In | Out |
+| --- | --- |
+| Main menu → Intro (The Sealing) → Crew → Bunker cutaway | Full economy / trade / refugees |
+| HUD chips from embedded/file host snapshot (phone) or desktop sidecar | Live kernel on Android |
+| Pause / 1x / Advance (sidecar or presentation clock) | Paid 2x/5x (SIM-13) |
+| Scavenge / Pipe Patch / Power Balance demos | Kernel-applied mini-game rewards |
+| Attack interstitial + Victory / Game over stubs | Playable tower defense |
+| Modular textured rooms + lighting | Final art pass / DCC meshes |
+
+Version string: Godot `config/version` = `0.1.0-slice-a`.
+
+## How to run
+
+### Desktop (authoritative tick)
+
+```powershell
+# Terminal 1 — repo root
+node scripts/last100-sidecar.js
+
+# Terminal 2
+& "$env:USERPROFILE\craftera-tools\godot\Godot_v4.7.1-stable_win64_console.exe" --path games/the-last-100/godot
+```
+
+Flow: **Intro** (optional) → **Next — Crew** → **Accept crew (sidecar)** → **Next — Bunker** → **Advance** / mini-games.
+
+Smoke: `npm run last100:smoke-bridge`
+
+### Android (Nothing Phone verified)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File games/the-last-100/tools/android-deploy.ps1 -DeviceSerial 00166157Q000249
+```
+
+Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation clock (no Node sidecar).
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Touch drag / WASD / arrows | Pan cutaway |
+| Pinch / mouse wheel / `=` `-` | Zoom |
+| Pause / 1x | Sidecar or presentation clock |
+| Advance / Accept crew | Desktop sidecar only when connected |
+| Scavenge / Pipe Patch / Power Balance | Offline presentation mini-loops |
+| Attack / Victory / Game over | Presentation stubs |
+| Power / Water / Air toggles | Ghost overlay lines |
+
+## Verification snapshot (this machine)
+
+| Check | Result |
+| --- | --- |
+| Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | Re-run before tagging; target all green |
+| 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
+| Device HUD | Food 16 / Water 16 / Air 0 / Power 72 / Gold 60 |
+| Intro | Still plates + Tween by default; AI video gated (`USE_REVIEW_VIDEO`, see `design/cinematics/INTRO_REVIEW.md`) |
+
+## Known limitations (do not market as finished)
+
+1. Godot never spawns Node; Android never runs the sidecar.
+2. SIM-10 playable vertical slice (jobs/trade/defense loop) unfinished — checkbox open.
+3. SIM-11 iOS/Xcode not verified (Windows + Android device only here).
+4. SIM-13–15 monetization / leaderboard / long-run escalation not started.
+5. Seeded `sim_accept_report.json` still reports `meets365DaySurvivalGate: false` (not a survival run file).
+
+## Release checklist
+
+- [x] Debug APK export + install path documented
+- [x] Device serial playtest path documented
+- [x] Desktop sidecar path documented
+- [x] Honest scope table (this file)
+- [ ] Store listing / IAP / privacy policy (blocked on SIM-13+)
+- [ ] iOS export on macOS (SIM-11)
+- [ ] Full editor playthrough recorded as video evidence
+
+## Architecture pointers
+
+- Kernel: `simulation/kernel/` (ADR-SIM-001)
+- Host: `games/the-last-100/host/`
+- Godot presentation: `games/the-last-100/godot/`
+- Goal checkboxes: `docs/SIMULATION_GOAL.md`
