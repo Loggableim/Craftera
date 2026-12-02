@@ -25,6 +25,7 @@ const { createConstructionRules } = require('../rules/construction');
 const { createLaborRules } = require('../rules/labor');
 const { createTeachingRules } = require('../rules/teaching');
 const { createInfrastructureRules } = require('../rules/infrastructure');
+const { projectHudSnapshot } = require('../presentation');
 
 const CREW_TEMPLATE = 'crew.shape.mixed';
 const HYDROPONICS = 'room.hydroponics';
@@ -55,6 +56,35 @@ function mapCrewToLabor(residents) {
   return mapped;
 }
 
+function alertsFromGraph(graph) {
+  const alerts = [];
+  const event = graph.events && graph.events[0];
+  const nodeIds = event && event.type === 'critical-pause-acknowledged' && Array.isArray(event.nodeIds)
+    ? event.nodeIds
+    : [];
+  for (let i = 0; i < nodeIds.length; i += 1) {
+    const nodeId = nodeIds[i];
+    let needs = [];
+    for (let n = 0; n < graph.nodes.length; n += 1) {
+      if (graph.nodes[n].id === nodeId) {
+        needs = graph.nodes[n].needs || [];
+        break;
+      }
+    }
+    for (let k = 0; k < needs.length; k += 1) {
+      const network = needs[k];
+      const row = graph.status && graph.status[nodeId];
+      if (row && row[network] === false) {
+        alerts.push({
+          text: `${nodeId} ${network} dark`,
+          severity: 'critical',
+        });
+      }
+    }
+  }
+  return alerts;
+}
+
 function firstAssigned(residents) {
   for (let i = 0; i < residents.length; i += 1) {
     if (residents[i].jobId) return residents[i];
@@ -64,6 +94,8 @@ function firstAssigned(residents) {
 
 /**
  * Run the Slice A rules smoke path. Not a playable loop.
+ * hudSnapshot is a display dictionary only. A host must call apply_snapshot
+ * separately; this function does not apply it.
  * @param {{difficultyId?: string, crewTemplateId?: string}} [options]
  */
 function runSliceASmoke(options) {
@@ -240,6 +272,11 @@ function runSliceASmoke(options) {
       downstreamDark: true,
     },
     steps,
+    hudSnapshot: projectHudSnapshot({
+      resources: {},
+      gold: ledger,
+      alerts: alertsFromGraph(graph),
+    }),
   };
 }
 

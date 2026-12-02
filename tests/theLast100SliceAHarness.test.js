@@ -74,6 +74,17 @@ test('smoke path wires crew, tutorial, gold, hydroponics, labor, teaching, and i
   assert.strictEqual(report.steps[5].fromBand, 'novice');
   assert.strictEqual(report.steps[6].pauseRequested, true);
   assert.strictEqual(report.steps[6].generatorLive, true);
+
+  assert.strictEqual(report.hudSnapshot.chips['hud.chip.gold'], 60);
+  assert.strictEqual(report.hudSnapshot.resources.gold, 60);
+  assert.strictEqual(Object.hasOwn(report.hudSnapshot.chips, 'hud.chip.food'), false);
+  assert.strictEqual(Object.hasOwn(report.hudSnapshot.chips, 'hud.chip.water'), false);
+  assert.strictEqual(Object.hasOwn(report.hudSnapshot.chips, 'hud.chip.air'), false);
+  assert.strictEqual(Object.hasOwn(report.hudSnapshot.chips, 'hud.chip.power'), false);
+  assert.deepStrictEqual(report.hudSnapshot.alerts, [{
+    text: 'room.ventilation power dark',
+    severity: 'critical',
+  }]);
 });
 
 test('out-of-scope features stay absent', () => {
