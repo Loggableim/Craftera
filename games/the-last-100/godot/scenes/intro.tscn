@@ -1,0 +1,78 @@
+[gd_scene load_steps=5 format=3]
+
+; Intro cinematic hook. Not the main scene and not a playable game.
+; Skip stays disabled. Autoplay is off until a host asks play_intro() or play_attack().
+
+[ext_resource type="Script" path="res://scripts/intro.gd" id="1_intro"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+[ext_resource type="VideoStream" path="res://assets/cinematics/intro-bunker.mp4" id="3_video"]
+[ext_resource type="Texture2D" path="res://assets/cinematics/attack-approach.jpg" id="4_attack"]
+[ext_resource type="VideoStream" path="res://assets/cinematics/ASSET_CINEMATIC_ATTACK.mp4" id="5_attack_video"]
+
+[node name="Intro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_intro")
+
+[node name="Video" type="VideoStreamPlayer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stream = ExtResource("3_video")
+autoplay = false
+expand = true
+loop = false
+
+[node name="AttackVideo" type="VideoStreamPlayer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stream = ExtResource("5_attack_video")
+autoplay = false
+expand = true
+loop = false
+
+[node name="AttackStill" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_attack")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkipButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -140.0
+offset_top = -64.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+disabled = true
+focus_mode = 0
+text = "Skip"
+tooltip_text = "Unbound. This button does not skip a cinematic."

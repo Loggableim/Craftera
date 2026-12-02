@@ -27,6 +27,7 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `project.godot` | Godot 4.7, editor window 1280×720, stretch aspect expand, main scene |
 | `scenes/bunker_cutaway.tscn` | Orthographic cutaway shell, CSG rooms, mesh stubs |
 | `scenes/network_overlay.tscn`, `scripts/network_overlay.gd` | Temporary power/water/air ghost lines, default off |
+| `scenes/intro.tscn`, `scripts/intro.gd` | Intro and attack `VideoStreamPlayer` hooks, autoplay off, Skip disabled |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
 | `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle-drag |
@@ -35,6 +36,7 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
 | `assets/PLACEHOLDERS.md` | Temporary CSG/mesh inventory |
 | `assets/ASSET_INDEX.md` | 9-slice frames and flat icons |
+| `assets/cinematics/` | Copies of intro/attack clips and mood stills; see `IMPORTS.md` |
 
 `hud.gd` mounts `ui/adaptive_hud_shell_comfortable.tscn` for tablet and desktop profiles, and `ui/adaptive_hud_shell_compact.tscn` for phone landscape and portrait. The default 1280×720 window is the tablet profile, not a locked layout. `HUD.apply_snapshot(snapshot: Dictionary)` accepts a dictionary and is still not a playable game: it does not import the JavaScript kernel. Chip keys follow `content/hud.json`: `hud.chip.food` / `food`, `hud.chip.water` / `water`, `hud.chip.air` / `oxygen`, `hud.chip.power` / `power`, and `hud.chip.gold` / `gold`. A missing key stays an em dash. `snapshot.alerts` (or `hud.strip.mini-alerts`) can set the strip text and severity `info`, `caution`, or `critical`. Pause and 1x stay disabled. There is no store, speed purchase, monetization, or leaderboard screen. `apply_network_overlay(graph: Dictionary)` draws edges with `from`, `to`, `network`, and `broken` (or `brokenEdgeIds`). Power, water, and air layers start hidden. The toggles only show those ghost lines. This is not a playable routing UI.
 

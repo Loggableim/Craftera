@@ -34,8 +34,12 @@ test('Godot 4 presentation project files exist', () => {
   const required = [
     'project.godot',
     'README.md',
+    'scenes/main_menu.tscn',
+    'scenes/crew_builder.tscn',
+    'scenes/flow_chrome.tscn',
     'scenes/bunker_cutaway.tscn',
     'scenes/hud.tscn',
+    'scripts/scene_flow.gd',
     'scripts/presentation_root.gd',
     'scripts/bunker_camera.gd',
     'scripts/hud.gd',
@@ -53,11 +57,12 @@ test('Godot 4 presentation project files exist', () => {
   }
 });
 
-test('project.godot is Godot 4.7 with orthographic cutaway main scene', () => {
+test('project.godot is Godot 4.7 and does not boot the intro cinematic', () => {
   const project = read('project.godot');
   assert.match(project, /config_version=5/);
   assert.match(project, /PackedStringArray\("4\.7"/);
-  assert.match(project, /run\/main_scene="res:\/\/scenes\/bunker_cutaway\.tscn"/);
+  assert.match(project, /run\/main_scene="res:\/\/scenes\/(bunker_cutaway|main_menu)\.tscn"/);
+  assert.doesNotMatch(project, /run\/main_scene="res:\/\/scenes\/intro\.tscn"/);
   assert.match(project, /window\/size\/viewport_width=1280/);
   assert.match(project, /window\/size\/viewport_height=720/);
   assert.match(project, /window\/handheld\/orientation=4/);
@@ -247,6 +252,35 @@ test('crew binder fills snapshot numbers and leaves buttons disabled', () => {
   assert.match(read('ui/crew_builder_shell.tscn'), /text = "Members —"/);
   assert.doesNotMatch(binder, /simulation\/kernel|createFoundingCrewRules|founding-crew\.json|disabled = false|func tick\s*\(/);
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /apply_crew_snapshot/);
+});
+
+test('intro cinematic hook stays unbound and is not the main scene', () => {
+  const scene = read('scenes/intro.tscn');
+  const script = read('scripts/intro.gd');
+  const project = read('project.godot');
+  assert.match(scene, /VideoStreamPlayer/);
+  assert.match(scene, /intro-bunker\.mp4/);
+  assert.match(scene, /ASSET_CINEMATIC_ATTACK\.mp4/);
+  assert.match(scene, /attack-approach\.jpg/);
+  assert.match(scene, /autoplay = false/);
+  assert.match(scene, /disabled = true/);
+  assert.match(scene, /text = "Skip"/);
+  assert.match(script, /func play_intro\(\)/);
+  assert.match(script, /func play_attack\(\)/);
+  assert.match(script, /skip_button\.disabled = true/);
+  assert.doesNotMatch(script, /disabled = false|simulation\/kernel|func tick\s*\(/);
+  assert.doesNotMatch(project, /run\/main_scene="res:\/\/scenes\/intro\.tscn"/);
+  assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /scenes\/intro\.tscn/);
+  if (fs.existsSync(path.join(PRESENTATION, 'scenes', 'main_menu.tscn'))) {
+    assert.doesNotMatch(read('scenes/main_menu.tscn'), /scenes\/intro\.tscn/);
+  }
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'intro-bunker.mp4')));
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'attack-approach.jpg')));
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_ATTACK.mp4')));
+  const status = fs.readFileSync(path.join(PRESENTATION, 'PRESENTATION_STATUS.md'), 'utf8');
+  assert.match(status, /intro-bunker\.mp4/);
+  assert.match(status, /play_attack\(\)/);
+  assert.match(status, /not the main scene/i);
 });
 
 test('presentation tree does not implement the simulation kernel', () => {

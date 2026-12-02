@@ -25,6 +25,7 @@ Shell scenes under `ui/`: `adaptive_hud_shell_compact.tscn`, `adaptive_hud_shell
 - The status line starts as “kernel snapshot not connected”. After `apply_snapshot`, it says a dictionary was applied and that this is not a live simulation.
 - Overlay meshes stay empty and invisible until both a graph dictionary is applied and a layer toggle is turned on.
 - `ui/crew_builder_shell.tscn` shows creation points `—` and crew size `—`. Add generalist and Add expert are disabled. It is **not** instanced by the cutaway and does **not** call founding-crew rules.
+- `scenes/intro.tscn` is a cinematic hook, not the main scene and not instanced at startup. `VideoStreamPlayer` points at `assets/cinematics/intro-bunker.mp4` with autoplay off. `AttackVideo` points at `ASSET_CINEMATIC_ATTACK.mp4`, starts hidden, autoplay off. `play_intro()` and `play_attack()` are not called from the cutaway. Skip is disabled. `attack-approach.jpg` is a hidden still. Mood stills (main-menu hero, victory, game-over, refugee-at-door, hydroponics) sit in `assets/cinematics/` with no scene. Catalog: `games/the-last-100/design/CINEMATICS.md`. Core Godot playback is Theora, so these MP4s may not decode until an importer exists. The structure test does not spawn `godot`.
 
 JavaScript projectors in `games/the-last-100/presentation/` and the harness field `hudSnapshot` are outside this folder. Godot does not import them.
 
