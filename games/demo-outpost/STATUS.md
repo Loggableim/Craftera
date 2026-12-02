@@ -21,6 +21,8 @@ Shared generic checks live in `content-tools/validatePack.js`. They are not The 
 
 The host produces and consumes rations and scrap, advances one 48-tick day, and save/load-replays to the same `stateHash`. Pack id on the world is `demo-outpost`, not `the-last-100`.
 
+`tests/dualPackIsolation.test.js` runs Slice A and Ridge Watch sequentially on the same kernel API and the same seed. Pack ids, Gold vs scrap/rations, and `stateHash` stay on their own worlds. That is still SIM-09 **prep**, not SIM-09 complete.
+
 ## What this is not
 
 - Not a commercial game and not a Last 100 mode.
