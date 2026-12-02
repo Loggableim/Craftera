@@ -1,6 +1,7 @@
 # Loot item sprites
 
-Generated industrial-miniature icons for the loot catalog (`content/loot-items.json`).
+Procedural industrial-miniature icons for the loot catalog (`content/loot-items.json`).
+License: project original / CC0 (PIL compose via `_gen_item_sprites.py` — not generative-AI downloads). Ship-safe: see `assets/SHIP_EXCLUDE.md`.
 
 - **Base icons:** `<category>/<item>.png` (64×64)
 - **Condition variants:** `<category>/conditions/<item>__{poor|good|top|ultrarare}.png`

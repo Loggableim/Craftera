@@ -56,6 +56,7 @@ Optional follow-ups, also unauthored: crew-builder mood, site-selection exterior
 
 ## Gaps
 
+- **CC0 commercial ship:** AI / unclear cinematic paths are listed under `godot/assets/SHIP_EXCLUDE.md`. Unused AI archives are export-excluded; wired attack Theora + mood stills remain presentation blockers until replaced with CC0/original art.
 - Archived AI intro masters (`intro-bunker.mp4` / `.ogv`) remain on disk unused; live intro is hand-animated.
 - Main-menu hero still includes baked unreadable title lettering. Godot labels must overlay a recrop, or the still should be regenerated without type.
 - Attack Theora `.ogv` exists; editor decode is unverified.

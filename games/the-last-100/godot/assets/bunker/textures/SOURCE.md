@@ -2,8 +2,8 @@
 
 | File | Origin | License | Use |
 | --- | --- | --- | --- |
-| `tex_industrial_tiles.png` | Curated industrial tile albedo for Slice A floors | Project presentation asset | `materials/industrial_tiles.tres` (storage / workshop floors) |
-| `tex_factory_tileset.png` | Factory atlas crop for optional albedo | Project presentation asset | Spare / future wall trim |
+| `tex_industrial_tiles.png` | Byte-identical to tebruno99 `Industrial-TileSheet.png` (`rooms/industrial/`, runtime `sprites/tiles/tebruno-industrial`) | CC0 1.0 | `materials/industrial_tiles.tres` (storage / workshop floors + generator FloorDetail) |
+| `tex_factory_tileset.png` | Byte-identical to rubberduck `factory_tileset.png` | CC0 1.0 | Spare / future wall trim |
 | `kenney_factory_variation-a.png` | Kenney Factory Kit 3.0 `Models/Textures/variation-a.png` | CC0 1.0 | `materials/factory_steel_loot.tres` crate/steel retints |
 
-Does not change simulation values. Catalog: `assets/ASSET_INDEX.md`.
+Verified 2026-12-02. Does not change simulation values. Ship policy: `assets/SHIP_EXCLUDE.md`. Catalog: `assets/ASSET_INDEX.md`.

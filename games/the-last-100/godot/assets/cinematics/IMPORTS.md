@@ -12,9 +12,11 @@ Live intro is **hand-animated** (`res://scenes/intro.tscn` + `scripts/intro_stor
 
 Default path stays plates (`USE_REVIEW_VIDEO=false`). Lore: `design/LORE.md`.
 
-Archived AI masters left unused on disk:
+Archived AI masters left unused on disk (**exclude-from-ship** — see `assets/SHIP_EXCLUDE.md`):
 
 - `intro-bunker.ogv` / `intro-bunker.mp4` — do not wire into scenes
+- `intro-sealing-review.mp4` / `intro-sealing.ogv` — AI review candidate; `USE_REVIEW_VIDEO=false`
+- All `*.mp4` under this folder — export-excluded on Android preset; prefer Theora/stills only when cleared for CC0 commercial ship
 
 ## Attack playback
 

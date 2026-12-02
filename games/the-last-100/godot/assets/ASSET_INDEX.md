@@ -94,18 +94,34 @@ Slice A bunker room panels and albedos: `assets/bunker/rooms/` (`room_*_panel.jp
 
 ## Looted industrial props (curated CC0)
 
-Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (deferred from bunker `_ready`; `bunker_loot_props.gd` is a shim): CSG albedo retints, optional `.glb`/`.gltf` `MESH_PLACEMENTS` for generator/storage/workshop/canteen/clinic/security, per-room MeshInstance stand-ins when imports are missing, AmbientSpark on the generator. Charcoal + steel; no purple neon. Do not delete curated folders under `props/3d/`.
+Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (deferred from bunker `_ready`; `bunker_loot_props.gd` is a shim): CSG albedo retints, `.glb`/`.gltf` `MESH_PLACEMENTS` for all ten rooms (starter + expandable), stand-ins when imports are missing, AmbientSpark on the generator, AmbientVentHaze on ventilation. Charcoal + steel; no purple neon. Do not delete curated folders under `props/3d/`.
 
 | Path | Contents | Rooms / use |
 | --- | --- | --- |
-| `props/3d/kaykit/` | KayKit space-base containers (+ `.bin`), cargo, lights, `spacebits_texture.png` (CC0) | Storage / canteen / clinic / security placements |
-| `props/3d/kaykit-furniture/` | KayKit furniture bits subset (CC0) | Canteen / clinic / dorm dressing (when placed) |
-| `props/3d/kenney-factory/` | Kenney factory boxes, machine, pipes, hopper, cone, cog, lever, floor button (CC0) | Generator, storage, workshop, clinic, security |
-| `props/3d/quaternius-scifi/` | Quaternius modular sci-fi subset (CC0) | Optional bunker prop expansion |
+| `props/3d/kaykit/` | KayKit space-base containers (+ `.bin`), cargo A/B packed, lights, `spacebits_texture.png` (CC0) | Storage / canteen / clinic / security / dorm / hydroponics |
+| `props/3d/kaykit-furniture/` | KayKit furniture bits subset (CC0) | Canteen / clinic / dorm cabinets, shelves, chairs, beds |
+| `props/3d/kenney-factory/` | Kenney factory boxes, machines, pipes, hoppers, cogs, levers, floor buttons (CC0) | Generator, storage, workshop, clinic, security, vent, water |
+| `props/3d/quaternius-scifi/` | Quaternius modular sci-fi props (crates, barrels, vents, fan, lights, access point, clamp, computer) (CC0) | All dressed rooms via `bunker_props.MESH_PLACEMENTS` |
 | `bunker/textures/` + `bunker/rooms/industrial/` | Industrial tile sheets (Kenney + curated OGA CC0) | Storage / workshop floors via `industrial_tiles.tres`; generator `FloorDetail` pad |
 | `ui/loot-icons/` + `ui/hud-icons/` | Idylwild + Kenney game-icon PNGs; HUD scrap/food/water/power | Reward juice bursts; compact/comfortable chip icons |
-| `effects/` | Smoke / spark PNGs from shared Kenney particle packs | `presentation_juice` loot burst + bunker AmbientSpark |
+| `effects/` | Kenney smoke / spark / flash / fire PNGs | `presentation_juice` loot burst + bunker AmbientSpark / AmbientVentHaze / RoomFireFx |
+| (procedural) | Red cylinder fire-extinguisher stand-ins in `bunker_props.gd` (optional mesh swap under `props/3d/.../fire-extinguisher*`) | Device bays; Incident extinguish loop |
+| `effects/cs5475/` | Curated cs5475 hit-spark + gold explosion sheets (CC0) | Juice burst fallbacks + AmbientSpark texture fallback |
+
+`bunker_props.gd` dresses generator / storage / workshop / canteen / clinic / security **plus** dormitory / ventilation / water-treatment / hydroponics (CSG albedo retints + mesh placements + stand-ins). Vent haze uses `smokeGrey0`. Phone action HUD layout unchanged (2-col tap targets).
 
 License notes live beside copies (`SOURCE.md`, Kenney `License.txt`). Materials: `industrial_tiles.tres`, `factory_steel_loot.tres`, `kaykit_crate.tres`. Engine index: `runtime/assets/LICENSE_INDEX.md`.
+
+## CC0 commercial ship audit (2026-12-02)
+
+Canonical exclude-from-ship mechanism: **`SHIP_EXCLUDE.md`** (do not delete large third-party trees; index + export filter).
+
+| Area | Verdict |
+| --- | --- |
+| Curated `props/3d/*`, industrial tiles / textures, Kenney+GAS effects, HUD SVGs/frames, brand logo, procedural `loot/items`, loot/HUD CC0 icons | **Ship-safe** (CC0 / project-original) |
+| `cinematics/intro-bunker*`, `intro-sealing*`, `*.mp4` under assets | **Exclude** (AI / unused archives) |
+| Attack Theora + cinematic mood stills + room panel JPGs | **Exclude-from-commercial-ship until replaced** (wired in presentation; AI/unclear) |
+| `runtime/.../sprites/restricted/atomic-realm-*` | **Never copy into this tree** |
+| FrameGauge / CrabbyConsole / Phantom | **Dev-only / skipped** — `tools/*-NOTE.md` |
 
 Godot writes `.import` sidecars on open. They are not required for the structure checks, and this index does not ship them.

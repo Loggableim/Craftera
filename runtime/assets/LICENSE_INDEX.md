@@ -30,15 +30,15 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/characters/kenney-toon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/toon-characters-1 | Yes | Author: Kenney (www.kenney.nl). Male/Female adventurer poses + tilesheets (HD/parts omitted) |
 | `sprites/characters/rgsdev-square` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hand-drawn-square-characters-animated-8-directions-top-down-free-cc0 | Yes | Author: rgsdev. Hero + Base Character (128×128, 8 directions) |
 | `sprites/characters/tbbk-hero-swordsman` | CC0 1.0 Universal (public domain dedication) | No (welcome) | https://opengameart.org/content/hero-swordsman | Yes | Author: tbbk. Full free zip (idle, run, jump, attack, slide, hurt/die sheets), filenames normalized to `hero_swordsman_*.png` |
-| `sprites/effects/cs5475-free-pixel-effects` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/cs5475/free-pixel-effects/ | Yes | Author: cs5475. 30 one-shot pixel VFX sheets (PNG+JSON+SpriteFrames). Paid itch effect packs are NOT CC0 — not vendored. |
+| `sprites/effects/cs5475-free-pixel-effects` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/cs5475/free-pixel-effects/ | Yes | Author: cs5475. 30 one-shot pixel VFX sheets (PNG+JSON+SpriteFrames). Presentation mirrors hit/gold subset under `games/the-last-100/godot/assets/effects/cs5475/`. Paid itch packs are NOT CC0 — not vendored. |
 | `sprites/effects/kenney-particles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/particle-pack-80-sprites | Yes | Author: Kenney (www.kenney.nl). Curated smoke / spark / fire / flame / star / circle / slash / trace subset (full pack ~9.5 MB not vendored) |
-| `sprites/effects/kenney-particles-last100` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/effects/kenney-particles-last100` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney. Curated spark/smoke/flash subset for The Last 100 presentation juice (Particle Pack / Smoke Particle Assets OGA mirrors). |
 | `sprites/effects/kenney-smoke-flash` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Sparse blackSmoke + flash frames + a few top-down tank smoke colors (full smoke pack ~13 MB not vendored) |
 | `sprites/kenney/impact-sounds` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/impact-sounds | Yes | Author: Kenney (www.kenney.nl). Metadata only — audio omitted to keep the shared library small. Fetch from kenney.nl if needed. |
 | `sprites/kenney/input-prompts` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/input-prompts | Yes | Author: Kenney (www.kenney.nl). Curated PNG subset: Keyboard & Mouse, Xbox Series, Generic, Touch, Flairs (Default+Double). OGA mirror excludes PlayStation g... |
 | `sprites/kenney/prototype-textures` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/prototype-textures | Yes | Author: Kenney (www.kenney.nl). All PNG prototype textures (81 files). Vector sources omitted. |
 | `sprites/kenney/ui-pack` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/ui-pack | Yes | Author: Kenney (www.kenney.nl). PNG sprites only (871 files). Vector/Font/Sounds omitted. |
-| `sprites/loot-items` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/loot-items` | Project original / CC0 1.0 | No | (see SOURCE.md) | Yes | Procedural PIL icons via `_gen_item_sprites.py` (not third-party; not generative-AI downloads). |
 | `sprites/oga/blarumyrran-chests` | CC0 1.0 | No (welcome) | https://opengameart.org/content/treasure-chests-32x32-and-16x16 | Yes | Author: Blarumyrran. Treasure chests 16/32. |
 | `sprites/oga/bonsai-gold-treasure` | CC0 1.0 | No (welcome) | https://opengameart.org/content/gold-treasure-icons-16x16 | Yes | Author: Bonsaiheldin. Gold/treasure 16×16 icons. |
 | `sprites/oga/buch-ui-pieces` | CC0 1.0 | No (welcome) | https://opengameart.org/content/ui-pieces | Yes | Author: Buch. Pixel HUD bars / UI pieces. |
@@ -58,7 +58,7 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/tiles/coldcoffee-factory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/factory-tileset-0 | Yes | Author: ColdCoffee. Large factory tilesheet (150×150 tiles) |
 | `sprites/tiles/fuzzywuzzie-bunker-office` | CC0 1.0 | No (welcome) | https://opengameart.org/content/bunker-office-tiles | Yes | Author: FuzzyWuzzie. Bunker office tilesheet |
 | `sprites/tiles/gimicko-industrial-punk` | CC0 1.0 | No (welcome) | https://gimicko.itch.io/industrial-punk | Yes | Author: GiMiCkO. 16×16 industrial cityscape tileset sheet |
-| `sprites/tiles/industrial` | CC0 1.0 (index / browse mirrors) | No (welcome) | (see SOURCE.md) | Yes | Index pointing at dedicated packs; leftover OGA sheet mirrors |
+| `sprites/tiles/industrial` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Aggregate OGA/itch mirrors (0x72, Kenney platformer industrial, rubberduck, tebruno, ColdCoffee, Spring Spring). Upstream verified 2026-12-02. Prefer dedicated pack folders for new work. |
 | `sprites/tiles/kenney-platformer-industrial` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-pack-industrial-100 | Yes | Author: Kenney. Tilesheets + curated PNG subset |
 | `sprites/tiles/kenney-roguelike-cave` | CC0 1.0 | No (welcome) | https://opengameart.org/content/roguelike-caves-dungeons-pack | Yes | Author: Kenney (www.kenney.nl). Full spritesheet(s) from the pack (~189 KB ZIP; underground walls/ores/doors) |
 | `sprites/tiles/omniclause-1bit-scifi` | CC0 1.0 | No (welcome) | https://omniclause.itch.io/1-bit-sci-fi | Yes | Author: Omniclause. 1-bit sci-fi tileset + animated PNG strips |
@@ -70,7 +70,7 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/ui/headquarters-playful-inputs` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/head-quarters/playful-inputs-ui-kit/ | Yes | Author: Head Quarters (AmauryH). Dark theme PNG 64px only: Keyboard & Mouse + Generic + Xbox. |
 | `sprites/ui/idylwild-inventory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/idylwilds-inventory | Yes | Author: Idylwild. Curated 32x32 icons useful as scrap/metal/food/tools (ingots, ores, apple, bread, bucket, mug, pickaxe, …) |
 | `sprites/ui/kenney-game-icons` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Small black/white 2x PNG subset (power, gear, wrench, warning, coin, cpu, cloud, key, locked, pause, …) |
-| `sprites/ui/kenney-pixel-ui` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/ui/kenney-pixel-ui` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/pixel-ui-pack | Yes | Author: Kenney (www.kenney.nl). Pixel UI Pack (OGA mirror available). |
 | `sprites/ui/last100-hud-png` | CC0 1.0 (derived from upstream CC0 packs listed below) | No (welcome) | (see SOURCE.md) | Yes |  |
 | `sprites/ui/oga-food-icons` | CC0 1.0 (compiled / source packs CC0) | No (welcome) | (see SOURCE.md) | Yes | Curated handful (apple, bread, water mug, drinks, soup, takeout, elements) — not the full food-ocal tree |
 | `sprites/ui/softwave-spaceworm` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/softwave/space-worm-retro-gui-theme/ | Yes | Author: Softwave. Retro GUI theme PNGs + .tres + fonts; Godot .import omitted. |
@@ -98,7 +98,16 @@ Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live u
 | `sprites/tiles/` | Industrial / bunker / sci-fi 2D tilesets (CC0 packs) |
 | `sprites/ui/dumivid-mechanized-magic/` | Mechanized HUD frames/icons (GAS CC0) |
 | `sprites/ui/softwave-spaceworm/` | Retro terminal-style Godot GUI theme (GAS CC0) |
-| `sprites/effects/cs5475-free-pixel-effects/` | Pixel explosion / spark VFX sheets (GAS CC0) |
+| `sprites/effects/cs5475-free-pixel-effects/` | Pixel explosion / spark VFX sheets (GAS CC0); presentation mirrors a tiny hit/gold subset under `games/the-last-100/godot/assets/effects/cs5475/` |
 
 Atomic Realm FREE stays under `sprites/restricted/` only — **not** for shipping The Last 100.
+
+## The Last 100 ship audit (2026-12-02)
+
+Presentation exclude-from-ship list + export notes: `games/the-last-100/godot/assets/SHIP_EXCLUDE.md`.
+
+- Industrial tiles (including aggregate `sprites/tiles/industrial/` and game mirrors): **CC0 verified**.
+- UAL / GAS CC0 packs: ship-safe when curated into the game tree.
+- FrameGauge / CrabbyConsole / Phantom Console: **not vendored** — see `tools/*-NOTE.md` (MIT / skip / adopt-dev-only).
+- AI cinematic videos + unclear mood plates: **exclude / replace** before commercial binary (see SHIP_EXCLUDE).
 
