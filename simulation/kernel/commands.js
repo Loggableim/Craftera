@@ -18,6 +18,18 @@ const {
   consume,
   transfer,
 } = require('./resources');
+const {
+  defineSkill,
+  grantProficiency,
+  forgetProficiency,
+  teach,
+  createRecord,
+  grantAccess,
+  revokeAccess,
+  destroyRecord,
+  studyRecord,
+  perform,
+} = require('./knowledge');
 
 /**
  * Generic commands. They carry no scenario rules. Resource, need, and health
@@ -62,6 +74,24 @@ function assertToken(value, index, field) {
 function assertPositiveAmount(amount, index) {
   if (!Number.isSafeInteger(amount) || amount < 1) {
     fail('invalid-payload', `commands[${index}].payload.amount must be a positive safe integer`);
+  }
+}
+
+function assertPositiveLevel(level, index) {
+  if (!Number.isSafeInteger(level) || level < 1) {
+    fail('invalid-payload', `commands[${index}].payload.level must be a positive safe integer`);
+  }
+}
+
+function assertPositiveTicks(ticks, index) {
+  if (!Number.isSafeInteger(ticks) || ticks < 1) {
+    fail('invalid-payload', `commands[${index}].payload.ticks must be a positive safe integer`);
+  }
+}
+
+function assertRecordId(recordId, index) {
+  if (typeof recordId !== 'string' || recordId.length === 0) {
+    fail('invalid-payload', `commands[${index}].payload.record must be a non-empty string`);
   }
 }
 
@@ -241,6 +271,83 @@ function applyCloseHealth(state, payload, index) {
   return closeHealth(state, payload.id);
 }
 
+function applyDefineSkill(state, payload, index) {
+  assertKeys(payload, ['name'], ['prerequisites'], index);
+  assertToken(payload.name, index, 'name');
+  const prerequisites = Object.hasOwn(payload, 'prerequisites') ? payload.prerequisites : [];
+  if (!Array.isArray(prerequisites)) {
+    fail('invalid-payload', `commands[${index}].payload.prerequisites must be an array`);
+  }
+  return defineSkill(state, payload.name, prerequisites);
+}
+
+function applyGrantProficiency(state, payload, index) {
+  assertKeys(payload, ['id', 'skill', 'level'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.skill, index, 'skill');
+  assertPositiveLevel(payload.level, index);
+  return grantProficiency(state, payload.id, payload.skill, payload.level);
+}
+
+function applyForgetProficiency(state, payload, index) {
+  assertKeys(payload, ['id', 'skill'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.skill, index, 'skill');
+  return forgetProficiency(state, payload.id, payload.skill);
+}
+
+function applyTeach(state, payload, index) {
+  assertKeys(payload, ['teacher', 'learner', 'skill', 'ticks'], [], index);
+  assertEntityId(payload.teacher, index, 'teacher');
+  assertEntityId(payload.learner, index, 'learner');
+  assertToken(payload.skill, index, 'skill');
+  assertPositiveTicks(payload.ticks, index);
+  return teach(state, payload.teacher, payload.learner, payload.skill, payload.ticks);
+}
+
+function applyCreateRecord(state, payload, index) {
+  assertKeys(payload, ['id', 'skill'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.skill, index, 'skill');
+  return createRecord(state, payload.id, payload.skill);
+}
+
+function applyGrantAccess(state, payload, index) {
+  assertKeys(payload, ['record', 'id'], [], index);
+  assertRecordId(payload.record, index);
+  assertEntityId(payload.id, index);
+  return grantAccess(state, payload.record, payload.id);
+}
+
+function applyRevokeAccess(state, payload, index) {
+  assertKeys(payload, ['record', 'id'], [], index);
+  assertRecordId(payload.record, index);
+  assertEntityId(payload.id, index);
+  return revokeAccess(state, payload.record, payload.id);
+}
+
+function applyDestroyRecord(state, payload, index) {
+  assertKeys(payload, ['record'], [], index);
+  assertRecordId(payload.record, index);
+  return destroyRecord(state, payload.record);
+}
+
+function applyStudyRecord(state, payload, index) {
+  assertKeys(payload, ['id', 'record', 'ticks'], [], index);
+  assertEntityId(payload.id, index);
+  assertRecordId(payload.record, index);
+  assertPositiveTicks(payload.ticks, index);
+  return studyRecord(state, payload.id, payload.record, payload.ticks);
+}
+
+function applyPerform(state, payload, index) {
+  assertKeys(payload, ['id', 'skill', 'level'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.skill, index, 'skill');
+  assertPositiveLevel(payload.level, index);
+  return perform(state, payload.id, payload.skill, payload.level);
+}
+
 const HANDLERS = {
   advance: applyAdvance,
   'change-health': applyChangeHealth,
@@ -250,15 +357,25 @@ const HANDLERS = {
   'close-need': applyCloseNeed,
   consume: applyConsume,
   'create-entity': applyCreateEntity,
+  'create-record': applyCreateRecord,
   'define-resource': applyDefineResource,
+  'define-skill': applyDefineSkill,
+  'destroy-record': applyDestroyRecord,
   'draw-random': applyDrawRandom,
+  'forget-proficiency': applyForgetProficiency,
+  'grant-access': applyGrantAccess,
+  'grant-proficiency': applyGrantProficiency,
   'open-health': applyOpenHealth,
   'open-inventory': applyOpenInventory,
   'open-need': applyOpenNeed,
+  perform: applyPerform,
   produce: applyProduce,
   'remove-component': applyRemoveComponent,
   'remove-entity': applyRemoveEntity,
+  'revoke-access': applyRevokeAccess,
   'set-component': applySetComponent,
+  'study-record': applyStudyRecord,
+  teach: applyTeach,
   transfer: applyTransfer,
 };
 

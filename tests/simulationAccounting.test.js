@@ -177,12 +177,12 @@ function prepared() {
   ]);
 }
 
-test('schema 2 accounting tables start empty', () => {
-  assert.strictEqual(SCHEMA_VERSION, 2);
+test('accounting tables start empty', () => {
+  assert.strictEqual(SCHEMA_VERSION, 3);
   assert.strictEqual(contract.SCHEMA_VERSION, 1);
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(state.schemaVersion, 2);
+  assert.strictEqual(state.schemaVersion, 3);
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
   assert.deepStrictEqual(state.resources, {});
   assert.deepStrictEqual(state.inventories, {});
@@ -199,6 +199,10 @@ test('schema 2 accounting tables start empty', () => {
   assert.deepStrictEqual(after.inventories, {});
   assert.deepStrictEqual(after.needs, {});
   assert.deepStrictEqual(after.health, {});
+  assert.deepStrictEqual(after.skills, {});
+  assert.deepStrictEqual(after.proficiency, {});
+  assert.deepStrictEqual(after.records, {});
+  assert.strictEqual(after.nextRecordSeq, 1);
   assert.strictEqual(after.tick, 2);
   assert.strictEqual(after.journal[2].type, 'random-drawn');
   for (const type of [

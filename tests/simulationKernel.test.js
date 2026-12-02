@@ -115,8 +115,8 @@ test('xoshiro128** reference step does not mutate its input', () => {
 test('fresh kernel state is only the canonical schema', () => {
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(SCHEMA_VERSION, 2);
-  assert.strictEqual(kernel.schemaVersion, 2);
+  assert.strictEqual(SCHEMA_VERSION, 3);
+  assert.strictEqual(kernel.schemaVersion, 3);
   assert.strictEqual(ID_STRATEGY, contract.ID_STRATEGY);
   assert.strictEqual(kernel.idStrategy, 'deterministic-counter-from-seed');
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
@@ -129,18 +129,28 @@ test('fresh kernel state is only the canonical schema', () => {
     'close-need',
     'consume',
     'create-entity',
+    'create-record',
     'define-resource',
+    'define-skill',
+    'destroy-record',
     'draw-random',
+    'forget-proficiency',
+    'grant-access',
+    'grant-proficiency',
     'open-health',
     'open-inventory',
     'open-need',
+    'perform',
     'produce',
     'remove-component',
     'remove-entity',
+    'revoke-access',
     'set-component',
+    'study-record',
+    'teach',
     'transfer',
   ]);
-  assert.strictEqual(state.schemaVersion, 2);
+  assert.strictEqual(state.schemaVersion, 3);
   assert.strictEqual(state.seed, 1);
   assert.strictEqual(state.tick, 0);
   assert.strictEqual(kernel.tick, 0);
@@ -150,6 +160,10 @@ test('fresh kernel state is only the canonical schema', () => {
   assert.deepStrictEqual(state.inventories, {});
   assert.deepStrictEqual(state.needs, {});
   assert.deepStrictEqual(state.health, {});
+  assert.deepStrictEqual(state.skills, {});
+  assert.deepStrictEqual(state.proficiency, {});
+  assert.deepStrictEqual(state.records, {});
+  assert.strictEqual(state.nextRecordSeq, 1);
   assert.deepStrictEqual(state.journal, []);
   assert.strictEqual(state.rng.algorithm, 'xoshiro128**');
   assert.strictEqual(state.rng.s.length, 4);
@@ -516,6 +530,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'ids.js',
     'index.js',
     'journal.js',
+    'knowledge.js',
     'names.js',
     'needs.js',
     'resources.js',

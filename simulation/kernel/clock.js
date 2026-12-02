@@ -4,7 +4,7 @@ const { fail } = require('./errors');
 
 /**
  * Logical tick. Wall-clock timers are not part of the kernel.
- * The only way to move time is the `advance` command.
+ * Time moves only when a command names a positive step.
  */
 
 function assertTick(tick) {

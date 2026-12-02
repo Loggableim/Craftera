@@ -7,6 +7,8 @@
  * ordered command application, and an append-only event journal.
  * Resource inventories, needs, and health change only when a command says so.
  * A tick does not consume stock or move stats.
+ * Proficiency changes only through grant, forget, teach, or study.
+ * A tick does not restore a level that was forgotten.
  * Scenario rules, save files, and presentation stay outside.
  *
  * Committed state is replaced only after a whole `apply` or `applyEnvelope`
