@@ -1,0 +1,73 @@
+[gd_scene load_steps=4 format=3]
+
+; Victory presentation stub. Not a kernel outcome and not a playable game.
+; Continue opens the main menu. Retry opens the bunker cutaway.
+
+[ext_resource type="Script" path="res://scripts/outcome_stub.gd" id="1_outcome"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/cinematics/ASSET_CINEMATIC_VICTORY.jpg" id="3_still"]
+
+[node name="Victory" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_outcome")
+
+[node name="Still" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_still")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Caption" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 20
+text = "Victory — presentation stub. Not a kernel outcome."
+
+[node name="Bar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -64.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="ContinueButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+text = "Continue"
+tooltip_text = "Returns to the main menu. Does not record a score."
+
+[node name="RetryButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+text = "Retry"
+tooltip_text = "Returns to the bunker cutaway. Does not rewind a host snapshot."
+
+[connection signal="pressed" from="Bar/ContinueButton" to="." method="continue_to_menu"]
+[connection signal="pressed" from="Bar/RetryButton" to="." method="retry_bunker"]

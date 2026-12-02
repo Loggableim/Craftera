@@ -129,10 +129,11 @@ test('theme tokens use dark charcoal and gold accents', () => {
   assert.match(theme, /Last100\/constants\/touch_min_height = 48/);
 });
 
-test('README states presentation-only and that Godot may be missing on CI', () => {
+test('README states presentation role and that Godot may be missing on CI', () => {
   const readme = read('README.md');
-  assert.match(readme, /presentation-only/i);
-  assert.match(readme, /not a playable game/i);
+  assert.match(readme, /presentation/i);
+  assert.match(readme, /not a finished playable bunker/i);
+  assert.match(readme, /DESKTOP_SIDECAR/);
   assert.match(readme, /JavaScript kernel/);
   assert.match(readme, /may be missing on CI/i);
   assert.match(readme, /do not spawn `godot`/i);
@@ -182,16 +183,19 @@ test('HUD snapshot binder exposes apply_snapshot and content chip ids', () => {
   assert.match(binder, /"alerts"/);
   assert.match(binder, /Last100AlertCaution/);
   assert.match(binder, /Last100AlertCritical/);
-  assert.match(binder, /button\.disabled = true/);
+  assert.match(binder, /button\.disabled = not enabled/);
+  assert.match(binder, /func set_time_controls_enabled/);
   assert.match(binder, /const UNBOUND := "—"/);
   assert.match(hud, /func apply_snapshot\(snapshot: Dictionary\)/);
   assert.match(hud, /Last100HudBinder\.apply_snapshot/);
+  assert.match(hud, /advance_pressed|pause_pressed/);
   assert.match(root, /get_node_or_null\("HUD"\)/);
   assert.match(root, /hud\.apply_snapshot\(snapshot\)/);
   assert.match(readme, /apply_snapshot\(snapshot: Dictionary\)/);
-  assert.match(readme, /not a playable game/i);
-  assert.doesNotMatch(binder, /simulation\/kernel|gold_balance|disabled = false|func tick\s*\(/);
-  assert.doesNotMatch(hud, /simulation\/kernel|disabled = false/);
+  assert.match(readme, /not a finished playable bunker/i);
+  assert.match(readme, /DESKTOP_SIDECAR/);
+  assert.doesNotMatch(binder, /simulation\/kernel|gold_balance|func tick\s*\(/);
+  assert.doesNotMatch(hud, /simulation\/kernel/);
 });
 
 test('network overlay ghost lines stay off until toggled', () => {
@@ -224,7 +228,9 @@ test('network overlay ghost lines stay off until toggled', () => {
 test('presentation status and crew shell stay unbound', () => {
   const status = fs.readFileSync(path.join(PRESENTATION, 'PRESENTATION_STATUS.md'), 'utf8');
   const crew = read('ui/crew_builder_shell.tscn');
-  assert.match(status, /not a playable game/i);
+  assert.match(status, /not a finished playable bunker/i);
+  assert.match(status, /desktop-only sidecar/i);
+  assert.match(status, /Android cannot/i);
   assert.match(status, /may be missing/i);
   assert.match(status, /does \*\*not\*\* spawn `godot`/);
   assert.match(status, /apply_snapshot/);
@@ -388,7 +394,7 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(status, /Authority stays in the JavaScript host and kernel/);
   assert.match(status, /go_next\(\)/);
   assert.match(status, /go_back\(\)/);
-  assert.match(status, /not a playable vertical slice/i);
+  assert.match(status, /not a playable vertical slice|finished vertical slice/i);
 });
 
 test('attack interstitial is a presentation beat from the bunker chrome', () => {
@@ -419,6 +425,62 @@ test('attack interstitial is a presentation beat from the bunker chrome', () => 
   assert.match(status, /not playable combat/i);
 });
 
+test('victory and game-over scenes are presentation stubs', () => {
+  const victory = read('scenes/victory.tscn');
+  const gameOver = read('scenes/game_over.tscn');
+  const script = read('scripts/outcome_stub.gd');
+  const attack = read('scenes/attack_interstitial.tscn');
+  const attackScript = read('scripts/attack_interstitial.gd');
+  const chrome = read('scenes/flow_chrome.tscn');
+  const flow = read('scripts/scene_flow.gd');
+  const status = read('PRESENTATION_STATUS.md');
+  const catalog = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'CINEMATICS.md'), 'utf8');
+
+  assert.match(victory, /ASSET_CINEMATIC_VICTORY\.jpg/);
+  assert.match(victory, /text = "Continue"/);
+  assert.match(victory, /text = "Retry"/);
+  assert.match(victory, /presentation stub/i);
+  assert.match(victory, /method="continue_to_menu"/);
+  assert.match(victory, /method="retry_bunker"/);
+  assert.match(gameOver, /ASSET_CINEMATIC_GAME_OVER\.jpg/);
+  assert.match(gameOver, /text = "Continue"/);
+  assert.match(gameOver, /text = "Retry"/);
+  assert.match(gameOver, /presentation stub/i);
+  assert.match(gameOver, /method="continue_to_menu"/);
+  assert.match(gameOver, /method="retry_bunker"/);
+  assert.match(script, /godot-presentation/);
+  assert.match(script, /func continue_to_menu\(\)/);
+  assert.match(script, /func retry_bunker\(\)/);
+  assert.match(script, /main_menu\.tscn/);
+  assert.match(script, /bunker_cutaway\.tscn/);
+  assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|disabled = false|gold_balance/);
+
+  assert.match(attack, /text = "Victory"/);
+  assert.match(attack, /text = "Game over"/);
+  assert.match(attack, /method="open_victory"/);
+  assert.match(attack, /method="open_game_over"/);
+  assert.match(attackScript, /victory\.tscn/);
+  assert.match(attackScript, /game_over\.tscn/);
+  assert.match(chrome, /text = "Victory"/);
+  assert.match(chrome, /text = "Game over"/);
+  assert.match(chrome, /method="open_victory"/);
+  assert.match(chrome, /method="open_game_over"/);
+  assert.match(flow, /const SCENE_VICTORY := "res:\/\/scenes\/victory\.tscn"/);
+  assert.match(flow, /const SCENE_GAME_OVER := "res:\/\/scenes\/game_over\.tscn"/);
+  assert.match(flow, /func open_victory\(\)/);
+  assert.match(flow, /func open_game_over\(\)/);
+  assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /scenes\/victory\.tscn|scenes\/game_over\.tscn/);
+  assert.doesNotMatch(read('scenes/main_menu.tscn'), /scenes\/victory\.tscn|scenes\/game_over\.tscn/);
+  assert.doesNotMatch(read('scenes/crew_builder.tscn'), /scenes\/victory\.tscn|scenes\/game_over\.tscn/);
+  assert.match(status, /victory\.tscn/);
+  assert.match(status, /game_over\.tscn/);
+  assert.match(status, /Not a kernel outcome/);
+  assert.match(catalog, /scenes\/victory\.tscn/);
+  assert.match(catalog, /scenes\/game_over\.tscn/);
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_VICTORY.jpg')));
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_GAME_OVER.jpg')));
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];
@@ -428,4 +490,40 @@ test('presentation tree does not implement the simulation kernel', () => {
   const joined = scripts.join('\n');
   assert.doesNotMatch(joined, /func tick\s*\(/);
   assert.doesNotMatch(joined, /simulation\/kernel/);
+});
+
+test('bunker Scavenge button opens an offline presentation mini-loop', () => {
+  const cutaway = read('scenes/bunker_cutaway.tscn');
+  const scene = read('scenes/scavenge_sweep.tscn');
+  const play = read('scripts/scavenge_sweep_play.gd');
+  const rules = read('scripts/scavenge_sweep_rules.gd');
+  const launch = read('scripts/scavenge_demo_launch.gd');
+  const state = read('scripts/scavenge_demo_state.gd');
+  const report = read('scripts/host_report_stub.gd');
+  const status = read('PRESENTATION_STATUS.md');
+  assert.match(cutaway, /text = "Scavenge"/);
+  assert.match(cutaway, /scavenge_demo_launch\.gd/);
+  assert.match(cutaway, /scenes\/hud\.tscn/);
+  assert.match(launch, /scenes\/scavenge_sweep\.tscn/);
+  assert.match(scene, /scavenge_sweep_play\.gd/);
+  assert.match(scene, /Sweep lane 0/);
+  assert.match(scene, /Pass/);
+  assert.match(play, /Last100ScavengeSweepRules/);
+  assert.match(play, /Last100ScavengeDemoState\.record_finish/);
+  assert.match(play, /user:\/\/scavenge_input_log\.json/);
+  assert.match(play, /appliedToKernel/);
+  assert.match(rules, /class_name Last100ScavengeSweepRules/);
+  assert.match(rules, /scavenge-sweep/);
+  assert.match(rules, /"appliedToKernel": false/);
+  assert.match(rules, /spare-parts/);
+  assert.match(state, /presentation_food_bonus/);
+  assert.match(state, /apply_presentation_bonus/);
+  assert.match(state, /not kernel/i);
+  assert.match(report, /Last100ScavengeDemoState\.apply_presentation_bonus/);
+  assert.match(status, /Scavenge Sweep demo/);
+  assert.match(status, /presentation only/i);
+  assert.doesNotMatch(play, /simulation\/kernel|createKernel|OS\.execute/);
+  assert.doesNotMatch(rules, /simulation\/kernel|createKernel/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'score-last100-minigame.js')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'host', 'scoreMinigameLog.js')));
 });

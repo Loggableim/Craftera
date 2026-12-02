@@ -14,8 +14,8 @@ Godot 4 core video playback is Theora. MP4 masters stay in `design/cinematics/`.
 | `ASSET_CINEMATIC_ATTACK_STILL` | `cinematics/attack-approach.jpg` (alias `ASSET_CINEMATIC_ATTACK_STILL.jpg`) | still | Raiders approach a blast door; turret silhouettes on the ridge. Hidden `AttackStill` on `intro.tscn`. |
 | `ASSET_CINEMATIC_ATTACK` | `cinematics/ASSET_CINEMATIC_ATTACK.mp4` (Godot: `ASSET_CINEMATIC_ATTACK.ogv`) | video | Image-to-video from the attack still. Hook: `scenes/intro.tscn` `AttackVideo` (`VideoStreamTheora` `.ogv`), autoplay off, starts hidden. |
 | `ASSET_CINEMATIC_MAIN_MENU_HERO` | `cinematics/ASSET_CINEMATIC_MAIN_MENU_HERO.jpg` | still | Main-menu establishing hillside / blast-door glow. Baked title lettering is **not** a UI spec. |
-| `ASSET_CINEMATIC_VICTORY` | `cinematics/ASSET_CINEMATIC_VICTORY.jpg` | still | Survival / thriving-bunker mood. No victory screen is wired. |
-| `ASSET_CINEMATIC_GAME_OVER` | `cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | still | Extinction / failed-bunker mood. No game-over screen is wired. |
+| `ASSET_CINEMATIC_VICTORY` | `cinematics/ASSET_CINEMATIC_VICTORY.jpg` | still | Survival / thriving-bunker mood. Hook: `scenes/victory.tscn`. Presentation stub. |
+| `ASSET_CINEMATIC_GAME_OVER` | `cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | still | Extinction / failed-bunker mood. Hook: `scenes/game_over.tscn`. Presentation stub. |
 | `ASSET_CINEMATIC_REFUGEE_AT_DOOR` | `cinematics/ASSET_CINEMATIC_REFUGEE_AT_DOOR.jpg` | still | Refugee arrival at the threshold. Refugees are a later system; this is mood only. |
 | `ASSET_CINEMATIC_HYDROPONICS` | `cinematics/ASSET_CINEMATIC_HYDROPONICS.jpg` | still | Hydroponics bay, matching the approved room-closeup direction. |
 
@@ -31,7 +31,9 @@ Direction plates that are **not** cinematics remain in `design/mockups/`.
 | --- | --- | --- | --- |
 | `Intro/Video` | `VideoStreamPlayer` | `res://assets/cinematics/intro-bunker.ogv` | Scene open calls `play_intro()`. `autoplay = false`. `finished` returns to the main menu. |
 | `Intro/AttackVideo` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Hidden on the intro scene. The dedicated attack interstitial is `scenes/attack_interstitial.tscn`. |
-| `AttackInterstitial/Video` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Scene open calls `play_attack()`. `autoplay = false`. Still underneath. Back returns to the bunker. |
+| `AttackInterstitial/Video` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Scene open calls `play_attack()`. `autoplay = false`. Still underneath. Back returns to the bunker. Victory / Game over open presentation stubs. |
+| `Victory/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_VICTORY.jpg` | Presentation stub. Continue → main menu. Retry → bunker. Not a kernel win. |
+| `GameOver/Still` | `TextureRect` | `res://assets/cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | Presentation stub. Continue → main menu. Retry → bunker. Not a kernel loss. |
 | `Intro/AttackStill` | `TextureRect` | `res://assets/cinematics/attack-approach.jpg` | Unbound. Hidden. Not an interstitial trigger. |
 | `Intro/SkipButton` | `Button` | — | Disabled. Tooltip states it does not skip. |
 | `Intro/MenuButton` | `Button` | — | Returns to `main_menu.tscn`. Does not accept a crew. |
@@ -57,6 +59,6 @@ Optional follow-ups, also unauthored: crew-builder mood, site-selection exterior
 - No extracted still from `intro-bunker.mp4`.
 - Main-menu hero still includes baked unreadable title lettering. Godot labels must overlay a recrop, or the still should be regenerated without type.
 - Theora `.ogv` copies exist for Godot (`libtheora`, video only). The editor was not opened to confirm decode. MP4 masters remain in `design/cinematics/`. Godot still also has unused MP4 copies.
-- Victory, game-over, refugee, and hydroponics stills have no scene. They are catalog art only.
+- Refugee and hydroponics stills have no scene. They are catalog art only.
 - Attack interstitial is a Godot scene from the bunker Attack button. It is not triggered by tower-defense rules or the host.
 - Trade, teaching, and epidemic clips are shot-listed only.

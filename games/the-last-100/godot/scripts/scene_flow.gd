@@ -13,6 +13,8 @@ const SCENE_CREW_BUILDER := "res://scenes/crew_builder.tscn"
 const SCENE_BUNKER_CUTAWAY := "res://scenes/bunker_cutaway.tscn"
 const SCENE_INTRO := "res://scenes/intro.tscn"
 const SCENE_ATTACK := "res://scenes/attack_interstitial.tscn"
+const SCENE_VICTORY := "res://scenes/victory.tscn"
+const SCENE_GAME_OVER := "res://scenes/game_over.tscn"
 
 @export var flow_screen: String = ""
 
@@ -33,6 +35,16 @@ func go_next() -> void:
 func open_intro() -> void:
 	# Opens the intro VideoStreamPlayer scene. Does not tick the world.
 	_change(SCENE_INTRO)
+
+
+func open_victory() -> void:
+	# Presentation stub. Does not record a kernel win.
+	_change(SCENE_VICTORY)
+
+
+func open_game_over() -> void:
+	# Presentation stub. Does not record a kernel loss.
+	_change(SCENE_GAME_OVER)
 
 
 func go_back() -> void:

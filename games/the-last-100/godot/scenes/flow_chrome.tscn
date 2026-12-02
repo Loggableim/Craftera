@@ -18,7 +18,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = -112.0
-offset_right = 760.0
+offset_right = 1100.0
 offset_bottom = -48.0
 grow_vertical = 0
 mouse_filter = 2
@@ -37,6 +37,18 @@ layout_mode = 2
 text = "Attack"
 tooltip_text = "Opens the attack interstitial clip. Not playable combat. Does not tick the kernel."
 
+[node name="VictoryButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+text = "Victory"
+tooltip_text = "Opens the victory presentation stub. Not a kernel outcome."
+
+[node name="GameOverButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+text = "Game over"
+tooltip_text = "Opens the game-over presentation stub. Not a kernel outcome."
+
 [node name="Authority" type="Label" parent="Bar"]
 custom_minimum_size = Vector2(280, 48)
 layout_mode = 2
@@ -51,3 +63,5 @@ text = "Scene flow only. Authority stays in the JavaScript host and kernel."
 
 [connection signal="pressed" from="Bar/BackButton" to="." method="go_back"]
 [connection signal="pressed" from="Bar/NextButton" to="." method="go_next"]
+[connection signal="pressed" from="Bar/VictoryButton" to="." method="open_victory"]
+[connection signal="pressed" from="Bar/GameOverButton" to="." method="open_game_over"]
