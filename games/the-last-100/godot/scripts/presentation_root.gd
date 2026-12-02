@@ -24,7 +24,7 @@ func submit_command(_type: String, _payload: Dictionary) -> void:
 
 
 func go_next() -> void:
-	# Forwards to the flow bar. This screen has no next scene.
+	# Forwards to the flow bar. Opens the attack interstitial. Not combat.
 	var flow := get_node_or_null("FlowChrome")
 	if flow and flow.has_method("go_next"):
 		flow.go_next()

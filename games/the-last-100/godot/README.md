@@ -31,7 +31,8 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `data/intro_flow_stub.json`, `data/slice_a_host_report.json` | Display-only JSON. Godot does not spawn Node. JS bridge missing |
 | `scripts/scene_flow.gd` | `go_next()`, `go_back()`, and `open_intro()` change scenes only |
 | `scenes/network_overlay.tscn`, `scripts/network_overlay.gd` | Temporary power/water/air ghost lines, default off |
-| `scenes/intro.tscn`, `scripts/intro.gd` | Intro and attack Theora `.ogv` `VideoStreamPlayer` hooks, autoplay off, Skip disabled |
+| `scenes/intro.tscn`, `scripts/intro.gd` | Intro Theora `.ogv` hook, autoplay off, Skip disabled |
+| `scenes/attack_interstitial.tscn` | Attack mood clip from bunker **Attack**; not playable combat |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
 | `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle-drag |

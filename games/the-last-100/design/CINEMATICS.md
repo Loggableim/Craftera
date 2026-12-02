@@ -23,19 +23,22 @@ Direction plates that are **not** cinematics remain in `design/mockups/`.
 
 ## Godot VideoStreamPlayer hook points
 
-`scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene then calls `play_intro()`. Skip stays disabled. `play_attack()` is still not called. No host event plays these clips. Theora `.ogv` files exist; the editor/runtime was not spawned to prove they play.
+`scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene then calls `play_intro()`. Skip stays disabled.
+
+`scenes/attack_interstitial.tscn` is a presentation-only beat. The bunker flow chrome **Attack** button (`go_next()` from `bunker_cutaway`) changes to that scene. Opening it calls `play_attack()` on `ASSET_CINEMATIC_ATTACK.ogv`. Back and clip `finished` return to the cutaway. Not playable combat. No host event and no tower-defense rule plays the clip. Theora `.ogv` files exist; the editor/runtime was not spawned to prove they play.
 
 | Node | Type | Stream / texture | Bound? |
 | --- | --- | --- | --- |
 | `Intro/Video` | `VideoStreamPlayer` | `res://assets/cinematics/intro-bunker.ogv` | Scene open calls `play_intro()`. `autoplay = false`. `finished` returns to the main menu. |
-| `Intro/AttackVideo` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Unbound. Hidden. `autoplay = false`. `Intro.play_attack()` exists and is not called at startup. |
+| `Intro/AttackVideo` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Hidden on the intro scene. The dedicated attack interstitial is `scenes/attack_interstitial.tscn`. |
+| `AttackInterstitial/Video` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv` | Scene open calls `play_attack()`. `autoplay = false`. Still underneath. Back returns to the bunker. |
 | `Intro/AttackStill` | `TextureRect` | `res://assets/cinematics/attack-approach.jpg` | Unbound. Hidden. Not an interstitial trigger. |
 | `Intro/SkipButton` | `Button` | — | Disabled. Tooltip states it does not skip. |
 | `Intro/MenuButton` | `Button` | — | Returns to `main_menu.tscn`. Does not accept a crew. |
 
 Not done:
 
-- Dedicated tower-defense interstitial: call `play_attack()` before a TD level. Slice A does not include TD.
+- Dedicated tower-defense rules: the interstitial is a mood clip only. Slice A does not include TD combat.
 
 ## Shot list — not generated
 
@@ -55,5 +58,5 @@ Optional follow-ups, also unauthored: crew-builder mood, site-selection exterior
 - Main-menu hero still includes baked unreadable title lettering. Godot labels must overlay a recrop, or the still should be regenerated without type.
 - Theora `.ogv` copies exist for Godot (`libtheora`, video only). The editor was not opened to confirm decode. MP4 masters remain in `design/cinematics/`. Godot still also has unused MP4 copies.
 - Victory, game-over, refugee, and hydroponics stills have no scene. They are catalog art only.
-- Attack interstitial is not triggered by tower-defense rules or the host.
+- Attack interstitial is a Godot scene from the bunker Attack button. It is not triggered by tower-defense rules or the host.
 - Trade, teaching, and epidemic clips are shot-listed only.

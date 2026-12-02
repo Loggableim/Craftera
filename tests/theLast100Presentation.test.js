@@ -341,7 +341,9 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(nextFn, /SCENE_CREW_BUILDER/);
   assert.match(nextFn, /flow_screen == "crew_builder"/);
   assert.match(nextFn, /SCENE_BUNKER_CUTAWAY/);
-  assert.doesNotMatch(nextFn, /flow_screen == "bunker_cutaway"/);
+  assert.match(nextFn, /flow_screen == "bunker_cutaway"/);
+  assert.match(nextFn, /SCENE_ATTACK/);
+  assert.match(flow, /const SCENE_ATTACK := "res:\/\/scenes\/attack_interstitial\.tscn"/);
   assert.match(backFn, /flow_screen == "crew_builder"/);
   assert.match(backFn, /SCENE_MAIN_MENU/);
   assert.match(backFn, /flow_screen == "bunker_cutaway"/);
@@ -371,12 +373,11 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
 
   assert.match(chrome, /flow_screen = "bunker_cutaway"/);
   assert.match(chrome, /text = "Back — Crew builder"/);
-  assert.match(chrome, /text = "Next — unbound"/);
-  assert.match(chrome, /disabled = true/);
+  assert.match(chrome, /text = "Attack"/);
   assert.match(chrome, /method="go_back"/);
   assert.match(chrome, /method="go_next"/);
   assert.match(chrome, /Authority stays in the JavaScript host and kernel/);
-  assert.doesNotMatch(chrome, /disabled = false|crew_builder_shell|2x|5x|scenes\/intro\.tscn/);
+  assert.doesNotMatch(chrome, /Next — unbound|disabled = true|disabled = false|crew_builder_shell|2x|5x|scenes\/intro\.tscn/);
 
   assert.match(cutaway, /res:\/\/scenes\/flow_chrome\.tscn/);
   assert.doesNotMatch(cutaway, /crew_builder_shell|apply_crew_snapshot|scenes\/intro\.tscn/);
@@ -388,6 +389,34 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(status, /go_next\(\)/);
   assert.match(status, /go_back\(\)/);
   assert.match(status, /not a playable vertical slice/i);
+});
+
+test('attack interstitial is a presentation beat from the bunker chrome', () => {
+  const scene = read('scenes/attack_interstitial.tscn');
+  const script = read('scripts/attack_interstitial.gd');
+  const flow = read('scripts/scene_flow.gd');
+  const chrome = read('scenes/flow_chrome.tscn');
+  const status = read('PRESENTATION_STATUS.md');
+  assert.match(scene, /VideoStreamPlayer/);
+  assert.match(scene, /VideoStreamTheora/);
+  assert.match(scene, /ASSET_CINEMATIC_ATTACK\.ogv/);
+  assert.match(scene, /attack-approach\.jpg/);
+  assert.match(scene, /autoplay = false/);
+  assert.match(scene, /text = "Skip"/);
+  assert.match(scene, /disabled = true/);
+  assert.match(scene, /text = "Back — Bunker"/);
+  assert.match(scene, /not playable combat/i);
+  assert.match(script, /func play_attack\(\)/);
+  assert.match(script, /func return_to_bunker\(\)/);
+  assert.match(script, /skip_button\.disabled = true/);
+  assert.match(script, /bunker_cutaway\.tscn/);
+  assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|disabled = false/);
+  assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /scenes\/attack_interstitial\.tscn/);
+  assert.match(flow, /SCENE_ATTACK/);
+  assert.match(chrome, /text = "Attack"/);
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_ATTACK.ogv')));
+  assert.match(status, /attack_interstitial\.tscn/);
+  assert.match(status, /not playable combat/i);
 });
 
 test('presentation tree does not implement the simulation kernel', () => {

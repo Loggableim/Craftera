@@ -6,14 +6,15 @@ Nothing in this project loads `simulation/kernel`. Godot does not spawn Node. De
 
 ## Scene loop
 
-Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change packed scenes: main menu, crew builder, bunker cutaway. Authority stays in the JavaScript host and kernel. This is not a playable vertical slice.
+Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change packed scenes: main menu, crew builder, bunker cutaway, attack interstitial. Authority stays in the JavaScript host and kernel. This is not a playable vertical slice.
 
 | Screen | What it does now |
 | --- | --- |
 | Main menu | Next opens the crew builder. Intro opens `scenes/intro.tscn` through `open_intro()`. Back stays disabled. |
 | Intro | `VideoStreamPlayer` for `intro-bunker.ogv` (Theora). Opening the scene calls `play_intro()`. `autoplay` stays false. Skip stays disabled. `play_attack()` is not called. Back returns to the main menu. The intro scene is not the main scene. Editor decode is unverified. |
 | Crew builder | Prefers `data/live/intro_flow.json` when the Node helper has written it. Otherwise the checked-in intro-flow stub (mixed template, 8 people, 2 creation points left). Add generalist and Add expert stay disabled. It does not call founding-crew rules. The shell is **not** instanced by the cutaway. |
-| Bunker cutaway | Prefers `data/live/slice_a_host_report.json`, then the checked-in report, and forwards the hud and overlay dictionaries. `call_node_stub()` reloads that file and does not spawn Node. The label stays `playable false`. |
+| Bunker cutaway | Prefers `data/live/slice_a_host_report.json`, then the checked-in report, and forwards the hud and overlay dictionaries. `call_node_stub()` reloads that file and does not spawn Node. The label stays `playable false`. The flow chrome **Attack** button opens `scenes/attack_interstitial.tscn`. |
+| Attack interstitial | `scenes/attack_interstitial.tscn`. Still plus Theora `ASSET_CINEMATIC_ATTACK.ogv`. Opening the scene calls `play_attack()`. Skip stays disabled. Back and clip `finished` return to the bunker. Not playable combat. Editor decode is unverified. |
 
 ## Wired in the cutaway
 
@@ -25,7 +26,7 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 | HUD host | `scripts/hud.gd` calls `layout_profile` and instances the compact shell (phone landscape or portrait) or the comfortable shell (tablet and desktop). The default 1280×720 window is the tablet profile, not a locked layout. |
 | HUD binder | `HUD.apply_snapshot(snapshot: Dictionary)` copies chip and alert text. The cutaway root forwards that call. Missing keys stay `—`. |
 | Network overlay | `apply_network_overlay(graph: Dictionary)` draws `from` / `to` / `network` / `broken` ghost lines. Power, water, and air layers start **hidden**. Toggles only show lines. This is not a routing UI. |
-| Scene flow | `go_back()` opens the crew builder scene. `go_next()` does not open another scene. |
+| Scene flow | `go_back()` opens the crew builder scene. `go_next()` / Attack opens the attack interstitial. |
 
 Shell scenes under `ui/`: `adaptive_hud_shell_compact.tscn`, `adaptive_hud_shell_comfortable.tscn`, `resource_row_compact.tscn`, `resource_row_labeled.tscn`, `time_controls_compact.tscn`, `time_controls_labeled.tscn`, `alert_strip.tscn`.
 
@@ -37,7 +38,8 @@ Shell scenes under `ui/`: `adaptive_hud_shell_compact.tscn`, `adaptive_hud_shell
 - The status line starts as “kernel snapshot not connected”. After `apply_snapshot`, it says a dictionary was applied and that this is not a live simulation.
 - Overlay meshes stay empty and invisible until both a graph dictionary is applied and a layer toggle is turned on.
 - The crew shell's own default text is still creation points `—` and crew size `—` until the stub script copies the checked-in intro-flow dictionary. Add generalist and Add expert stay disabled. The shell is **not** instanced by the cutaway and does **not** call founding-crew rules.
-- `scenes/intro.tscn` is a cinematic hook, not the main scene. The cutaway does not instance it. The main menu scene file does not instance it either; `open_intro()` changes to that scene. `VideoStreamPlayer` points at `assets/cinematics/intro-bunker.ogv` (`VideoStreamTheora`) with autoplay off. Opening the intro scene calls `play_intro()`. `AttackVideo` points at `ASSET_CINEMATIC_ATTACK.ogv`, starts hidden, autoplay off. `play_attack()` is not called from the menu, the crew screen, or the cutaway. Skip is disabled. `attack-approach.jpg` is a hidden still. Mood stills (main-menu hero, victory, game-over, refugee-at-door, hydroponics) sit in `assets/cinematics/` with no scene. Catalog: `games/the-last-100/design/CINEMATICS.md`. MP4 masters stay in `design/cinematics/`. Structure tests do not spawn `godot`, so decode is unverified.
+- `scenes/intro.tscn` is a cinematic hook, not the main scene. The cutaway does not instance it. The main menu scene file does not instance it either; `open_intro()` changes to that scene. `VideoStreamPlayer` points at `assets/cinematics/intro-bunker.ogv` (`VideoStreamTheora`) with autoplay off. Opening the intro scene calls `play_intro()`. `AttackVideo` on that scene stays hidden. Skip is disabled. Catalog: `games/the-last-100/design/CINEMATICS.md`. MP4 masters stay in `design/cinematics/`. Structure tests do not spawn `godot`, so decode is unverified.
+- `scenes/attack_interstitial.tscn` is a presentation beat from the bunker **Attack** button. It is not instanced by the cutaway. It is not playable combat and does not call tower-defense rules.
 - If `data/intro_flow_stub.json` or `data/slice_a_host_report.json` is missing, the labels stay on "JS bridge missing" and the shells keep their dashes. That is not a live host.
 
 JavaScript projectors in `games/the-last-100/presentation/` and the harness field `hudSnapshot` are outside this folder. Godot does not import them.

@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-; Cutaway next/back bar. Back opens the crew shell scene. Next stays disabled.
-; Does not tick the world. Not a playable game.
+; Cutaway next/back bar. Back opens the crew shell scene.
+; Attack opens the presentation-only interstitial. Not playable combat.
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -34,10 +34,8 @@ tooltip_text = "Returns to the unbound crew shell. Does not rewind a host snapsh
 [node name="NextButton" type="Button" parent="Bar"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
-disabled = true
-focus_mode = 0
-text = "Next — unbound"
-tooltip_text = "Disabled. No screen follows the cutaway in this scaffold. This button does not advance the kernel."
+text = "Attack"
+tooltip_text = "Opens the attack interstitial clip. Not playable combat. Does not tick the kernel."
 
 [node name="Authority" type="Label" parent="Bar"]
 custom_minimum_size = Vector2(280, 48)

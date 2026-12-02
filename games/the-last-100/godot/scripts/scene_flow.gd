@@ -6,12 +6,13 @@ extends CanvasLayer
 ## Not a playable game.
 ##
 ## flow_screen: "main_menu", "crew_builder", or "bunker_cutaway".
-## Order: main menu, crew builder, bunker cutaway.
+## Order: main menu, crew builder, bunker cutaway, attack interstitial.
 
 const SCENE_MAIN_MENU := "res://scenes/main_menu.tscn"
 const SCENE_CREW_BUILDER := "res://scenes/crew_builder.tscn"
 const SCENE_BUNKER_CUTAWAY := "res://scenes/bunker_cutaway.tscn"
 const SCENE_INTRO := "res://scenes/intro.tscn"
+const SCENE_ATTACK := "res://scenes/attack_interstitial.tscn"
 
 @export var flow_screen: String = ""
 
@@ -22,6 +23,8 @@ func go_next() -> void:
 		next_scene = SCENE_CREW_BUILDER
 	elif flow_screen == "crew_builder":
 		next_scene = SCENE_BUNKER_CUTAWAY
+	elif flow_screen == "bunker_cutaway":
+		next_scene = SCENE_ATTACK
 	if next_scene == "":
 		return
 	_change(next_scene)
