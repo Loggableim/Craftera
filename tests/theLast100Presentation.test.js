@@ -544,6 +544,8 @@ test('bunker Scavenge button opens an offline presentation mini-loop', () => {
   assert.match(cutaway, /scavenge_demo_launch\.gd/);
   assert.match(cutaway, /scenes\/hud\.tscn/);
   assert.match(launch, /scenes\/scavenge_sweep\.tscn/);
+  assert.match(launch, /BUTTON_LABEL := "Scavenge"/);
+  assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(scene, /scavenge_sweep_play\.gd/);
   assert.match(scene, /Sweep lane 0/);
   assert.match(scene, /Pass/);
@@ -558,8 +560,8 @@ test('bunker Scavenge button opens an offline presentation mini-loop', () => {
   assert.match(state, /presentation_food_bonus/);
   assert.match(state, /apply_presentation_bonus/);
   assert.match(state, /not kernel/i);
-  assert.match(report, /Last100ScavengeDemoState\.apply_presentation_bonus/);
-  assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(report, /apply_presentation_bonus/);
+  assert.match(report, /scavenge_demo_state\.gd/);
   assert.match(status, /Scavenge Sweep demo/);
   assert.match(status, /presentation only/i);
   assert.doesNotMatch(play, /simulation\/kernel|createKernel|OS\.execute/);
