@@ -22,6 +22,7 @@ const { createSpeedRules } = require('./speed');
 const { createScoreRules } = require('./score');
 const { createDiseaseRules } = require('./disease');
 const { createWeatherRules } = require('./weather');
+const { createGovernmentRules } = require('./government');
 
 module.exports = {
   createFoundingCrewRules,
@@ -38,4 +39,5 @@ module.exports = {
   createScoreRules,
   createDiseaseRules,
   createWeatherRules,
+  createGovernmentRules,
 };
