@@ -597,14 +597,70 @@ test('scoring sources stay off the kernel and Godot shells stay unbound', () => 
   const readme = fs.readFileSync(path.join(GODOT_DIR, 'README.md'), 'utf8');
   assert.match(readme, /Not a playable Godot runtime/);
   assert.match(readme, /may be missing/);
+  assert.match(readme, /scavenge_sweep\.tscn/);
   const design = fs.readFileSync(path.join(GAMES_DIR, 'MINIGAMES.md'), 'utf8');
   assert.match(design, /leaderboardSafe/);
   assert.match(design, /gold\.credit/);
   assert.match(design, /not required to survive/i);
+  assert.match(design, /score-last100-minigame\.js/);
   const project = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'godot', 'project.godot'), 'utf8');
   assert.strictEqual(project.includes('scavenge_sweep'), false);
   assert.strictEqual(project.includes('pipe_patch'), false);
   assert.strictEqual(project.includes('power_balance'), false);
   const loadedKernel = Object.keys(require.cache).some((id) => /simulation[\\/]+kernel/.test(id));
   assert.strictEqual(loadedKernel, false);
+});
+
+test('Node input-log scorer reuses JS rules without touching the kernel', () => {
+  const os = require('node:os');
+  const {
+    scoreMinigameLog,
+    writeMinigameResult,
+  } = require('../games/the-last-100/host/scoreMinigameLog');
+  const opened = createGame('scavenge-sweep', 11);
+  const inputs = [];
+  let state = opened;
+  for (let step = 0; step < opened.timeLimit; step += 1) {
+    const spawn = opened.board.spawns[step];
+    const input = { type: 'sweep', lane: spawn.lane, step };
+    inputs.push(input);
+    state = applyInput(state, input);
+  }
+  const direct = finish(state);
+  const scored = scoreMinigameLog({
+    gameId: 'scavenge-sweep',
+    seed: 11,
+    inputs,
+  });
+  assert.strictEqual(scored.ok, true);
+  assert.strictEqual(scored.playable, false);
+  assert.strictEqual(scored.appliedToKernel, false);
+  assert.strictEqual(scored.score, direct.score);
+  assert.deepStrictEqual(scored.rewards, direct.rewards);
+  assert.strictEqual(scored.transcriptDigest, direct.transcriptDigest);
+  assert.strictEqual(scored.resultDigest, direct.resultDigest);
+
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'last100-scavenge-'));
+  try {
+    const written = writeMinigameResult({
+      gameId: 'scavenge-sweep',
+      seed: 11,
+      inputs,
+    }, { outDir });
+    assert.strictEqual(written.doc.appliedToKernel, false);
+    assert.strictEqual(written.doc.score, direct.score);
+    const onDisk = JSON.parse(fs.readFileSync(written.outPath, 'utf8'));
+    assert.strictEqual(onDisk.resultDigest, direct.resultDigest);
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+
+  const gdscript = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'scavenge_sweep_rules.gd'),
+    'utf8',
+  );
+  assert.match(gdscript, /const TIME_LIMIT := 8/);
+  assert.match(gdscript, /"spare-parts"/);
+  assert.match(gdscript, /"appliedToKernel": false/);
+  assert.strictEqual(gdscript.includes('simulation/kernel'), false);
 });

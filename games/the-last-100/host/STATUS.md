@@ -1,6 +1,6 @@
 # Slice A headless host
 
-Status: headless proof. Not a Godot session and not a finished playable bunker.
+Status: headless proof. Not a finished playable bunker. Desktop sidecar demo lives in `sidecar/` (`node scripts/last100-sidecar.js`); Android cannot run it.
 
 `runSliceAScenario({ seed, templateId, difficultyId })` loads the Slice A descriptor and the content pack. Game decisions stay in `games/the-last-100/rules/`. The generic kernel records the world: residents, Gold and build materials, the hour ticks for the hydroponics labor plus one teaching tick, and the learner's skill step.
 

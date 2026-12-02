@@ -22,7 +22,8 @@ extends RefCounted
 ## Alerts: snapshot.alerts, or snapshot["hud.strip.mini-alerts"].
 ## Each entry may be a String or a Dictionary with text/message and severity.
 ## Severity: info, caution, critical. The highest severity in the list is shown.
-## Pause and 1x are forced disabled. This is not a playable game.
+## Pause and 1x stay disabled unless the desktop sidecar enables them.
+## Android and unbound shells are not a finished playable bunker.
 
 const UNBOUND := "—"
 const ALERT_STRIP_ID := "hud.strip.mini-alerts"
@@ -45,12 +46,32 @@ static func apply_snapshot(shell: Node, snapshot: Dictionary) -> void:
 
 
 static func keep_time_controls_disabled(shell: Node) -> void:
+	set_time_controls_enabled(shell, false)
+
+
+static func set_time_controls_enabled(shell: Node, enabled: bool) -> void:
 	if shell == null:
 		return
 	for node_name in ["PauseButton", "SpeedButton"]:
 		var button := shell.find_child(node_name, true, false) as Button
 		if button:
-			button.disabled = true
+			button.disabled = not enabled
+			if enabled:
+				if node_name == "PauseButton":
+					button.tooltip_text = "Desktop sidecar: toggle pause. Android cannot run the sidecar."
+				else:
+					button.tooltip_text = "Desktop sidecar: advance one kernel tick (1x step). Incomplete demo."
+			else:
+				if node_name == "PauseButton":
+					button.tooltip_text = "Unbound pause slot. Pause is free in the game rules. This button does not pause a simulation."
+				else:
+					button.tooltip_text = "Unbound 1x slot. Normal speed is free. This button does not change time."
+
+
+static func find_time_button(shell: Node, node_name: String) -> Button:
+	if shell == null:
+		return null
+	return shell.find_child(node_name, true, false) as Button
 
 
 static func _apply_chips(shell: Node, snapshot: Dictionary) -> void:

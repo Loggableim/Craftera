@@ -1,0 +1,115 @@
+[gd_scene load_steps=3 format=3]
+
+; Presentation Scavenge Sweep demo. Offline GDScript scoring stub.
+; Rewards are presentation-only. Not kernel authority.
+
+[ext_resource type="Script" path="res://scripts/scavenge_sweep_play.gd" id="1_play"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="ScavengeSweep" type="Control"]
+custom_minimum_size = Vector2(360, 640)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_play")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101961, 0.109804, 0.117647, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 520.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 20
+text = "Scavenge Sweep"
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 56.0
+offset_right = 520.0
+offset_bottom = 120.0
+mouse_filter = 2
+autowrap_mode = 3
+text = "Step —/8"
+
+[node name="Lane0Button" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 136.0
+offset_right = 220.0
+offset_bottom = 184.0
+text = "Sweep lane 0"
+tooltip_text = "Sweep lane 0. Presentation scoring only."
+
+[node name="Lane1Button" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 200.0
+offset_right = 220.0
+offset_bottom = 248.0
+text = "Sweep lane 1"
+tooltip_text = "Sweep lane 1. Presentation scoring only."
+
+[node name="Lane2Button" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 264.0
+offset_right = 220.0
+offset_bottom = 312.0
+text = "Sweep lane 2"
+tooltip_text = "Sweep lane 2. Presentation scoring only."
+
+[node name="PassButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 328.0
+offset_right = 220.0
+offset_bottom = 376.0
+text = "Pass"
+tooltip_text = "Skip this step. Counts as a miss."
+
+[node name="Reward" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 400.0
+offset_right = 520.0
+offset_bottom = 520.0
+mouse_filter = 2
+autowrap_mode = 3
+text = "Finish all 8 steps for a presentation-only reward. Kernel stocks stay untouched."
+
+[node name="CloseButton" type="Button" parent="."]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 16.0
+offset_top = 536.0
+offset_right = 280.0
+offset_bottom = 584.0
+text = "Close — Bunker cutaway"
+tooltip_text = "Returns to the bunker. Local food HUD bump is presentation-only."
+
+[connection signal="pressed" from="Lane0Button" to="." method="_on_lane0_pressed"]
+[connection signal="pressed" from="Lane1Button" to="." method="_on_lane1_pressed"]
+[connection signal="pressed" from="Lane2Button" to="." method="_on_lane2_pressed"]
+[connection signal="pressed" from="PassButton" to="." method="_on_pass_pressed"]
+[connection signal="pressed" from="CloseButton" to="." method="_on_close_pressed"]

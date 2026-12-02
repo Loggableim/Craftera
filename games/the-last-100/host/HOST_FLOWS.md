@@ -4,7 +4,7 @@ Headless hosts under `games/the-last-100/host/`. **None are playable.** Inspecte
 
 `host/index.js` is the Slice A scenario, not a barrel. Callers require each subfolder by path. There is no `slice-a/` directory.
 
-Directories: `index.js` (Slice A), `slice-b/`, `tower-defense/`, `attack/`, `intro/`, `minigames/`, `vertical/`.
+Directories: `index.js` (Slice A), `slice-b/`, `tower-defense/`, `attack/`, `intro/`, `minigames/`, `vertical/`, `sidecar/`.
 
 ## Catalog
 
@@ -19,8 +19,9 @@ Directories: `index.js` (Slice A), `slice-b/`, `tower-defense/`, `attack/`, `int
 | `applyMinigameResult` | `minigames/index.js` | false | no | Map a scavenge score onto resource and Gold bags. Not a playable UI. | `tests/theLast100Minigames.test.js` |
 | `scoreInputsFromRun` | `minigames/index.js` | false | no | Copy survival-ranking fields only so minigame rewards stay off score inputs. | `tests/theLast100Minigames.test.js` |
 | `runVerticalNarrative` | `vertical/index.js` | false | yes | Chain intro, Slice A kernel scenario, attack interstitial, then `projectHostReport`. Not Godot-playable. | `tests/theLast100VerticalNarrative.test.js` |
+| `createSidecarSession` / `createSidecarServer` | `sidecar/` | desktop demo | yes | Localhost HTTP (127.0.0.1) so desktop Godot can snapshot / advance / accept crew / apply minigame rewards. Android cannot run it. Incomplete bunker. | `tests/theLast100Sidecar.test.js` |
 
-Counts: 9 exported functions across 7 modules. Kernel used: `runSliceAScenario` and `runVerticalNarrative` (via Slice A).
+Counts: 11 exported entry points across 8 modules. Kernel used: `runSliceAScenario`, `runVerticalNarrative` (via Slice A), and the desktop sidecar session.
 
 ## Also exported (not separate flows)
 
@@ -34,7 +35,8 @@ Counts: 9 exported functions across 7 modules. Kernel used: `runSliceAScenario` 
 
 ## Honest limits
 
-- No Godot session is started from this folder.
+- No Godot session is started from the headless catalog rows above. The desktop sidecar is a separate Node process Godot can call on localhost.
 - Slice B / TD / attack / intro / minigames do not import `simulation/kernel`.
 - Attack and intro hosts record cinematic path strings; they do not load video or still bytes.
 - `host/STATUS.md` is the Slice A proof write-up; subfolder `STATUS.md` files match the rows above.
+- Android APKs cannot run the sidecar. Phone builds stay on the static file/stub bridge.

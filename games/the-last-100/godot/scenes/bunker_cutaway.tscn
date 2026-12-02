@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/network_overlay.tscn" id="8_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/flow_chrome.tscn" id="9_flow"]
 [ext_resource type="Script" path="res://scripts/host_report_stub.gd" id="10_report"]
+[ext_resource type="Script" path="res://scripts/scavenge_demo_launch.gd" id="11_scavenge"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_generator"]
 size = Vector3(1.6, 2.2, 1.6)
@@ -218,3 +219,15 @@ offset_bottom = 64.0
 mouse_filter = 2
 autowrap_mode = 3
 text = "JS bridge missing. No host report JSON. Not a playable game."
+
+[node name="ScavengeDemo" type="CanvasLayer" parent="."]
+layer = 18
+script = ExtResource("11_scavenge")
+
+[node name="ScavengeButton" type="Button" parent="ScavengeDemo"]
+offset_left = 16.0
+offset_top = 72.0
+offset_right = 220.0
+offset_bottom = 120.0
+text = "Scavenge"
+tooltip_text = "Opens the Scavenge Sweep presentation demo. Rewards are local HUD text only."

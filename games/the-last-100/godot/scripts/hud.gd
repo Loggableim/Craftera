@@ -1,11 +1,15 @@
 extends CanvasLayer
 ## godot-presentation HUD host. Picks a compact or comfortable art shell
 ## from the live viewport. apply_snapshot(snapshot) copies a Dictionary
-## onto that shell. Missing keys stay an em dash. Pause and 1x stay disabled.
-## This is not a playable game and does not read the JavaScript kernel.
+## onto that shell. Missing keys stay an em dash.
+## Desktop sidecar can enable Pause / 1x (advance). Android stays unbound.
+## This does not embed the JavaScript kernel.
 
 const COMPACT_SHELL := preload("res://ui/adaptive_hud_shell_compact.tscn")
 const COMFORTABLE_SHELL := preload("res://ui/adaptive_hud_shell_comfortable.tscn")
+
+signal pause_pressed
+signal advance_pressed
 
 @onready var slot: Control = $Root/ShellSlot
 @onready var status_label: Label = $Root/Status
@@ -13,6 +17,8 @@ const COMFORTABLE_SHELL := preload("res://ui/adaptive_hud_shell_comfortable.tscn
 var _shell_kind := ""
 var _snapshot: Dictionary = {}
 var _has_snapshot := false
+var _controls_live := false
+var _paused := true
 
 
 func _ready() -> void:
@@ -60,11 +66,19 @@ func _mount(scene: PackedScene) -> void:
 		control.offset_right = 0.0
 		control.offset_bottom = 0.0
 	_paint()
+	_wire_time_controls()
 
 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot.duplicate(true)
 	_has_snapshot = true
+	_paint()
+
+
+func set_sidecar_controls(enabled: bool, paused: bool = true) -> void:
+	_controls_live = enabled
+	_paused = paused
+	_wire_time_controls()
 	_paint()
 
 
@@ -81,6 +95,46 @@ func _paint() -> void:
 	if _has_snapshot:
 		Last100HudBinder.apply_snapshot(shell, _snapshot)
 		if status_label:
-			status_label.text = "Presentation shell — snapshot dictionary applied, not a live simulation"
+			if _controls_live:
+				status_label.text = "Desktop sidecar HUD — incomplete demo, not a finished bunker"
+			else:
+				status_label.text = "Presentation shell — snapshot dictionary applied, not a live simulation"
 	else:
 		Last100HudBinder.keep_time_controls_disabled(shell)
+	if _controls_live:
+		Last100HudBinder.set_time_controls_enabled(shell, true)
+		_paint_pause_caption(shell)
+	else:
+		Last100HudBinder.keep_time_controls_disabled(shell)
+
+
+func _paint_pause_caption(shell: Node) -> void:
+	var pause := Last100HudBinder.find_time_button(shell, "PauseButton")
+	if pause:
+		pause.text = "Resume" if _paused else "Pause"
+
+
+func _wire_time_controls() -> void:
+	var shell := _mounted_shell()
+	if shell == null:
+		return
+	var pause := Last100HudBinder.find_time_button(shell, "PauseButton")
+	var speed := Last100HudBinder.find_time_button(shell, "SpeedButton")
+	if pause:
+		if not pause.pressed.is_connected(_on_pause_pressed):
+			pause.pressed.connect(_on_pause_pressed)
+	if speed:
+		if not speed.pressed.is_connected(_on_advance_pressed):
+			speed.pressed.connect(_on_advance_pressed)
+		if _controls_live:
+			speed.text = "Adv"
+
+
+func _on_pause_pressed() -> void:
+	if _controls_live:
+		pause_pressed.emit()
+
+
+func _on_advance_pressed() -> void:
+	if _controls_live:
+		advance_pressed.emit()

@@ -1,0 +1,152 @@
+class_name Last100HostSidecarClient
+extends Node
+## Desktop-only HTTP client for the Node sidecar on 127.0.0.1.
+## Android builds stay on the file/stub bridge. Not a finished bunker.
+
+signal snapshot_received(snapshot: Dictionary)
+signal sidecar_unavailable(message: String)
+signal command_failed(message: String)
+
+const DEFAULT_URL := "http://127.0.0.1:8765"
+
+var base_url: String = DEFAULT_URL
+var connected: bool = false
+var paused: bool = true
+var last_snapshot: Dictionary = {}
+var _http: HTTPRequest
+var _busy: bool = false
+var _queue: Array = []
+var _desktop: bool = false
+
+
+func _ready() -> void:
+	_desktop = _is_desktop()
+	var env_url := OS.get_environment("LAST100_SIDECAR_URL").strip_edges()
+	if env_url != "":
+		base_url = env_url.trim_suffix("/")
+	_http = HTTPRequest.new()
+	_http.timeout = 5.0
+	add_child(_http)
+	_http.request_completed.connect(_on_request_completed)
+	if _desktop:
+		refresh_snapshot()
+	else:
+		sidecar_unavailable.emit("Android cannot run the desktop sidecar. File/stub bridge only.")
+
+
+func is_desktop() -> bool:
+	return _desktop
+
+
+func refresh_snapshot() -> void:
+	if not _desktop:
+		return
+	_enqueue({"kind": "snapshot", "method": HTTPClient.METHOD_GET, "path": "/snapshot", "body": null})
+
+
+func post_command(type: String, payload: Dictionary = {}) -> void:
+	if not _desktop:
+		command_failed.emit("Sidecar commands are desktop-only.")
+		return
+	var body := payload.duplicate(true)
+	body["type"] = type
+	_enqueue({"kind": "command", "method": HTTPClient.METHOD_POST, "path": "/command", "body": body})
+
+
+func advance_tick(ticks: int = 1) -> void:
+	post_command("advance", {"ticks": ticks})
+
+
+func set_paused(want_paused: bool) -> void:
+	post_command("pause" if want_paused else "resume")
+
+
+func accept_crew(template_id: String = "crew.shape.mixed") -> void:
+	post_command("accept-crew", {"templateId": template_id})
+
+
+func apply_minigame_reward(minigame_id: String, score: int) -> void:
+	post_command("minigame-reward", {
+		"result": {"minigameId": minigame_id, "score": score},
+	})
+
+
+func _is_desktop() -> bool:
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		return false
+	var name := OS.get_name()
+	return name == "Windows" or name == "Linux" or name == "macOS" or name == "FreeBSD"
+
+
+func _enqueue(job: Dictionary) -> void:
+	_queue.append(job)
+	_pump()
+
+
+func _pump() -> void:
+	if _busy or _queue.is_empty():
+		return
+	var job: Dictionary = _queue.pop_front()
+	_busy = true
+	var headers := PackedStringArray()
+	var body_text := ""
+	if job.get("body") != null:
+		headers = PackedStringArray(["Content-Type: application/json"])
+		body_text = JSON.stringify(job["body"])
+	var err := _http.request(
+		"%s%s" % [base_url, str(job.get("path", "/"))],
+		headers,
+		int(job.get("method", HTTPClient.METHOD_GET)),
+		body_text
+	)
+	if err != OK:
+		_busy = false
+		connected = false
+		var kind := str(job.get("kind", "request"))
+		var msg := "Could not reach sidecar %s (err %s). Run: node scripts/last100-sidecar.js" % [kind, str(err)]
+		if kind == "snapshot":
+			sidecar_unavailable.emit(msg)
+		else:
+			command_failed.emit(msg)
+		_pump()
+		return
+	# Stash active kind on the node for the completion callback.
+	set_meta("_active_kind", str(job.get("kind", "request")))
+
+
+func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var kind := str(get_meta("_active_kind", "request"))
+	_busy = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		connected = false
+		var msg := "Sidecar %s failed (result %s, HTTP %s). Desktop demo needs node scripts/last100-sidecar.js on 127.0.0.1." % [kind, str(result), str(response_code)]
+		if kind == "snapshot":
+			sidecar_unavailable.emit(msg)
+		else:
+			command_failed.emit(msg)
+		_pump()
+		return
+	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	if not (parsed is Dictionary):
+		connected = false
+		command_failed.emit("Sidecar returned non-JSON.")
+		_pump()
+		return
+	var data: Dictionary = parsed
+	if data.get("ok", true) == false and data.has("error"):
+		var err_obj = data.get("error", {})
+		var err_msg := str(err_obj.get("message", "sidecar error")) if err_obj is Dictionary else "sidecar error"
+		# Soft-fail paused advances without dropping the connection.
+		if str(err_obj.get("code", "")) == "paused":
+			command_failed.emit(err_msg)
+			_pump()
+			return
+		connected = data.get("bridge", "") == "sidecar"
+		command_failed.emit(err_msg)
+		_pump()
+		return
+	connected = true
+	paused = bool(data.get("paused", paused))
+	last_snapshot = data
+	snapshot_received.emit(data)
+	_pump()

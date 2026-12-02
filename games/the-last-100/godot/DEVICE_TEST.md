@@ -55,14 +55,14 @@ Flow: **Main menu → Crew builder → Bunker cutaway** (landscape taps).
 | --- | --- |
 | Main menu | Scaffold card; Intro / Next — Crew builder |
 | Crew builder | Unbound shell; Add generalist/expert disabled; JS bridge missing |
-| Bunker cutaway | Orthographic placeholders; HUD chips Food 16 / Water 16 / Air 0 / Power 72 / Gold 60 from checked-in Slice A host report; alert `room.ventilation power dark`; Pause/1x disabled |
+| Bunker cutaway | Orthographic placeholders; HUD chips Food 16 / Water 16 / Air 0 / Power 72 / Gold 60 from checked-in Slice A host report; alert `room.ventilation power dark`; Pause/1x disabled (no sidecar on device) |
 
 Intro/attack `VideoStreamPlayer` nodes now point at Theora `.ogv` copies. That APK export was not re-run. Script parse warnings on `network_overlay.gd` / `crew_accept_stub.gd` did not block the earlier APK.
 
 ## Honest limits
 
-- No live kernel tick on device.
+- No live kernel tick on device. The desktop sidecar cannot run on Android.
 - The phone does not run Node. The APK shows the checked-in stub unless `data/live/` was written on the desktop and then packed by a new export. That packed file is still frozen. It is not a device-side host.
-- Desktop refresh, from the repo root, before opening the Godot project: `node scripts/export-last100-host.js`. Godot then reads `res://data/live/`. `playable` stays false.
+- Desktop live demo: `node scripts/last100-sidecar.js`, then open the Godot project (see `DESKTOP_SIDECAR.md`). Static file refresh only: `node scripts/export-last100-host.js`.
 - Touch pan/pinch for the cutaway camera is not implemented.
 - Battery was ~24% during first probe; keep the phone charged for longer soak taps.

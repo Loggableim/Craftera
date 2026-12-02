@@ -1,0 +1,133 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const {
+  createSidecarSession,
+  createSidecarServer,
+  SidecarSessionError,
+} = require('../games/the-last-100/host/sidecar');
+
+const ROOT = path.resolve(__dirname, '..');
+const CLIENT = path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'host_sidecar_client.gd');
+const REPORT = path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'host_report_stub.gd');
+
+function requestJson(port, method, urlPath, body) {
+  return new Promise((resolve, reject) => {
+    const payload = body === undefined ? null : JSON.stringify(body);
+    const req = http.request({
+      host: '127.0.0.1',
+      port,
+      path: urlPath,
+      method,
+      headers: payload
+        ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+        : {},
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try {
+          json = text.trim() ? JSON.parse(text) : null;
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        resolve({ status: res.statusCode, json });
+      });
+    });
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+test('sidecar session advances the kernel and accepts crew / minigame rewards', () => {
+  const session = createSidecarSession({ seed: 1 });
+  const first = session.snapshot();
+  assert.strictEqual(first.playable, true);
+  assert.strictEqual(first.playableScope, 'desktop-sidecar');
+  assert.strictEqual(first.completeGame, false);
+  assert.strictEqual(first.androidSidecar, false);
+  assert.strictEqual(first.paused, true);
+  assert.ok(first.hud.chips['hud.chip.food'] >= 0);
+  assert.strictEqual(first.hud.chips['hud.chip.gold'], first.hud.resources.gold);
+
+  assert.throws(
+    () => session.command({ type: 'advance', ticks: 1 }),
+    (err) => err instanceof SidecarSessionError && err.code === 'paused',
+  );
+
+  const resumed = session.command({ type: 'resume' });
+  assert.strictEqual(resumed.paused, false);
+  const beforeTick = resumed.tick;
+  const advanced = session.command({ type: 'advance', ticks: 1 });
+  assert.strictEqual(advanced.tick, beforeTick + 1);
+  assert.notStrictEqual(advanced.stateHash, resumed.stateHash);
+  assert.strictEqual(advanced.command.type, 'advance');
+
+  const goldBefore = advanced.hud.resources.gold;
+  const rewarded = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.scavenge', score: 80 },
+  });
+  assert.ok(rewarded.lastMinigame);
+  assert.strictEqual(rewarded.lastMinigame.minigameId, 'minigame.scavenge');
+  assert.ok(rewarded.hud.resources.gold >= goldBefore);
+
+  const accepted = session.command({ type: 'accept-crew', templateId: 'crew.shape.mixed' });
+  assert.strictEqual(accepted.crew.templateId, 'crew.shape.mixed');
+  assert.strictEqual(accepted.crew.crewSize, 8);
+  assert.strictEqual(accepted.paused, true);
+});
+
+test('sidecar HTTP binds localhost and serves snapshot plus commands', async () => {
+  const sidecar = createSidecarServer({ seed: 1, port: 0 });
+  const info = await sidecar.listen();
+  try {
+    assert.strictEqual(info.host, '127.0.0.1');
+    const health = await requestJson(info.port, 'GET', '/health');
+    assert.strictEqual(health.status, 200);
+    assert.strictEqual(health.json.ok, true);
+    assert.strictEqual(health.json.androidSidecar, false);
+
+    const snap = await requestJson(info.port, 'GET', '/snapshot');
+    assert.strictEqual(snap.status, 200);
+    assert.strictEqual(snap.json.bridge, 'sidecar');
+    assert.ok(snap.json.hud.chips['hud.chip.power'] >= 0);
+
+    const posted = await requestJson(info.port, 'POST', '/snapshot', {});
+    assert.strictEqual(posted.status, 200);
+    assert.strictEqual(posted.json.tick, snap.json.tick);
+
+    await requestJson(info.port, 'POST', '/command', { type: 'resume' });
+    const advanced = await requestJson(info.port, 'POST', '/command', { type: 'advance', ticks: 2 });
+    assert.strictEqual(advanced.status, 200);
+    assert.strictEqual(advanced.json.tick, snap.json.tick + 2);
+
+    const missing = await requestJson(info.port, 'POST', '/command', { type: 'nope' });
+    assert.strictEqual(missing.status, 400);
+    assert.strictEqual(missing.json.ok, false);
+  } finally {
+    await sidecar.close();
+  }
+});
+
+test('godot desktop client is honest about android and localhost', () => {
+  const source = fs.readFileSync(CLIENT, 'utf8');
+  const report = fs.readFileSync(REPORT, 'utf8');
+  assert.match(source, /127\.0\.0\.1:8765/);
+  assert.match(source, /Android cannot run the desktop sidecar/);
+  assert.match(source, /advance_tick/);
+  assert.match(source, /LAST100_SIDECAR_URL/);
+  assert.doesNotMatch(source, /simulation\/kernel/);
+  assert.match(report, /Desktop sidecar/);
+  assert.match(report, /Android cannot run the sidecar/);
+  assert.match(report, /advance_pressed|pause_pressed/);
+});

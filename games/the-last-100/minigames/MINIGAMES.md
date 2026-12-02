@@ -1,6 +1,8 @@
 # Mini-games (optional bonuses)
 
-Scoring stubs for The Last 100. They do not replace the bunker sim and they are not required to survive. They are not a playable Godot runtime. The Godot editor may be missing; the scene files under `godot/` are unbound shells with disabled buttons labeled `TEMPORARY`, and they are not registered in `godot/project.godot`.
+Scoring stubs for The Last 100. They do not replace the bunker sim and they are not required to survive. The scene files under `minigames/godot/` are unbound shells with disabled buttons labeled `TEMPORARY`, and they are not registered in the presentation `godot/project.godot`.
+
+A separate presentation demo lives at `games/the-last-100/godot/scenes/scavenge_sweep.tscn` (bunker **Scavenge** button). It ports scavenge scoring to GDScript for offline play and can emit an input log for `node scripts/score-last100-minigame.js`. Rewards stay presentation-only (`appliedToKernel: false`).
 
 ## Session
 
