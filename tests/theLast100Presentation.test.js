@@ -994,6 +994,35 @@ test('continuous presentation loop wires loot expand incident raid refresh', () 
   assert.match(status, /appliedToKernel/);
 });
 
+test('phone bunker action column packs eight buttons in two columns', () => {
+  const launch = read('scripts/scavenge_demo_launch.gd');
+  const overlay = read('scripts/network_overlay.gd');
+  const cutaway = read('scenes/bunker_cutaway.tscn');
+  assert.match(launch, /_layout_phone_columns|_uses_phone_action_layout/);
+  assert.match(launch, /ScrollContainer/);
+  assert.match(launch, /PHONE_COL_WIDTH|per_col|columns = 2/);
+  assert.match(launch, /EXPAND_LABEL := "Expand"/);
+  assert.match(launch, /LOOT_LABEL := "Inventory"/);
+  assert.match(launch, /INCIDENT_LABEL := "Incident"/);
+  assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(launch, /appliedToKernel false/);
+  assert.match(launch, /FLOW_CHROME_RESERVE|safe_bottom/);
+  assert.match(overlay, /_layout_toggles/);
+  assert.match(overlay, /has_feature\("mobile"\)|has_feature\("android"\)/);
+  for (const name of [
+    'ScavengeButton',
+    'PipePatchButton',
+    'PowerBalanceButton',
+    'RuinCrawlButton',
+    'CacheCrackButton',
+    'IncidentButton',
+    'LootButton',
+    'ExpandButton',
+  ]) {
+    assert.match(cutaway, new RegExp(`name="${name}"`));
+  }
+});
+
 test('Attack Hold the ridge opens Raid Hold presentation combat mini-loop', () => {
   const attack = read('scenes/attack_interstitial.tscn');
   const attackScript = read('scripts/attack_interstitial.gd');

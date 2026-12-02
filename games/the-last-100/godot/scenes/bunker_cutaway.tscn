@@ -259,7 +259,7 @@ tooltip_text = "Desktop sidecar: accept founding crew (mixed) via Node host. And
 layer = 18
 script = ExtResource("11_scavenge")
 
-; Left column below compact HUD chips / alerts; clears top-right Advance/Accept.
+; Editor defaults: single stack. Runtime phone layout packs two columns (see scavenge_demo_launch.gd).
 [node name="ScavengeButton" type="Button" parent="ScavengeDemo"]
 offset_left = 16.0
 offset_top = 148.0

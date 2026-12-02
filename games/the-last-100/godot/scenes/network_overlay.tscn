@@ -21,7 +21,7 @@ visible = false
 [node name="OverlayToggles" type="CanvasLayer" parent="."]
 layer = 9
 
-; Below Scavenge/Pipe/Power/Ruin/Cache/Incident/Loot/Expand column so phone landscape taps do not collide.
+; Default desktop stack under the single action column. Phone layout repositions in network_overlay.gd.
 [node name="Toggles" type="VBoxContainer" parent="OverlayToggles"]
 offset_left = 12.0
 offset_top = 600.0

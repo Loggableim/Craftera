@@ -22,6 +22,14 @@ const EXPAND_LABEL := "Expand"
 const COLUMN_TOP := 148.0
 const BUTTON_HEIGHT := 48.0
 const BUTTON_GAP := 8.0
+const PHONE_TOP := 128.0
+const PHONE_COL_WIDTH := 168.0
+const PHONE_COL_GAP := 8.0
+const PHONE_BTN_MIN_H := 36.0
+const PHONE_BTN_MAX_H := 44.0
+const FLOW_CHROME_RESERVE := 76.0
+const ACTION_SCROLL_NAME := "ActionScroll"
+const ACTION_GRID_NAME := "ActionGrid"
 
 @onready var scavenge_button: Button = $ScavengeButton
 @onready var pipe_button: Button = $PipePatchButton
@@ -32,6 +40,9 @@ const BUTTON_GAP := 8.0
 @onready var loot_button: Button = $LootButton
 @onready var expand_button: Button = $ExpandButton
 @onready var goal_label: Label = get_node_or_null("GoalLabel")
+
+var _action_scroll: ScrollContainer
+var _action_grid: GridContainer
 
 
 func _ready() -> void:
@@ -71,32 +82,165 @@ func _ensure_goal_label() -> void:
 	add_child(goal_label)
 
 
-func _layout_column() -> void:
-	# Keep mini-game buttons clear of top HUD chips and top-right Advance/Accept.
-	var top: float = COLUMN_TOP
+func _viewport_size() -> Vector2:
 	var viewport := get_viewport()
-	if viewport:
-		var size: Vector2 = viewport.get_visible_rect().size
-		if Last100ThemeTokens.layout_profile(size) == "phone_landscape" or OS.has_feature("mobile"):
-			top = 140.0
-	if goal_label:
-		goal_label.offset_left = 16.0
-		goal_label.offset_top = top - 44.0
-		goal_label.offset_right = 380.0
-		goal_label.offset_bottom = top - 4.0
-	var buttons: Array[Button] = [
+	if viewport == null:
+		return Vector2(1280.0, 720.0)
+	var size: Vector2 = viewport.get_visible_rect().size
+	if size.x <= 0.0 or size.y <= 0.0:
+		return Vector2(1280.0, 720.0)
+	return size
+
+
+func _uses_phone_action_layout(size: Vector2) -> bool:
+	# Nothing Phone landscape often reports tablet profile (~1595×720) under stretch/expand.
+	# Still pack two columns whenever the device is handheld or the single stack would clip.
+	if OS.has_feature("mobile") or OS.has_feature("android"):
+		return true
+	var profile := Last100ThemeTokens.layout_profile(size)
+	if profile == "phone_landscape" or profile == "portrait_unsupported":
+		return true
+	var single_bottom: float = COLUMN_TOP + float(8) * (BUTTON_HEIGHT + BUTTON_GAP) - BUTTON_GAP
+	return single_bottom > size.y - FLOW_CHROME_RESERVE
+
+
+func _buttons() -> Array[Button]:
+	return [
 		scavenge_button, pipe_button, power_button, ruin_button, cache_button,
 		incident_button, loot_button, expand_button,
 	]
+
+
+func _layout_column() -> void:
+	# Keep mini-game buttons clear of top HUD chips, FlowChrome, and overlay toggles.
+	# Phone / short landscape: two columns so Expand / Inventory / Incident stay on-screen.
+	var size: Vector2 = _viewport_size()
+	var phone: bool = _uses_phone_action_layout(size)
+	var top: float = PHONE_TOP if phone else COLUMN_TOP
+	var safe_bottom: float = maxf(top + 120.0, size.y - FLOW_CHROME_RESERVE)
+	if goal_label:
+		goal_label.offset_left = 16.0
+		goal_label.offset_top = top - 40.0
+		goal_label.offset_right = 420.0 if phone else 380.0
+		goal_label.offset_bottom = top - 4.0
+	var buttons: Array[Button] = _buttons()
+	if phone:
+		_layout_phone_columns(buttons, top, safe_bottom)
+	else:
+		_layout_desktop_column(buttons, top)
+
+
+func _layout_desktop_column(buttons: Array[Button], top: float) -> void:
+	_restore_buttons_to_layer(buttons)
 	for i in range(buttons.size()):
 		var button: Button = buttons[i]
 		if button == null:
 			continue
+		button.custom_minimum_size = Vector2.ZERO
+		button.size_flags_horizontal = Control.SIZE_FILL
+		button.size_flags_vertical = Control.SIZE_FILL
 		var y: float = top + float(i) * (BUTTON_HEIGHT + BUTTON_GAP)
 		button.offset_left = 16.0
 		button.offset_top = y
 		button.offset_right = 220.0
 		button.offset_bottom = y + BUTTON_HEIGHT
+
+
+func _layout_phone_columns(buttons: Array[Button], top: float, safe_bottom: float) -> void:
+	var rows: int = 4
+	var available: float = maxf(96.0, safe_bottom - top)
+	var gap: float = 6.0
+	var h: float = clampf((available - gap * float(rows - 1)) / float(rows), PHONE_BTN_MIN_H, PHONE_BTN_MAX_H)
+	var content_h: float = float(rows) * h + float(rows - 1) * gap
+	var need_scroll: bool = content_h > available + 0.5
+	var col_w: float = PHONE_COL_WIDTH
+	var grid_w: float = col_w * 2.0 + PHONE_COL_GAP
+
+	if need_scroll:
+		_ensure_action_scroll(top, safe_bottom, grid_w)
+		_host_buttons_in_grid(buttons, col_w, h, gap)
+		return
+
+	_restore_buttons_to_layer(buttons)
+	for i in range(buttons.size()):
+		var button: Button = buttons[i]
+		if button == null:
+			continue
+		button.custom_minimum_size = Vector2.ZERO
+		button.size_flags_horizontal = Control.SIZE_FILL
+		button.size_flags_vertical = Control.SIZE_FILL
+		var col: int = i / rows
+		var row: int = i % rows
+		var x: float = 16.0 + float(col) * (col_w + PHONE_COL_GAP)
+		var y: float = top + float(row) * (h + gap)
+		button.offset_left = x
+		button.offset_top = y
+		button.offset_right = x + col_w
+		button.offset_bottom = y + h
+
+
+func _ensure_action_scroll(top: float, safe_bottom: float, grid_w: float) -> void:
+	if _action_scroll == null or not is_instance_valid(_action_scroll):
+		_action_scroll = get_node_or_null(ACTION_SCROLL_NAME) as ScrollContainer
+	if _action_scroll == null:
+		_action_scroll = ScrollContainer.new()
+		_action_scroll.name = ACTION_SCROLL_NAME
+		_action_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_action_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		add_child(_action_scroll)
+	_action_scroll.visible = true
+	_action_scroll.offset_left = 16.0
+	_action_scroll.offset_top = top
+	_action_scroll.offset_right = 16.0 + grid_w + 8.0
+	_action_scroll.offset_bottom = safe_bottom
+	if _action_grid == null or not is_instance_valid(_action_grid):
+		_action_grid = _action_scroll.get_node_or_null(ACTION_GRID_NAME) as GridContainer
+	if _action_grid == null:
+		_action_grid = GridContainer.new()
+		_action_grid.name = ACTION_GRID_NAME
+		_action_scroll.add_child(_action_grid)
+	_action_grid.columns = 2
+	_action_grid.add_theme_constant_override("h_separation", int(PHONE_COL_GAP))
+	_action_grid.add_theme_constant_override("v_separation", 6)
+
+
+func _host_buttons_in_grid(buttons: Array[Button], col_w: float, h: float, gap: float) -> void:
+	if _action_grid == null:
+		return
+	_action_grid.add_theme_constant_override("v_separation", int(gap))
+	# Grid fills column-major visual order: left column then right.
+	# Godot GridContainer is row-major, so place as [0,4], [1,5], [2,6], [3,7].
+	# GridContainer is row-major; feed left/right pairs so columns read Scavenge→Ruin | Cache→Expand.
+	var order: Array[int] = [0, 4, 1, 5, 2, 6, 3, 7]
+	var child_i: int = 0
+	for index in order:
+		if index >= buttons.size():
+			continue
+		var button: Button = buttons[index]
+		if button == null:
+			continue
+		if button.get_parent() != _action_grid:
+			if button.get_parent():
+				button.get_parent().remove_child(button)
+			_action_grid.add_child(button)
+		elif button.get_index() != child_i:
+			_action_grid.move_child(button, child_i)
+		button.custom_minimum_size = Vector2(col_w, h)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.size_flags_vertical = 0
+		child_i += 1
+
+
+func _restore_buttons_to_layer(buttons: Array[Button]) -> void:
+	for button in buttons:
+		if button == null:
+			continue
+		if button.get_parent() != self:
+			if button.get_parent():
+				button.get_parent().remove_child(button)
+			add_child(button)
+	if _action_scroll and is_instance_valid(_action_scroll):
+		_action_scroll.visible = false
 
 
 func _wire_button(button: Button, label: String, handler: Callable) -> void:

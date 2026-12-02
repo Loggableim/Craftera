@@ -38,6 +38,49 @@ func _ready() -> void:
 	_connect_toggle("PowerToggle", "power")
 	_connect_toggle("WaterToggle", "water")
 	_connect_toggle("AirToggle", "air")
+	_layout_toggles()
+	var viewport := get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_layout_toggles):
+		viewport.size_changed.connect(_layout_toggles)
+
+
+func _layout_toggles() -> void:
+	## Keep Power/Water/Air clear of the phone two-column Scavenge…Expand grid and FlowChrome.
+	var toggles := get_node_or_null("OverlayToggles/Toggles") as Control
+	if toggles == null:
+		return
+	var viewport := get_viewport()
+	var size: Vector2 = viewport.get_visible_rect().size if viewport else Vector2(1280.0, 720.0)
+	if size.x <= 0.0 or size.y <= 0.0:
+		size = Vector2(1280.0, 720.0)
+	var phone := (
+		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+	)
+	var flow_pad := 76.0
+	var toggle_h := 160.0
+	if phone:
+		# Match scavenge_demo_launch phone grid: top 128, 4×44 + gaps ≈ 326, width ≈ 360.
+		var grid_bottom := 340.0
+		var grid_right := 368.0
+		var below_top := grid_bottom + 8.0
+		if below_top + toggle_h <= size.y - flow_pad:
+			toggles.offset_left = 16.0
+			toggles.offset_top = below_top
+			toggles.offset_right = 200.0
+			toggles.offset_bottom = below_top + toggle_h
+		else:
+			# Very short height: park toggles to the right of the action columns.
+			toggles.offset_left = grid_right + 12.0
+			toggles.offset_top = 128.0
+			toggles.offset_right = toggles.offset_left + 184.0
+			toggles.offset_bottom = toggles.offset_top + toggle_h
+	else:
+		toggles.offset_left = 12.0
+		toggles.offset_top = 600.0
+		toggles.offset_right = 196.0
+		toggles.offset_bottom = 760.0
 
 
 func apply_network_overlay(graph: Dictionary) -> void:
