@@ -1,0 +1,64 @@
+[gd_scene load_steps=5 format=3]
+
+; Phone-landscape HUD shell. Bunker view stays clear below the chrome.
+; Not instanced by the cutaway. Not a playable game.
+
+[ext_resource type="PackedScene" path="res://ui/time_controls_compact.tscn" id="1_time"]
+[ext_resource type="PackedScene" path="res://ui/resource_row_compact.tscn" id="2_resources"]
+[ext_resource type="PackedScene" path="res://ui/alert_strip.tscn" id="3_alert"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/rule_gold.svg" id="4_rule"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="5_theme"]
+
+[node name="AdaptiveHudShellCompact" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("5_theme")
+
+[node name="TopCluster" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PrimaryRow" type="HBoxContainer" parent="TopCluster"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="TimeControls" parent="TopCluster/PrimaryRow" instance=ExtResource("1_time")]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Resources" parent="TopCluster/PrimaryRow" instance=ExtResource("2_resources")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="AlertStrip" parent="TopCluster" instance=ExtResource("3_alert")]
+layout_mode = 2
+size_flags_horizontal = 1
+size_flags_vertical = 0
+
+[node name="Rule" type="TextureRect" parent="TopCluster"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 1
+size_flags_vertical = 0
+texture = ExtResource("4_rule")
+expand_mode = 1
+stretch_mode = 0

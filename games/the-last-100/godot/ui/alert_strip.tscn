@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3]
+
+; Permanent mini alert strip. Stays visible while unbound. Not a live alarm.
+
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_alert.svg" id="2_alert"]
+
+[node name="AlertStrip" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 44)
+mouse_filter = 2
+size_flags_horizontal = 1
+size_flags_vertical = 0
+theme = ExtResource("1_theme")
+theme_type_variation = &"Last100Alert"
+tooltip_text = "Permanent mini alert strip. Unbound. Text comes from a kernel snapshot, not this scene."
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("2_alert")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.831373, 0.686275, 0.215686, 1)
+
+[node name="Message" type="Label" parent="Row"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+text = "—"

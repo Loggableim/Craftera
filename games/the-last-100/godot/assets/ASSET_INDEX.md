@@ -1,0 +1,83 @@
+# The Last 100 — presentation asset index
+
+Presentation art only. These files do not store simulation values, and the scenes are not a playable HUD. Values in the kit stay an em dash until a kernel snapshot is bound elsewhere.
+
+Icons are flat SVG. Painted icon studies were not exported: they arrived as opaque JPEGs with baked highlights, and the project canvas filter is nearest. Flat shapes stay readable at 24px when the window stretch scales the HUD.
+
+## How the pieces compose
+
+`Last100ThemeTokens.layout_profile()` in `themes/tokens.gd` picks the shell. Margins below match `themes/bunker_ui.tres`. A control must be at least as large as the opposite margins or the 9-slice center collapses.
+
+| Profile | Shell | Outer margin | Resource row | Time controls |
+| --- | --- | --- | --- | --- |
+| Phone landscape (height ≤ 520, or width < 1120) | `ui/adaptive_hud_shell_compact.tscn` | 8 | `ui/resource_row_compact.tscn` icon + dash | `ui/time_controls_compact.tscn` icon pause, text `1x` |
+| Tablet (height 521–900 and width ≥ 1120) | `ui/adaptive_hud_shell_comfortable.tscn` | 16 | `ui/resource_row_labeled.tscn` icon, name, dash | `ui/time_controls_labeled.tscn` |
+| Desktop (height > 900 and width ≥ 1120) | the comfortable shell | 16 | labeled row | labeled time controls |
+
+Both shells stack, from the top: primary row, `ui/alert_strip.tscn`, then `icons/rule_gold.svg`. The rest of the rect is empty and mouse-ignore so the cutaway can pan and zoom. Portrait is outside the sensor-landscape presentation; use the compact shell if a tall viewport appears.
+
+The default 1280×720 editor window is landscape, 720 tall, and 1280 wide, so `layout_profile` returns `tablet` and the comfortable shell fits. That is one supported size, not a locked frame.
+
+Slice A order is Food, Water, Air, Power, Gold, then Pause and 1x, with the alert strip always present. Build, Crew, trade, tower defense, 2x, and 5x are not in these shells.
+
+## 9-slice frames
+
+StyleBoxTexture stretch mode is stretch (`axis_stretch` 0). Draw the center. Keep detail out of the center so it can grow.
+
+| File | Pixels | Margins L T R B | Use |
+| --- | --- | --- | --- |
+| `ui/frames/panel_frame.png` | 64×64 | 16 16 16 16 | `PanelContainer` and `Last100/styles/panel` |
+| `ui/frames/button_normal.png` | 64×64 | 16 16 16 16 | `Button` normal |
+| `ui/frames/button_hover.png` | 64×64 | 16 16 16 16 | `Button` hover and focus |
+| `ui/frames/button_pressed.png` | 64×64 | 16 16 16 16 | `Button` pressed |
+| `ui/frames/button_disabled.png` | 64×64 | 16 16 16 16 | `Button` disabled |
+| `ui/frames/chip_frame.png` | 48×48 | 12 12 12 12 | `Last100ResourceChip` |
+| `ui/frames/alert_chip.png` | 96×48 | 22 10 12 10 | `Last100Alert` info, gold stripe in the left cap |
+| `ui/frames/alert_chip_caution.png` | 96×48 | 22 10 12 10 | `Last100AlertCaution`, power amber |
+| `ui/frames/alert_chip_critical.png` | 96×48 | 22 10 12 10 | `Last100AlertCritical`, health red |
+
+Panel fill is charcoal `#242628` at about 96% opacity. Button fills match the previous flat theme: normal `#2e3033`, hover `#38352d`, pressed `#1a1c1e`, disabled `#222324` with border `#706c61`. Gold stroke is `#d4af37`. Hover stroke is `#edc648`.
+
+Content insets: panel 12/8/12/8, buttons 16/12/16/12, chips 8 on each side, alerts equal to the texture margins so text clears the severity stripe.
+
+A NinePatchRect can use the same textures. Set `patch_margin_*` to the margins above.
+
+## Icons
+
+24×24 SVG unless noted. Theme keys are `Last100/icons/<name>`. Token paths live in `Last100ThemeTokens.ICONS`.
+
+| File | Theme key | Reads as |
+| --- | --- | --- |
+| `ui/icons/icon_food.svg` | `food` | Leaf, `#73b861` |
+| `ui/icons/icon_water.svg` | `water` | Drop, `#59b8e0` |
+| `ui/icons/icon_air.svg` | `air` | Three wind strokes, `#8cd1f2` |
+| `ui/icons/icon_power.svg` | `power` | Bolt, `#f2b738` |
+| `ui/icons/icon_gold.svg` | `gold` | Three bars, `#d4af37` |
+| `ui/icons/icon_alert.svg` | `alert` | White triangle; the strip tints it gold |
+| `ui/icons/icon_pause.svg` | `pause` | Two bars, tinted by button icon colors |
+| `ui/icons/icon_speed_1x.svg` | `speed_1x` | Play triangle for the 1x control |
+| `ui/icons/rule_gold.svg` | `rule` | 8×2 gold rule, stretch on X |
+
+Silhouettes differ, so the five resources are not color-only.
+
+## Scenes
+
+| Scene | Root |
+| --- | --- |
+| `ui/resource_row_compact.tscn` | `ResourceRowCompact` |
+| `ui/resource_row_labeled.tscn` | `ResourceRowLabeled` |
+| `ui/time_controls_compact.tscn` | `TimeControlsCompact` |
+| `ui/time_controls_labeled.tscn` | `TimeControlsLabeled` |
+| `ui/alert_strip.tscn` | `AlertStrip` (`theme_type_variation = Last100Alert`) |
+| `ui/adaptive_hud_shell_compact.tscn` | `AdaptiveHudShellCompact` |
+| `ui/adaptive_hud_shell_comfortable.tscn` | `AdaptiveHudShellComfortable` |
+
+Pause and 1x buttons are `disabled` and carry tooltips. They do not change time. The shells are not the cutaway's main scene.
+
+To show caution or critical, set the strip's `theme_type_variation` to `Last100AlertCaution` or `Last100AlertCritical` and tint `Icon` with `UTILITY_POWER` or `UTILITY_HEALTH`. Leave the strip in the tree when the message is still a dash.
+
+## Other presentation files
+
+`PLACEHOLDERS.md` lists the temporary 3D room stubs. `design/mockups/concept-bunker-cutaway.jpg`, `concept-room-closeup.jpg`, and `concept-hud-resource-bar.jpg` are the approved direction plates.
+
+Godot writes `.import` sidecars on open. They are not required for the structure checks, and this index does not ship them.

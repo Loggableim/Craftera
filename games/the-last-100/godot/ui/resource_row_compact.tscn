@@ -1,0 +1,172 @@
+[gd_scene load_steps=6 format=3]
+
+; Compact Food / Water / Air / Power / Gold row. Unbound dashes. Not a playable HUD.
+
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_food.svg" id="2_food"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_water.svg" id="3_water"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_air.svg" id="4_air"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_power.svg" id="5_power"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_gold.svg" id="6_gold"]
+
+[node name="ResourceRowCompact" type="HBoxContainer"]
+alignment = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+theme = ExtResource("1_theme")
+theme_override_constants/separation = 6
+
+[node name="Food" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Last100ResourceChip"
+tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
+
+[node name="Row" type="HBoxContainer" parent="Food"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Food/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("2_food")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Food/Row"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.45098, 0.721569, 0.380392, 1)
+text = "—"
+
+[node name="Water" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Last100ResourceChip"
+tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
+
+[node name="Row" type="HBoxContainer" parent="Water"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Water/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("3_water")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Water/Row"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.34902, 0.721569, 0.878431, 1)
+text = "—"
+
+[node name="Air" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Last100ResourceChip"
+tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
+
+[node name="Row" type="HBoxContainer" parent="Air"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Air/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("4_air")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Air/Row"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.54902, 0.819608, 0.94902, 1)
+text = "—"
+
+[node name="Power" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Last100ResourceChip"
+tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
+
+[node name="Row" type="HBoxContainer" parent="Power"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Power/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("5_power")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Power/Row"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.94902, 0.717647, 0.219608, 1)
+text = "—"
+
+[node name="Gold" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Last100ResourceChip"
+tooltip_text = "Unbound. Gold is a kernel inventory, not a client balance."
+
+[node name="Row" type="HBoxContainer" parent="Gold"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Gold/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("6_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Gold/Row"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+text = "—"
