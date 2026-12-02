@@ -10,6 +10,7 @@ const {
 } = require('./hudSnapshot');
 const { projectNetworkOverlay } = require('./networkOverlay');
 const { projectCrewSnapshot } = require('./crewSnapshot');
+const { projectHostReport } = require('./hostReport');
 
 module.exports = {
   ALERT_STRIP_ID,
@@ -17,6 +18,7 @@ module.exports = {
   normalizeHudSeverity,
   pickHudAlert,
   projectCrewSnapshot,
+  projectHostReport,
   projectHudSnapshot,
   projectNetworkOverlay,
   rankHudAlertSeverity,
