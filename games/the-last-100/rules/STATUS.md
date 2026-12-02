@@ -20,6 +20,7 @@ Host-agnostic Last 100 rules. **Not playable.** The kernel is not bound. Modules
 | `createTowerDefenseRules` | `tower-defense/` (after Slice A) | `tests/theLast100TowerDefense.test.js` |
 | `createSpeedRules` | `speed/` (entitlement flags) | `tests/theLast100Speed.test.js` |
 | `createScoreRules` | `score/` (offline payload) | `tests/theLast100Score.test.js` |
+| `createDiseaseRules` | `disease/` (after Slice A) | `tests/theLast100Disease.test.js` |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -33,3 +34,4 @@ Headless smoke path (not a kernel world): `games/the-last-100/harness/` — `run
 - Slice A harness still omits refugees, trade, and TD. Those modules are after Slice A (`sliceBOnly` / `notInSliceA`).
 - Paid 2x/5x entitlements exist as flags only (no store). Offline survival score exists; it does not submit to a network.
 - Tower-defense combat is not simulated; outcomes are explicit host records.
+- Disease stubs are flags only (`notInSliceA`); they do not claim a SEIR model.

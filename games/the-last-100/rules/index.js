@@ -5,7 +5,8 @@
  *
  * Hosts pass already-parsed content tables. This barrel does not import
  * the simulation kernel, tick a world, or claim playability.
- * Refugee, trade, TD, paid speed flags, and offline score are after Slice A.
+ * Later-slice factories (refugees, trade, TD, speed, score, disease) stay
+ * out of the Slice A harness.
  */
 
 const { createFoundingCrewRules } = require('./founding-crew');
@@ -20,6 +21,7 @@ const { createTradeRules } = require('./trade');
 const { createTowerDefenseRules } = require('./tower-defense');
 const { createSpeedRules } = require('./speed');
 const { createScoreRules } = require('./score');
+const { createDiseaseRules } = require('./disease');
 
 module.exports = {
   createFoundingCrewRules,
@@ -34,4 +36,5 @@ module.exports = {
   createTowerDefenseRules,
   createSpeedRules,
   createScoreRules,
+  createDiseaseRules,
 };
