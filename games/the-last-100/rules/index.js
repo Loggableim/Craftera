@@ -1,10 +1,11 @@
 'use strict';
 
 /**
- * Catalog of Last 100 Slice A game-rules factories.
+ * Catalog of Last 100 game-rules factories.
  *
  * Hosts pass already-parsed content tables. This barrel does not import
  * the simulation kernel, tick a world, or claim playability.
+ * Refugee admit-preview is Slice B only.
  */
 
 const { createFoundingCrewRules } = require('./founding-crew');
@@ -14,6 +15,7 @@ const { createGoldRules } = require('./gold');
 const { createTeachingRules } = require('./teaching');
 const { createProgressionRules } = require('./progression');
 const { createConstructionRules } = require('./construction');
+const { createRefugeeRules } = require('./refugees');
 
 module.exports = {
   createFoundingCrewRules,
@@ -23,4 +25,5 @@ module.exports = {
   createTeachingRules,
   createProgressionRules,
   createConstructionRules,
+  createRefugeeRules,
 };

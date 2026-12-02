@@ -1,6 +1,6 @@
 # Last 100 game-rules inventory
 
-Host-agnostic Slice A rules. **Not playable.** The kernel is not bound. Modules keep separate snapshots; there is no unified bunker world.
+Host-agnostic Last 100 rules. **Not playable.** The kernel is not bound. Modules keep separate snapshots; there is no unified bunker world.
 
 `require('../rules')` re-exports the `create*Rules` factories. Hosts pass already-parsed content JSON. This folder does not import `simulation/kernel`.
 
@@ -15,6 +15,7 @@ Host-agnostic Slice A rules. **Not playable.** The kernel is not bound. Modules 
 | `createTeachingRules` | `teaching/` | `tests/theLast100Teaching.test.js` |
 | `createProgressionRules` | `progression/` | `tests/theLast100Progression.test.js` |
 | `createConstructionRules` | `construction/` | `tests/theLast100Construction.test.js` |
+| `createRefugeeRules` | `refugees/` (Slice B) | `tests/theLast100Refugees.test.js` |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -25,4 +26,5 @@ Headless smoke path (not a kernel world): `games/the-last-100/harness/` — `run
 - No playable loop, no SIM-08 host, no Godot binding.
 - Construction does not run production chains (hydroponics does not grow food here).
 - Teaching practical-work is a stub flag, not an XP economy.
-- Out of scope remains absent: trade, refugees, TD levels, 2x, 5x, leaderboard.
+- Slice A harness still omits refugees. Admit-preview is Slice B only (`sliceBOnly`).
+- Out of Slice A remains absent: trade, TD levels, 2x, 5x, leaderboard.
