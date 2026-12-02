@@ -553,6 +553,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'lifecycle.js',
     'names.js',
     'needs.js',
+    'persistence.js',
     'relations.js',
     'resources.js',
     'rng.js',

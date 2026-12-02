@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-06 complete. Next package is SIM-07: versioned save/load and deterministic replay. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, or age a life record.
+SIM-07 complete. Next package is SIM-08: The Last 100 headless scenario. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, or age a life record.
 
 ## Completed and verified
 
@@ -16,6 +16,7 @@ SIM-06 complete. Next package is SIM-07: versioned save/load and deterministic r
 | SIM-04 | `simulation/kernel/knowledge.js` (17 modules, world schema 3) and `tests/simulationKnowledge.test.js` (8 tests). Full `npm test` on 2026-12-02: 454 tests, 447 pass, 7 fail, `duration_ms` 9272.7813. The 8 knowledge tests passed inside that run (TAP `ok 329` through `ok 336`). |
 | SIM-05 | `simulation/kernel/relations.js`, `simulation/kernel/decisions.js` (19 modules, world schema 4) and `tests/simulationDecisions.test.js` (7 tests). Full `npm test` on 2026-12-02: 470 tests, 463 pass, 7 fail, `duration_ms` 27555.6523. The 7 decision tests passed inside that run (TAP `ok 307` through `ok 313`). |
 | SIM-06 | `simulation/kernel/lifecycle.js` (20 modules, world schema 5) and `tests/simulationLifecycle.test.js` (6 tests). Full `npm test` on 2026-12-02: 489 tests, 482 pass, 7 fail, `duration_ms` 27718.7577. The 6 life tests passed inside that run (TAP `ok 344` through `ok 349`). |
+| SIM-07 | `simulation/kernel/persistence.js` (21 modules, save format 1, world schema 5) and `tests/simulationPersistence.test.js` (4 tests). Full `npm test` on 2026-12-02: 510 tests, 503 pass, 7 fail, `duration_ms` 15160.893. The 4 persistence tests passed inside that run (TAP `ok 350` through `ok 353`). |
 
 ## Kernel
 
@@ -34,7 +35,7 @@ Host-agnostic CommonJS, same module format as `simulation/contract.js`. Kernel f
 
 Command types: `advance`, `age`, `appoint`, `begin-life`, `change-health`, `change-need`, `change-relation`, `close-health`, `close-inventory`, `close-need`, `close-relation`, `consume`, `create-entity`, `create-record`, `decide`, `define-option`, `define-relation`, `define-resource`, `define-role`, `define-skill`, `destroy-record`, `draw-random`, `end-life`, `forget-proficiency`, `give-birth`, `grant-access`, `grant-proficiency`, `open-health`, `open-inventory`, `open-need`, `open-relation`, `perform`, `produce`, `remove-component`, `remove-entity`, `revoke-access`, `set-component`, `study-record`, `succeed`, `teach`, `transfer`.
 
-Save/load, replay-from-disk, and scenario rules are still outside the kernel. `exportState()` and `snapshot()` expose canonical state for a later save format. They do not write files. The Godot presentation shell is not attached to this kernel.
+Scenario rules are still outside the kernel. `save()` returns a versioned document and does not write a file. The Godot presentation shell is not attached to this kernel.
 
 ## Accounting (SIM-03)
 
@@ -83,9 +84,18 @@ Generic life records in `simulation/kernel/lifecycle.js`. An entity with no life
 - `define-role` creates a vacant role. `appoint` fills it with a living holder. `succeed` requires the holder to be dead and the named successor to be a living descendant. The kernel does not pick the successor.
 - A life record blocks `remove-entity`, so a parent id remains for lineage.
 
+## Save and replay (SIM-07)
+
+Documents only. `simulation/kernel/persistence.js` does not import a filesystem or network module. A host can store the canonical JSON string.
+
+- Save format is 1. The document fields are `format`, `schemaVersion`, `stateHash`, and `state`. `state` is the whole world, including tick, seed, RNG, and journal. `stateHash` is SHA-256 of that state's canonical JSON.
+- World `schemaVersion` stays 5. Format 0 and format 2 fail with `unsupported-format`. Schema 4 and schema 6 fail with `unsupported-schema`. There is no migration. A hash that does not match the state fails with `hash-mismatch`. A missing field or non-JSON text fails with `invalid-save`.
+- `loadKernel` restores that world. Further commands continue the tick, RNG, and journal sequence. A save taken after one batch, then loaded and given the remaining batches, matches a kernel that ran every batch.
+- `replay(seed, batches)` and `replayLog` apply each command batch in order on a fresh kernel. The same batches produce the same `stateHash`. A different batch order does not. A replay log uses format 1 and schema 5 as well.
+
 ## Pending work packages
 
-SIM-07 through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
+SIM-08 through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
 
 ## Architecture decision
 
@@ -135,6 +145,7 @@ Command: `npm test` (`node --test "tests/**/*.test.js"`).
 | SIM-04 knowledge, current `main` plus these files | 454 | 447 | 7 | 9272.7813 ms |
 | SIM-05 relations and decisions, current `main` plus these files | 470 | 463 | 7 | 27555.6523 ms |
 | SIM-06 life and succession, current `main` plus these files | 489 | 482 | 7 | 27718.7577 ms |
+| SIM-07 save and replay, current `main` plus these files | 510 | 503 | 7 | 15160.893 ms |
 
 The step from 336 to 366 is 30 tests: 8 already on `main` in `tests/theLast100Presentation.test.js` (TAP `ok 329` through `ok 336` in this run) and 22 new tests in `tests/simulationKernel.test.js`. Pass count 359 = 329 + 8 + 22. Fail count stayed 7. After that run, `dc91f0f` changed only `games/the-last-100/design/DESIGN_GRILL.md`. That file is not part of `npm test`.
 
@@ -145,6 +156,8 @@ SIM-04 measured `npm test` on Node v22.22.3: 454 tests, 447 pass, 7 fail, `durat
 SIM-05 measured `npm test` on Node v22.22.3: 470 tests, 463 pass, 7 fail, `duration_ms` 27555.6523. Seven new tests in `tests/simulationDecisions.test.js` passed (TAP `ok 307` through `ok 313`). The same seven test names failed. The count is higher than the SIM-04 measurement of 454 because other committed and working-tree tests were present. Those tests passed. They are not kernel decisions. `node --check` on `simulation/kernel/relations.js` and `simulation/kernel/decisions.js` exited 0 before the focused simulation tests.
 
 SIM-06 measured `npm test` on Node v22.22.3: 489 tests, 482 pass, 7 fail, `duration_ms` 27718.7577. Six new tests in `tests/simulationLifecycle.test.js` passed (TAP `ok 344` through `ok 349`). The same seven test names failed. The count is higher than the SIM-05 measurement of 470 because commits after `e04f793` added further game tests that passed in this run, plus these 6 life tests. `node --check` on `simulation/kernel/lifecycle.js` exited 0 before the focused simulation tests.
+
+SIM-07 measured `npm test` on Node v22.22.3: 510 tests, 503 pass, 7 fail, `duration_ms` 15160.893. Four new tests in `tests/simulationPersistence.test.js` passed (TAP `ok 350` through `ok 353`). The same seven test names failed. The count is higher than the SIM-06 measurement of 489 because other tests on the tree passed in this run, plus these 4 persistence tests. `node --check` on `simulation/kernel/persistence.js` exited 0 before the focused kernel tests.
 
 Failing tests, same set as SIM-01:
 
@@ -170,15 +183,15 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 - D-003 still says the Godot adapter is pending, while `runtime/godot/` now contains a compiler. The compiler cannot be executed here.
 - There is no in-process JavaScript host for Godot. The presentation shell does not load `simulation/kernel/`. Mobile export therefore cannot run the kernel yet. That is an open gate, not a second implementation.
 - The kernel uses CommonJS relative imports, like the contract. A later Godot host has to load that format. No second copy of the kernel was added.
-- Save/load and replay from a stored file are not implemented. They are SIM-07. Replay covered here is a second `createKernel` plus the same command list.
+- The kernel returns a save document and does not write it. A host that wants a file stores `saveJson()` itself. Older world schemas are rejected rather than migrated.
 
 ## External blockers
 
 - Godot 4 executable (the adapter looks for a 4.7.1 Windows console build, then falls back to `godot` on `PATH`).
 - Android SDK, already recorded against AP-14 in `docs/SKIPPED_POINTS.md`.
 - iOS/Xcode verification needs macOS. This machine is Windows.
-- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-07 or the first playable slice.
+- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-08 or the first playable slice.
 
 ## Next actionable task
 
-SIM-07. Add versioned save/load and deterministic replay from a stored file. The kernel already replays when the same seed and command list are applied again. Do not mark SIM-07 done until `npm test` shows a saved world restoring the tick, RNG, and later results. The seven failures above are not part of that work.
+SIM-08. Build The Last 100 headless scenario on this kernel: capacity 100, a validated point-budget crew, separate Gold, no wages, and a playable command loop. Do not mark SIM-08 done until `npm test` shows that scenario running. The seven failures above are not part of that work.

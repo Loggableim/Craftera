@@ -14,7 +14,8 @@
  * A tick does not choose.
  * Age changes only through the age command. Death keeps the entity.
  * A role passes only from a dead holder to a living descendant.
- * Scenario rules, save files, and presentation stay outside.
+ * A save is a versioned document. The kernel does not write files.
+ * Scenario rules and presentation stay outside.
  *
  * Committed state is replaced only after a whole `apply` or `applyEnvelope`
  * call returns. A thrown KernelError leaves the previous state in place.
@@ -27,6 +28,14 @@ const { ID_STRATEGY } = require('./ids');
 const { RNG_ALGORITHM, createInitialRngState, nextUint32 } = require('./rng');
 const { SCHEMA_VERSION, STATE_FIELDS, initialState } = require('./state');
 const { COMMAND_TYPES, applyCommands } = require('./commands');
+const {
+  SAVE_FORMAT,
+  createSaveDocument,
+  saveToJson,
+  readSaveDocument,
+  createReplayLog,
+  readReplayLog,
+} = require('./persistence');
 
 function normalizeSeed(seed) {
   if (seed === undefined) return 0;
@@ -57,18 +66,8 @@ function normalizeSeed(seed) {
   return seed;
 }
 
-function createKernel(options = {}) {
-  if (!isPlainObject(options)) {
-    fail('invalid-options', 'options must be a plain object');
-  }
-  const optionKeys = Object.keys(options);
-  for (let i = 0; i < optionKeys.length; i += 1) {
-    if (optionKeys[i] !== 'seed') {
-      fail('invalid-options', `unknown option ${optionKeys[i]}`);
-    }
-  }
-  const seed = normalizeSeed(options.seed);
-  let state = deepFreeze(initialState(seed, createInitialRngState(seed)));
+function wrap(initial) {
+  let state = deepFreeze(initial);
 
   function apply(commands) {
     const before = state.journal.length;
@@ -121,6 +120,14 @@ function createKernel(options = {}) {
     };
   }
 
+  function save() {
+    return createSaveDocument(state);
+  }
+
+  function saveJson() {
+    return saveToJson(state);
+  }
+
   return {
     schemaVersion: SCHEMA_VERSION,
     idStrategy: ID_STRATEGY,
@@ -132,7 +139,46 @@ function createKernel(options = {}) {
     exportState,
     stateHash,
     snapshot,
+    save,
+    saveJson,
   };
+}
+
+function createKernel(options = {}) {
+  if (!isPlainObject(options)) {
+    fail('invalid-options', 'options must be a plain object');
+  }
+  const optionKeys = Object.keys(options);
+  for (let i = 0; i < optionKeys.length; i += 1) {
+    if (optionKeys[i] !== 'seed') {
+      fail('invalid-options', `unknown option ${optionKeys[i]}`);
+    }
+  }
+  const seed = normalizeSeed(options.seed);
+  return wrap(initialState(seed, createInitialRngState(seed)));
+}
+
+function loadKernel(input) {
+  return wrap(readSaveDocument(input));
+}
+
+function replay(seed, batches) {
+  const kernel = createKernel({ seed });
+  if (!Array.isArray(batches)) {
+    fail('invalid-replay', 'batches must be an array');
+  }
+  for (let i = 0; i < batches.length; i += 1) {
+    if (!Object.hasOwn(batches, i) || !Array.isArray(batches[i])) {
+      fail('invalid-replay', `batches[${i}] must be an array`);
+    }
+    kernel.apply(batches[i]);
+  }
+  return kernel;
+}
+
+function replayLog(input) {
+  const log = readReplayLog(input);
+  return replay(log.seed, log.batches);
 }
 
 module.exports = {
@@ -141,8 +187,13 @@ module.exports = {
   RNG_ALGORITHM,
   STATE_FIELDS,
   COMMAND_TYPES,
+  SAVE_FORMAT,
   KernelError,
   createKernel,
+  loadKernel,
+  replay,
+  replayLog,
+  createReplayLog,
   canonicalJson,
   sha256Hex,
   nextUint32,
