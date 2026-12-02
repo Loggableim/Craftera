@@ -81,11 +81,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Generator"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Generator"
-modulate = Color(0.831373, 0.686275, 0.215686, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Generator"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Generator"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_GeneratorCore" type="MeshInstance3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Generator"]
 mesh = SubResource("BoxMesh_generator")
@@ -96,99 +98,117 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_WaterTreatment"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Water treatment"
-modulate = Color(0.34902, 0.721569, 0.878431, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_WaterTreatment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Water"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Ventilation" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Ventilation"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Ventilation"
-modulate = Color(0.54902, 0.819608, 0.94902, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Ventilation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Ventilation"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Storage" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Storage"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Storage"
-modulate = Color(0.901961, 0.882353, 0.815686, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Storage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Storage"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Workshop" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Workshop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Workshop"
-modulate = Color(0.419608, 0.45098, 0.501961, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Workshop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Workshop"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Dormitory" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 7.2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Dormitory"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Dormitory"
-modulate = Color(0.831373, 0.686275, 0.215686, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Dormitory"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Dormitory"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Canteen" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 7.2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Canteen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Canteen"
-modulate = Color(0.45098, 0.721569, 0.380392, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Canteen"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Canteen"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Hydroponics" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 7.2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Hydroponics"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Hydroponics"
-modulate = Color(0.45098, 0.721569, 0.380392, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Hydroponics"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Hydroponics"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Clinic" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 7.2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Clinic"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Clinic"
-modulate = Color(0.819608, 0.321569, 0.321569, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Clinic"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Clinic"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_Room_Security" type="CSGBox3D" parent="BunkerShell/Rooms"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 7.2, 0)
 size = Vector3(7, 4, 6)
 material = ExtResource("5_concrete")
 
-[node name="Label" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Security"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 3.1)
-pixel_size = 0.02
-text = "PLACEHOLDER — Security"
-modulate = Color(0.94902, 0.717647, 0.219608, 1)
+[node name="Plaque" type="Label3D" parent="BunkerShell/Rooms/PLACEHOLDER_Room_Security"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 3.05)
+pixel_size = 0.009
+text = "Security"
+modulate = Color(0.86, 0.82, 0.72, 0.72)
+outline_size = 8
+outline_modulate = Color(0.08, 0.09, 0.1, 0.85)
 
 [node name="PLACEHOLDER_CableTray" type="MeshInstance3D" parent="BunkerShell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3.2, 2.4)
