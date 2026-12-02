@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
-[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="1_concrete"]
-[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="2_steel"]
+[ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
+[ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 

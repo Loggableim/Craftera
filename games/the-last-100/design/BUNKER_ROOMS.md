@@ -19,12 +19,12 @@ Godot materials that consume these textures (wired through existing room scene E
 
 | Material | Texture | Bound by |
 | --- | --- | --- |
-| `godot/materials/concrete_placeholder.tres` (`concrete_dark`) | `tex_concrete_dark.jpg` | All `scenes/rooms/*.tscn` shells |
-| `godot/materials/steel_placeholder.tres` (`steel`) | `tex_steel.jpg` | Door frames, props |
-| `godot/materials/rock_placeholder.tres` (`rock_dark`) | `tex_rock_dark.jpg` | Cutaway rock shell |
+| `godot/materials/concrete_dark.tres` (`concrete_dark`) | `tex_concrete_dark.jpg` | All `scenes/rooms/*.tscn` shells |
+| `godot/materials/steel.tres` (`steel`) | `tex_steel.jpg` | Door frames, props |
+| `godot/materials/rock_dark.tres` (`rock_dark`) | `tex_rock_dark.jpg` | Cutaway rock shell |
 | `godot/materials/plant_grow.tres` | `tex_hydroponics_green.jpg` | Hydroponics trays |
 
-Alias copies kept for explicit art refs: `concrete_dark.tres`, `steel.tres`, `hydroponics_green.tres`.
+Canonical material paths: `concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, `plant_grow.tres` (optional alias `hydroponics_green.tres`).
 
 ## Slice A room id ↔ art
 

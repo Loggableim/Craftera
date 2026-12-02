@@ -103,8 +103,8 @@ roughness = 0.55
 
 # Ext resource ids shared across rooms
 EXT = {
-    "concrete": ('ExtResource("1_concrete")', 'res://materials/concrete_placeholder.tres', "Material"),
-    "steel": ('ExtResource("2_steel")', 'res://materials/steel_placeholder.tres', "Material"),
+    "concrete": ('ExtResource("1_concrete")', 'res://materials/concrete_dark.tres', "Material"),
+    "steel": ('ExtResource("2_steel")', 'res://materials/steel.tres', "Material"),
     "warm": ('ExtResource("3_warm")', 'res://materials/warm_emissive.tres', "Material"),
     "water": ('ExtResource("4_water")', 'res://materials/water_tank.tres', "Material"),
     "plant": ('ExtResource("5_plant")', 'res://materials/plant_grow.tres', "Material"),
@@ -517,9 +517,9 @@ cutaway = f"""[gd_scene load_steps=25 format=3]
 [ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
 [ext_resource type="Environment" path="res://environments/bunker_env.tres" id="4_env"]
-[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="5_concrete"]
-[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="6_steel"]
-[ext_resource type="Material" path="res://materials/rock_placeholder.tres" id="7_rock"]
+[ext_resource type="Material" path="res://materials/concrete_dark.tres" id="5_concrete"]
+[ext_resource type="Material" path="res://materials/steel.tres" id="6_steel"]
+[ext_resource type="Material" path="res://materials/rock_dark.tres" id="7_rock"]
 [ext_resource type="PackedScene" path="res://scenes/network_overlay.tscn" id="8_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/flow_chrome.tscn" id="9_flow"]
 [ext_resource type="Script" path="res://scripts/host_report_stub.gd" id="10_report"]

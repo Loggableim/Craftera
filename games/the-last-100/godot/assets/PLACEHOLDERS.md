@@ -21,8 +21,9 @@ UI frames, icons, and composable HUD scenes are catalogued in `ASSET_INDEX.md`. 
 
 Shared shell rock / steel / corridor decks and cable tray / water pipe / air duct runs live on the cutaway root. World materials under `materials/` now use authored albedos from `assets/bunker/rooms/` (`tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`) plus accent colors (warm / water / fabric / panel / medical). Per-room visual targets: `design/BUNKER_ROOMS.md`.
 
-## Still temporary
+## Overlay + materials
 
-- Network overlay ghost meshes remain named `PLACEHOLDER_PowerGhost` / `WaterGhost` / `AirGhost` in `network_overlay.tscn` (hidden until toggled).
+- Network overlay ghost meshes: `PowerGhost` / `WaterGhost` / `AirGhost` in `network_overlay.tscn` (hidden until toggled).
+- World materials: `materials/concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, `plant_grow.tres` (plus accents) with `tex_*` albedos from `assets/bunker/rooms/`.
 - Room layout is presentation-only — not simulation authority. JS kernel remains authoritative.
-- CSG props remain stand-ins for future authored DCC meshes; textures remove flat solid-color walls.
+- CSG props remain stand-ins for future authored DCC meshes.

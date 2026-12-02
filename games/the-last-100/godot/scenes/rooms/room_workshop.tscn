@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="Material" path="res://materials/concrete_placeholder.tres" id="1_concrete"]
-[ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="2_steel"]
+[ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
+[ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 
 [node name="room.workshop" type="Node3D"]
