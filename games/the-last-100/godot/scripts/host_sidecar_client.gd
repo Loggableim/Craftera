@@ -61,8 +61,15 @@ func set_paused(want_paused: bool) -> void:
 	post_command("pause" if want_paused else "resume")
 
 
-func accept_crew(template_id: String = "crew.shape.mixed") -> void:
-	post_command("accept-crew", {"templateId": template_id})
+func accept_crew(template_id: String = "crew.shape.mixed", roster_payload: Dictionary = {}) -> void:
+	## Prefer sealed roster residents when provided; templateId remains a Slice A hint.
+	var body: Dictionary = {"templateId": template_id}
+	if not roster_payload.is_empty():
+		for key in roster_payload.keys():
+			body[key] = roster_payload[key]
+		if not body.has("templateId") or str(body.get("templateId", "")) == "":
+			body["templateId"] = template_id
+	post_command("accept-crew", body)
 
 
 func apply_minigame_reward(minigame_id: String, score: int) -> void:

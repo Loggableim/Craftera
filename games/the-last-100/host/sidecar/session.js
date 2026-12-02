@@ -95,6 +95,51 @@ function readKernelStocks(kernel, stockId) {
   };
 }
 
+/**
+ * Prefer sealed roster residents/members from Godot Accept crew.
+ * Looks ignore presentation-only tone fields; founding-crew rules only need archetype.
+ * @param {object} body
+ * @returns {{residents?: object[], members?: object[]}|null}
+ */
+function readAcceptCrewSelection(body) {
+  if (!body || typeof body !== 'object') return null;
+  if (Array.isArray(body.residents) && body.residents.length > 0) {
+    const residents = [];
+    for (let i = 0; i < body.residents.length; i += 1) {
+      const row = body.residents[i];
+      if (!row || typeof row !== 'object') continue;
+      const archetype = typeof row.archetype === 'string' ? row.archetype.trim() : '';
+      if (!archetype) continue;
+      residents.push({
+        archetype,
+        displayName: typeof row.displayName === 'string' ? row.displayName : undefined,
+        id: typeof row.id === 'string' ? row.id : undefined,
+        roleTag: typeof row.roleTag === 'string' ? row.roleTag : undefined,
+      });
+    }
+    if (residents.length > 0) return { residents };
+  }
+  if (Array.isArray(body.members) && body.members.length > 0) {
+    return { members: body.members };
+  }
+  return null;
+}
+
+function selectionCanTeach(accepted) {
+  if (!accepted || !Array.isArray(accepted.residents) || accepted.residents.length < 2) {
+    return false;
+  }
+  let hasExpert = false;
+  let hasNonExpert = false;
+  for (let i = 0; i < accepted.residents.length; i += 1) {
+    const row = accepted.residents[i];
+    if (!row || typeof row.archetype !== 'string') continue;
+    if (row.archetype === 'expert') hasExpert = true;
+    else hasNonExpert = true;
+  }
+  return hasExpert && hasNonExpert;
+}
+
 function crewDocFromIntro(intro) {
   return {
     bridge: 'sidecar',
@@ -475,19 +520,50 @@ function createSidecarSession(options) {
   }
 
   function handleAcceptCrew(body) {
-    const nextTemplate = typeof body.templateId === 'string' && body.templateId
-      ? body.templateId
+    const payload = body && typeof body === 'object' ? body : {};
+    const nextTemplate = typeof payload.templateId === 'string' && payload.templateId
+      ? payload.templateId
       : templateId;
-    const accepted = acceptCrew(nextTemplate);
+    const selection = readAcceptCrewSelection(payload);
+    let accepted;
+    if (selection) {
+      accepted = acceptCrew(selection);
+    } else {
+      accepted = acceptCrew(nextTemplate);
+    }
     if (accepted.ok !== true) {
       fail('crew-rejected', 'founding crew accept failed');
     }
-    intro = runIntroFlow({ seed: scenario.seed, templateId: nextTemplate });
-    scenario = runSliceAScenario({
+    // Intro flow only allows mixed / expert-heavy. Keep a legal hint for cinematic accept.
+    const introTemplate = nextTemplate === 'crew.shape.expert-heavy'
+      ? 'crew.shape.expert-heavy'
+      : 'crew.shape.mixed';
+    const canTeach = selectionCanTeach(accepted);
+    const scenarioOpts = {
       seed: scenario.seed,
-      templateId: nextTemplate,
+      templateId: canTeach || nextTemplate === 'crew.shape.mixed' || nextTemplate === 'crew.shape.expert-heavy'
+        ? (canTeach ? introTemplate : nextTemplate)
+        : 'crew.shape.mixed',
       difficultyId: scenario.difficultyId,
-    });
+    };
+    if (selection && canTeach) {
+      scenarioOpts.crewSelection = selection;
+    }
+    intro = runIntroFlow({ seed: scenario.seed, templateId: introTemplate });
+    // Prefer sealed selection counts in the sidecar crew doc (presentation + HUD).
+    intro = {
+      ...intro,
+      crew: {
+        ...intro.crew,
+        templateId: accepted.templateId || nextTemplate || 'crew.selection',
+        ok: accepted.ok === true,
+        size: accepted.size,
+        cost: accepted.cost,
+        remainingPoints: accepted.remainingPoints,
+        members: Array.isArray(accepted.members) ? accepted.members : intro.crew.members,
+      },
+    };
+    scenario = runSliceAScenario(scenarioOpts);
     kernel = buildKernel(scenario);
     paused = true;
     lastMinigame = null;
@@ -496,9 +572,10 @@ function createSidecarSession(options) {
     resetEventJournal();
     return {
       accepted: true,
-      templateId: nextTemplate,
+      templateId: accepted.templateId || nextTemplate,
       crewSize: accepted.size,
       pointsRemaining: accepted.remainingPoints,
+      fromSelection: Boolean(selection),
     };
   }
 

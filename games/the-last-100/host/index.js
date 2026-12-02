@@ -157,7 +157,46 @@ function acceptCrew(templateOrSelection) {
 }
 
 /**
- * @param {{seed?: number|string, templateId?: string, difficultyId?: string}} [options]
+ * Put one expert at [0] and one non-expert at the end so Slice A teaching works
+ * for sealed custom hire order (experts not necessarily first).
+ * @param {object} crew
+ * @returns {object}
+ */
+function orderCrewForTeaching(crew) {
+  if (!crew || !Array.isArray(crew.residents) || crew.residents.length < 2) {
+    return crew;
+  }
+  const residents = crew.residents.slice();
+  let expertIdx = -1;
+  let learnerIdx = -1;
+  for (let i = 0; i < residents.length; i += 1) {
+    if (expertIdx < 0 && residents[i] && residents[i].archetype === 'expert') {
+      expertIdx = i;
+    }
+  }
+  for (let i = residents.length - 1; i >= 0; i -= 1) {
+    if (learnerIdx < 0 && residents[i] && residents[i].archetype !== 'expert') {
+      learnerIdx = i;
+    }
+  }
+  if (expertIdx < 0 || learnerIdx < 0 || expertIdx === learnerIdx) {
+    return crew;
+  }
+  const ordered = [];
+  ordered.push(residents[expertIdx]);
+  for (let i = 0; i < residents.length; i += 1) {
+    if (i === expertIdx || i === learnerIdx) continue;
+    ordered.push(residents[i]);
+  }
+  ordered.push(residents[learnerIdx]);
+  for (let i = 0; i < ordered.length; i += 1) {
+    ordered[i] = { ...ordered[i], index: i };
+  }
+  return { ...crew, residents: ordered };
+}
+
+/**
+ * @param {{seed?: number|string, templateId?: string, difficultyId?: string, crewSelection?: object}} [options]
  */
 function runSliceAScenario(options) {
   const opts = options && typeof options === 'object' ? options : {};
@@ -176,7 +215,17 @@ function runSliceAScenario(options) {
   }
 
   const crewRules = createFoundingCrewRules(foundingCrewTable);
-  const crew = crewRules.fromTemplate(templateId);
+  let crew;
+  if (opts.crewSelection && typeof opts.crewSelection === 'object') {
+    crew = crewRules.accept(opts.crewSelection);
+    crew = {
+      ...crew,
+      templateId: typeof crew.templateId === 'string' ? crew.templateId : templateId,
+    };
+    crew = orderCrewForTeaching(crew);
+  } else {
+    crew = crewRules.fromTemplate(templateId);
+  }
   if (crew.size > crewRules.capacity) {
     fail('over-capacity', 'accepted crew exceeds capacity');
   }

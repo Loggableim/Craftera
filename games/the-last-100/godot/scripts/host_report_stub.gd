@@ -113,7 +113,7 @@ func _set_demo_buttons(sidecar_live: bool) -> void:
 	if accept_button:
 		accept_button.disabled = not sidecar_live
 		if sidecar_live:
-			accept_button.tooltip_text = "Desktop sidecar: accept founding crew (mixed) via Node host. Android cannot run the sidecar."
+			accept_button.tooltip_text = "Desktop sidecar: accept sealed crewRoster when present, else mixed template. Android cannot run the sidecar."
 		else:
 			accept_button.tooltip_text = "Accept crew needs the desktop sidecar. Presentation clock cannot accept crew."
 
@@ -474,4 +474,8 @@ func _on_advance_pressed() -> void:
 func _on_accept_pressed() -> void:
 	if _sidecar == null or not _sidecar.connected:
 		return
-	_sidecar.accept_crew("crew.shape.mixed")
+	## Prefer sealed Last100RunState.crewRoster when present; else mixed template.
+	Last100RunState.ensure_loaded()
+	var payload: Dictionary = Last100RunState.founding_accept_payload("crew.shape.mixed")
+	var template := str(payload.get("templateId", "crew.shape.mixed"))
+	_sidecar.accept_crew(template, payload)
