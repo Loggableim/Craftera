@@ -30,6 +30,13 @@ const {
   studyRecord,
   perform,
 } = require('./knowledge');
+const {
+  defineRelation,
+  openRelation,
+  changeRelation,
+  closeRelation,
+} = require('./relations');
+const { defineOption, decide } = require('./decisions');
 
 /**
  * Generic commands. They carry no scenario rules. Resource, need, and health
@@ -348,16 +355,67 @@ function applyPerform(state, payload, index) {
   return perform(state, payload.id, payload.skill, payload.level);
 }
 
+function applyDefineRelation(state, payload, index) {
+  assertKeys(payload, ['name', 'min', 'max'], [], index);
+  assertToken(payload.name, index, 'name');
+  return defineRelation(state, payload.name, payload.min, payload.max);
+}
+
+function applyOpenRelation(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'name', 'value'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.name, index, 'name');
+  return openRelation(state, payload.from, payload.to, payload.name, payload.value);
+}
+
+function applyChangeRelation(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'name', 'delta'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.name, index, 'name');
+  assertDelta(payload.delta, index);
+  return changeRelation(state, payload.from, payload.to, payload.name, payload.delta);
+}
+
+function applyCloseRelation(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'name'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.name, index, 'name');
+  return closeRelation(state, payload.from, payload.to, payload.name);
+}
+
+function applyDefineOption(state, payload, index) {
+  assertKeys(payload, ['name', 'terms'], [], index);
+  assertToken(payload.name, index, 'name');
+  if (!Array.isArray(payload.terms)) {
+    fail('invalid-payload', `commands[${index}].payload.terms must be an array`);
+  }
+  return defineOption(state, payload.name, payload.terms);
+}
+
+function applyDecide(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return decide(state, payload.id);
+}
+
 const HANDLERS = {
   advance: applyAdvance,
   'change-health': applyChangeHealth,
   'change-need': applyChangeNeed,
+  'change-relation': applyChangeRelation,
   'close-health': applyCloseHealth,
   'close-inventory': applyCloseInventory,
   'close-need': applyCloseNeed,
+  'close-relation': applyCloseRelation,
   consume: applyConsume,
   'create-entity': applyCreateEntity,
   'create-record': applyCreateRecord,
+  decide: applyDecide,
+  'define-option': applyDefineOption,
+  'define-relation': applyDefineRelation,
   'define-resource': applyDefineResource,
   'define-skill': applyDefineSkill,
   'destroy-record': applyDestroyRecord,
@@ -368,6 +426,7 @@ const HANDLERS = {
   'open-health': applyOpenHealth,
   'open-inventory': applyOpenInventory,
   'open-need': applyOpenNeed,
+  'open-relation': applyOpenRelation,
   perform: applyPerform,
   produce: applyProduce,
   'remove-component': applyRemoveComponent,

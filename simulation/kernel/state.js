@@ -1,13 +1,13 @@
 'use strict';
 
 /**
- * Canonical world shape for schema 3.
+ * Canonical world shape for schema 4.
  * Replay state is the tick, seed, RNG, entity counter, entities, journal,
- * resource catalog, inventories, needs, health, skills, proficiency, and
- * records. Nothing is stored aside.
+ * resource catalog, inventories, needs, health, skills, proficiency,
+ * records, relations, and decision options. Nothing is stored aside.
  */
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const STATE_FIELDS = Object.freeze([
   'entities',
@@ -17,8 +17,11 @@ const STATE_FIELDS = Object.freeze([
   'needs',
   'nextEntitySeq',
   'nextRecordSeq',
+  'options',
   'proficiency',
   'records',
+  'relationKinds',
+  'relations',
   'resources',
   'rng',
   'schemaVersion',
@@ -43,6 +46,9 @@ function copyState(state, patch = {}) {
     proficiency: Object.hasOwn(patch, 'proficiency') ? patch.proficiency : state.proficiency,
     records: Object.hasOwn(patch, 'records') ? patch.records : state.records,
     nextRecordSeq: Object.hasOwn(patch, 'nextRecordSeq') ? patch.nextRecordSeq : state.nextRecordSeq,
+    relationKinds: Object.hasOwn(patch, 'relationKinds') ? patch.relationKinds : state.relationKinds,
+    relations: Object.hasOwn(patch, 'relations') ? patch.relations : state.relations,
+    options: Object.hasOwn(patch, 'options') ? patch.options : state.options,
     journal: Object.hasOwn(patch, 'journal') ? patch.journal : state.journal,
   };
 }
@@ -63,6 +69,9 @@ function initialState(seed, rng) {
     proficiency: {},
     records: {},
     nextRecordSeq: 1,
+    relationKinds: {},
+    relations: {},
+    options: {},
     journal: [],
   };
 }

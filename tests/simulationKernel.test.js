@@ -115,8 +115,8 @@ test('xoshiro128** reference step does not mutate its input', () => {
 test('fresh kernel state is only the canonical schema', () => {
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(SCHEMA_VERSION, 3);
-  assert.strictEqual(kernel.schemaVersion, 3);
+  assert.strictEqual(SCHEMA_VERSION, 4);
+  assert.strictEqual(kernel.schemaVersion, 4);
   assert.strictEqual(ID_STRATEGY, contract.ID_STRATEGY);
   assert.strictEqual(kernel.idStrategy, 'deterministic-counter-from-seed');
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
@@ -124,12 +124,17 @@ test('fresh kernel state is only the canonical schema', () => {
     'advance',
     'change-health',
     'change-need',
+    'change-relation',
     'close-health',
     'close-inventory',
     'close-need',
+    'close-relation',
     'consume',
     'create-entity',
     'create-record',
+    'decide',
+    'define-option',
+    'define-relation',
     'define-resource',
     'define-skill',
     'destroy-record',
@@ -140,6 +145,7 @@ test('fresh kernel state is only the canonical schema', () => {
     'open-health',
     'open-inventory',
     'open-need',
+    'open-relation',
     'perform',
     'produce',
     'remove-component',
@@ -150,7 +156,7 @@ test('fresh kernel state is only the canonical schema', () => {
     'teach',
     'transfer',
   ]);
-  assert.strictEqual(state.schemaVersion, 3);
+  assert.strictEqual(state.schemaVersion, 4);
   assert.strictEqual(state.seed, 1);
   assert.strictEqual(state.tick, 0);
   assert.strictEqual(kernel.tick, 0);
@@ -164,6 +170,9 @@ test('fresh kernel state is only the canonical schema', () => {
   assert.deepStrictEqual(state.proficiency, {});
   assert.deepStrictEqual(state.records, {});
   assert.strictEqual(state.nextRecordSeq, 1);
+  assert.deepStrictEqual(state.relationKinds, {});
+  assert.deepStrictEqual(state.relations, {});
+  assert.deepStrictEqual(state.options, {});
   assert.deepStrictEqual(state.journal, []);
   assert.strictEqual(state.rng.algorithm, 'xoshiro128**');
   assert.strictEqual(state.rng.s.length, 4);
@@ -524,6 +533,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'canonical.js',
     'clock.js',
     'commands.js',
+    'decisions.js',
     'entities.js',
     'errors.js',
     'health.js',
@@ -533,6 +543,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'knowledge.js',
     'names.js',
     'needs.js',
+    'relations.js',
     'resources.js',
     'rng.js',
     'sha256.js',

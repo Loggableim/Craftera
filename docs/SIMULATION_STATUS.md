@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-04 complete. Next package is SIM-05: relationships and explainable autonomous NPC decisions. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, or restore a forgotten skill.
+SIM-05 complete. Next package is SIM-06: aging, death, births, and generational succession. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, restore a forgotten skill, or choose an option.
 
 ## Completed and verified
 
@@ -14,6 +14,7 @@ SIM-04 complete. Next package is SIM-05: relationships and explainable autonomou
 | SIM-02 | `simulation/kernel/` (11 modules) and `tests/simulationKernel.test.js` (22 tests). Full `npm test` on 2026-12-02: 366 tests, 359 pass, 7 fail, `duration_ms` 12466.152. The 22 kernel tests passed inside that run, including the xoshiro128** case (`ok 292`). |
 | SIM-03 | `simulation/kernel/` (16 modules, world schema 2) and `tests/simulationAccounting.test.js` (9 tests). Full `npm test` on 2026-12-02: 433 tests, 426 pass, 7 fail, `duration_ms` 8215.531. The 9 accounting tests passed inside that run (TAP `ok 291` through `ok 299`). The 22 kernel tests passed in the same run and are not among the seven failures. |
 | SIM-04 | `simulation/kernel/knowledge.js` (17 modules, world schema 3) and `tests/simulationKnowledge.test.js` (8 tests). Full `npm test` on 2026-12-02: 454 tests, 447 pass, 7 fail, `duration_ms` 9272.7813. The 8 knowledge tests passed inside that run (TAP `ok 329` through `ok 336`). |
+| SIM-05 | `simulation/kernel/relations.js`, `simulation/kernel/decisions.js` (19 modules, world schema 4) and `tests/simulationDecisions.test.js` (7 tests). Full `npm test` on 2026-12-02: 470 tests, 463 pass, 7 fail, `duration_ms` 27555.6523. The 7 decision tests passed inside that run (TAP `ok 307` through `ok 313`). |
 
 ## Kernel
 
@@ -21,18 +22,18 @@ Host-agnostic CommonJS, same module format as `simulation/contract.js`. Kernel f
 
 `createKernel({ seed })` starts a world whose canonical state is exactly:
 
-`schemaVersion`, `seed`, `tick`, `rng`, `nextEntitySeq`, `nextRecordSeq`, `entities`, `resources`, `inventories`, `needs`, `health`, `skills`, `proficiency`, `records`, `journal`
+`schemaVersion`, `seed`, `tick`, `rng`, `nextEntitySeq`, `nextRecordSeq`, `entities`, `resources`, `inventories`, `needs`, `health`, `skills`, `proficiency`, `records`, `relationKinds`, `relations`, `options`, `journal`
 
-- Schema version is 3 as of SIM-04. Schema 2 was the SIM-03 shape without skills, proficiency, records, or `nextRecordSeq`. No save file exists to migrate; save/load remains SIM-07. `tick` starts at 0. `advance`, `teach`, and `study-record` move it by a positive safe-integer step. Nothing else does. There is no wall clock and no host callback queue.
+- Schema version is 4 as of SIM-05. Schema 3 was the SIM-04 shape without `relationKinds`, `relations`, or `options`. No save file exists to migrate; save/load remains SIM-07. `tick` starts at 0. `advance`, `teach`, and `study-record` move it by a positive safe-integer step. A decision does not. There is no wall clock and no host callback queue.
 - `seed` is a safe integer (default 0, and `-0` is stored as 0) or a non-empty string of at most 1024 well-formed characters. Integer `1` and string `"1"` are different seeds.
 - RNG algorithm is `xoshiro128**`. The four uint32 words are the first 16 bytes of SHA-256 over `craftera-sim-seed-v1\0` plus `n:<integer>` or `s:<string>`. Draws happen only through the `draw-random` command (count 1..32). The journal records the values. The running words stay inside `state.rng`. SHA-256 is implemented in `simulation/kernel/sha256.js` and matched Node's digest, including the empty string, `abc`, and the 56-byte FIPS vector. The xoshiro step matched an independent Python implementation: state `[1,2,3,4]` yields `11520` then `0`, and state `[0, 2147483648, 0, 0]` yields `576`. Those constants are locked in the test.
 - Entity ids are `e1`, `e2`, … from `nextEntitySeq`, which starts at 1. Removed ids are not reused. Allocation does not consume the RNG, so two seeds given the same create commands get the same ids and different hashes. The id strategy string remains `deterministic-counter-from-seed`.
-- Commands in one `apply` or `applyEnvelope` run in array order. Each call is atomic: a thrown `KernelError` leaves the previous tick, RNG, entities, accounting tables, knowledge tables, and journal in place. An earlier successful `apply` stays committed. `applyEnvelope` accepts contract 1 command envelopes and requires `envelope.tick` to equal the current tick. The envelope contract stays 1; world `schemaVersion` is separate.
+- Commands in one `apply` or `applyEnvelope` run in array order. Each call is atomic: a thrown `KernelError` leaves the previous tick, RNG, entities, accounting tables, knowledge tables, relations, options, and journal in place. An earlier successful `apply` stays committed. `applyEnvelope` accepts contract 1 command envelopes and requires `envelope.tick` to equal the current tick. The envelope contract stays 1; world `schemaVersion` is separate.
 - The journal is append-only. Events carry `seq` (from 1), `tick` (the tick at which the command ran), and `type`. `advance` records `tick-advanced` at the pre-advance tick, then stores `nextTick`. Snapshot `events` are a copy of the journal. `stateHash` is SHA-256 of the canonical JSON of the whole state: object keys sorted by UTF-16 code units, array order kept, no whitespace. Undefined, functions, non-finite numbers, `-0`, holes, and host objects are rejected.
 
-Command types: `advance`, `change-health`, `change-need`, `close-health`, `close-inventory`, `close-need`, `consume`, `create-entity`, `create-record`, `define-resource`, `define-skill`, `destroy-record`, `draw-random`, `forget-proficiency`, `grant-access`, `grant-proficiency`, `open-health`, `open-inventory`, `open-need`, `perform`, `produce`, `remove-component`, `remove-entity`, `revoke-access`, `set-component`, `study-record`, `teach`, `transfer`.
+Command types: `advance`, `change-health`, `change-need`, `change-relation`, `close-health`, `close-inventory`, `close-need`, `close-relation`, `consume`, `create-entity`, `create-record`, `decide`, `define-option`, `define-relation`, `define-resource`, `define-skill`, `destroy-record`, `draw-random`, `forget-proficiency`, `grant-access`, `grant-proficiency`, `open-health`, `open-inventory`, `open-need`, `open-relation`, `perform`, `produce`, `remove-component`, `remove-entity`, `revoke-access`, `set-component`, `study-record`, `teach`, `transfer`.
 
-Save/load, replay-from-disk, NPC decisions, and scenario rules are still outside the kernel. `exportState()` and `snapshot()` expose canonical state for a later save format. They do not write files. The Godot presentation shell is not attached to this kernel.
+Save/load, replay-from-disk, and scenario rules are still outside the kernel. `exportState()` and `snapshot()` expose canonical state for a later save format. They do not write files. The Godot presentation shell is not attached to this kernel.
 
 ## Accounting (SIM-03)
 
@@ -60,9 +61,19 @@ Generic holders and snapshots in `simulation/kernel/knowledge.js`. Skill names a
 - `advance` does not restore a forgotten level. Forgetting a prerequisite leaves the dependent level in place and makes `perform` of that skill fail until the prerequisite is granted, taught, or studied again.
 - Held proficiency blocks `remove-entity`. Records do not.
 
+## Relations and decisions (SIM-05)
+
+Directed bonds and utility choices. Names are identifiers. Factions, trust plots, and crew priorities stay in content packs. Nothing here names a room or a currency.
+
+- `relationKinds` stores `{ min, max }`. `relations` stores a directed value from one entity to another. `open-relation` rejects a self-bond and a value outside the kind. `change-relation` rejects a step that would leave the range or overflow. It does not clamp. Closing the bond is explicit.
+- Either endpoint of an open bond blocks `remove-entity`. The kind definition stays. Knowledge records still do not.
+- `options` stores scored terms. A term reads a need, health, a defined skill's level (missing level is 0), an open bond, or a constant. The weight is a non-zero safe integer. The same signal cannot be listed twice.
+- `decide` does not take a chosen name. It scores every option, picks the highest, and breaks ties by option name. The `decision-made` event lists every option, score, amount, and contribution. It does not spend ticks, draw from the RNG, or apply another command.
+- A missing need, health record, skill name, entity, or bond fails the decision and writes nothing. `advance` does not choose.
+
 ## Pending work packages
 
-SIM-05 through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
+SIM-06 through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
 
 ## Architecture decision
 
@@ -110,12 +121,15 @@ Command: `npm test` (`node --test "tests/**/*.test.js"`).
 | SIM-02 kernel, measured on the `e8b1bf6` tree plus these files | 366 | 359 | 7 | 12466.152 ms |
 | SIM-03 accounting, current `main` plus these files | 433 | 426 | 7 | 8215.531 ms |
 | SIM-04 knowledge, current `main` plus these files | 454 | 447 | 7 | 9272.7813 ms |
+| SIM-05 relations and decisions, current `main` plus these files | 470 | 463 | 7 | 27555.6523 ms |
 
 The step from 336 to 366 is 30 tests: 8 already on `main` in `tests/theLast100Presentation.test.js` (TAP `ok 329` through `ok 336` in this run) and 22 new tests in `tests/simulationKernel.test.js`. Pass count 359 = 329 + 8 + 22. Fail count stayed 7. After that run, `dc91f0f` changed only `games/the-last-100/design/DESIGN_GRILL.md`. That file is not part of `npm test`.
 
 SIM-03 measured `npm test` again on the same machine: 433 tests, 426 pass, 7 fail, `duration_ms` 8215.531. Nine new tests in `tests/simulationAccounting.test.js` passed (TAP `ok 291` through `ok 299` in that run). The 22 kernel tests passed in that run and are not among the seven failures. The count is higher than 366 because commits after `7d982db` added Last 100 content, crew, labor, infrastructure, Slice A, gold, and teaching tests. Those tests passed in that run. They are not kernel accounting. `node --check` on the kernel files and `tests/simulationAccounting.test.js` exited 0 before the suite.
 
 SIM-04 measured `npm test` on Node v22.22.3: 454 tests, 447 pass, 7 fail, `duration_ms` 9272.7813. Eight new tests in `tests/simulationKnowledge.test.js` passed (TAP `ok 329` through `ok 336` in this run). The same seven test names failed. The count is 21 higher than the SIM-03 measurement: these 8 knowledge tests, plus tests from commits after `a6449fa` (progression, construction, and the headless slice harness). Those other tests passed. `node --check` on `simulation/kernel/knowledge.js` exited 0 before the suite. The phrase "in this run" in the SIM-02 paragraph above refers to the SIM-02 run, not to these TAP numbers.
+
+SIM-05 measured `npm test` on Node v22.22.3: 470 tests, 463 pass, 7 fail, `duration_ms` 27555.6523. Seven new tests in `tests/simulationDecisions.test.js` passed (TAP `ok 307` through `ok 313`). The same seven test names failed. The count is higher than the SIM-04 measurement of 454 because other committed and working-tree tests were present. Those tests passed. They are not kernel decisions. `node --check` on `simulation/kernel/relations.js` and `simulation/kernel/decisions.js` exited 0 before the focused simulation tests.
 
 Failing tests, same set as SIM-01:
 
@@ -148,8 +162,8 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 - Godot 4 executable (the adapter looks for a 4.7.1 Windows console build, then falls back to `godot` on `PATH`).
 - Android SDK, already recorded against AP-14 in `docs/SKIPPED_POINTS.md`.
 - iOS/Xcode verification needs macOS. This machine is Windows.
-- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-05 or the first playable slice.
+- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-06 or the first playable slice.
 
 ## Next actionable task
 
-SIM-05. Add relationships and explainable autonomous NPC decisions to the kernel, with tests. Keep it generic: a decision should journal why it was chosen. Do not hardcode The Last 100 factions or crew rules. Do not mark SIM-05 done until `npm test` shows those tests passing. The seven failures above are not part of that work.
+SIM-06. Add aging, death, births, and generational succession to the kernel, with tests. Keep it generic: a life event is an explicit command and a journal record. Do not hardcode The Last 100 crew or rooms. Do not mark SIM-06 done until `npm test` shows those tests passing. The seven failures above are not part of that work.

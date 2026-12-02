@@ -9,6 +9,9 @@
  * A tick does not consume stock or move stats.
  * Proficiency changes only through grant, forget, teach, or study.
  * A tick does not restore a level that was forgotten.
+ * Relations change only through open, change, and close.
+ * A decision scores every option and records why. It does not apply the choice.
+ * A tick does not choose.
  * Scenario rules, save files, and presentation stay outside.
  *
  * Committed state is replaced only after a whole `apply` or `applyEnvelope`
