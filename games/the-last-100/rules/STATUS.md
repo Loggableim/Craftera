@@ -2,13 +2,13 @@
 
 Host-agnostic Last 100 rules. **Not playable.** This folder does not import `simulation/kernel`. Modules keep separate snapshots; there is no unified bunker world inside the rules layer.
 
-`require('../rules')` re-exports **24** `create*Rules` factories. Barrel exports match the 24 on-disk module directories. Hosts pass already-parsed content JSON.
+`require('../rules')` re-exports **25** `create*Rules` factories. Barrel exports match the 25 on-disk module directories. Hosts pass already-parsed content JSON.
 
 **appliedToKernel is false for every factory.** The SIM-08 host may *mirror* Slice A outcomes into the generic kernel; the rules layer itself never binds it.
 
 ## Catalog
 
-Seven Slice **A** factories are **host-integrated** (SIM-08 headless host). Two Slice **B** factories and fifteen **later** factories are tested **stubs**. Slice B smoke, TD smoke, and attack interstitial compose some stubs without kernel-binding; those smokes do not change this Host column.
+Seven Slice **A** factories are **host-integrated** (SIM-08 headless host). Two Slice **B** factories and sixteen **later** factories are tested **stubs**. Slice B smoke, TD smoke, and attack interstitial compose some stubs without kernel-binding; those smokes do not change this Host column.
 
 | Factory | Module | Slice | Tested | Host | appliedToKernel |
 | --- | --- | --- | --- | --- | --- |
@@ -35,9 +35,10 @@ Seven Slice **A** factories are **host-integrated** (SIM-08 headless host). Two 
 | `createRecruitmentRules` | `recruitment/` | later | yes | stub | false |
 | `createMoraleRules` | `morale/` | later | yes | stub | false |
 | `createLogisticsRules` | `logistics/` | later | yes | stub | false |
+| `createLootItemRules` | `loot-items/` | later | yes | stub | false |
 | `createMinigameRules` | `minigames/` | later | yes | stub | false |
 
-Counts: 7 Slice A host-integrated, 2 Slice B stubs, 15 later/B+ stubs. Total **24**.
+Counts: 7 Slice A host-integrated, 2 Slice B stubs, 16 later/B+ stubs. Total **25**.
 
 Barrel: `tests/theLast100RulesIndex.test.js` (exports equal on-disk directories).
 

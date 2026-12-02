@@ -15,6 +15,8 @@ const SCENE_INTRO := "res://scenes/intro.tscn"
 const SCENE_ATTACK := "res://scenes/attack_interstitial.tscn"
 const SCENE_VICTORY := "res://scenes/victory.tscn"
 const SCENE_GAME_OVER := "res://scenes/game_over.tscn"
+## Preload so headless/smoke parse does not depend on class_name registration order.
+const PresentationJuice := preload("res://scripts/presentation_juice.gd")
 
 @export var flow_screen: String = ""
 
@@ -47,7 +49,7 @@ func _wire_press_scale_buttons() -> void:
 		var button := get_node_or_null(node_name) as BaseButton
 		if button:
 			button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			Last100PresentationJuice.attach_press_scale(button)
+			PresentationJuice.attach_press_scale(button)
 	# Bunker Attack is Bar/NextButton (text "Attack") — keep the literal label.
 	var attack := get_node_or_null("Bar/NextButton") as Button
 	if attack and flow_screen == "bunker_cutaway":
