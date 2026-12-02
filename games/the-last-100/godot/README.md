@@ -29,12 +29,13 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |
 | `scripts/bunker_camera.gd` | `pan_by` / `zoom_by` plus WASD, arrows, wheel, middle-drag |
-| `scripts/presentation_root.gd` | Empty `apply_snapshot` / `submit_command` hooks |
+| `scripts/hud_binder.gd` | `apply_snapshot(shell, snapshot)` display copy only |
+| `scripts/presentation_root.gd` | Forwards `apply_snapshot(snapshot: Dictionary)` to the HUD |
 | `themes/tokens.gd`, `themes/bunker_ui.tres` | Charcoal, gold, utility colors, 48px touch minimum, layout profile |
 | `assets/PLACEHOLDERS.md` | Temporary CSG/mesh inventory |
 | `assets/ASSET_INDEX.md` | 9-slice frames and flat icons |
 
-`hud.gd` mounts `ui/adaptive_hud_shell_comfortable.tscn` for tablet and desktop profiles, and `ui/adaptive_hud_shell_compact.tscn` for phone landscape and portrait. The default 1280×720 window is the tablet profile, not a locked layout. Resource values stay an em dash. Pause and 1x stay disabled. There is no store, speed purchase, monetization, or leaderboard screen.
+`hud.gd` mounts `ui/adaptive_hud_shell_comfortable.tscn` for tablet and desktop profiles, and `ui/adaptive_hud_shell_compact.tscn` for phone landscape and portrait. The default 1280×720 window is the tablet profile, not a locked layout. `HUD.apply_snapshot(snapshot: Dictionary)` accepts a dictionary and is still not a playable game: it does not import the JavaScript kernel. Chip keys follow `content/hud.json`: `hud.chip.food` / `food`, `hud.chip.water` / `water`, `hud.chip.air` / `oxygen`, `hud.chip.power` / `power`, and `hud.chip.gold` / `gold`. A missing key stays an em dash. `snapshot.alerts` (or `hud.strip.mini-alerts`) can set the strip text and severity `info`, `caution`, or `critical`. Pause and 1x stay disabled. There is no store, speed purchase, monetization, or leaderboard screen.
 
 ## Next presentation task
 

@@ -4,9 +4,11 @@ extends Node3D
 ## Renders snapshots from the JavaScript kernel. Never ticks the world,
 ## never stores inventories, residents, or other authoritative state.
 
-func apply_snapshot(_snapshot: Dictionary) -> void:
-	# SIM-10 will bind this to an authoritative host. Do not invent bunker state.
-	pass
+func apply_snapshot(snapshot: Dictionary) -> void:
+	# Forwards a host Dictionary to the HUD binder. Does not invent bunker state.
+	var hud := get_node_or_null("HUD")
+	if hud and hud.has_method("apply_snapshot"):
+		hud.apply_snapshot(snapshot)
 
 
 func submit_command(_type: String, _payload: Dictionary) -> void:

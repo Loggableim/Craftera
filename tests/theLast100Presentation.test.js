@@ -159,6 +159,35 @@ test('HUD host instances adaptive shells and leaves values unbound', () => {
   assert.doesNotMatch(scene, /BuildButton|OverviewButton|2x|5x/);
 });
 
+test('HUD snapshot binder exposes apply_snapshot and content chip ids', () => {
+  const binder = read('scripts/hud_binder.gd');
+  const hud = read('scripts/hud.gd');
+  const root = read('scripts/presentation_root.gd');
+  const readme = read('README.md');
+  assert.match(binder, /func apply_snapshot\(shell: Node, snapshot: Dictionary\)/);
+  assert.match(binder, /func keep_time_controls_disabled/);
+  assert.match(binder, /hud\.chip\.food/);
+  assert.match(binder, /hud\.chip\.water/);
+  assert.match(binder, /hud\.chip\.air/);
+  assert.match(binder, /oxygen/);
+  assert.match(binder, /hud\.chip\.power/);
+  assert.match(binder, /hud\.chip\.gold/);
+  assert.match(binder, /hud\.strip\.mini-alerts/);
+  assert.match(binder, /"alerts"/);
+  assert.match(binder, /Last100AlertCaution/);
+  assert.match(binder, /Last100AlertCritical/);
+  assert.match(binder, /button\.disabled = true/);
+  assert.match(binder, /const UNBOUND := "—"/);
+  assert.match(hud, /func apply_snapshot\(snapshot: Dictionary\)/);
+  assert.match(hud, /Last100HudBinder\.apply_snapshot/);
+  assert.match(root, /get_node_or_null\("HUD"\)/);
+  assert.match(root, /hud\.apply_snapshot\(snapshot\)/);
+  assert.match(readme, /apply_snapshot\(snapshot: Dictionary\)/);
+  assert.match(readme, /not a playable game/i);
+  assert.doesNotMatch(binder, /simulation\/kernel|gold_balance|disabled = false|func tick\s*\(/);
+  assert.doesNotMatch(hud, /simulation\/kernel|disabled = false/);
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];
