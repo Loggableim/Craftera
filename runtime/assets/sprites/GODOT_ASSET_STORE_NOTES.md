@@ -17,7 +17,7 @@ Downloaded via official https://store.godotengine.org/ asset download endpoints 
 | Candidate | Reason |
 | --- | --- |
 | Pixel UI Sci-Fi Free (heyheythere) | **CC BY 4.0** — attribution required; prefer skip |
-| APOLLO Modular Space Station (RBGamedesign) | **CC BY 4.0** art (+ MIT scripts); AI-flagged; **adopt-later** for space spin-off — see `tools/apollo-collection-01-NOTE.md` + `tools/SPACE_SPINOFF.md` (not vendored) |
+| APOLLO Modular Space Station (RBGamedesign) | **CC BY 4.0** art (+ MIT scripts) |
 | PixelDrift Metro Free (EmacE Art) | Custom EmacEArt license (not CC0) |
 | Casual UI Pack (dobo) | CC0 but cartoony style; low bunker fit — optional later |
 | Quaternius Modular Sci-Fi / Nature / Fantasy Props MegaKits | Already covered under `models/quaternius/*` (or redundant) |
