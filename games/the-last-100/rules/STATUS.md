@@ -16,6 +16,7 @@ Host-agnostic Last 100 rules. **Not playable.** The kernel is not bound. Modules
 | `createProgressionRules` | `progression/` | `tests/theLast100Progression.test.js` |
 | `createConstructionRules` | `construction/` | `tests/theLast100Construction.test.js` |
 | `createRefugeeRules` | `refugees/` (Slice B) | `tests/theLast100Refugees.test.js` |
+| `createTradeRules` | `trade/` (Slice B) | `tests/theLast100Trade.test.js` |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -26,5 +27,5 @@ Headless smoke path (not a kernel world): `games/the-last-100/harness/` — `run
 - No playable loop, no SIM-08 host, no Godot binding.
 - Construction does not run production chains (hydroponics does not grow food here).
 - Teaching practical-work is a stub flag, not an XP economy.
-- Slice A harness still omits refugees. Admit-preview is Slice B only (`sliceBOnly`).
-- Out of Slice A remains absent: trade, TD levels, 2x, 5x, leaderboard.
+- Slice A harness still omits refugees and trade. Admit-preview and clan offers are Slice B only (`sliceBOnly`).
+- Out of Slice A remains absent: TD levels, 2x, 5x, leaderboard.
