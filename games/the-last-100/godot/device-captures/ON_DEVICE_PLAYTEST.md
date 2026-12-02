@@ -1,6 +1,6 @@
 # On-device playtest — Slice A flow
 
-Date: 2026-12-02 ~20:45–20:51 CET. Device: Nothing Phone A059P (`00166157Q000249`).
+Date: 2026-12-02 ~20:45–20:51 CET (flow). Logo redeploy ~20:53–20:56 CET. Device: Nothing Phone A059P (`00166157Q000249`).
 Package: `com.craftera.thelast100`. Orientation: `user_rotation=1` locked → logical `2392×1080` (`ROTATION_90`).
 
 ## Deploy
@@ -11,6 +11,19 @@ Package: `com.craftera.thelast100`. Orientation: `user_rotation=1` locked → lo
 | Full export+install | **PASS** | `tools/android-deploy.ps1` (no `-SkipExport`) @ ~20:43–20:47 — Godot 4.7.1 console; includes phone 2-col HUD |
 | APK | **PASS** (installed) | Built at `godot/build/android/the-last-100-debug.apk` · **~92.5 MB** (deploy log **92 531 343**; swarm checksum pass **92 539 535** / SHA256 `FCCD48B4…`). `adb install -r` Success. **Post-run:** APK file gone from disk (only `.apk.idsig` @ 20:47); phone still has the installed build. Older leftover: `godot/builds/the-last-100-debug.apk` (~34 MB, stale). |
 | Launch + landscape | **PASS** | monkey launcher; `wm user-rotation lock 1` |
+| Logo APK redeploy | **PASS** | Fresh full export+install @ 20:56 includes logo commit `687d3cd`. APK **92 576 624** bytes · SHA256 `9525C0256CF925EA03E0199BFA7737B2C13D8132CC11A86C6618EF1ADD710F8D`. Main menu brand crest + gold wordmark (not plain title text): `playtest/logo_pass_main_menu_20261202-205624.png` |
+
+## Logo redeploy (commit `687d3cd`)
+
+Shell **596041** — Full Android export and install (`android-deploy.ps1` → device `00166157Q000249`). Godot reimported `logo_the_last_100.png`, exported debug APK (**92 576 624** bytes), `adb install -r` **Success**, launched, exit **0**.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Install | **PASS** | Incremental/streamed install Success; package `com.craftera.thelast100` |
+| Main menu brand logo | **PASS** | Circular gold seal + **THE LAST 100** / **HOLD THE SEAL** wordmark — not plain title text |
+| Contrast (pre-logo) | plain text | Earlier flow capture `playtest/flow_01_main_menu.png` still shows text-only title |
+
+Proof screencap: `the-last-100-20261202-205602.png` (deploy auto-capture after launch).
 
 ## Flow results
 
