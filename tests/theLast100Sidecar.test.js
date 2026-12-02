@@ -82,13 +82,22 @@ test('sidecar session advances the kernel and accepts crew / minigame rewards', 
   assert.match(advanced.feedback, /tick /);
 
   const goldBefore = advanced.hud.resources.gold;
+  const foodBefore = advanced.hud.resources.food;
   const rewarded = session.command({
     type: 'minigame-reward',
     result: { minigameId: 'minigame.scavenge', score: 80 },
   });
   assert.ok(rewarded.lastMinigame);
   assert.strictEqual(rewarded.lastMinigame.minigameId, 'minigame.scavenge');
-  assert.ok(rewarded.hud.resources.gold >= goldBefore);
+  assert.strictEqual(rewarded.lastMinigame.appliedToKernel, true);
+  assert.strictEqual(rewarded.command.detail.appliedToKernel, true);
+  assert.strictEqual(rewarded.appliedToKernel, true);
+  assert.ok(rewarded.hud.resources.gold > goldBefore);
+  assert.ok(rewarded.hud.resources.food >= foodBefore);
+  assert.ok(rewarded.chipDeltas);
+  assert.ok(rewarded.chipDeltas.gold > 0);
+  assert.match(rewarded.feedback, /minigame-reward/);
+  assert.match(rewarded.feedback, /appliedToKernel/);
 
   const accepted = session.command({ type: 'accept-crew', templateId: 'crew.shape.mixed' });
   assert.strictEqual(accepted.crew.templateId, 'crew.shape.mixed');
@@ -125,6 +134,21 @@ test('play-loop feedback helpers stay crash-safe and surface consume chip deltas
       { tick: 48, chipDeltas: { food: -1 } },
     ),
     'tick 48 · +1 tick · chips food -1',
+  );
+  assert.strictEqual(
+    formatPlayLoopFeedback(
+      {
+        type: 'minigame-reward',
+        detail: {
+          minigameId: 'minigame.scavenge',
+          score: 80,
+          appliedToKernel: true,
+          chipDeltas: { gold: 5, food: 2 },
+        },
+      },
+      { tick: 10, chipDeltas: { gold: 5, food: 2 } },
+    ),
+    'tick 10 · minigame-reward · minigame.scavenge · score 80 · appliedToKernel · chips food +2, gold +5',
   );
   assert.strictEqual(formatSidecarError({ code: 'paused', message: 'session is paused' }), '[paused] session is paused');
   assert.strictEqual(formatSidecarError(null), 'sidecar error');
@@ -187,6 +211,8 @@ test('godot desktop client is honest about android and localhost', () => {
   assert.match(source, /Android cannot run the desktop sidecar/);
   assert.match(source, /advance_tick/);
   assert.match(source, /accept_crew/);
+  assert.match(source, /apply_minigame_reward/);
+  assert.match(source, /minigame-reward/);
   assert.match(source, /LAST100_SIDECAR_URL/);
   assert.doesNotMatch(source, /simulation\/kernel/);
   assert.match(report, /Desktop sidecar/);
@@ -198,4 +224,19 @@ test('godot desktop client is honest about android and localhost', () => {
   assert.match(bunker, /AdvanceButton/);
   assert.match(bunker, /AcceptCrewButton/);
   assert.match(crew, /AcceptCrewButton/);
+
+  const play = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'scavenge_sweep_play.gd'),
+    'utf8',
+  );
+  const demoState = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'scavenge_demo_state.gd'),
+    'utf8',
+  );
+  assert.match(play, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(play, /Last100HostSidecarClient/);
+  assert.match(play, /mark_kernel_applied|last_applied_to_kernel/);
+  assert.match(demoState, /HOST_SCAVENGE_ID|minigame\.scavenge/);
+  assert.match(demoState, /mark_kernel_applied/);
+  assert.match(demoState, /last_applied_to_kernel/);
 });

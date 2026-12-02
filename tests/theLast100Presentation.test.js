@@ -345,6 +345,30 @@ test('crew binder fills snapshot numbers and enables presentation add buttons', 
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /apply_crew_snapshot/);
 });
 
+test('in-house Bewohner look panel is presentation-only and CC0-safe', () => {
+  const panel = read('ui/bewohner_builder_panel.tscn');
+  const script = read('scripts/bewohner_builder.gd');
+  const crewScene = read('scenes/crew_builder.tscn');
+  const runState = read('scripts/run_state.gd');
+  const note = fs.readFileSync(path.join(ROOT, 'tools', 'character-creator-NOTE.md'), 'utf8');
+  assert.match(crewScene, /bewohner_builder_panel\.tscn/);
+  assert.match(crewScene, /bewohner_builder\.gd/);
+  assert.match(panel, /Bewohner look \(presentation\)/);
+  assert.match(panel, /disabled = true/);
+  assert.doesNotMatch(panel, /disabled = false/);
+  assert.match(script, /Last100RunState\.upsert_bewohner|ensure_starter_bewohner/);
+  assert.match(script, /Never founding-crew rules \/ kernel|not kernel/i);
+  assert.match(runState, /crewRoster|crew_roster/);
+  assert.match(runState, /func upsert_bewohner/);
+  assert.match(runState, /SKIN_TONES/);
+  assert.match(note, /\*\*skip\*\*/);
+  assert.match(note, /Grumoth/);
+  assert.match(note, /LordVasilescu/);
+  assert.match(note, /in-house/i);
+  assert.doesNotMatch(script, /createFoundingCrewRules|simulation\/kernel|Grumoth|LordVasilescu/);
+  assert.doesNotMatch(panel, /createFoundingCrewRules|founding-crew\.json|\.glb|\.fbx/);
+});
+
 test('intro cinematic hook stays unbound and is not the main scene', () => {
   const scene = read('scenes/intro.tscn');
   const script = read('scripts/intro_story.gd');
@@ -616,6 +640,9 @@ test('bunker Scavenge button opens an offline presentation mini-loop', () => {
   assert.match(play, /Last100ScavengeDemoState\.record_finish/);
   assert.match(play, /user:\/\/scavenge_input_log\.json/);
   assert.match(play, /appliedToKernel/);
+  assert.match(play, /Last100HostSidecarClient/);
+  assert.match(play, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(play, /mark_kernel_applied/);
   assert.match(play, /bunker_cutaway\.tscn/);
   assert.match(play, /Close — Bunker cutaway/);
   assert.match(play, /steps remaining|remaining/);
@@ -628,11 +655,15 @@ test('bunker Scavenge button opens an offline presentation mini-loop', () => {
   assert.match(rules, /spare-parts/);
   assert.match(state, /presentation_food_bonus/);
   assert.match(state, /apply_presentation_bonus/);
-  assert.match(state, /not kernel/i);
+  assert.match(state, /HOST_SCAVENGE_ID|minigame\.scavenge/);
+  assert.match(state, /mark_kernel_applied/);
+  assert.match(state, /last_applied_to_kernel/);
+  assert.match(state, /appliedToKernel true|desktop sidecar/i);
   assert.match(report, /apply_presentation_bonus/);
   assert.match(report, /scavenge_demo_state\.gd/);
   assert.match(status, /Scavenge Sweep demo/);
-  assert.match(status, /presentation only/i);
+  assert.match(status, /minigame-reward|appliedToKernel.*true/i);
+  assert.match(status, /Kernel-authoritative vs stub/);
   assert.doesNotMatch(play, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(rules, /simulation\/kernel|createKernel/);
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'score-last100-minigame.js')));
@@ -998,6 +1029,10 @@ test('phone bunker action column packs eight buttons in two columns', () => {
   const launch = read('scripts/scavenge_demo_launch.gd');
   const overlay = read('scripts/network_overlay.gd');
   const cutaway = read('scenes/bunker_cutaway.tscn');
+  const expand = read('scripts/expand_bay.gd');
+  const inventory = read('scripts/loot_inventory.gd');
+  const props = read('scripts/bunker_props.gd');
+  const root = read('scripts/presentation_root.gd');
   assert.match(launch, /_layout_phone_columns|_uses_phone_action_layout/);
   assert.match(launch, /ScrollContainer/);
   assert.match(launch, /PHONE_COL_WIDTH|per_col|columns = 2/);
@@ -1007,8 +1042,15 @@ test('phone bunker action column packs eight buttons in two columns', () => {
   assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(launch, /appliedToKernel false/);
   assert.match(launch, /FLOW_CHROME_RESERVE|safe_bottom/);
+  assert.match(launch, /_ensure_action_buttons_live/);
   assert.match(overlay, /_layout_toggles/);
   assert.match(overlay, /has_feature\("mobile"\)|has_feature\("android"\)/);
+  assert.match(expand, /_layout_for_viewport/);
+  assert.match(expand, /TOUCH_ACTION_SIZE|custom_minimum_size = Vector2\(48, 64\)/);
+  assert.match(inventory, /custom_minimum_size = Vector2\(48, 64\)/);
+  assert.match(props, /_apply_standins_for_room/);
+  assert.match(props, /_ensure_props|_ensure_looted_holder/);
+  assert.match(root, /_apply_run_state_bay_progress\(\)/);
   for (const name of [
     'ScavengeButton',
     'PipePatchButton',

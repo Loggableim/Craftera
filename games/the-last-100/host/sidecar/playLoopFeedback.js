@@ -174,6 +174,19 @@ function formatPlayLoopFeedback(command, opts) {
     if (day !== null) parts.push(`day ${day}`);
     const fired = detail && Array.isArray(detail.fired) ? detail.fired.length : null;
     if (fired !== null && fired > 0) parts.push(`fired ${fired}`);
+  } else if (type === 'minigame-reward' || type === 'apply-minigame' || type === 'minigame') {
+    parts.push('minigame-reward');
+    if (detail && typeof detail.minigameId === 'string' && detail.minigameId) {
+      parts.push(detail.minigameId);
+    }
+    const score = detail ? asFiniteNumber(detail.score) : null;
+    if (score !== null) parts.push(`score ${score}`);
+    if (detail && detail.appliedToKernel === true) parts.push('appliedToKernel');
+    const deltas = options.chipDeltas
+      || (detail && detail.chipDeltas)
+      || null;
+    const deltaLine = formatChipDeltas(deltas);
+    if (deltaLine) parts.push(`chips ${deltaLine}`);
   } else if (type) {
     parts.push(type);
   }

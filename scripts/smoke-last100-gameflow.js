@@ -244,6 +244,29 @@ async function main() {
     if (journal) ok('snapshot carries event journal');
     else console.log('NOTE: snapshot has no eventJournal field');
 
+    // 3b) Desktop kernel-authoritative scavenge grant (sidecar minigame-reward)
+    const goldBefore = snap1.json && snap1.json.hud && snap1.json.hud.resources
+      ? snap1.json.hud.resources.gold
+      : null;
+    const reward = await request('POST', '/command', {
+      type: 'minigame-reward',
+      result: { minigameId: 'minigame.scavenge', score: 80 },
+    });
+    if (reward.status >= 400) {
+      fail(`minigame-reward failed ${reward.status} ${reward.raw}`);
+    } else if (!reward.json || reward.json.command?.detail?.appliedToKernel !== true) {
+      fail('minigame-reward missing appliedToKernel true');
+    } else {
+      const goldAfter = reward.json.hud && reward.json.hud.resources
+        ? reward.json.hud.resources.gold
+        : null;
+      if (goldBefore != null && goldAfter != null && goldAfter <= goldBefore) {
+        fail(`minigame-reward did not raise gold (${goldBefore} → ${goldAfter})`);
+      } else {
+        ok('minigame-reward appliedToKernel (scavenge host tiers)');
+      }
+    }
+
     // 4) Minigame digests (JS authority path)
     const { createGame, applyInput, finish } = require(path.join(
       ROOT,

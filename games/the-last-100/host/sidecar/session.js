@@ -400,6 +400,7 @@ function createSidecarSession(options) {
         minigameId: body.minigameId || 'minigame.scavenge',
         score: body.score === undefined ? 50 : body.score,
       };
+    const chipsBefore = chipBagFromKernel();
     const stocks = readKernelStocks(kernel, scenario.stockId);
     const applied = applyMinigameResult({
       ledger: { gold: stocks.gold },
@@ -427,11 +428,16 @@ function createSidecarSession(options) {
     if (Number.isInteger(granted.gold) && granted.gold > 0) {
       produceStock('gold', granted.gold);
     }
+    const chipsAfter = chipBagFromKernel();
+    const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
     lastMinigame = {
       minigameId: applied.minigameId,
       score: applied.score,
       rewards: granted,
       leaderboardSafe: applied.leaderboardSafe === true,
+      // Host produced stocks into the live kernel bag — desktop authority path.
+      appliedToKernel: true,
+      chipDeltas,
     };
     return lastMinigame;
   }
@@ -564,6 +570,9 @@ function createSidecarSession(options) {
     snap.command = { type, ok: true, detail };
     if (detail && detail.chipDeltas && typeof detail.chipDeltas === 'object') {
       snap.chipDeltas = detail.chipDeltas;
+    }
+    if (detail && detail.appliedToKernel === true) {
+      snap.appliedToKernel = true;
     }
     // Preformatted bridge fragment for Godot; safe if detail is partial.
     snap.feedback = formatPlayLoopFeedback(snap.command, {

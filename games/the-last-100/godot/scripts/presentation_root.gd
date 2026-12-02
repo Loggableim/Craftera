@@ -25,6 +25,18 @@ func _ready() -> void:
 func _apply_looted_props() -> void:
 	Last100BunkerProps.apply(self)
 	Last100BunkerProps.attach_ambient_spark(self)
+	Last100BunkerProps.attach_ambient_vent_haze(self)
+	# Deferred meshes land under Props after the first bay pass — re-sync so
+	# unbuilt expandable bays stay prop-dark and built bays show looted dressing.
+	_apply_run_state_bay_progress()
+	_apply_room_fire_fx()
+
+
+func _apply_room_fire_fx() -> void:
+	## Smoke/flame juice when Last100RunState reports a burning device bay.
+	Last100RunState.ensure_loaded()
+	Last100RunState.ensure_room_devices()
+	Last100BunkerProps.attach_room_fire(self, Last100RunState.burning_room_ids())
 
 
 ## Called on bunker _ready and after Expand / Inventory / Raid / Incident returns (full reload).
@@ -33,6 +45,7 @@ func refresh_from_run_state() -> void:
 	_apply_run_state_bay_progress()
 	# HostReportStub children finish _ready first; defer so merge lands on the live HUD.
 	call_deferred("_merge_run_state_hud_summary")
+	call_deferred("_apply_room_fire_fx")
 
 
 func _apply_run_state_bay_progress() -> void:

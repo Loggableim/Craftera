@@ -2,12 +2,13 @@ extends Control
 ## godot-presentation Scavenge Sweep demo loop.
 ## Scores offline with Last100ScavengeSweepRules (JS createGame/applyInput/finish port).
 ## Also writes an input log under user:// for node scripts/score-last100-minigame.js.
-## Rewards are presentation-only. appliedToKernel stays false. Not kernel authority.
+## Desktop: posts minigame-reward to the Node sidecar so host tiers produce into the
+## live kernel (appliedToKernel true). Android / sidecar-down stay presentation-only.
 
 const SCENE_BUNKER := "res://scenes/bunker_cutaway.tscn"
 const DEFAULT_SEED := "11"
 const CLOSE_LABEL := "Close — Bunker cutaway"
-const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
+const CLOSE_TIP := "Return to the bunker cutaway. Desktop may have posted kernel grants via sidecar."
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
 const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
@@ -27,6 +28,9 @@ var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _last_flash: String = "neutral"
 var _last_outcome_line: String = ""
+var _last_result: Dictionary = {}
+var _sidecar: Last100HostSidecarClient
+var _kernel_post_pending: bool = false
 
 
 func _ready() -> void:
@@ -35,8 +39,16 @@ func _ready() -> void:
 	_finished = false
 	_last_flash = "neutral"
 	_last_outcome_line = ""
+	_last_result = {}
+	_kernel_post_pending = false
 	_disable_auto_translate()
 	_ensure_touch_targets()
+	_sidecar = Last100HostSidecarClient.new()
+	_sidecar.name = "ScavengeSidecarClient"
+	add_child(_sidecar)
+	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
+	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
+	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_preview("scavenge-sweep")
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
@@ -122,6 +134,7 @@ func _submit(input: Dictionary) -> void:
 func _finish_round() -> void:
 	_finished = true
 	var result: Dictionary = Last100ScavengeSweepRules.finish(_state)
+	_last_result = result.duplicate(true)
 	Last100ScavengeDemoState.record_finish(result)
 	_write_input_log(result)
 	if reward_label:
@@ -130,7 +143,67 @@ func _finish_round() -> void:
 		reward_label.add_theme_color_override("font_color", COLOR_OK if score >= 20 else COLOR_BAD)
 		Last100PresentationJuice.play_reward_sting(self, reward_label, result)
 	_set_play_enabled(false)
+	_try_post_kernel_reward(result)
 	_refresh()
+
+
+func _try_post_kernel_reward(result: Dictionary) -> void:
+	## Desktop vertical slice: score → sidecar minigame-reward → kernel produce.
+	if _sidecar == null or not _sidecar.is_desktop():
+		return
+	var host_id: String = Last100ScavengeDemoState.host_minigame_id_for(
+		str(result.get("gameId", "scavenge-sweep"))
+	)
+	if host_id == "":
+		return
+	_kernel_post_pending = true
+	if reward_label:
+		reward_label.text = (
+			Last100ScavengeDemoState.reward_summary(result)
+			+ " Posting host grant to desktop sidecar…"
+		)
+	_sidecar.apply_minigame_reward(host_id, int(result.get("score", 0)))
+
+
+func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
+	if not _kernel_post_pending:
+		return
+	var cmd_raw: Variant = snapshot.get("command", {})
+	if not (cmd_raw is Dictionary):
+		return
+	var cmd: Dictionary = cmd_raw as Dictionary
+	var cmd_type: String = str(cmd.get("type", ""))
+	if cmd_type != "minigame-reward" and cmd_type != "apply-minigame" and cmd_type != "minigame":
+		return
+	_kernel_post_pending = false
+	var detail_raw: Variant = cmd.get("detail", {})
+	var detail: Dictionary = detail_raw if detail_raw is Dictionary else {}
+	var rewards_raw: Variant = detail.get("rewards", {})
+	var rewards: Dictionary = rewards_raw if rewards_raw is Dictionary else {}
+	var minigame_id: String = str(detail.get("minigameId", Last100ScavengeDemoState.HOST_SCAVENGE_ID))
+	var score: int = int(detail.get("score", _last_result.get("score", 0)))
+	if bool(detail.get("appliedToKernel", snapshot.get("appliedToKernel", false))):
+		Last100ScavengeDemoState.mark_kernel_applied(minigame_id, rewards, score)
+		_write_input_log(_last_result)
+	if reward_label:
+		reward_label.text = Last100ScavengeDemoState.reward_summary(_last_result)
+		reward_label.add_theme_color_override("font_color", COLOR_OK)
+
+
+func _on_sidecar_unavailable(_message: String) -> void:
+	_kernel_post_pending = false
+
+
+func _on_sidecar_command_failed(message: String) -> void:
+	if not _kernel_post_pending:
+		return
+	_kernel_post_pending = false
+	if reward_label:
+		reward_label.text = (
+			Last100ScavengeDemoState.reward_summary(_last_result)
+			+ " Sidecar grant failed: %s" % message
+		)
+		reward_label.add_theme_color_override("font_color", COLOR_BAD)
 
 
 func _refresh() -> void:
@@ -325,13 +398,19 @@ func _set_play_enabled(enabled: bool) -> void:
 func _write_input_log(result: Dictionary) -> void:
 	## user://scavenge_input_log.json for desktop Node re-score:
 	## node scripts/score-last100-minigame.js --in <path> --write
+	var kernel_ok: bool = Last100ScavengeDemoState.last_applied_to_kernel
 	var payload: Dictionary = {
 		"gameId": "scavenge-sweep",
 		"seed": _seed,
 		"inputs": _state.get("inputs", []),
-		"presentationOnly": true,
-		"appliedToKernel": false,
-		"note": "Written by the Godot scavenge demo. Score with the Node helper to reuse JS rules.",
+		"presentationOnly": not kernel_ok,
+		"appliedToKernel": kernel_ok,
+		"hostMinigameId": Last100ScavengeDemoState.last_kernel_minigame_id if kernel_ok else "",
+		"note": (
+			"Desktop sidecar produced host minigame.scavenge tiers into the live kernel."
+			if kernel_ok
+			else "Written by the Godot scavenge demo. Score with the Node helper to reuse JS rules."
+		),
 		"gdscriptResult": {
 			"score": result.get("score", 0),
 			"rewards": result.get("rewards", []),
@@ -339,6 +418,8 @@ func _write_input_log(result: Dictionary) -> void:
 			"resultDigest": result.get("resultDigest", ""),
 		},
 	}
+	if kernel_ok and not Last100ScavengeDemoState.last_kernel_rewards.is_empty():
+		payload["hostRewards"] = Last100ScavengeDemoState.last_kernel_rewards.duplicate(true)
 	var path: String = "user://scavenge_input_log.json"
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file:

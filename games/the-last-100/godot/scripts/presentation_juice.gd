@@ -56,12 +56,21 @@ static func _on_press_up(button: BaseButton) -> void:
 
 const PARTICLE_OK := "res://assets/effects/spark_05.png"
 const PARTICLE_SMOKE := "res://assets/effects/smoke_07.png"
+const PARTICLE_FLASH := "res://assets/effects/flash04.png"
+const PARTICLE_HIT := "res://assets/effects/cs5475/hit-spark-24.png"
+const PARTICLE_GOLD := "res://assets/effects/cs5475/explosion-gold-48.png"
 const HUD_ICON_SCRAP := "res://assets/ui/icons/icon_scrap.png"
 const LOOT_ICON_CANDIDATES := [
 	"res://assets/ui/loot-icons/sack.png",
 	"res://assets/ui/loot-icons/white_star.png",
 	"res://assets/ui/loot-icons/iron_ingot.png",
+	"res://assets/ui/loot-icons/copper_ingot.png",
 	"res://assets/ui/loot-icons/white_gear.png",
+	"res://assets/ui/loot-icons/black_wrench.png",
+	"res://assets/ui/loot-icons/white_wrench.png",
+	"res://assets/ui/loot-icons/apple.png",
+	"res://assets/ui/loot-icons/herb.png",
+	"res://assets/ui/loot-icons/bucket.png",
 	"res://assets/ui/hud-icons/icon_scrap.png",
 	HUD_ICON_SCRAP,
 ]
@@ -129,14 +138,23 @@ static func _loot_burst_textures(result: Dictionary) -> Array:
 			match resource:
 				"food":
 					prefer.append("res://assets/ui/loot-icons/bread.png")
+					prefer.append("res://assets/ui/loot-icons/apple.png")
+					prefer.append("res://assets/ui/loot-icons/herb.png")
 					prefer.append("res://assets/ui/icons/icon_food.png")
 				"spare-parts", "construction-material":
 					prefer.append("res://assets/ui/loot-icons/iron_ingot.png")
+					prefer.append("res://assets/ui/loot-icons/copper_ingot.png")
+					prefer.append("res://assets/ui/loot-icons/black_wrench.png")
 					prefer.append(HUD_ICON_SCRAP)
 				"fuel":
 					prefer.append("res://assets/ui/loot-icons/torch_lit.png")
+					prefer.append("res://assets/effects/fire_01.png")
+				"water":
+					prefer.append("res://assets/ui/loot-icons/bucket.png")
+					prefer.append("res://assets/ui/hud-icons/icon_water.png")
 				"ammunition", "ammo":
 					prefer.append("res://assets/ui/loot-icons/white_gear.png")
+					prefer.append("res://assets/ui/loot-icons/white_cpu.png")
 				_:
 					prefer.append("res://assets/ui/loot-icons/sack.png")
 	for path in prefer:
@@ -144,6 +162,9 @@ static func _loot_burst_textures(result: Dictionary) -> Array:
 	for path in LOOT_ICON_CANDIDATES:
 		_append_tex_if_exists(out, path)
 	_append_tex_if_exists(out, PARTICLE_OK)
+	_append_tex_if_exists(out, PARTICLE_HIT)
+	_append_tex_if_exists(out, PARTICLE_GOLD)
+	_append_tex_if_exists(out, PARTICLE_FLASH)
 	_append_tex_if_exists(out, PARTICLE_SMOKE)
 	return out
 

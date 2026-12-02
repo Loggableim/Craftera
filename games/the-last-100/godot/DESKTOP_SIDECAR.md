@@ -65,9 +65,12 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 { "type": "reset" }
 ```
 
-`advance` detail includes day-cycle fields (`foodConsumed`, `waterConsumed`, `aged`, …) plus `chipDeltas` when stocks moved. Crossing a day also runs event `advanceDay` (delayed consequences) and may chance-draw an incident at a low rate (`drawEvent: true` forces a draw when nothing is pending). Snapshot also carries a safe `feedback` string for the Godot bridge label. Event commands keep **appliedToKernel false**.
+`advance` detail includes day-cycle fields (`foodConsumed`, `waterConsumed`, `aged`, …) plus `chipDeltas` when stocks moved. Crossing a day also runs event `advanceDay` (delayed consequences) and may chance-draw an incident at a low rate (`drawEvent: true` forces a draw when nothing is pending). Snapshot also carries a safe `feedback` string for the Godot bridge label.
+
+**Kernel authority (desktop):** `minigame-reward` for host id `minigame.scavenge` produces stocks into the live kernel and returns **`appliedToKernel: true`** plus chip deltas. Godot Scavenge Sweep posts this on finish when the sidecar is up; bunker HUD chips refresh from the next snapshot. Event commands (`event-draw` / `event-choose` / `event-advance-day`) keep **appliedToKernel false**. Expand / raid / other minigames are still presentation-only.
 
 ## What they cannot do yet
 
-- Android / phone APK: no live kernel tick over the sidecar
+- Android / phone APK: no live kernel tick over the sidecar (scavenge stays presentation bag only on device)
+- Expand bay spend and incident choice tags are not kernel-authoritative yet
 - No 2x/5x, trade, refugees, tower defense, or finished economy loop
