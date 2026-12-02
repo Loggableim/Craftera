@@ -1,9 +1,13 @@
-# Random event table stubs
+# Random event rules (consequential choices)
 
-After Slice A. **Not in Slice A.** Not the kernel. Not a narrative generator.
+After Slice A. **Not in Slice A.** Not the kernel. Not a narrative AI generator.
 
-`createEventRules(table?)` catalogs weighted events (`pipe-burst`, `raid-warning`, `morale-dip`, `scrap-find`, `filter-clog`, `holiday-cheer`) with severity and effect tags. `draw` is deterministic from a seed string or an injected rng (`[0, 1)`). `schedule` / `resolve` / `dismiss` keep a journal; tags are **not** applied to the kernel.
+`createEventRules(table?)` catalogs weighted incidents with **player choices**. Each choice applies immediate tags/flags and may queue **delayed** consequences (`afterDays`). `advanceDay` fires due payloads. Journal tracks `flags`, `attraction`, `morale`, and `pendingConsequences`.
 
-Flags: `notInSliceA`, `optionalSlice: true`, `appliedToKernel: false`, `narrativeAi: false`.
+`draw` is deterministic from a seed string or an injected rng (`[0, 1)`). Flag gates (`requiresFlags` / `blocksIfFlags`) filter the pool. Tags stay **off** the kernel (`appliedToKernel: false`).
+
+Legacy `resolve` only works for single-choice (auto) events; multi-choice events require `resolveChoice`.
+
+Design: `design/EVENTS.md`. Optional pack: `content/events.json`.
 
 Tests: `tests/theLast100Events.test.js`.

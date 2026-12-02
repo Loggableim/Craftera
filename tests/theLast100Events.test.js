@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * The Last 100 random-event table stubs.
- * Seeded draw. Tags only. No kernel. No narrative AI.
+ * The Last 100 random-event rules.
+ * Seeded draw, consequential choices, delayed tags. No kernel. No narrative AI.
  */
 
 const test = require('node:test');
@@ -39,12 +39,15 @@ test('event catalog is not Slice A and is not a narrative generator', () => {
   assert.strictEqual(events.optionalSlice, true);
   assert.strictEqual(events.appliedToKernel, false);
   assert.strictEqual(events.narrativeAi, false);
+  assert.strictEqual(events.consequentialChoices, true);
   assert.ok(events.eventIds.includes('event.pipe-burst'));
   assert.ok(events.eventIds.includes('event.raid-warning'));
   assert.ok(events.eventIds.includes('event.morale-dip'));
   assert.ok(events.eventIds.includes('event.scrap-find'));
+  assert.ok(events.eventIds.includes('event.refugee-at-door'));
   assert.strictEqual(events.eventOf('event.pipe-burst').severity, 'severe');
   assert.ok(events.eventOf('event.scrap-find').effects.includes('scrap-gain'));
+  assert.ok(events.eventOf('event.raid-warning').choices.length >= 2);
   assert.throws(
     () => createEventRules({ includedInSliceA: true }),
     (error) => error instanceof EventError && error.code === ERROR_CODES.SLICE_A_FORBIDDEN,
@@ -58,6 +61,8 @@ test('draw is deterministic for the same seed and accepts an injected rng', () =
   assert.strictEqual(first.pending[0].eventId, second.pending[0].eventId);
   assert.strictEqual(first.events[0].type, 'event-drawn');
   assert.strictEqual(first.events[0].appliedToKernel, false);
+  assert.ok(Array.isArray(first.events[0].choices));
+  assert.ok(first.events[0].choices.length >= 1);
 
   const againA = events.draw(first);
   const againB = events.draw(second);
@@ -75,18 +80,49 @@ test('draw is deterministic for the same seed and accepts an injected rng', () =
   );
 });
 
-test('schedule, resolve, and dismiss keep tags off the kernel', () => {
+test('choices set flags and delayed consequences that fire on advanceDay', () => {
   const events = createEventRules();
-  let journal = events.createJournal({ seed: 'run-beta' });
-  journal = events.schedule(journal, 'event.raid-warning');
-  assert.strictEqual(journal.pending[0].eventId, 'event.raid-warning');
-  journal = events.resolve(journal, 'event.raid-warning');
-  assert.deepStrictEqual(journal.pending, []);
-  assert.strictEqual(journal.resolved[0].eventId, 'event.raid-warning');
-  assert.ok(journal.resolved[0].effects.includes('defense-alert'));
-  assert.strictEqual(journal.resolved[0].appliedToKernel, false);
+  let journal = events.createJournal({ seed: 'run-beta', morale: 50, attraction: 0 });
+  journal = events.schedule(journal, 'event.refugee-at-door');
+  assert.strictEqual(journal.pending[0].eventId, 'event.refugee-at-door');
 
-  journal = events.schedule(journal, 'event.morale-dip');
+  assert.throws(
+    () => events.resolve(journal, 'event.refugee-at-door'),
+    (error) => error instanceof EventError && error.code === ERROR_CODES.CHOICE_REQUIRED,
+  );
+
+  const admitted = events.resolveChoice(journal, 'event.refugee-at-door', 'admit');
+  assert.deepStrictEqual(admitted.pending, []);
+  assert.strictEqual(admitted.resolved[0].choiceId, 'admit');
+  assert.strictEqual(admitted.flags['flag.admitted-unknowns'], true);
+  assert.ok(admitted.attraction > journal.attraction);
+  assert.ok(admitted.pendingConsequences.length >= 1);
+  assert.strictEqual(admitted.events[0].type, 'event-choice-resolved');
+  assert.strictEqual(admitted.appliedToKernel, undefined);
+  assert.strictEqual(admitted.resolved[0].appliedToKernel, false);
+
+  const later = events.advanceDay(admitted, 4);
+  assert.strictEqual(later.day, 4);
+  assert.strictEqual(later.events[0].type, 'event-day-advanced');
+  assert.ok(later.events[0].fired.length >= 1);
+  assert.ok(later.events[0].fired[0].tags.includes('loyalty-reveal-risk'));
+  assert.strictEqual(later.flags['flag.probation-ended'], true);
+  assert.ok(later.attraction >= admitted.attraction);
+
+  const turned = events.resolveChoice(
+    events.schedule(events.createJournal({ seed: 'turn' }), 'event.refugee-at-door'),
+    'event.refugee-at-door',
+    'turn-away',
+  );
+  assert.strictEqual(turned.flags['flag.closed-hatch'], true);
+  assert.ok(turned.morale < 50);
+
+  journal = events.schedule(events.createJournal({ seed: 'raid' }), 'event.raid-warning');
+  journal = events.resolveChoice(journal, 'event.raid-warning', 'deterrent');
+  assert.strictEqual(journal.flags['flag.showed-teeth'], true);
+  assert.ok(journal.resolved[0].effects.includes('ammunition-spend'));
+
+  journal = events.schedule(events.createJournal({ seed: 'dip' }), 'event.morale-dip');
   journal = events.dismiss(journal, journal.pending[0].occurrenceId);
   assert.strictEqual(journal.dismissed[0].eventId, 'event.morale-dip');
   assert.strictEqual(journal.dismissed[0].appliedToKernel, false);
@@ -96,7 +132,7 @@ test('schedule, resolve, and dismiss keep tags off the kernel', () => {
     (error) => error instanceof EventError && error.code === ERROR_CODES.UNKNOWN_EVENT,
   );
   assert.throws(
-    () => events.resolve(journal, 'event.morale-dip'),
+    () => events.resolveChoice(journal, 'event.morale-dip', 'feast'),
     (error) => error instanceof EventError && error.code === ERROR_CODES.EVENT_NOT_PENDING,
   );
 });
@@ -121,6 +157,7 @@ test('event sources stay free of kernel and host builtins', () => {
     }
   }
   assert.strictEqual(fs.existsSync(path.join(RULES_DIR, 'STATUS.md')), true);
+  assert.strictEqual(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'EVENTS.md')), true);
   const loadedKernel = Object.keys(require.cache).some((id) => /simulation[\\/]+kernel/.test(id));
   assert.strictEqual(loadedKernel, false);
 });
