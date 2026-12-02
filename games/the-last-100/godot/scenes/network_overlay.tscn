@@ -9,13 +9,13 @@
 [node name="NetworkOverlay" type="Node3D"]
 script = ExtResource("1_overlay")
 
-[node name="PLACEHOLDER_PowerGhost" type="MeshInstance3D" parent="."]
+[node name="PowerGhost" type="MeshInstance3D" parent="."]
 visible = false
 
-[node name="PLACEHOLDER_WaterGhost" type="MeshInstance3D" parent="."]
+[node name="WaterGhost" type="MeshInstance3D" parent="."]
 visible = false
 
-[node name="PLACEHOLDER_AirGhost" type="MeshInstance3D" parent="."]
+[node name="AirGhost" type="MeshInstance3D" parent="."]
 visible = false
 
 [node name="OverlayToggles" type="CanvasLayer" parent="."]
