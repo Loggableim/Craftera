@@ -6,6 +6,7 @@ const { assertIdentifier } = require('./names');
 const { advanceTick } = require('./clock');
 const { appendEvent } = require('./journal');
 const { copyState } = require('./state');
+const { assertCanAct } = require('./lifecycle');
 
 /**
  * Skills, holders, teaching, and records.
@@ -156,6 +157,7 @@ function defineSkill(state, name, prerequisites) {
 }
 
 function grantProficiency(state, id, skill, level) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   assertIdentifier(skill, 'invalid-payload', 'skill name must be an identifier');
   if (!Number.isSafeInteger(level) || level < 1) {
@@ -196,6 +198,8 @@ function teach(state, teacher, learner, skill, ticks) {
   }
   requireEntity(state, teacher);
   requireEntity(state, learner);
+  assertCanAct(state, teacher);
+  assertCanAct(state, learner);
   assertIdentifier(skill, 'invalid-payload', 'skill name must be an identifier');
   requireSkill(state, skill);
   const teacherLevel = readLevel(state, teacher, skill);
@@ -318,6 +322,7 @@ function destroyRecord(state, recordId) {
 }
 
 function studyRecord(state, id, recordId, ticks) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   const record = requireRecord(state, recordId);
   if (!hasAccess(record, id)) {
@@ -348,6 +353,7 @@ function studyRecord(state, id, recordId, ticks) {
 }
 
 function perform(state, id, skill, level) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   assertIdentifier(skill, 'invalid-payload', 'skill name must be an identifier');
   if (!Number.isSafeInteger(level) || level < 1) {

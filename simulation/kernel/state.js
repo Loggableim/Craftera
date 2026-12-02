@@ -1,19 +1,21 @@
 'use strict';
 
 /**
- * Canonical world shape for schema 4.
+ * Canonical world shape for schema 5.
  * Replay state is the tick, seed, RNG, entity counter, entities, journal,
  * resource catalog, inventories, needs, health, skills, proficiency,
- * records, relations, and decision options. Nothing is stored aside.
+ * records, relations, decision options, lives, and roles.
+ * Nothing is stored aside.
  */
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 const STATE_FIELDS = Object.freeze([
   'entities',
   'health',
   'inventories',
   'journal',
+  'lives',
   'needs',
   'nextEntitySeq',
   'nextRecordSeq',
@@ -24,6 +26,7 @@ const STATE_FIELDS = Object.freeze([
   'relations',
   'resources',
   'rng',
+  'roles',
   'schemaVersion',
   'seed',
   'skills',
@@ -49,6 +52,8 @@ function copyState(state, patch = {}) {
     relationKinds: Object.hasOwn(patch, 'relationKinds') ? patch.relationKinds : state.relationKinds,
     relations: Object.hasOwn(patch, 'relations') ? patch.relations : state.relations,
     options: Object.hasOwn(patch, 'options') ? patch.options : state.options,
+    lives: Object.hasOwn(patch, 'lives') ? patch.lives : state.lives,
+    roles: Object.hasOwn(patch, 'roles') ? patch.roles : state.roles,
     journal: Object.hasOwn(patch, 'journal') ? patch.journal : state.journal,
   };
 }
@@ -72,6 +77,8 @@ function initialState(seed, rng) {
     relationKinds: {},
     relations: {},
     options: {},
+    lives: {},
+    roles: {},
     journal: [],
   };
 }

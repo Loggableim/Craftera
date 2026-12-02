@@ -5,6 +5,7 @@ const { isPlainObject } = require('./canonical');
 const { assertIdentifier } = require('./names');
 const { appendEvent } = require('./journal');
 const { copyState } = require('./state');
+const { assertCanAct } = require('./lifecycle');
 
 /**
  * Utility choices. The actor does not name the winner. Each option is scored
@@ -207,6 +208,7 @@ function defineOption(state, name, terms) {
 }
 
 function decide(state, id) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   const names = Object.keys(state.options).sort();
   if (names.length === 0) fail('no-options', 'no options are defined');

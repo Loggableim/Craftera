@@ -12,6 +12,8 @@
  * Relations change only through open, change, and close.
  * A decision scores every option and records why. It does not apply the choice.
  * A tick does not choose.
+ * Age changes only through the age command. Death keeps the entity.
+ * A role passes only from a dead holder to a living descendant.
  * Scenario rules, save files, and presentation stay outside.
  *
  * Committed state is replaced only after a whole `apply` or `applyEnvelope`

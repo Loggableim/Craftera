@@ -4,6 +4,7 @@ const { fail } = require('./errors');
 const { assertIdentifier } = require('./names');
 const { appendEvent } = require('./journal');
 const { copyState } = require('./state');
+const { assertCanAct } = require('./lifecycle');
 
 /**
  * Resource catalog and per-entity inventories.
@@ -101,6 +102,7 @@ function writeSlot(state, id, slot) {
 }
 
 function produce(state, id, resource, amount) {
+  assertCanAct(state, id);
   assertPositiveAmount(amount);
   const slot = requireInventory(state, id);
   const defined = requireResource(state, resource);
@@ -121,6 +123,7 @@ function produce(state, id, resource, amount) {
 }
 
 function consume(state, id, resource, amount) {
+  assertCanAct(state, id);
   assertPositiveAmount(amount);
   const slot = requireInventory(state, id);
   const defined = requireResource(state, resource);
@@ -143,6 +146,8 @@ function consume(state, id, resource, amount) {
 }
 
 function transfer(state, from, to, resource, amount) {
+  assertCanAct(state, from);
+  assertCanAct(state, to);
   assertPositiveAmount(amount);
   if (from === to) {
     fail('same-inventory', 'transfer source and destination must differ');

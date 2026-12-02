@@ -4,6 +4,7 @@ const { fail } = require('./errors');
 const { assertIdentifier } = require('./names');
 const { appendEvent } = require('./journal');
 const { copyState } = require('./state');
+const { assertCanAct } = require('./lifecycle');
 
 /**
  * Named bounded stats on an entity. Bounds are fixed when the need opens.
@@ -52,6 +53,7 @@ function requireNeed(state, id, name) {
 }
 
 function openNeed(state, id, name, min, max, value) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   assertIdentifier(name, 'invalid-payload', 'need name must be an identifier');
   assertRange(min, max, value);
@@ -73,6 +75,7 @@ function openNeed(state, id, name, min, max, value) {
 }
 
 function changeNeed(state, id, name, delta) {
+  assertCanAct(state, id);
   if (!Number.isSafeInteger(delta) || delta === 0) {
     fail('invalid-payload', 'need delta must be a non-zero safe integer');
   }

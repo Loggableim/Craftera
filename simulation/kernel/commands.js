@@ -37,6 +37,15 @@ const {
   closeRelation,
 } = require('./relations');
 const { defineOption, decide } = require('./decisions');
+const {
+  beginLife,
+  giveBirth,
+  age,
+  endLife,
+  defineRole,
+  appoint,
+  succeed,
+} = require('./lifecycle');
 
 /**
  * Generic commands. They carry no scenario rules. Resource, need, and health
@@ -401,8 +410,58 @@ function applyDecide(state, payload, index) {
   return decide(state, payload.id);
 }
 
+function applyBeginLife(state, payload, index) {
+  assertKeys(payload, ['id', 'age', 'lifespan'], [], index);
+  assertEntityId(payload.id, index);
+  return beginLife(state, payload.id, payload.age, payload.lifespan);
+}
+
+function applyGiveBirth(state, payload, index) {
+  assertKeys(payload, ['parents', 'lifespan'], [], index);
+  if (!Array.isArray(payload.parents)) {
+    fail('invalid-payload', `commands[${index}].payload.parents must be an array`);
+  }
+  return giveBirth(state, payload.parents, payload.lifespan);
+}
+
+function applyAge(state, payload, index) {
+  assertKeys(payload, ['id', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  return age(state, payload.id, payload.amount);
+}
+
+function applyEndLife(state, payload, index) {
+  assertKeys(payload, ['id', 'cause'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.cause, index, 'cause');
+  return endLife(state, payload.id, payload.cause);
+}
+
+function applyDefineRole(state, payload, index) {
+  assertKeys(payload, ['name'], [], index);
+  assertToken(payload.name, index, 'name');
+  return defineRole(state, payload.name);
+}
+
+function applyAppoint(state, payload, index) {
+  assertKeys(payload, ['role', 'id'], [], index);
+  assertToken(payload.role, index, 'role');
+  assertEntityId(payload.id, index);
+  return appoint(state, payload.role, payload.id);
+}
+
+function applySucceed(state, payload, index) {
+  assertKeys(payload, ['role', 'id'], [], index);
+  assertToken(payload.role, index, 'role');
+  assertEntityId(payload.id, index);
+  return succeed(state, payload.role, payload.id);
+}
+
 const HANDLERS = {
   advance: applyAdvance,
+  age: applyAge,
+  appoint: applyAppoint,
+  'begin-life': applyBeginLife,
   'change-health': applyChangeHealth,
   'change-need': applyChangeNeed,
   'change-relation': applyChangeRelation,
@@ -417,10 +476,13 @@ const HANDLERS = {
   'define-option': applyDefineOption,
   'define-relation': applyDefineRelation,
   'define-resource': applyDefineResource,
+  'define-role': applyDefineRole,
   'define-skill': applyDefineSkill,
   'destroy-record': applyDestroyRecord,
   'draw-random': applyDrawRandom,
+  'end-life': applyEndLife,
   'forget-proficiency': applyForgetProficiency,
+  'give-birth': applyGiveBirth,
   'grant-access': applyGrantAccess,
   'grant-proficiency': applyGrantProficiency,
   'open-health': applyOpenHealth,
@@ -434,6 +496,7 @@ const HANDLERS = {
   'revoke-access': applyRevokeAccess,
   'set-component': applySetComponent,
   'study-record': applyStudyRecord,
+  succeed: applySucceed,
   teach: applyTeach,
   transfer: applyTransfer,
 };

@@ -115,13 +115,16 @@ test('xoshiro128** reference step does not mutate its input', () => {
 test('fresh kernel state is only the canonical schema', () => {
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(SCHEMA_VERSION, 4);
-  assert.strictEqual(kernel.schemaVersion, 4);
+  assert.strictEqual(SCHEMA_VERSION, 5);
+  assert.strictEqual(kernel.schemaVersion, 5);
   assert.strictEqual(ID_STRATEGY, contract.ID_STRATEGY);
   assert.strictEqual(kernel.idStrategy, 'deterministic-counter-from-seed');
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
   assert.deepStrictEqual(COMMAND_TYPES, [
     'advance',
+    'age',
+    'appoint',
+    'begin-life',
     'change-health',
     'change-need',
     'change-relation',
@@ -136,10 +139,13 @@ test('fresh kernel state is only the canonical schema', () => {
     'define-option',
     'define-relation',
     'define-resource',
+    'define-role',
     'define-skill',
     'destroy-record',
     'draw-random',
+    'end-life',
     'forget-proficiency',
+    'give-birth',
     'grant-access',
     'grant-proficiency',
     'open-health',
@@ -153,10 +159,11 @@ test('fresh kernel state is only the canonical schema', () => {
     'revoke-access',
     'set-component',
     'study-record',
+    'succeed',
     'teach',
     'transfer',
   ]);
-  assert.strictEqual(state.schemaVersion, 4);
+  assert.strictEqual(state.schemaVersion, 5);
   assert.strictEqual(state.seed, 1);
   assert.strictEqual(state.tick, 0);
   assert.strictEqual(kernel.tick, 0);
@@ -173,6 +180,8 @@ test('fresh kernel state is only the canonical schema', () => {
   assert.deepStrictEqual(state.relationKinds, {});
   assert.deepStrictEqual(state.relations, {});
   assert.deepStrictEqual(state.options, {});
+  assert.deepStrictEqual(state.lives, {});
+  assert.deepStrictEqual(state.roles, {});
   assert.deepStrictEqual(state.journal, []);
   assert.strictEqual(state.rng.algorithm, 'xoshiro128**');
   assert.strictEqual(state.rng.s.length, 4);
@@ -541,6 +550,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'index.js',
     'journal.js',
     'knowledge.js',
+    'lifecycle.js',
     'names.js',
     'needs.js',
     'relations.js',

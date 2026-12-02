@@ -45,6 +45,9 @@ function createEntity(state, components) {
 
 function removeEntity(state, id) {
   const current = requireEntity(state, id);
+  if (Object.hasOwn(state.lives, id)) {
+    fail('entity-has-life', `entity ${id} has a life record`);
+  }
   assertEntityClear(state, id);
   const entities = copyEntities(state.entities);
   delete entities[id];

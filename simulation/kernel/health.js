@@ -3,6 +3,7 @@
 const { fail } = require('./errors');
 const { appendEvent } = require('./journal');
 const { copyState } = require('./state');
+const { assertCanAct } = require('./lifecycle');
 
 /**
  * One bounded health stat per entity. Bounds are fixed when health opens.
@@ -50,6 +51,7 @@ function requireHealth(state, id) {
 }
 
 function openHealth(state, id, min, max, value) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   assertRange(min, max, value);
   if (Object.hasOwn(state.health, id)) {
@@ -67,6 +69,7 @@ function openHealth(state, id, min, max, value) {
 }
 
 function changeHealth(state, id, delta) {
+  assertCanAct(state, id);
   if (!Number.isSafeInteger(delta) || delta === 0) {
     fail('invalid-payload', 'health delta must be a non-zero safe integer');
   }
