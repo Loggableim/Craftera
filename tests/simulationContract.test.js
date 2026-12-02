@@ -1,0 +1,112 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const contract = require('../simulation/contract.js');
+
+const ROOT = path.resolve(__dirname, '..');
+const SHA = 'a'.repeat(64);
+
+test('contract identifies ADR-SIM-001 and schema version 1', () => {
+  assert.strictEqual(contract.SCHEMA_VERSION, 1);
+  assert.strictEqual(contract.DECISION_ID, 'ADR-SIM-001');
+  assert.strictEqual(contract.ID_STRATEGY, 'deterministic-counter-from-seed');
+  const adr = fs.readFileSync(path.join(ROOT, 'docs', 'adr', 'ADR-SIM-001-simulation-kernel.md'), 'utf8');
+  assert.ok(adr.includes('ADR-SIM-001'));
+  assert.ok(adr.includes('host-agnostic JavaScript kernel'));
+  assert.ok(adr.includes('Godot 4 is presentation'));
+});
+
+test('command envelope copies payload and rejects invalid commands', () => {
+  const payload = { job: 'farm' };
+  const envelope = contract.createCommandEnvelope(3, [{ type: 'assign', payload }]);
+  assert.strictEqual(envelope.contract, 1);
+  assert.strictEqual(envelope.type, 'command');
+  assert.strictEqual(envelope.tick, 3);
+  assert.deepStrictEqual(envelope.commands, [{ type: 'assign', payload: { job: 'farm' } }]);
+  payload.job = 'mutated';
+  assert.strictEqual(envelope.commands[0].payload.job, 'farm');
+
+  assert.throws(() => contract.createCommandEnvelope(-1, []), TypeError);
+  assert.throws(() => contract.createCommandEnvelope(1.5, []), TypeError);
+  assert.throws(() => contract.createCommandEnvelope(0, null), TypeError);
+  assert.throws(() => contract.createCommandEnvelope(0, [{ type: '' }]), TypeError);
+  assert.throws(() => contract.createCommandEnvelope(0, [{ type: 'x', payload: [] }]), TypeError);
+  assert.throws(() => contract.createCommandEnvelope(0, [{ type: 'x', payload: null }]), TypeError);
+});
+
+test('query and snapshot envelopes enforce tick, hash and plain state', () => {
+  const query = contract.createQueryEnvelope(0, 'snapshot');
+  assert.deepStrictEqual(query, { contract: 1, type: 'query', tick: 0, name: 'snapshot' });
+  assert.throws(() => contract.createQueryEnvelope(0, '  '), TypeError);
+
+  const events = [{ type: 'noted' }];
+  const snapshot = contract.createSnapshotEnvelope({
+    tick: 2,
+    stateHash: SHA,
+    state: { tick: 2 },
+    events,
+  });
+  events.push({ type: 'later' });
+  assert.strictEqual(snapshot.events.length, 1);
+  assert.strictEqual(snapshot.stateHash, SHA);
+  assert.throws(() => contract.createSnapshotEnvelope({
+    tick: 0,
+    stateHash: 'abc',
+    state: {},
+    events: [],
+  }), TypeError);
+  assert.throws(() => contract.createSnapshotEnvelope({
+    tick: 0,
+    stateHash: SHA,
+    state: [],
+    events: [],
+  }), TypeError);
+});
+
+test('only in-process hosts are authoritative', () => {
+  assert.strictEqual(contract.hostAuthority('node-in-process'), 'authoritative');
+  assert.strictEqual(contract.hostAuthority('godot-in-process'), 'authoritative');
+  assert.strictEqual(contract.hostAuthority('godot-presentation'), 'non-authoritative');
+  assert.strictEqual(contract.hostAuthority('node-development-bridge'), 'non-authoritative');
+  assert.throws(() => contract.hostAuthority('second-simulation'), TypeError);
+});
+
+test('simulation kernel is not implemented yet', () => {
+  assert.strictEqual(fs.existsSync(path.join(ROOT, 'simulation', 'kernel')), false);
+  const source = fs.readFileSync(path.join(ROOT, 'simulation', 'contract.js'), 'utf8');
+  assert.strictEqual(source.includes('Math.random'), false);
+  for (const builtin of contract.KERNEL_FORBIDDEN_BUILTINS) {
+    assert.strictEqual(source.includes(`require('node:${builtin}')`), false);
+    assert.strictEqual(source.includes(`require('${builtin}')`), false);
+  }
+});
+
+test('generic layers do not import the game pack or simulation kernel', () => {
+  const forbidden = /(?:require\(|from\s+)['"][^'"]*(?:games\/the-last-100|simulation\/)/;
+  const hits = [];
+  for (const layer of contract.GENERIC_LAYERS) {
+    walk(path.join(ROOT, layer), (file) => {
+      if (!file.endsWith('.js')) return;
+      const text = fs.readFileSync(file, 'utf8');
+      if (forbidden.test(text)) hits.push(path.relative(ROOT, file));
+    });
+  }
+  assert.deepStrictEqual(hits, []);
+});
+
+function walk(dir, visit) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      walk(full, visit);
+    } else {
+      visit(full);
+    }
+  }
+}

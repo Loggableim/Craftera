@@ -1,6 +1,6 @@
 # Craftera Simulation Engine — The Last 100
 
-Status: proposed implementation goal, not implemented. First priority for the next development cycle. Preserve the existing UGC platform vision and code.
+Status: active cycle. SIM-01 is accepted (ADR and message contract). The simulation kernel is not implemented. Preserve the existing UGC platform vision and code.
 
 ## Product goal
 Build a reusable, deterministic, offline-first simulation core and prove it with a genuinely playable standalone mobile-first game, The Last 100 (working title). Godot 4 is the intended presentation/export layer. Audit the existing JavaScript engine/runtime before choosing the integration boundary; document an ADR comparing reuse of JS, a portable core, and GDScript. Do not maintain two competing authoritative simulations. Avoid rewriting working components without evidence.
@@ -19,7 +19,7 @@ The binding game-specific specification is [The Last 100 Master Game Design Goal
 - Godot UI: mobile-first, orientation validated by playtesting, readable overview, survivor list/detail, knowledge-at-risk view, resource dashboard, priorities, event timeline, pause and advance controls. Use placeholder visuals initially. No mandatory monetization, cloud, multiplayer or marketplace in MVP.
 
 ## Ordered work items (one per autonomous run)
-- [ ] SIM-01: Audit repository, existing tests and runtime; run baseline; record blockers and architecture ADR, paths and integration contracts.
+- [x] SIM-01: Audit repository, existing tests and runtime; run baseline; record blockers and architecture ADR, paths and integration contracts. Evidence: `docs/adr/ADR-SIM-001-simulation-kernel.md`, `docs/SIMULATION_STATUS.md`, `simulation/contract.js` (verified 2026-12-02; kernel not started).
 - [ ] SIM-02: Implement deterministic clock, RNG, entities, commands and event journal with tests.
 - [ ] SIM-03: Implement resources, needs, health and invariant tests.
 - [ ] SIM-04: Implement skills, knowledge, teaching, records, prerequisites and knowledge-loss tests.

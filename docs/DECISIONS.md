@@ -91,3 +91,16 @@ experience-package/
 **Entscheidung:** Zwei Vertical Slices (Master Prompt §80): Creator-Loop + Platform-Loop. Kein Cloud, kein Multiplayer, kein Marketplace, keine Social Features im MVP.
 
 **Begründung:** Master Prompt §96 — ein vollständiger Loop schlägt fünfzig halbfertige Features.
+
+---
+
+## D-006 — Simulationskern und Godot-Grenze
+
+**Datum:** 2026-12-02
+**Status:** ✅ Entschieden (SIM-01)
+
+**Entscheidung:** Der autoritative Simulationskern ist host-agnostisches JavaScript unter `simulation/kernel/` (ab SIM-02). Godot 4 ist Präsentation, Eingabe und Export, keine zweite Simulation. Der bestehende Editor unter `engine/` und der UGC-Compiler unter `runtime/godot/` bleiben unverändert und sind nicht der Bunker-Zustand.
+
+**Begründung und Verträge:** [`docs/adr/ADR-SIM-001-simulation-kernel.md`](adr/ADR-SIM-001-simulation-kernel.md). Ausführbarer Nachrichtenvertrag: `simulation/contract.js`.
+
+**Konsequenzen:** D-001 gilt weiter für das UGC-Studio. Die Spieleroberfläche von The Last 100 wird ein Godot-Projekt, keine neue Client-Page. Solange kein In-Process-JavaScript-Host in Godot existiert, bleibt das Mobile-Gate offen.

@@ -55,8 +55,9 @@ npm start
 ### Tests ausführen
 ```bash
 npm test
-# → 248 Unit- & Integrationstests
 ```
+
+Gemessener Stand 2026-12-02 (Node v22.22.3, Windows, `npm test`): 335 Tests, 328 bestanden, 7 fehlgeschlagen. Sechs Fehler sind `spawn godot ENOENT`. Ein Fehler ist `ollamaFreeKey()` ohne gesetztes `OLLAMA_FREE_KEY_*` (`null`). Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ### Datenverzeichnis
 Alle lokalen Laufzeit-Daten liegen unter `.data/` (per `.gitignore` ausgeschlossen). Überschreibbar über die Umgebungsvariable `CRAFTERA_DATA_DIR`.
@@ -77,6 +78,8 @@ tests/     → Unit- & Integrationstests
 templates/ → Start-Templates
 examples/  → Beispiel-Experiences
 docs/      → Dokumentation
+simulation/→ Simulationsvertrag; der Kern beginnt mit SIM-02
+games/     → Spielspezifische Vorgaben (The Last 100: Design, noch ohne Simulation)
 ```
 
 ---
@@ -106,6 +109,10 @@ docs/      → Dokumentation
 | 16 | Post-MVP | bewusst später |
 
 **Details:** [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) · [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md) · [`docs/COMPLETION.md`](docs/COMPLETION.md)
+
+## Aktiver Zyklus: Simulation / The Last 100
+
+Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_GOAL.md`](docs/SIMULATION_GOAL.md). SIM-01 legt den autoritativen Simulationskern als host-agnostisches JavaScript fest; Godot 4 ist nur Präsentation und Export. Entscheidung: [`docs/adr/ADR-SIM-001-simulation-kernel.md`](docs/adr/ADR-SIM-001-simulation-kernel.md). Fortschritt: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ---
 
