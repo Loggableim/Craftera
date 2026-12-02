@@ -58,11 +58,12 @@ static func reward_summary(result: Dictionary = {}) -> String:
 		return "No mini-game result yet."
 	var game_id: String = str(source.get("gameId", "mini-game"))
 	var parts: Array[String] = []
-	parts.append("%s score %s (presentation only)." % [game_id, str(source.get("score", 0))])
+	var score: int = int(source.get("score", 0))
+	parts.append("%s result: score %s (presentation only)." % [game_id, str(score)])
 	var rewards_raw: Variant = source.get("rewards", [])
 	var rewards: Array = rewards_raw if rewards_raw is Array else []
 	if rewards.is_empty():
-		parts.append("No resource grant.")
+		parts.append("No presentation reward this round.")
 	else:
 		var bits: Array[String] = []
 		for reward_item in rewards:
@@ -73,8 +74,8 @@ static func reward_summary(result: Dictionary = {}) -> String:
 				bits.append("%s −%s" % [str(reward.get("tag", "infra")), str(reward.get("reduction", 0))])
 			else:
 				bits.append("%s +%s" % [str(reward.get("label", reward.get("resource", "?"))), str(reward.get("amount", 0))])
-		parts.append("Reward: %s." % ", ".join(bits))
-	parts.append("appliedToKernel false. Presentation leftovers only.")
+		parts.append("Presentation reward: %s." % ", ".join(bits))
+	parts.append("appliedToKernel false — kernel stocks unchanged.")
 	if presentation_scrap_bonus > 0:
 		parts.append("Scrap (spare-parts) +%s is text-only; no scrap chip." % str(presentation_scrap_bonus))
 	if presentation_fuel_bonus > 0:

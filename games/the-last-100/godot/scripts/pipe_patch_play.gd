@@ -4,26 +4,37 @@ extends Control
 
 const SCENE_BUNKER := "res://scenes/bunker_cutaway.tscn"
 const DEFAULT_SEED := "11"
+const CLOSE_LABEL := "Close — Bunker cutaway"
+const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
+const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
+const COLOR_OK := Color(0.45, 0.78, 0.45, 1)
+const COLOR_BAD := Color(0.85, 0.4, 0.35, 1)
+const COLOR_CONNECTED := Color(0.45, 0.78, 0.45, 1)
+const COLOR_REMAINING := Color(1, 1, 1, 1)
+const COLOR_WRONG := Color(0.7, 0.45, 0.4, 1)
 
-@onready var status_label: Label = $Status
-@onready var reward_label: Label = $Reward
-@onready var link_column: VBoxContainer = $LinkColumn
-@onready var finish_button: Button = $FinishButton
-@onready var close_button: Button = $CloseButton
+@onready var status_label: Label = $Margin/Column/Status
+@onready var reward_label: Label = $Margin/Column/Reward
+@onready var link_column: VBoxContainer = $Margin/Column/LinkScroll/LinkColumn
+@onready var finish_button: Button = $Margin/Column/ActionRow/FinishButton
+@onready var close_button: Button = $Margin/Column/CloseBar/CloseButton
 
 var _state: Dictionary = {}
 var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _link_buttons: Array[Button] = []
+var _last_flash: String = "neutral"
 
 
 func _ready() -> void:
 	_seed = DEFAULT_SEED
 	_state = Last100PipePatchRules.create_game(_seed)
 	_finished = false
+	_last_flash = "neutral"
 	_disable_auto_translate()
 	if reward_label:
-		reward_label.text = "Connect the inlet→outlet chain in 6 attempts. Presentation rewards only."
+		reward_label.text = "Connect the inlet→outlet chain in 6 attempts. Connected links stay green. Presentation rewards only — appliedToKernel false."
+		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
 	_build_link_buttons()
 	_refresh()
 
@@ -34,8 +45,10 @@ func _disable_auto_translate() -> void:
 			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	if finish_button:
 		finish_button.text = "Finish round"
+		finish_button.tooltip_text = "Score the current pipe connections. Presentation only."
 	if close_button:
-		close_button.text = "Close — Bunker cutaway"
+		close_button.text = CLOSE_LABEL
+		close_button.tooltip_text = CLOSE_TIP
 
 
 func _build_link_buttons() -> void:
@@ -46,12 +59,20 @@ func _build_link_buttons() -> void:
 		child.queue_free()
 	var candidates: Array = Last100PipePatchRules.candidate_links(_state)
 	for i in range(candidates.size()):
-		var row: Dictionary = candidates[i]
+		var row_raw: Variant = candidates[i]
+		if typeof(row_raw) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = row_raw
 		var from_node: String = str(row.get("from", "?"))
 		var to_node: String = str(row.get("to", "?"))
+		var key: String = _link_key(from_node, to_node)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(280, 52)
+		button.custom_minimum_size = Vector2(240, 48)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		button.set_meta("link_key", key)
+		button.set_meta("from_node", from_node)
+		button.set_meta("to_node", to_node)
 		button.text = "Connect %s — %s" % [from_node, to_node]
 		button.tooltip_text = "Attempt this pipe link. Presentation scoring only."
 		var captured_from := from_node
@@ -66,21 +87,19 @@ func _build_link_buttons() -> void:
 func _on_connect_pressed(from_node: String, to_node: String) -> void:
 	if _finished:
 		return
+	var before_connected: int = _connected_count()
 	_state = Last100PipePatchRules.apply_input(_state, {
 		"type": "connect",
 		"from": from_node,
 		"to": to_node,
 	})
-	_disable_attempted_buttons()
+	var after_connected: int = _connected_count()
+	_last_flash = "ok" if after_connected > before_connected else "bad"
+	_sync_link_button_states()
 	var attempts: int = int(_state.get("attempts", 0))
 	var limit: int = int(_state.get("timeLimit", 6))
-	var connected_raw: Variant = _state.get("connectedKeys", [])
-	var connected: Array = connected_raw if connected_raw is Array else []
-	var board_raw: Variant = _state.get("board", {})
-	var board: Dictionary = board_raw if board_raw is Dictionary else {}
-	var links_raw: Variant = board.get("links", [])
-	var links: Array = links_raw if links_raw is Array else []
-	if attempts >= limit or connected.size() >= links.size():
+	var links_total: int = _links_total()
+	if attempts >= limit or after_connected >= links_total:
 		_finish_round()
 	else:
 		_refresh()
@@ -105,24 +124,41 @@ func _finish_round() -> void:
 	_write_input_log(result)
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_summary(result)
+		var score: int = int(result.get("score", 0))
+		reward_label.add_theme_color_override("font_color", COLOR_OK if score > 0 else COLOR_BAD)
 	_set_play_enabled(false)
+	_sync_link_button_states()
 	_refresh()
 
 
-func _disable_attempted_buttons() -> void:
+func _sync_link_button_states() -> void:
 	var attempted_raw: Variant = _state.get("attemptedKeys", [])
 	var attempted: Array = attempted_raw if attempted_raw is Array else []
+	var connected_raw: Variant = _state.get("connectedKeys", [])
+	var connected: Array = connected_raw if connected_raw is Array else []
 	for button in _link_buttons:
-		var text: String = button.text
-		# "Connect a — b"
-		var parts: PackedStringArray = text.trim_prefix("Connect ").split(" — ")
-		if parts.size() != 2:
+		if button == null:
 			continue
-		var key_a: String = parts[0]
-		var key_b: String = parts[1]
-		var key: String = key_a + "|" + key_b if key_a < key_b else key_b + "|" + key_a
-		if attempted.find(key) >= 0:
+		var key: String = str(button.get_meta("link_key", ""))
+		var from_node: String = str(button.get_meta("from_node", "?"))
+		var to_node: String = str(button.get_meta("to_node", "?"))
+		var was_attempted: bool = attempted.find(key) >= 0
+		var was_connected: bool = connected.find(key) >= 0
+		if was_connected:
+			button.text = "Connected %s — %s" % [from_node, to_node]
+			button.modulate = COLOR_CONNECTED
+			button.tooltip_text = "Already connected. Counts toward the inlet→outlet chain."
 			button.disabled = true
+		elif was_attempted:
+			button.text = "Wrong %s — %s" % [from_node, to_node]
+			button.modulate = COLOR_WRONG
+			button.tooltip_text = "Wrong link. Attempt used."
+			button.disabled = true
+		else:
+			button.text = "Connect %s — %s" % [from_node, to_node]
+			button.modulate = COLOR_REMAINING
+			button.tooltip_text = "Remaining candidate. Presentation scoring only."
+			button.disabled = _finished
 
 
 func _set_play_enabled(enabled: bool) -> void:
@@ -136,25 +172,66 @@ func _set_play_enabled(enabled: bool) -> void:
 func _refresh() -> void:
 	if status_label == null:
 		return
-	if _finished:
-		status_label.text = "Pipe Patch complete. Close returns to the bunker cutaway."
-		return
+	_apply_status_color()
+	var connected: int = _connected_count()
+	var links_total: int = _links_total()
+	var remaining_links: int = maxi(links_total - connected, 0)
 	var attempts: int = int(_state.get("attempts", 0))
 	var limit: int = int(_state.get("timeLimit", 6))
+	var attempts_left: int = maxi(limit - attempts, 0)
+	var wrong: int = int(_state.get("wrongAttempts", 0))
+	if _finished:
+		status_label.text = "Pipe Patch complete · connected %s/%s · wrong %s. Close returns to the bunker cutaway." % [
+			str(connected),
+			str(links_total),
+			str(wrong),
+		]
+		return
+	status_label.text = "Attempts %s/%s · %s left — connected %s/%s · remaining %s · wrong %s." % [
+		str(attempts),
+		str(limit),
+		str(attempts_left),
+		str(connected),
+		str(links_total),
+		str(remaining_links),
+		str(wrong),
+	]
+	_sync_link_button_states()
+
+
+func _connected_count() -> int:
 	var connected_raw: Variant = _state.get("connectedKeys", [])
 	var connected: Array = connected_raw if connected_raw is Array else []
+	return connected.size()
+
+
+func _links_total() -> int:
 	var board_raw: Variant = _state.get("board", {})
 	var board: Dictionary = board_raw if board_raw is Dictionary else {}
 	var links_raw: Variant = board.get("links", [])
 	var links: Array = links_raw if links_raw is Array else []
-	var wrong: int = int(_state.get("wrongAttempts", 0))
-	status_label.text = "Attempts %s/%s — connected %s/%s, wrong %s. Tap a link or Finish." % [
-		str(attempts),
-		str(limit),
-		str(connected.size()),
-		str(links.size()),
-		str(wrong),
-	]
+	return links.size()
+
+
+func _link_key(from_node: String, to_node: String) -> String:
+	if from_node < to_node:
+		return from_node + "|" + to_node
+	return to_node + "|" + from_node
+
+
+func _apply_status_color() -> void:
+	if status_label == null:
+		return
+	if _finished:
+		status_label.add_theme_color_override("font_color", COLOR_OK if _connected_count() > 0 else COLOR_BAD)
+		return
+	match _last_flash:
+		"ok":
+			status_label.add_theme_color_override("font_color", COLOR_OK)
+		"bad":
+			status_label.add_theme_color_override("font_color", COLOR_BAD)
+		_:
+			status_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
 
 
 func _write_input_log(result: Dictionary) -> void:

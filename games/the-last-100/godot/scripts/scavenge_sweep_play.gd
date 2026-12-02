@@ -6,51 +6,64 @@ extends Control
 
 const SCENE_BUNKER := "res://scenes/bunker_cutaway.tscn"
 const DEFAULT_SEED := "11"
+const CLOSE_LABEL := "Close — Bunker cutaway"
+const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
+const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
+const COLOR_OK := Color(0.45, 0.78, 0.45, 1)
+const COLOR_BAD := Color(0.85, 0.4, 0.35, 1)
+const COLOR_SUGGEST := Color(0.95, 0.82, 0.35, 1)
+const COLOR_IDLE := Color(1, 1, 1, 1)
 
-@onready var status_label: Label = $Status
-@onready var reward_label: Label = $Reward
-@onready var lane0_button: Button = $Lane0Button
-@onready var lane1_button: Button = $Lane1Button
-@onready var lane2_button: Button = $Lane2Button
-@onready var pass_button: Button = $PassButton
-@onready var close_button: Button = $CloseButton
+@onready var status_label: Label = $Margin/Column/Status
+@onready var progress_label: Label = $Margin/Column/Progress
+@onready var reward_label: Label = $Margin/Column/Reward
+@onready var lane0_button: Button = $Margin/Column/ActionRow/Lane0Button
+@onready var lane1_button: Button = $Margin/Column/ActionRow/Lane1Button
+@onready var lane2_button: Button = $Margin/Column/ActionRow/Lane2Button
+@onready var pass_button: Button = $Margin/Column/ActionRow/PassButton
+@onready var close_button: Button = $Margin/Column/CloseBar/CloseButton
 
 var _state: Dictionary = {}
 var _finished: bool = false
 var _seed: String = DEFAULT_SEED
+var _last_flash: String = "neutral"
 
 
 func _ready() -> void:
 	_seed = DEFAULT_SEED
 	_state = Last100ScavengeSweepRules.create_game(_seed)
 	_finished = false
+	_last_flash = "neutral"
 	_disable_auto_translate()
 	if reward_label:
-		reward_label.text = "Finish all 8 steps for a presentation-only reward. Kernel stocks stay untouched."
+		reward_label.text = "8 sweeps. Match the spawn lane for points. Rewards are presentation-only — appliedToKernel stays false."
+		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
 	_set_play_enabled(true)
 	_refresh()
 
 
 func _disable_auto_translate() -> void:
 	# Keep captions literal so phone UI does not show "_Sweep lane 0" / "_Scavenge".
-	for node in [status_label, reward_label, lane0_button, lane1_button, lane2_button, pass_button, close_button]:
+	for node in [status_label, progress_label, reward_label, lane0_button, lane1_button, lane2_button, pass_button, close_button]:
 		if node:
 			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	if lane0_button:
-		lane0_button.text = "Sweep lane 0"
-		lane0_button.tooltip_text = "Sweep lane 0. Presentation scoring only."
-	if lane1_button:
-		lane1_button.text = "Sweep lane 1"
-		lane1_button.tooltip_text = "Sweep lane 1. Presentation scoring only."
-	if lane2_button:
-		lane2_button.text = "Sweep lane 2"
-		lane2_button.tooltip_text = "Sweep lane 2. Presentation scoring only."
+	_bind_lane_caption(lane0_button, 0)
+	_bind_lane_caption(lane1_button, 1)
+	_bind_lane_caption(lane2_button, 2)
 	if pass_button:
 		pass_button.text = "Pass"
 		pass_button.tooltip_text = "Skip this step. Counts as a miss."
 	if close_button:
-		close_button.text = "Close — Bunker cutaway"
-		close_button.tooltip_text = "Return to the bunker cutaway. Does not write the kernel."
+		close_button.text = CLOSE_LABEL
+		close_button.tooltip_text = CLOSE_TIP
+
+
+func _bind_lane_caption(button: Button, lane: int) -> void:
+	if button == null:
+		return
+	var label: String = "Sweep lane %s" % str(lane)
+	button.text = label
+	button.tooltip_text = "%s. Presentation scoring only." % label
 
 
 func _on_lane0_pressed() -> void:
@@ -83,6 +96,7 @@ func _submit(input: Dictionary) -> void:
 	if _finished:
 		return
 	_state = Last100ScavengeSweepRules.apply_input(_state, input)
+	_last_flash = _flash_from_last_resolution()
 	if int(_state.get("step", 0)) >= int(_state.get("timeLimit", 8)):
 		_finish_round()
 	else:
@@ -96,6 +110,8 @@ func _finish_round() -> void:
 	_write_input_log(result)
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_summary(result)
+		var score: int = int(result.get("score", 0))
+		reward_label.add_theme_color_override("font_color", COLOR_OK if score >= 20 else COLOR_BAD)
 	_set_play_enabled(false)
 	_refresh()
 
@@ -103,20 +119,108 @@ func _finish_round() -> void:
 func _refresh() -> void:
 	if status_label == null:
 		return
+	_apply_status_color()
 	if _finished:
-		status_label.text = "Scavenge complete. Close returns to the bunker cutaway."
+		status_label.text = "Scavenge complete · 0 steps remaining. Close returns to the bunker cutaway."
+		_update_progress_counts()
+		_clear_lane_highlight()
 		return
 	var step: int = int(_state.get("step", 0))
 	var limit: int = int(_state.get("timeLimit", 8))
+	var remaining: int = maxi(limit - step, 0)
 	var spawn: Dictionary = Last100ScavengeSweepRules.current_spawn(_state)
 	var kind: String = str(spawn.get("kind", "?"))
 	var lane: int = int(spawn.get("lane", -1))
-	status_label.text = "Step %s/%s — %s in lane %s. Sweep the matching lane or Pass." % [
+	status_label.text = "Step %s/%s · %s remaining — %s in lane %s. Sweep that lane or Pass." % [
 		str(step + 1),
 		str(limit),
+		str(remaining),
 		kind,
 		str(lane),
 	]
+	_update_progress_counts()
+	_highlight_suggested_lane(lane)
+
+
+func _update_progress_counts() -> void:
+	if progress_label == null:
+		return
+	var hits: int = 0
+	var misses: int = 0
+	var score: int = 0
+	var resolutions_raw: Variant = _state.get("resolutions", [])
+	var resolutions: Array = resolutions_raw if resolutions_raw is Array else []
+	for row_item in resolutions:
+		if typeof(row_item) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = row_item
+		var points: int = int(row.get("points", 0))
+		score += points
+		var outcome: String = str(row.get("outcome", ""))
+		if outcome == "miss" or outcome == "hazard" or points <= 0:
+			misses += 1
+		else:
+			hits += 1
+	progress_label.text = "Hits %s · Misses %s · Running score %s" % [str(hits), str(misses), str(score)]
+
+
+func _highlight_suggested_lane(lane: int) -> void:
+	var buttons: Array[Button] = [lane0_button, lane1_button, lane2_button]
+	for i in range(buttons.size()):
+		var button: Button = buttons[i]
+		if button == null:
+			continue
+		_bind_lane_caption(button, i)
+		if i == lane and not _finished:
+			button.text = "Sweep lane %s ★" % str(i)
+			button.modulate = COLOR_SUGGEST
+			button.tooltip_text = "Suggested: sweep lane %s (current spawn). Presentation scoring only." % str(i)
+		else:
+			button.modulate = COLOR_IDLE
+	if pass_button:
+		pass_button.modulate = COLOR_IDLE
+
+
+func _clear_lane_highlight() -> void:
+	var buttons: Array[Button] = [lane0_button, lane1_button, lane2_button]
+	for i in range(buttons.size()):
+		var button: Button = buttons[i]
+		if button:
+			_bind_lane_caption(button, i)
+			button.modulate = COLOR_IDLE
+	if pass_button:
+		pass_button.modulate = COLOR_IDLE
+
+
+func _flash_from_last_resolution() -> String:
+	var resolutions_raw: Variant = _state.get("resolutions", [])
+	var resolutions: Array = resolutions_raw if resolutions_raw is Array else []
+	if resolutions.is_empty():
+		return "neutral"
+	var last_raw: Variant = resolutions[resolutions.size() - 1]
+	if typeof(last_raw) != TYPE_DICTIONARY:
+		return "neutral"
+	var last: Dictionary = last_raw
+	var points: int = int(last.get("points", 0))
+	var outcome: String = str(last.get("outcome", ""))
+	if outcome == "miss" or outcome == "hazard" or points <= 0:
+		return "bad"
+	return "ok"
+
+
+func _apply_status_color() -> void:
+	if status_label == null:
+		return
+	if _finished:
+		status_label.add_theme_color_override("font_color", COLOR_OK if _last_flash != "bad" else COLOR_BAD)
+		return
+	match _last_flash:
+		"ok":
+			status_label.add_theme_color_override("font_color", COLOR_OK)
+		"bad":
+			status_label.add_theme_color_override("font_color", COLOR_BAD)
+		_:
+			status_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
 
 
 func _set_play_enabled(enabled: bool) -> void:

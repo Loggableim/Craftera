@@ -17,9 +17,9 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 | Attack interstitial | `scenes/attack_interstitial.tscn`. Still plus Theora `ASSET_CINEMATIC_ATTACK.ogv`. Opening the scene calls `play_attack()`. Skip stays disabled. Back and clip `finished` return to the bunker. **Victory** / **Game over** open presentation stubs. Not playable combat. Editor decode is unverified. |
 | Victory | `scenes/victory.tscn` with `ASSET_CINEMATIC_VICTORY.jpg`. Continue opens the main menu. Retry opens the bunker. Not a kernel outcome. |
 | Game over | `scenes/game_over.tscn` with `ASSET_CINEMATIC_GAME_OVER.jpg`. Continue opens the main menu. Retry opens the bunker. Not a kernel outcome. |
-| Scavenge Sweep demo | `scenes/scavenge_sweep.tscn`. Offline GDScript port of `minigames/scavengeSweep.js`. Eight sweep/pass steps, then reward text. Food HUD bumps are local presentation only (`appliedToKernel` false). Writes `user://scavenge_input_log.json` for `node scripts/score-last100-minigame.js`. Not a kernel grant and not a full vertical slice. |
-| Pipe Patch demo | `scenes/pipe_patch.tscn`. Offline GDScript port of `minigames/pipePatch.js`. Connect inlet→outlet links in 6 attempts. Infra-damage rewards are presentation text only (`appliedToKernel` false). |
-| Power Balance demo | `scenes/power_balance.tscn`. Offline GDScript port of `minigames/powerBalance.js`. Eight nudge steps; fuel grant is presentation text only (`appliedToKernel` false). |
+| Scavenge Sweep demo | `scenes/scavenge_sweep.tscn`. Offline GDScript port of `minigames/scavengeSweep.js`. Eight sweep/pass steps with landscape action row, suggested-lane highlight, hit/miss colors, then reward text. Food HUD bumps are local presentation only (`appliedToKernel` false). Writes `user://scavenge_input_log.json` for `node scripts/score-last100-minigame.js`. Not a kernel grant and not a full vertical slice. |
+| Pipe Patch demo | `scenes/pipe_patch.tscn`. Offline GDScript port of `minigames/pipePatch.js`. Connect inlet→outlet links in 6 attempts; UI shows connected vs remaining candidates. Infra-damage rewards are presentation text only (`appliedToKernel` false). |
+| Power Balance demo | `scenes/power_balance.tscn`. Offline GDScript port of `minigames/powerBalance.js`. Eight nudge steps with needle ProgressBar + drift labels; fuel grant is presentation text only (`appliedToKernel` false). |
 
 ## Wired in the cutaway
 
