@@ -3,8 +3,8 @@ extends Control
 ## The cutaway stays off this scene. Skip stays disabled.
 ## Does not import the JavaScript kernel.
 
-const INTRO_STREAM_PATH := "res://assets/cinematics/intro-bunker.mp4"
-const ATTACK_STREAM_PATH := "res://assets/cinematics/ASSET_CINEMATIC_ATTACK.mp4"
+const INTRO_STREAM_PATH := "res://assets/cinematics/intro-bunker.ogv"
+const ATTACK_STREAM_PATH := "res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv"
 const ATTACK_STILL_PATH := "res://assets/cinematics/attack-approach.jpg"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 

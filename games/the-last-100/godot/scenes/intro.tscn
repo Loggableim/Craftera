@@ -5,9 +5,9 @@
 
 [ext_resource type="Script" path="res://scripts/intro.gd" id="1_intro"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="VideoStream" path="res://assets/cinematics/intro-bunker.mp4" id="3_video"]
+[ext_resource type="VideoStreamTheora" path="res://assets/cinematics/intro-bunker.ogv" id="3_video"]
 [ext_resource type="Texture2D" path="res://assets/cinematics/attack-approach.jpg" id="4_attack"]
-[ext_resource type="VideoStream" path="res://assets/cinematics/ASSET_CINEMATIC_ATTACK.mp4" id="5_attack_video"]
+[ext_resource type="VideoStreamTheora" path="res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv" id="5_attack_video"]
 
 [node name="Intro" type="Control"]
 layout_mode = 3

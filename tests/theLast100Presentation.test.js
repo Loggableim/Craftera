@@ -260,9 +260,12 @@ test('intro cinematic hook stays unbound and is not the main scene', () => {
   const script = read('scripts/intro.gd');
   const project = read('project.godot');
   assert.match(scene, /VideoStreamPlayer/);
-  assert.match(scene, /intro-bunker\.mp4/);
-  assert.match(scene, /ASSET_CINEMATIC_ATTACK\.mp4/);
+  assert.match(scene, /intro-bunker\.ogv/);
+  assert.match(scene, /ASSET_CINEMATIC_ATTACK\.ogv/);
+  assert.match(scene, /VideoStreamTheora/);
   assert.match(scene, /attack-approach\.jpg/);
+  assert.doesNotMatch(scene, /intro-bunker\.mp4/);
+  assert.doesNotMatch(scene, /ASSET_CINEMATIC_ATTACK\.mp4/);
   assert.match(scene, /autoplay = false/);
   assert.match(scene, /disabled = true/);
   assert.match(scene, /text = "Skip"/);
@@ -275,11 +278,13 @@ test('intro cinematic hook stays unbound and is not the main scene', () => {
   if (fs.existsSync(path.join(PRESENTATION, 'scenes', 'main_menu.tscn'))) {
     assert.doesNotMatch(read('scenes/main_menu.tscn'), /scenes\/intro\.tscn/);
   }
-  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'intro-bunker.mp4')));
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'intro-bunker.ogv')));
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'attack-approach.jpg')));
-  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_ATTACK.mp4')));
+  assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_ATTACK.ogv')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'cinematics', 'intro-bunker.mp4')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'cinematics', 'ASSET_CINEMATIC_ATTACK.mp4')));
   const status = fs.readFileSync(path.join(PRESENTATION, 'PRESENTATION_STATUS.md'), 'utf8');
-  assert.match(status, /intro-bunker\.mp4/);
+  assert.match(status, /intro-bunker\.ogv/);
   assert.match(status, /play_attack\(\)/);
   assert.match(status, /not the main scene/i);
 });
@@ -301,6 +306,7 @@ test('cinematic catalog stills exist and shot list does not claim unauthored cli
   }
   assert.match(catalog, /ASSET_CINEMATIC_INTRO/);
   assert.match(catalog, /ASSET_CINEMATIC_ATTACK/);
+  assert.match(catalog, /intro-bunker\.ogv/);
   assert.match(catalog, /VideoStreamPlayer/);
   assert.match(catalog, /Shot list — not generated/);
   assert.match(catalog, /ASSET_CINEMATIC_TRADE/);
