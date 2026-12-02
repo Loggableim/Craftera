@@ -137,22 +137,22 @@ size = Vector3(46, 0.7, 2.4)
 material = ExtResource("5_concrete")
 
 [node name="CorridorDeckLower" type="CSGBox3D" parent="BunkerShell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32, 3.55)
-size = Vector3(46, 0.12, 1.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 4.25)
+size = Vector3(46, 0.1, 0.7)
 material = ExtResource("5_concrete")
 
 [node name="CorridorDeckUpper" type="CSGBox3D" parent="BunkerShell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.85, 3.55)
-size = Vector3(46, 0.12, 1.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.72, 4.25)
+size = Vector3(46, 0.1, 0.7)
 material = ExtResource("5_concrete")
 
 [node name="CorridorRail" type="CSGBox3D" parent="BunkerShell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 3.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 4.55)
 size = Vector3(46, 0.08, 0.08)
 material = ExtResource("6_steel")
 
 [node name="CorridorRailUpper" type="CSGBox3D" parent="BunkerShell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.0, 3.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.85, 4.55)
 size = Vector3(46, 0.08, 0.08)
 material = ExtResource("6_steel")
 
@@ -215,28 +215,30 @@ layer = 15
 script = ExtResource("10_report")
 
 [node name="BridgeLabel" type="Label" parent="HostReportStub"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -150.0
-offset_right = 720.0
-offset_bottom = -110.0
-grow_vertical = 0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -520.0
+offset_top = 72.0
+offset_right = -16.0
+offset_bottom = 112.0
+grow_horizontal = 0
 mouse_filter = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
-text = "JS bridge missing. No host report JSON. Not a playable game."
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 11
+text = "JS bridge missing. No host report JSON."
 
 [node name="DesktopDemoRow" type="HBoxContainer" parent="HostReportStub"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -104.0
-offset_right = 520.0
-offset_bottom = -56.0
-grow_vertical = 0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 116.0
+offset_right = -16.0
+offset_bottom = 164.0
+grow_horizontal = 0
+alignment = 2
 theme_override_constants/separation = 8
 
 [node name="AdvanceButton" type="Button" parent="HostReportStub/DesktopDemoRow"]

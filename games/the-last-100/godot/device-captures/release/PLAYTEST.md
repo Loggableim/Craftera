@@ -29,13 +29,13 @@ From on-device `user://hud_probe.json` via `run-as` (also saved as `hud_probe.js
 
 On-screen bunker chips matched: **Food 16 / Water 16 / Air 1 / Power 72 / Gold 60**.
 
-## Top defects
+## Top defects (RC pass) → follow-up
 
-1. **Bunker z-fighting** — deck/floor planes flicker against the rock void in the cutaway (`04_bunker.png`).
-2. **Bottom UI overlap** — flow chrome (Back / Attack / …) sits on top of HostReportStub / presentation-clock debug lines.
-3. **Scavenge Sweep tooltip mismatch** — focus/hover can show “Sweep lane 0…” while over lane 1 (`05_scavenge_or_minigame.png`).
-4. **System status bar visible** — Android status/notch chrome not fully immersive over the presentation.
-5. **No live kernel on phone** — Advance / Accept crew stay disabled; HUD is stub/`host_report_stub` only (sidecar cannot run on Android). Alert chip **e2 power dark** shows with Air=1.
+1. **Bunker z-fighting** — decks nudged further forward/out of floor planes (post-RC cutaway tweak).
+2. **Bottom UI overlap** — HostReportStub/Advance moved to **top-right**; flow chrome keeps the bottom bar.
+3. **Scavenge Sweep tooltip mismatch** — lane tooltips re-bound in `_ready` to match button text.
+4. **System status bar** — `scene_flow` requests `Window.MODE_FULLSCREEN` (export already `immersive_mode=true`).
+5. **No live kernel on phone** — expected Slice A limit; Advance / Accept stay desktop-sidecar only.
 
 ## Capture notes
 

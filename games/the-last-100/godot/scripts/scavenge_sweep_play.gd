@@ -38,14 +38,19 @@ func _disable_auto_translate() -> void:
 			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	if lane0_button:
 		lane0_button.text = "Sweep lane 0"
+		lane0_button.tooltip_text = "Sweep lane 0. Presentation scoring only."
 	if lane1_button:
 		lane1_button.text = "Sweep lane 1"
+		lane1_button.tooltip_text = "Sweep lane 1. Presentation scoring only."
 	if lane2_button:
 		lane2_button.text = "Sweep lane 2"
+		lane2_button.tooltip_text = "Sweep lane 2. Presentation scoring only."
 	if pass_button:
 		pass_button.text = "Pass"
+		pass_button.tooltip_text = "Skip this step. Counts as a miss."
 	if close_button:
 		close_button.text = "Close — Bunker cutaway"
+		close_button.tooltip_text = "Return to the bunker cutaway. Does not write the kernel."
 
 
 func _on_lane0_pressed() -> void:

@@ -19,6 +19,13 @@ const SCENE_GAME_OVER := "res://scenes/game_over.tscn"
 @export var flow_screen: String = ""
 
 
+func _ready() -> void:
+	# Prefer immersive fullscreen on handheld exports (export preset also sets immersive_mode).
+	var win := get_window()
+	if win:
+		win.mode = Window.MODE_FULLSCREEN
+
+
 func go_next() -> void:
 	var next_scene := ""
 	if flow_screen == "main_menu":

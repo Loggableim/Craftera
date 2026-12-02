@@ -55,9 +55,10 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
-| Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | Re-run before tagging; target all green |
+| Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
-| Device HUD | Food 16 / Water 16 / Air 0 / Power 72 / Gold 60 |
+| Device RC playtest | All 6 screens PASS — `godot/device-captures/release/PLAYTEST.md` (`a05c9b2`) |
+| Device HUD | Food 16 / Water 16 / Air 1 / Power 72 / Gold 60 |
 | Intro | Still plates + Tween by default; AI video gated (`USE_REVIEW_VIDEO`, see `design/cinematics/INTRO_REVIEW.md`) |
 
 ## Known limitations (do not market as finished)
