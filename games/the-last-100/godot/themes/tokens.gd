@@ -50,6 +50,16 @@ const ALERT_INFO := GOLD
 const ALERT_CAUTION := UTILITY_POWER
 const ALERT_CRITICAL := UTILITY_HEALTH
 
+## Mini-game feedback (presentation demos only; no kernel meaning).
+const FEEDBACK_OK := Color("73c759")
+const FEEDBACK_BAD := Color("d96659")
+const FEEDBACK_HAZARD := Color("e0a03a")
+const FEEDBACK_SUGGEST := Color("f2d15a")
+const FEEDBACK_FLASH_OK := Color(0.28, 0.72, 0.32, 0.28)
+const FEEDBACK_FLASH_BAD := Color(0.78, 0.28, 0.22, 0.32)
+const FEEDBACK_FLASH_HAZARD := Color(0.86, 0.58, 0.18, 0.34)
+const TOUCH_ACTION_SIZE := Vector2(48, 56)
+
 const ICONS := {
 	"food": "res://assets/ui/icons/icon_food.svg",
 	"water": "res://assets/ui/icons/icon_water.svg",

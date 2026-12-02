@@ -7,23 +7,29 @@ const DEFAULT_SEED := "11"
 const CLOSE_LABEL := "Close — Bunker cutaway"
 const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
-const COLOR_OK := Color(0.45, 0.78, 0.45, 1)
-const COLOR_BAD := Color(0.85, 0.4, 0.35, 1)
-const COLOR_CONNECTED := Color(0.45, 0.78, 0.45, 1)
+const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
+const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
+const COLOR_SUGGEST := Last100ThemeTokens.FEEDBACK_SUGGEST
+const COLOR_CONNECTED := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_REMAINING := Color(1, 1, 1, 1)
 const COLOR_WRONG := Color(0.7, 0.45, 0.4, 1)
+const FLASH_OK := Last100ThemeTokens.FEEDBACK_FLASH_OK
+const FLASH_BAD := Last100ThemeTokens.FEEDBACK_FLASH_BAD
 
 @onready var status_label: Label = $Margin/Column/Status
 @onready var reward_label: Label = $Margin/Column/Reward
 @onready var link_column: VBoxContainer = $Margin/Column/LinkScroll/LinkColumn
 @onready var finish_button: Button = $Margin/Column/ActionRow/FinishButton
 @onready var close_button: Button = $Margin/Column/CloseBar/CloseButton
+@onready var flash_rect: ColorRect = $FeedbackFlash
 
 var _state: Dictionary = {}
 var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _link_buttons: Array[Button] = []
 var _last_flash: String = "neutral"
+var _last_outcome_line: String = ""
+var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -31,10 +37,15 @@ func _ready() -> void:
 	_state = Last100PipePatchRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
+	_last_outcome_line = ""
 	_disable_auto_translate()
+	_ensure_touch_targets()
 	if reward_label:
-		reward_label.text = "Connect the inlet→outlet chain in 6 attempts. Connected links stay green. Presentation rewards only — appliedToKernel false."
+		reward_label.text = Last100ScavengeDemoState.reward_preview("pipe-patch")
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
+	if flash_rect:
+		flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		flash_rect.color = Color(1, 1, 1, 0)
 	_build_link_buttons()
 	_refresh()
 
@@ -49,6 +60,17 @@ func _disable_auto_translate() -> void:
 	if close_button:
 		close_button.text = CLOSE_LABEL
 		close_button.tooltip_text = CLOSE_TIP
+
+
+func _ensure_touch_targets() -> void:
+	var min_size: Vector2 = Last100ThemeTokens.TOUCH_MIN_SIZE
+	for button in [finish_button, close_button]:
+		if button == null:
+			continue
+		button.custom_minimum_size = Vector2(
+			maxi(int(button.custom_minimum_size.x), int(min_size.x)),
+			maxi(int(button.custom_minimum_size.y), int(min_size.y))
+		)
 
 
 func _build_link_buttons() -> void:
@@ -94,7 +116,13 @@ func _on_connect_pressed(from_node: String, to_node: String) -> void:
 		"to": to_node,
 	})
 	var after_connected: int = _connected_count()
-	_last_flash = "ok" if after_connected > before_connected else "bad"
+	if after_connected > before_connected:
+		_last_flash = "ok"
+		_last_outcome_line = "CONNECTED %s — %s" % [from_node, to_node]
+	else:
+		_last_flash = "bad"
+		_last_outcome_line = "WRONG %s — %s" % [from_node, to_node]
+	_play_flash(_last_flash)
 	_sync_link_button_states()
 	var attempts: int = int(_state.get("attempts", 0))
 	var limit: int = int(_state.get("timeLimit", 6))
@@ -136,6 +164,7 @@ func _sync_link_button_states() -> void:
 	var attempted: Array = attempted_raw if attempted_raw is Array else []
 	var connected_raw: Variant = _state.get("connectedKeys", [])
 	var connected: Array = connected_raw if connected_raw is Array else []
+	var suggested_key: String = "" if _finished else _suggested_link_key()
 	for button in _link_buttons:
 		if button == null:
 			continue
@@ -154,11 +183,38 @@ func _sync_link_button_states() -> void:
 			button.modulate = COLOR_WRONG
 			button.tooltip_text = "Wrong link. Attempt used."
 			button.disabled = true
+		elif key == suggested_key:
+			button.text = "→ Connect %s — %s ★" % [from_node, to_node]
+			button.modulate = COLOR_SUGGEST
+			button.tooltip_text = "Suggested next link on the inlet→outlet chain. Presentation scoring only."
+			button.disabled = _finished
 		else:
 			button.text = "Connect %s — %s" % [from_node, to_node]
 			button.modulate = COLOR_REMAINING
 			button.tooltip_text = "Remaining candidate. Presentation scoring only."
 			button.disabled = _finished
+
+
+func _suggested_link_key() -> String:
+	var board_raw: Variant = _state.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var links_raw: Variant = board.get("links", [])
+	var links: Array = links_raw if links_raw is Array else []
+	var connected_raw: Variant = _state.get("connectedKeys", [])
+	var connected: Array = connected_raw if connected_raw is Array else []
+	var attempted_raw: Variant = _state.get("attemptedKeys", [])
+	var attempted: Array = attempted_raw if attempted_raw is Array else []
+	for row_item in links:
+		if typeof(row_item) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = row_item
+		var key: String = _link_key(str(row.get("from", "")), str(row.get("to", "")))
+		if connected.find(key) >= 0:
+			continue
+		if attempted.find(key) >= 0:
+			continue
+		return key
+	return ""
 
 
 func _set_play_enabled(enabled: bool) -> void:
@@ -181,13 +237,24 @@ func _refresh() -> void:
 	var attempts_left: int = maxi(limit - attempts, 0)
 	var wrong: int = int(_state.get("wrongAttempts", 0))
 	if _finished:
-		status_label.text = "Pipe Patch complete · connected %s/%s · wrong %s. Close returns to the bunker cutaway." % [
-			str(connected),
-			str(links_total),
-			str(wrong),
-		]
+		var success: bool = connected >= links_total and links_total > 0
+		var done: String = "SUCCESS" if success else "INCOMPLETE"
+		if _last_outcome_line != "":
+			status_label.text = "%s · Pipe Patch %s · connected %s/%s · wrong %s. Close returns to the bunker cutaway." % [
+				_last_outcome_line,
+				done,
+				str(connected),
+				str(links_total),
+				str(wrong),
+			]
+		else:
+			status_label.text = "Pipe Patch complete · connected %s/%s · wrong %s. Close returns to the bunker cutaway." % [
+				str(connected),
+				str(links_total),
+				str(wrong),
+			]
 		return
-	status_label.text = "Attempts %s/%s · %s left — connected %s/%s · remaining %s · wrong %s." % [
+	var body: String = "Attempts %s/%s · %s left — connected %s/%s · remaining %s · wrong %s." % [
 		str(attempts),
 		str(limit),
 		str(attempts_left),
@@ -196,6 +263,10 @@ func _refresh() -> void:
 		str(remaining_links),
 		str(wrong),
 	]
+	if _last_outcome_line != "":
+		status_label.text = "%s · %s" % [_last_outcome_line, body]
+	else:
+		status_label.text = body
 	_sync_link_button_states()
 
 
@@ -219,11 +290,29 @@ func _link_key(from_node: String, to_node: String) -> String:
 	return to_node + "|" + from_node
 
 
+func _play_flash(kind: String) -> void:
+	if flash_rect == null:
+		return
+	var tint: Color = Color(1, 1, 1, 0)
+	match kind:
+		"ok":
+			tint = FLASH_OK
+		"bad":
+			tint = FLASH_BAD
+		_:
+			return
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	flash_rect.color = tint
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(flash_rect, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _apply_status_color() -> void:
 	if status_label == null:
 		return
 	if _finished:
-		status_label.add_theme_color_override("font_color", COLOR_OK if _connected_count() > 0 else COLOR_BAD)
+		status_label.add_theme_color_override("font_color", COLOR_OK if _connected_count() >= _links_total() and _links_total() > 0 else COLOR_BAD)
 		return
 	match _last_flash:
 		"ok":

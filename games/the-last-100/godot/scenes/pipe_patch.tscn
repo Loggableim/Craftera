@@ -27,6 +27,16 @@ grow_vertical = 2
 mouse_filter = 0
 color = Color(0.101961, 0.109804, 0.117647, 1)
 
+[node name="FeedbackFlash" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -34,14 +44,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Margin/Column"]
 layout_mode = 2
@@ -51,6 +61,15 @@ theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
 theme_override_font_sizes/font_size = 20
 text = "Pipe Patch"
 
+[node name="Mission" type="Label" parent="Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "Early repair mission — stock materials / cut wear on the small bunker. Not full 100-pop management."
+
 [node name="Status" type="Label" parent="Margin/Column"]
 layout_mode = 2
 mouse_filter = 2
@@ -59,7 +78,7 @@ autowrap_mode = 3
 text = "Attempts —/6 — connected 0 · remaining —"
 
 [node name="LinkScroll" type="ScrollContainer" parent="Margin/Column"]
-custom_minimum_size = Vector2(0, 120)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -86,7 +105,7 @@ layout_mode = 2
 mouse_filter = 2
 auto_translate_mode = 2
 autowrap_mode = 3
-text = "Connect the inlet→outlet chain in 6 attempts. Presentation rewards only."
+text = "Close the chain: wear.damaged −25 materials/repair; perfect also infrastructure-fault −25. appliedToKernel false."
 
 [node name="CloseBar" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
