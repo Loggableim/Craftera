@@ -10,6 +10,12 @@ const {
   createSidecarSession,
   createSidecarServer,
   SidecarSessionError,
+  formatAdvanceDetail,
+  formatChipDeltas,
+  formatPlayLoopFeedback,
+  formatSidecarError,
+  readChipValues,
+  diffChipValues,
 } = require('../games/the-last-100/host/sidecar');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -71,6 +77,9 @@ test('sidecar session advances the kernel and accepts crew / minigame rewards', 
   assert.strictEqual(advanced.tick, beforeTick + 1);
   assert.notStrictEqual(advanced.stateHash, resumed.stateHash);
   assert.strictEqual(advanced.command.type, 'advance');
+  assert.ok(advanced.command.detail);
+  assert.strictEqual(typeof advanced.feedback, 'string');
+  assert.match(advanced.feedback, /tick /);
 
   const goldBefore = advanced.hud.resources.gold;
   const rewarded = session.command({
@@ -85,6 +94,56 @@ test('sidecar session advances the kernel and accepts crew / minigame rewards', 
   assert.strictEqual(accepted.crew.templateId, 'crew.shape.mixed');
   assert.strictEqual(accepted.crew.crewSize, 8);
   assert.strictEqual(accepted.paused, true);
+  assert.ok(accepted.hud && accepted.hud.chips);
+  assert.ok(accepted.hud.chips['hud.chip.food'] >= 0);
+  assert.match(accepted.feedback, /accept-crew/);
+  assert.match(accepted.feedback, /HUD refreshed/);
+});
+
+test('play-loop feedback helpers stay crash-safe and surface consume chip deltas', () => {
+  assert.strictEqual(formatAdvanceDetail(null), '');
+  assert.strictEqual(formatAdvanceDetail(undefined), '');
+  assert.strictEqual(formatAdvanceDetail({}), '');
+  assert.strictEqual(formatChipDeltas(null), '');
+  assert.strictEqual(formatChipDeltas({ food: 0, water: 'nope' }), '');
+  assert.strictEqual(
+    formatAdvanceDetail({
+      advanced: 24,
+      daysApplied: 1,
+      foodConsumed: 8,
+      waterConsumed: 8,
+      aged: 8,
+      struck: 0,
+      shortages: 0,
+    }),
+    '+24 ticks, 1 day, food -8, water -8, aged 8',
+  );
+  assert.strictEqual(formatChipDeltas({ food: -8, water: -8, gold: 0 }), 'food -8, water -8');
+  assert.strictEqual(
+    formatPlayLoopFeedback(
+      { type: 'advance', detail: { advanced: 1, daysApplied: 0, chipDeltas: { food: -1 } } },
+      { tick: 48, chipDeltas: { food: -1 } },
+    ),
+    'tick 48 · +1 tick · chips food -1',
+  );
+  assert.strictEqual(formatSidecarError({ code: 'paused', message: 'session is paused' }), '[paused] session is paused');
+  assert.strictEqual(formatSidecarError(null), 'sidecar error');
+
+  const before = readChipValues({ chips: { 'hud.chip.food': 16, 'hud.chip.water': 16 } });
+  const after = readChipValues({ chips: { 'hud.chip.food': 8, 'hud.chip.water': 8 } });
+  assert.deepStrictEqual(diffChipValues(before, after), { food: -8, water: -8 });
+
+  const session = createSidecarSession({ seed: 1 });
+  session.command({ type: 'resume' });
+  const start = session.snapshot().tick;
+  const toBoundary = ((24 - (start % 24)) % 24) || 24;
+  const dayStep = session.command({ type: 'advance', ticks: toBoundary });
+  assert.ok(dayStep.command.detail.daysApplied >= 1);
+  assert.ok(dayStep.command.detail.foodConsumed > 0);
+  assert.ok(dayStep.chipDeltas);
+  assert.ok(dayStep.chipDeltas.food < 0);
+  assert.match(dayStep.feedback, /food/);
+  assert.match(dayStep.feedback, /chips/);
 });
 
 test('sidecar HTTP binds localhost and serves snapshot plus commands', async () => {
@@ -133,6 +192,9 @@ test('godot desktop client is honest about android and localhost', () => {
   assert.match(report, /Desktop sidecar/);
   assert.match(report, /Android cannot run the sidecar/);
   assert.match(report, /_on_advance_pressed|_on_accept_pressed/);
+  assert.match(report, /_sidecar_bridge_detail|_format_chip_deltas|_format_advance_detail/);
+  assert.match(report, /HUD refreshed/);
+  assert.match(source, /\[%s\] %s/);
   assert.match(bunker, /AdvanceButton/);
   assert.match(bunker, /AcceptCrewButton/);
   assert.match(crew, /AcceptCrewButton/);

@@ -11,6 +11,11 @@ const { runIntroFlow } = require('../intro');
 const { applyMinigameResult } = require('../minigames');
 const { advanceWithDayCycle } = require('../dayCycle');
 const { projectHostReport } = require('../../presentation');
+const {
+  readChipValues,
+  diffChipValues,
+  formatPlayLoopFeedback,
+} = require('./playLoopFeedback');
 const time = require('../../content/time.json');
 
 const DEFAULT_TEMPLATE = 'crew.shape.mixed';
@@ -171,16 +176,32 @@ function createSidecarSession(options) {
     }]);
   }
 
+  function chipBagFromKernel() {
+    const stocks = readKernelStocks(kernel, scenario.stockId);
+    return readChipValues({
+      resources: {
+        food: stocks.food,
+        water: stocks.water,
+        oxygen: stocks.oxygen,
+        power: stocks.power,
+        gold: stocks.gold,
+      },
+    });
+  }
+
   function handleAdvance(body) {
     if (paused) {
       fail('paused', 'session is paused; resume or unpause before advancing');
     }
     const ticks = ensureTicks(body.ticks);
+    const chipsBefore = chipBagFromKernel();
     const stepped = advanceWithDayCycle(kernel, {
       ticks,
       stockId: scenario.stockId,
       ticksPerDay: time.ticksPerDay,
     });
+    const chipsAfter = chipBagFromKernel();
+    const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
     commandCount += 1;
     return {
       advanced: ticks,
@@ -190,6 +211,7 @@ function createSidecarSession(options) {
       aged: stepped.aged,
       struck: stepped.struck,
       shortages: stepped.shortages,
+      chipDeltas,
     };
   }
 
@@ -304,6 +326,14 @@ function createSidecarSession(options) {
     commandCount += 1;
     const snap = snapshot();
     snap.command = { type, ok: true, detail };
+    if (detail && detail.chipDeltas && typeof detail.chipDeltas === 'object') {
+      snap.chipDeltas = detail.chipDeltas;
+    }
+    // Preformatted bridge fragment for Godot; safe if detail is partial.
+    snap.feedback = formatPlayLoopFeedback(snap.command, {
+      tick: snap.tick,
+      chipDeltas: snap.chipDeltas,
+    });
     return snap;
   }
 

@@ -7,10 +7,11 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 ## What works
 
 - Snapshot: Slice A HUD chips, alerts, network overlay, tick, stateHash
-- `advance` / `advance-tick`: kernel clock step while unpaused
+- `advance` / `advance-tick`: kernel clock step while unpaused; day-cycle consume/age/strike on day boundaries; `chipDeltas` + `feedback` for the Godot bridge label
 - `pause` / `resume`
-- `accept-crew`: founding-crew template via existing host APIs, then rebuilds Slice A
+- `accept-crew`: founding-crew template via existing host APIs, then rebuilds Slice A and refreshes HUD chips
 - `minigame-reward`: `applyMinigameResult` then produces granted stocks into the kernel bag
+- Readable command errors: `{ ok:false, error:{ code, message } }` → Godot `[code] message`
 
 ## Honest limits
 

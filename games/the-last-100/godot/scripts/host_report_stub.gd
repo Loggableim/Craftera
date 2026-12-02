@@ -37,10 +37,61 @@ func _ready() -> void:
 			_hud.pause_pressed.connect(_on_pause_pressed)
 		if _hud.has_signal("advance_pressed") and not _hud.advance_pressed.is_connected(_on_advance_pressed):
 			_hud.advance_pressed.connect(_on_advance_pressed)
+	_layout_bridge_chrome()
+	var viewport := get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_layout_bridge_chrome):
+		viewport.size_changed.connect(_layout_bridge_chrome)
 	_set_demo_buttons(false)
 	_apply_file_bridge(false)
 	# Phone: HUD shell may remount after first paint — re-apply once next frame.
 	call_deferred("_apply_file_bridge", false)
+
+
+func _is_phone_landscape() -> bool:
+	var viewport := get_viewport()
+	if viewport == null:
+		return OS.has_feature("mobile") or OS.has_feature("android")
+	var size: Vector2 = viewport.get_visible_rect().size
+	return Last100ThemeTokens.layout_profile(size) == "phone_landscape" or OS.has_feature("mobile") or OS.has_feature("android")
+
+
+func _layout_bridge_chrome() -> void:
+	# Advance / Accept stay top-right (RC layout). Short bridge strip above them on phone.
+	if bridge_label:
+		bridge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if _is_phone_landscape():
+			bridge_label.offset_left = -280.0
+			bridge_label.offset_top = 56.0
+			bridge_label.offset_right = -16.0
+			bridge_label.offset_bottom = 88.0
+			bridge_label.add_theme_font_size_override("font_size", 10)
+		else:
+			bridge_label.offset_left = -420.0
+			bridge_label.offset_top = 72.0
+			bridge_label.offset_right = -16.0
+			bridge_label.offset_bottom = 112.0
+			bridge_label.add_theme_font_size_override("font_size", 11)
+	if advance_button and accept_button:
+		var row: Control = advance_button.get_parent() as Control
+		if row:
+			row.offset_left = -360.0
+			row.offset_top = 96.0 if _is_phone_landscape() else 116.0
+			row.offset_right = -16.0
+			row.offset_bottom = 144.0 if _is_phone_landscape() else 164.0
+
+
+func _set_bridge_text(text: String) -> void:
+	if bridge_label == null:
+		return
+	bridge_label.text = _decorate_label(text)
+
+
+func _short_clock_status(extra: String = "") -> String:
+	var pause_bit: String = "· paused" if _presentation_paused else ""
+	var base: String = "File · tick %s %s" % [str(_presentation_tick), pause_bit]
+	if extra != "":
+		return ("%s · %s" % [base.strip_edges(), extra]).strip_edges()
+	return base.strip_edges()
 
 
 func call_node_stub() -> void:
@@ -106,6 +157,9 @@ func _decorate_label(base: String) -> String:
 	var extra: String = _scavenge_summary()
 	if extra == "":
 		return base
+	if _is_phone_landscape():
+		# Keep phone bridge to one short status line; scavenge reward stays on HUD alerts.
+		return base
 	return "%s | %s" % [base, extra]
 
 
@@ -161,21 +215,29 @@ func _apply_file_bridge(from_stub_button: bool) -> void:
 			root.apply_network_overlay(overlay_raw as Dictionary)
 	_enable_presentation_controls()
 	if bridge_label:
-		var label: String = ""
-		if from_stub_button and not bool(loaded.get("live", false)):
-			label = NODE_STUB
-		elif _sidecar and _sidecar.is_desktop() and not _sidecar.connected:
-			label = "%s %s" % [str(loaded.get("label", "")), FILE_FALLBACK]
+		if _is_phone_landscape():
+			var phone_extra: String = ""
+			if from_stub_button and not bool(loaded.get("live", false)):
+				phone_extra = "stub"
+			elif not bool(loaded.get("live", false)):
+				phone_extra = "embedded"
+			_set_bridge_text(_short_clock_status(phone_extra))
 		else:
-			label = str(loaded.get("label", ""))
-		bridge_label.text = _decorate_label(
-			"%s | %s tick %s%s" % [
-				label,
-				PRESENTATION_CLOCK,
-				str(_presentation_tick),
-				" (paused)" if _presentation_paused else "",
-			]
-		)
+			var label: String = ""
+			if from_stub_button and not bool(loaded.get("live", false)):
+				label = NODE_STUB
+			elif _sidecar and _sidecar.is_desktop() and not _sidecar.connected:
+				label = "%s %s" % [str(loaded.get("label", "")), FILE_FALLBACK]
+			else:
+				label = str(loaded.get("label", ""))
+			_set_bridge_text(
+				"%s | %s tick %s%s" % [
+					label,
+					PRESENTATION_CLOCK,
+					str(_presentation_tick),
+					" (paused)" if _presentation_paused else "",
+				]
+			)
 
 
 func _reload_presentation_snapshot() -> void:
@@ -204,13 +266,110 @@ func _reload_presentation_snapshot() -> void:
 			root.apply_network_overlay(overlay_raw as Dictionary)
 	_enable_presentation_controls()
 	if bridge_label:
-		bridge_label.text = _decorate_label(
-			"%s | tick %s%s | reloaded file/embedded" % [
-				PRESENTATION_CLOCK,
-				str(_presentation_tick),
-				" (paused)" if _presentation_paused else "",
-			]
-		)
+		if _is_phone_landscape():
+			_set_bridge_text(_short_clock_status("reloaded"))
+		else:
+			_set_bridge_text(
+				"%s | tick %s%s | reloaded file/embedded" % [
+					PRESENTATION_CLOCK,
+					str(_presentation_tick),
+					" (paused)" if _presentation_paused else "",
+				]
+			)
+
+
+func _format_chip_deltas(deltas_raw: Variant) -> String:
+	# Defensive: host may omit deltas; never crash the bunker shell.
+	if not (deltas_raw is Dictionary):
+		return ""
+	var deltas: Dictionary = deltas_raw as Dictionary
+	var order: Array[String] = ["food", "water", "air", "power", "gold"]
+	var parts: PackedStringArray = PackedStringArray()
+	for key in order:
+		if not deltas.has(key):
+			continue
+		var value: Variant = deltas[key]
+		var n: float = 0.0
+		if value is int or value is float:
+			n = float(value)
+		elif typeof(value) == TYPE_STRING and str(value).is_valid_float():
+			n = float(str(value))
+		else:
+			continue
+		if n == 0.0:
+			continue
+		var signed: String = ("+%s" % str(int(n))) if n > 0.0 else str(int(n))
+		parts.append("%s %s" % [key, signed])
+	return ", ".join(parts)
+
+
+func _format_advance_detail(detail_raw: Variant) -> String:
+	# Day-cycle consume/age feedback. Tolerates partial or missing detail.
+	if not (detail_raw is Dictionary):
+		return ""
+	var detail: Dictionary = detail_raw as Dictionary
+	var parts: PackedStringArray = PackedStringArray()
+	var days_raw: Variant = detail.get("daysApplied", 0)
+	var days: int = int(days_raw) if days_raw is int or days_raw is float else 0
+	if days > 0:
+		parts.append("%s day%s" % [str(days), "" if days == 1 else "s"])
+		var food_raw: Variant = detail.get("foodConsumed", 0)
+		var water_raw: Variant = detail.get("waterConsumed", 0)
+		var food: int = int(food_raw) if food_raw is int or food_raw is float else 0
+		var water: int = int(water_raw) if water_raw is int or water_raw is float else 0
+		if food > 0:
+			parts.append("food -%s" % str(food))
+		if water > 0:
+			parts.append("water -%s" % str(water))
+		var aged_raw: Variant = detail.get("aged", 0)
+		var aged: int = int(aged_raw) if aged_raw is int or aged_raw is float else 0
+		if aged > 0:
+			parts.append("aged %s" % str(aged))
+		var struck_raw: Variant = detail.get("struck", 0)
+		var struck: int = int(struck_raw) if struck_raw is int or struck_raw is float else 0
+		if struck > 0:
+			parts.append("struck %s" % str(struck))
+		var short_raw: Variant = detail.get("shortages", 0)
+		var shortages: int = int(short_raw) if short_raw is int or short_raw is float else 0
+		if shortages > 0:
+			parts.append("shortage x%s" % str(shortages))
+	return ", ".join(parts)
+
+
+func _sidecar_bridge_detail(snapshot: Dictionary) -> String:
+	# Prefer host-provided feedback string; otherwise build from command + chipDeltas.
+	var feedback_raw: Variant = snapshot.get("feedback", "")
+	if typeof(feedback_raw) == TYPE_STRING and str(feedback_raw).strip_edges() != "":
+		return str(feedback_raw).strip_edges()
+	var tick: Variant = snapshot.get("tick", null)
+	var parts: PackedStringArray = PackedStringArray()
+	parts.append("tick %s" % str(tick))
+	var cmd_raw: Variant = snapshot.get("command", {})
+	if not (cmd_raw is Dictionary):
+		return " · ".join(parts)
+	var cmd: Dictionary = cmd_raw as Dictionary
+	var cmd_type: String = str(cmd.get("type", ""))
+	var detail_raw: Variant = cmd.get("detail", {})
+	if cmd_type == "advance" or cmd_type == "advance-tick":
+		var advance_line: String = _format_advance_detail(detail_raw)
+		if advance_line != "":
+			parts.append(advance_line)
+		var deltas_raw: Variant = snapshot.get("chipDeltas", null)
+		if deltas_raw == null and detail_raw is Dictionary:
+			deltas_raw = (detail_raw as Dictionary).get("chipDeltas", null)
+		var delta_line: String = _format_chip_deltas(deltas_raw)
+		if delta_line != "":
+			parts.append("chips %s" % delta_line)
+	elif cmd_type == "accept-crew" or cmd_type == "accept_crew":
+		parts.append("accept-crew")
+		if detail_raw is Dictionary:
+			var size_raw: Variant = (detail_raw as Dictionary).get("crewSize", null)
+			if size_raw != null:
+				parts.append("crew %s" % str(size_raw))
+		parts.append("HUD refreshed")
+	elif cmd_type != "":
+		parts.append(cmd_type)
+	return " · ".join(parts)
 
 
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
@@ -229,25 +388,34 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 	_set_demo_buttons(true)
 	if bridge_label:
 		var scope: String = str(snapshot.get("playableScope", "desktop-sidecar"))
-		var cmd_raw: Variant = snapshot.get("command", {})
-		var detail: String = ""
-		if cmd_raw is Dictionary and str((cmd_raw as Dictionary).get("type", "")) != "":
-			detail = " last=%s" % str((cmd_raw as Dictionary).get("type"))
-		bridge_label.text = _decorate_label(
-			"Desktop sidecar (%s). tick %s%s. Use Advance or Accept crew. Incomplete — Android cannot run this." % [scope, str(tick), detail]
-		)
+		var detail: String = _sidecar_bridge_detail(snapshot)
+		if _is_phone_landscape():
+			_set_bridge_text("Sidecar · %s" % detail)
+		else:
+			_set_bridge_text(
+				"Desktop sidecar (%s). %s. Use Advance or Accept crew. Incomplete — Android cannot run this." % [scope, detail]
+			)
 
 
 func _on_sidecar_unavailable(message: String) -> void:
 	_using_sidecar = false
 	_apply_file_bridge(false)
-	if bridge_label and message != "":
+	if bridge_label and message != "" and not _is_phone_landscape():
 		bridge_label.text = "%s | %s" % [bridge_label.text, message]
 
 
 func _on_command_failed(message: String) -> void:
-	if bridge_label:
-		bridge_label.text = "Sidecar command failed: %s" % message
+	if bridge_label == null:
+		return
+	# Keep [code] message readable; phone truncates to the strip width.
+	var full: String = "Sidecar command failed: %s" % message
+	if _is_phone_landscape():
+		var short: String = message.strip_edges()
+		if short.length() > 42:
+			short = short.substr(0, 39) + "..."
+		_set_bridge_text(short if short != "" else "Sidecar error")
+	else:
+		_set_bridge_text(full)
 
 
 func _on_pause_pressed() -> void:
@@ -257,13 +425,16 @@ func _on_pause_pressed() -> void:
 	_presentation_paused = not _presentation_paused
 	_enable_presentation_controls()
 	if bridge_label:
-		bridge_label.text = _decorate_label(
-			"%s | tick %s%s" % [
-				PRESENTATION_CLOCK,
-				str(_presentation_tick),
-				" (paused)" if _presentation_paused else " (running)",
-			]
-		)
+		if _is_phone_landscape():
+			_set_bridge_text(_short_clock_status())
+		else:
+			_set_bridge_text(
+				"%s | tick %s%s" % [
+					PRESENTATION_CLOCK,
+					str(_presentation_tick),
+					" (paused)" if _presentation_paused else " (running)",
+				]
+			)
 
 
 func _on_advance_pressed() -> void:

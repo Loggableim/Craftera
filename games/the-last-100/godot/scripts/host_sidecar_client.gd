@@ -138,9 +138,18 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	var data: Dictionary = parsed as Dictionary
 	if data.get("ok", true) == false and data.has("error"):
 		var err_obj: Variant = data.get("error", {})
-		var err_msg: String = str((err_obj as Dictionary).get("message", "sidecar error")) if err_obj is Dictionary else "sidecar error"
+		var err_code: String = ""
+		var err_msg: String = "sidecar error"
+		if err_obj is Dictionary:
+			err_code = str((err_obj as Dictionary).get("code", "")).strip_edges()
+			var raw_msg: Variant = (err_obj as Dictionary).get("message", "sidecar error")
+			err_msg = str(raw_msg) if raw_msg != null else "sidecar error"
+		elif typeof(err_obj) == TYPE_STRING and str(err_obj) != "":
+			err_msg = str(err_obj)
+		# Readable for the bunker bridge label: [code] message
+		if err_code != "":
+			err_msg = "[%s] %s" % [err_code, err_msg]
 		# Soft-fail paused advances without dropping the connection.
-		var err_code: String = str((err_obj as Dictionary).get("code", "")) if err_obj is Dictionary else ""
 		if err_code == "paused":
 			command_failed.emit(err_msg)
 			_pump()

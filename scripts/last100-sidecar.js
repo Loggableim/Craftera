@@ -44,6 +44,9 @@ Endpoints:
   POST /snapshot
   POST /command   { "type": "advance"|"pause"|"resume"|"accept-crew"|"minigame-reward", ... }
 
+Advance responses include day-cycle consume/age detail, chipDeltas, and a feedback string
+for the Godot bridge label. Accept-crew rebuilds Slice A and refreshes HUD chips.
+
 Then open the Godot project on desktop. Pause / 1x talk to this process.`);
 }
 

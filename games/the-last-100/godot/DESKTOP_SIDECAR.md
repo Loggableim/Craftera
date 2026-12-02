@@ -17,8 +17,9 @@ node scripts/last100-sidecar.js
 Then: **Main menu → Crew → Bunker**.
 
 1. On **Crew**, press **Accept crew (sidecar)** when enabled (needs sidecar).
-2. On **Bunker**, press **Advance** (or HUD **1x**) — bridge/status show the new **tick**; chips refresh from Node.
-3. **Accept crew** on the bunker hits the same session.
+2. On **Bunker**, press **Advance** (or HUD **1x**) — bridge/status show the new **tick**; when a content day completes, consume/age feedback and **chip deltas** appear in the bridge label; chips refresh from Node.
+3. **Accept crew** on the bunker hits the same session and **refreshes the HUD** from the rebuilt Slice A snapshot.
+4. Failed commands keep a readable `[code] message` on the bridge label (for example `[paused] …`).
 
 Without the sidecar, desktop still loads file/embedded HUD; Advance becomes a local presentation clock (not the kernel). Phone Pause/1x never talk to Node.
 
@@ -45,7 +46,7 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 | --- | --- | --- | --- |
 | GET | `/health` | — | ok, tick, paused |
 | GET/POST | `/snapshot` | optional `{}` | Slice A HUD + overlay + crew |
-| POST | `/command` | see below | command result + fresh snapshot |
+| POST | `/command` | see below | command result + fresh snapshot (`feedback`, optional `chipDeltas`) |
 
 ### Commands
 
@@ -57,6 +58,8 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 { "type": "minigame-reward", "result": { "minigameId": "minigame.scavenge", "score": 80 } }
 { "type": "reset" }
 ```
+
+`advance` detail includes day-cycle fields (`foodConsumed`, `waterConsumed`, `aged`, …) plus `chipDeltas` when stocks moved. Snapshot also carries a safe `feedback` string for the Godot bridge label.
 
 ## What they cannot do yet
 
