@@ -4,7 +4,7 @@ Last updated: 2026-12-02.
 
 **This is a smoke scenario, not a product.** It exists to prove that Craftera can load a second versioned content pack without copying The Last 100 bunker, tower-defense, or refugee data.
 
-**Playable: no.** The kernel does not load this pack. There is no Godot project, no HUD, and no headless 365-tick harness. This is SIM-09 **prep**, not SIM-09 complete.
+**Playable: no.** A headless host records Ridge Watch stocks on the generic kernel. The kernel still has no pack loader of its own. There is no Godot project, no HUD, and no headless 365-tick harness. This is SIM-09 **prep**, not SIM-09 complete.
 
 ## What exists
 
@@ -15,8 +15,11 @@ Last updated: 2026-12-02.
 | `content/rooms.json` | Surface ridge rooms: lookout, well, solar shed, bunkhouse, radio hut |
 | `content/resources.json` | rations, water, charge, scrap — no Gold |
 | `content/validatePack.js` | Demo rules on top of `content-tools/validatePack.js` |
+| `host/index.js` | Headless `runDemoOutpostScenario({ seed })` on the public kernel API |
 
 Shared generic checks live in `content-tools/validatePack.js`. They are not The Last 100 grill answers and they are not in `simulation/kernel/`.
+
+The host produces and consumes rations and scrap, advances one 48-tick day, and save/load-replays to the same `stateHash`. Pack id on the world is `demo-outpost`, not `the-last-100`.
 
 ## What this is not
 
