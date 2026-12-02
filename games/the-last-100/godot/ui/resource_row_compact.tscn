@@ -14,10 +14,10 @@ alignment = 2
 mouse_filter = 2
 size_flags_horizontal = 3
 theme = ExtResource("1_theme")
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="Food" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(56, 48)
+custom_minimum_size = Vector2(72, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Last100ResourceChip"
@@ -26,7 +26,7 @@ tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store t
 [node name="Row" type="HBoxContainer" parent="Food"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Food/Row"]
@@ -44,11 +44,12 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.45098, 0.721569, 0.380392, 1)
+theme_override_colors/font_color = Color(0.521569, 0.788235, 0.45098, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Water" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(56, 48)
+custom_minimum_size = Vector2(72, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Last100ResourceChip"
@@ -57,7 +58,7 @@ tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store t
 [node name="Row" type="HBoxContainer" parent="Water"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Water/Row"]
@@ -75,11 +76,12 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.34902, 0.721569, 0.878431, 1)
+theme_override_colors/font_color = Color(0.45098, 0.788235, 0.909804, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Air" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(56, 48)
+custom_minimum_size = Vector2(72, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Last100ResourceChip"
@@ -88,7 +90,7 @@ tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store t
 [node name="Row" type="HBoxContainer" parent="Air"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Air/Row"]
@@ -106,11 +108,12 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.54902, 0.819608, 0.94902, 1)
+theme_override_colors/font_color = Color(0.627451, 0.862745, 0.968627, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Power" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(56, 48)
+custom_minimum_size = Vector2(72, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Last100ResourceChip"
@@ -119,7 +122,7 @@ tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store t
 [node name="Row" type="HBoxContainer" parent="Power"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Power/Row"]
@@ -137,11 +140,12 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.94902, 0.717647, 0.219608, 1)
+theme_override_colors/font_color = Color(0.968627, 0.768627, 0.309804, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Gold" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(56, 48)
+custom_minimum_size = Vector2(72, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Last100ResourceChip"
@@ -150,7 +154,7 @@ tooltip_text = "Unbound. Gold is a kernel inventory, not a client balance."
 [node name="Row" type="HBoxContainer" parent="Gold"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Gold/Row"]
@@ -168,5 +172,6 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"

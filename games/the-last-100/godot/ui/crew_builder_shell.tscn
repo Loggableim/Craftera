@@ -6,7 +6,7 @@
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
 
 [node name="CrewBuilderShell" type="PanelContainer"]
-custom_minimum_size = Vector2(280, 220)
+custom_minimum_size = Vector2(280, 240)
 mouse_filter = 2
 theme = ExtResource("1_theme")
 tooltip_text = "Unbound crew shell. Creation points are not gold. Not a playable builder."
@@ -14,45 +14,57 @@ tooltip_text = "Unbound crew shell. Creation points are not gold. Not a playable
 [node name="Body" type="VBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "Crew"
 
 [node name="BudgetLabel" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_font_sizes/font_size = 15
 text = "Creation points —"
 tooltip_text = "Unbound. Creation points are not gold and are not read from founding-crew rules."
 
 [node name="SizeLabel" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_font_sizes/font_size = 15
 text = "Crew size —"
 tooltip_text = "Unbound. This shell does not count residents."
 
 [node name="MembersLabel" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
 text = "Members —"
 tooltip_text = "Unbound. Member lines are display-only and do not add residents."
 
-[node name="GeneralistButton" type="Button" parent="Body"]
+[node name="Actions" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GeneralistButton" type="Button" parent="Body/Actions"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
+size_flags_horizontal = 3
 disabled = true
 focus_mode = 0
 auto_translate_mode = 2
 text = "Add generalist (presentation)"
 tooltip_text = "Presentation-only counter. Does not call founding-crew rules."
 
-[node name="ExpertButton" type="Button" parent="Body"]
+[node name="ExpertButton" type="Button" parent="Body/Actions"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
+size_flags_horizontal = 3
 disabled = true
 focus_mode = 0
 auto_translate_mode = 2

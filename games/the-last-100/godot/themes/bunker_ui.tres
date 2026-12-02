@@ -22,10 +22,10 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/rule_gold.svg" id="18_rule"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
-content_margin_left = 12.0
-content_margin_top = 8.0
-content_margin_right = 12.0
-content_margin_bottom = 8.0
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
 texture = ExtResource("1_panel")
 texture_margin_left = 16.0
 texture_margin_top = 16.0
@@ -92,9 +92,9 @@ axis_stretch_vertical = 0
 draw_center = true
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_chip"]
-content_margin_left = 8.0
+content_margin_left = 10.0
 content_margin_top = 8.0
-content_margin_right = 8.0
+content_margin_right = 10.0
 content_margin_bottom = 8.0
 texture = ExtResource("6_chip")
 texture_margin_left = 12.0
@@ -106,10 +106,10 @@ axis_stretch_vertical = 0
 draw_center = true
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_alert"]
-content_margin_left = 22.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
 texture = ExtResource("7_alert")
 texture_margin_left = 22.0
 texture_margin_top = 10.0
@@ -120,10 +120,10 @@ axis_stretch_vertical = 0
 draw_center = true
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_alert_caution"]
-content_margin_left = 22.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
 texture = ExtResource("8_caution")
 texture_margin_left = 22.0
 texture_margin_top = 10.0
@@ -134,10 +134,10 @@ axis_stretch_vertical = 0
 draw_center = true
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_alert_critical"]
-content_margin_left = 22.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
 texture = ExtResource("9_critical")
 texture_margin_left = 22.0
 texture_margin_top = 10.0
@@ -149,35 +149,35 @@ draw_center = true
 
 [resource]
 default_font_size = 16
-Button/colors/font_color = Color(0.929412, 0.901961, 0.823529, 1)
-Button/colors/font_disabled_color = Color(0.54902, 0.54902, 0.521569, 1)
-Button/colors/font_hover_color = Color(1, 0.921569, 0.54902, 1)
-Button/colors/icon_disabled_color = Color(0.54902, 0.54902, 0.521569, 1)
-Button/colors/icon_focus_color = Color(1, 0.921569, 0.54902, 1)
-Button/colors/icon_hover_color = Color(1, 0.921569, 0.54902, 1)
-Button/colors/icon_hover_pressed_color = Color(0.929412, 0.901961, 0.823529, 1)
-Button/colors/icon_normal_color = Color(0.901961, 0.882353, 0.815686, 1)
-Button/colors/icon_pressed_color = Color(0.929412, 0.901961, 0.823529, 1)
+Button/colors/font_color = Color(0.956863, 0.933333, 0.858824, 1)
+Button/colors/font_disabled_color = Color(0.627451, 0.619608, 0.580392, 1)
+Button/colors/font_hover_color = Color(1, 0.941176, 0.65098, 1)
+Button/colors/icon_disabled_color = Color(0.627451, 0.619608, 0.580392, 1)
+Button/colors/icon_focus_color = Color(1, 0.941176, 0.65098, 1)
+Button/colors/icon_hover_color = Color(1, 0.941176, 0.65098, 1)
+Button/colors/icon_hover_pressed_color = Color(0.956863, 0.933333, 0.858824, 1)
+Button/colors/icon_normal_color = Color(0.941176, 0.913725, 0.847059, 1)
+Button/colors/icon_pressed_color = Color(0.956863, 0.933333, 0.858824, 1)
 Button/font_sizes/font_size = 16
 Button/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
 Button/styles/focus = SubResource("StyleBoxTexture_button_hover")
 Button/styles/hover = SubResource("StyleBoxTexture_button_hover")
 Button/styles/normal = SubResource("StyleBoxTexture_button")
 Button/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
-Label/colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
+Label/colors/font_color = Color(0.956863, 0.933333, 0.858824, 1)
 Label/font_sizes/font_size = 16
 PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel")
-Last100/colors/air = Color(0.54902, 0.819608, 0.94902, 1)
+Last100/colors/air = Color(0.627451, 0.862745, 0.968627, 1)
 Last100/colors/charcoal = Color(0.101961, 0.109804, 0.117647, 1)
-Last100/colors/food = Color(0.45098, 0.721569, 0.380392, 1)
+Last100/colors/food = Color(0.521569, 0.788235, 0.45098, 1)
 Last100/colors/gold = Color(0.831373, 0.686275, 0.215686, 1)
-Last100/colors/health = Color(0.819608, 0.321569, 0.321569, 1)
-Last100/colors/power = Color(0.94902, 0.717647, 0.219608, 1)
-Last100/colors/water = Color(0.34902, 0.721569, 0.878431, 1)
-Last100/constants/alert_margin_bottom = 10
-Last100/constants/alert_margin_left = 22
-Last100/constants/alert_margin_right = 12
-Last100/constants/alert_margin_top = 10
+Last100/colors/health = Color(0.878431, 0.392157, 0.392157, 1)
+Last100/colors/power = Color(0.968627, 0.768627, 0.309804, 1)
+Last100/colors/water = Color(0.45098, 0.788235, 0.909804, 1)
+Last100/constants/alert_margin_bottom = 12
+Last100/constants/alert_margin_left = 24
+Last100/constants/alert_margin_right = 14
+Last100/constants/alert_margin_top = 12
 Last100/constants/chip_margin = 12
 Last100/constants/frame_margin = 16
 Last100/constants/icon_size = 24

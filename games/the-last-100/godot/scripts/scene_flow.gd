@@ -19,11 +19,38 @@ const SCENE_GAME_OVER := "res://scenes/game_over.tscn"
 @export var flow_screen: String = ""
 
 
+const AUTHORITY_FULL := "Scene flow only. Authority stays in the JavaScript host and kernel."
+const AUTHORITY_COMPACT := "Authority: JS"
+
+
 func _ready() -> void:
 	# Prefer immersive fullscreen on handheld exports (export preset also sets immersive_mode).
 	var win := get_window()
 	if win:
 		win.mode = Window.MODE_FULLSCREEN
+	_apply_compact_authority_label()
+	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
+		get_viewport().size_changed.connect(_on_viewport_size_changed)
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_compact_authority_label()
+
+
+func _apply_compact_authority_label() -> void:
+	# Phone-landscape chrome keeps the honesty line short so the bottom bar fits.
+	if flow_screen != "bunker_cutaway":
+		return
+	var authority := get_node_or_null("Bar/Authority") as Label
+	if authority == null:
+		return
+	var profile := Last100ThemeTokens.layout_profile(get_viewport().get_visible_rect().size)
+	if profile == "phone_landscape" or profile == "portrait_unsupported":
+		authority.text = AUTHORITY_COMPACT
+		authority.tooltip_text = AUTHORITY_FULL
+	else:
+		authority.text = AUTHORITY_FULL
+		authority.tooltip_text = AUTHORITY_FULL
 
 
 func go_next() -> void:

@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_alert.svg" id="2_alert"]
 
 [node name="AlertStrip" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 mouse_filter = 2
 size_flags_horizontal = 1
 size_flags_vertical = 0
@@ -20,7 +20,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="Icon" type="TextureRect" parent="Row"]
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -28,11 +28,13 @@ size_flags_vertical = 4
 texture = ExtResource("2_alert")
 expand_mode = 1
 stretch_mode = 5
-self_modulate = Color(0.831373, 0.686275, 0.215686, 1)
+self_modulate = Color(0.929412, 0.862745, 0.603922, 1)
 
 [node name="Message" type="Label" parent="Row"]
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.956863, 0.933333, 0.858824, 1)
+theme_override_font_sizes/font_size = 15
 text = "—"

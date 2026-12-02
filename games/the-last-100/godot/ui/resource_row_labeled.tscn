@@ -55,7 +55,8 @@ text = "Food"
 [node name="Value" type="Label" parent="Food/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.45098, 0.721569, 0.380392, 1)
+theme_override_colors/font_color = Color(0.521569, 0.788235, 0.45098, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Water" type="PanelContainer" parent="."]
@@ -97,7 +98,8 @@ text = "Water"
 [node name="Value" type="Label" parent="Water/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.34902, 0.721569, 0.878431, 1)
+theme_override_colors/font_color = Color(0.45098, 0.788235, 0.909804, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Air" type="PanelContainer" parent="."]
@@ -139,7 +141,8 @@ text = "Air"
 [node name="Value" type="Label" parent="Air/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.54902, 0.819608, 0.94902, 1)
+theme_override_colors/font_color = Color(0.627451, 0.862745, 0.968627, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Power" type="PanelContainer" parent="."]
@@ -181,7 +184,8 @@ text = "Power"
 [node name="Value" type="Label" parent="Power/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.94902, 0.717647, 0.219608, 1)
+theme_override_colors/font_color = Color(0.968627, 0.768627, 0.309804, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
 
 [node name="Gold" type="PanelContainer" parent="."]
@@ -223,5 +227,6 @@ text = "Gold"
 [node name="Value" type="Label" parent="Gold/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+theme_override_font_sizes/font_size = 16
 text = "—"
