@@ -4,25 +4,33 @@ extends Node3D
 ## Renders snapshots from the JavaScript kernel. Never ticks the world,
 ## never stores inventories, residents, or other authoritative state.
 
-const DECK_PULSE_LOW := 0.88
-const DECK_PULSE_HIGH := 1.08
-const DECK_PULSE_SECONDS := 3.6
+const DECK_PULSE_LOW := 0.84
+const DECK_PULSE_HIGH := 1.12
+const DECK_PULSE_SECONDS := 4.2
+
 const RUN_STATE_PATH := "user://last100_run_state.json"
 const RUN_STATE_SCRIPT := "res://scripts/run_state.gd"
 
 
 func _ready() -> void:
 	_start_deck_warm_pulse()
+	# Continuous loop return path: load run bag → light built bays → merge HUD summary.
 	# Sparse starter core vs expandable empty bays (content startingPresent).
-	# Presentation Expand / run bag lights loot-funded built rooms on return.
 	Last100BunkerBayState.apply_starter_bays(self)
+	refresh_from_run_state()
+
+
+## Called on bunker _ready and after Expand / Raid / Incident scene returns (full reload).
+## Loads Last100RunState, lights builtRoomIds, merges Day/mats/attraction into the HUD.
+func refresh_from_run_state() -> void:
 	_apply_run_state_bay_progress()
+	# HostReportStub children finish _ready first; defer so merge lands on the live HUD.
+	call_deferred("_merge_run_state_hud_summary")
 
 
 func _apply_run_state_bay_progress() -> void:
 	var built: Array = _load_built_room_ids()
-	if not built.is_empty():
-		apply_bay_progress(built)
+	apply_bay_progress(built)
 
 
 func _load_built_room_ids() -> Array:
@@ -41,6 +49,16 @@ func _load_built_room_ids() -> Array:
 		if built is Array:
 			return built as Array
 	return []
+
+
+func _merge_run_state_hud_summary() -> void:
+	## Day N · mats · attract (+ Expand/Attack hints). Presentation only.
+	var host := get_node_or_null("HostReportStub")
+	if host and host.has_method("reapply_run_state_hud"):
+		host.call("reapply_run_state_hud")
+		return
+	Last100RunState.ensure_loaded()
+	apply_snapshot(Last100RunState.merge_into_hud({}))
 
 
 func _start_deck_warm_pulse() -> void:

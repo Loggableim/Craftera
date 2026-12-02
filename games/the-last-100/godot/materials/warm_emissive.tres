@@ -2,9 +2,9 @@
 
 [resource]
 resource_name = "warm_emissive"
-albedo_color = Color(1, 0.78, 0.45, 1)
-metallic = 0.1
-roughness = 0.55
+albedo_color = Color(1, 0.74, 0.4, 1)
+metallic = 0.08
+roughness = 0.52
 emission_enabled = true
-emission = Color(1, 0.72, 0.35, 1)
-emission_energy_multiplier = 1.8
+emission = Color(1, 0.68, 0.28, 1)
+emission_energy_multiplier = 2.05

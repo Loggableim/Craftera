@@ -24,8 +24,13 @@ const EXPANDABLE_ROOM_IDS := [
 
 const RIM_NODE_NAME := "ExpandableBayRim"
 const META_LIGHT_ENERGY := "last100_bay_light_energy"
+const META_LIGHT_COLOR := "last100_bay_light_color"
 const META_LIGHT_VISIBLE := "last100_bay_light_visible"
 const META_PROPS_VISIBLE := "last100_bay_props_visible"
+
+## Unbuilt expandable bays: cold steel wash, not fully black.
+const UNBUILT_LIGHT_COLOR := Color(0.48, 0.56, 0.68, 1)
+const UNBUILT_LIGHT_ENERGY := 0.32
 
 static var _dim_overlay_material: StandardMaterial3D
 
@@ -90,7 +95,8 @@ static func _dim_overlay() -> StandardMaterial3D:
 	if _dim_overlay_material == null:
 		_dim_overlay_material = StandardMaterial3D.new()
 		_dim_overlay_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_dim_overlay_material.albedo_color = Color(0.2, 0.22, 0.26, 0.78)
+		# Charcoal shell wash — darker than warm lit rooms, still reads as concrete.
+		_dim_overlay_material.albedo_color = Color(0.1, 0.11, 0.13, 0.9)
 		_dim_overlay_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_dim_overlay_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _dim_overlay_material
@@ -103,13 +109,17 @@ static func _set_lights(room: Node3D, operational: bool) -> void:
 		var light := node as OmniLight3D
 		if not light.has_meta(META_LIGHT_ENERGY):
 			light.set_meta(META_LIGHT_ENERGY, light.light_energy)
+			light.set_meta(META_LIGHT_COLOR, light.light_color)
 			light.set_meta(META_LIGHT_VISIBLE, light.visible)
 		if operational:
 			light.visible = bool(light.get_meta(META_LIGHT_VISIBLE))
 			light.light_energy = float(light.get_meta(META_LIGHT_ENERGY))
+			light.light_color = light.get_meta(META_LIGHT_COLOR) as Color
 		else:
-			light.visible = false
-			light.light_energy = 0.0
+			# Colder / dimmer wash so empty bays stay readable without looking alive.
+			light.visible = true
+			light.light_energy = UNBUILT_LIGHT_ENERGY
+			light.light_color = UNBUILT_LIGHT_COLOR
 
 
 static func _set_props(room: Node3D, operational: bool) -> void:
@@ -130,11 +140,12 @@ static func _set_rim(room: Node3D, operational: bool) -> void:
 	if existing == null:
 		existing = CSGBox3D.new()
 		existing.name = RIM_NODE_NAME
-		existing.size = Vector3(6.95, 3.85, 0.06)
-		existing.position = Vector3(0.0, 0.0, 2.92)
+		existing.size = Vector3(6.98, 3.9, 0.08)
+		existing.position = Vector3(0.0, 0.0, 2.94)
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.albedo_color = Color(0.55, 0.6, 0.68, 0.35)
+		# Brighter steel rim so expandable slots read at a glance.
+		material.albedo_color = Color(0.68, 0.72, 0.78, 0.55)
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		existing.material = material

@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/fabric_bunk.tres" id="6_fabric"]
+[ext_resource type="Material" path="res://materials/crate_timber.tres" id="8_crate"]
 
 [node name="room.dormitory" type="Node3D"]
 
@@ -161,9 +162,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 1.55, 0.2)
 size = Vector3(0.4, 0.12, 0.4)
 material = ExtResource("3_warm")
 
+[node name="CeilingConduit" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.7, -1.8)
+size = Vector3(4.5, 0.1, 0.18)
+material = ExtResource("2_steel")
+
+[node name="KitCrate" type="CSGBox3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -1.55, 1.5)
+size = Vector3(0.85, 0.5, 0.55)
+material = ExtResource("8_crate")
+
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(1, 0.8, 0.58, 1)
-light_energy = 1.55
+light_color = Color(1, 0.76, 0.5, 1)
+light_energy = 1.85
 omni_range = 7.5
-omni_attenuation = 1.2
+omni_attenuation = 1.15
+

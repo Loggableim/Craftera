@@ -54,6 +54,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
 size = Vector3(3.0, 0.18, 0.18)
 material = ExtResource("2_steel")
 
+[node name="BayFixtures" type="Node3D" parent="."]
+
+[node name="CeilingConduit" type="CSGBox3D" parent="BayFixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.72, -1.5)
+size = Vector3(4.8, 0.1, 0.16)
+material = ExtResource("2_steel")
+
+[node name="WallPipeStub" type="CSGCylinder3D" parent="BayFixtures"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.9, 0.2, -0.6)
+radius = 0.1
+height = 2.0
+sides = 10
+material = ExtResource("2_steel")
+
 [node name="Props" type="Node3D" parent="."]
 
 [node name="Workbench" type="CSGBox3D" parent="Props"]
@@ -113,7 +127,8 @@ material = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
-light_color = Color(1, 0.76, 0.48, 1)
-light_energy = 2.2
+light_color = Color(1, 0.74, 0.42, 1)
+light_energy = 2.25
 omni_range = 7.5
-omni_attenuation = 1.2
+omni_attenuation = 1.15
+

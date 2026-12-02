@@ -84,6 +84,6 @@ To show caution or critical, set the strip's `theme_type_variation` to `Last100A
 
 `PLACEHOLDERS.md` lists the modular cutaway rooms and remaining overlay stubs. `design/mockups/concept-bunker-cutaway.jpg`, `concept-room-closeup.jpg`, and `concept-hud-resource-bar.jpg` are the approved direction plates. Cinematic stills and interstitial MP4s are copies under `assets/cinematics/`; catalog `games/the-last-100/design/CINEMATICS.md`.
 
-Slice A bunker room panels and albedos: `assets/bunker/rooms/` (`room_*_panel.jpg`, `tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`). Catalog `games/the-last-100/design/BUNKER_ROOMS.md`. Materials `concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, and `plant_grow.tres` sample those albedos.
+Slice A bunker room panels and albedos: `assets/bunker/rooms/` (`room_*_panel.jpg`, `tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`). Catalog `games/the-last-100/design/BUNKER_ROOMS.md`. Materials `concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, `crate_timber.tres`, `warm_emissive.tres`, `panel_console.tres`, and `plant_grow.tres` sample those albedos (charcoal concrete + steel + warm bulb; expandable empty bays use darker shell + steel rim via `scripts/bunker_bay_state.gd`). Modular rooms: `scenes/rooms/room_*.tscn` (starters keep warm props; expandable keep permanent `BayFixtures` conduit/pipe stubs when unbuilt).
 
 Godot writes `.import` sidecars on open. They are not required for the structure checks, and this index does not ship them.

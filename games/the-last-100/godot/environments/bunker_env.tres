@@ -4,15 +4,16 @@
 background_mode = 1
 background_color = Color(0.0784314, 0.0862745, 0.0941176, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.4, 0.34, 0.28, 1)
-ambient_light_energy = 0.72
+ambient_light_color = Color(0.36, 0.3, 0.24, 1)
+ambient_light_energy = 0.62
 tonemap_mode = 2
 glow_enabled = true
-glow_intensity = 0.28
-glow_strength = 0.85
-glow_bloom = 0.04
-glow_hdr_threshold = 0.85
+glow_intensity = 0.24
+glow_strength = 0.8
+glow_bloom = 0.03
+glow_hdr_threshold = 0.9
 fog_enabled = true
-fog_light_color = Color(0.42, 0.32, 0.24, 1)
-fog_density = 0.0018
-fog_aerial_perspective = 0.15
+fog_light_color = Color(0.4, 0.3, 0.22, 1)
+fog_density = 0.002
+fog_aerial_perspective = 0.16
+
