@@ -6,7 +6,7 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 
 ## What works
 
-- Snapshot: Slice A HUD chips, alerts, network overlay, tick, stateHash, `pendingEvent`, `eventJournal`, `builtRoomIds`, `lastExpand`
+- Snapshot: Slice A HUD chips, alerts, network overlay, tick, stateHash, `materials` (full kernel inventory bag for Godot Inventory sync), `pendingEvent`, `eventJournal`, `builtRoomIds`, `lastExpand`
 - `advance` / `advance-tick`: kernel clock step while unpaused; day-cycle consume/age/strike on day boundaries; when days apply, event `advanceDay` fires delayed consequences; optional low-rate chance draw (`drawEvent: true` forces); `chipDeltas` + `feedback` for the Godot bridge label
 - `pause` / `resume`
 - `accept-crew`: sealed `residents` / `members` when Godot posts a roster, else founding-crew `templateId`; rebuilds Slice A and refreshes HUD chips (resets event journal)
@@ -20,7 +20,7 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 
 - No 2x/5x, trade, refugees, tower defense, or leaderboard
 - Economy drain is not re-simulated each tick beyond what Slice A already baked in
-- Loot inventory panel stays presentation-only in Godot
+- Godot Loot inventory syncs bag stocks from snapshot `materials` (conditioned item cards stay presentation-only)
 - Host minigame tables wired for kernel grants: `minigame.scavenge`, `minigame.pipe-patch`, `minigame.power-balance`, `minigame.ruin-crawl`, `minigame.cache-crack`, `minigame.raid`
 - Godot never embeds `simulation/kernel`; Node stays authoritative
 - File export (`scripts/export-last100-host.js`) remains a static snapshot path

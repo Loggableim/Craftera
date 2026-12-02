@@ -1,15 +1,17 @@
 class_name Last100RunState
 extends RefCounted
-## Presentation-only continuous run bag for THE LAST 100.
+## Presentation continuous run bag for THE LAST 100.
 ## Persists loot materials, item instances, built bays, attraction/morale/day/flags
 ## to user:// so phone and desktop keep one addictive loop across scenes.
-## Never writes the JavaScript kernel. appliedToKernel stays false.
+## Never writes the JavaScript kernel by itself. Desktop Inventory can overlay
+## materials from the sidecar snapshot (kernel stocks win — no second bag authority).
 
 const SAVE_PATH := "user://last100_run_state.json"
 const APPLIED_TO_KERNEL := false
 
 ## Materials tracked in the presentation bag (content naming).
 ## Includes sand (hydroponics build.materials) so afford checks cannot skip it.
+## medicine mirrors host ruin-crawl grants for inventory sync.
 const MATERIAL_KEYS := [
 	"metal",
 	"wood",
@@ -21,6 +23,7 @@ const MATERIAL_KEYS := [
 	"ammunition",
 	"electronics",
 	"gold",
+	"medicine",
 ]
 
 ## First expandable bay cost from content/rooms.json (room.storage build.materials).
@@ -78,11 +81,14 @@ static var last_mats_gained: Dictionary = {}
 ## Session-only guard so the same finish cannot double-apply bag rewards.
 static var _last_result_digest: String = ""
 static var _loaded: bool = false
+## Session-only: desktop Inventory overlaid materials from sidecar snapshot.materials.
+static var kernel_materials_synced: bool = false
 ## Fire extinguisher loot id (also Last100RoomDevices.EXTINGUISHER_ITEM_ID).
 const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
 
 
 static func applied_to_kernel() -> bool:
+	## Bag writes never hit the kernel; inventory stock *reads* may be host-synced.
 	return APPLIED_TO_KERNEL
 
 
@@ -119,7 +125,50 @@ static func reset() -> void:
 	goals_completed = {}
 	last_mats_gained = {}
 	_last_result_digest = ""
+	kernel_materials_synced = false
 	_loaded = true
+
+
+## Overlay materials from a live sidecar snapshot. Kernel stocks win on desktop.
+## Returns true when materials were applied from host (inventory may mark appliedToKernel).
+static func sync_materials_from_host(snapshot: Dictionary) -> bool:
+	ensure_loaded()
+	if snapshot.is_empty():
+		return false
+	var bag_raw: Variant = snapshot.get("materials", null)
+	if not (bag_raw is Dictionary):
+		var hud_raw: Variant = snapshot.get("hud", null)
+		if hud_raw is Dictionary:
+			bag_raw = (hud_raw as Dictionary).get("materials", null)
+	if not (bag_raw is Dictionary):
+		return false
+	var host_bag: Dictionary = bag_raw as Dictionary
+	## Live sidecar snapshots always carry materials (possibly zeros). Refuse empty stubs.
+	if not bool(snapshot.get("live", false)) and host_bag.is_empty():
+		return false
+	var next: Dictionary = _empty_materials()
+	for key in MATERIAL_KEYS:
+		next[key] = _coerce_nonneg_int(host_bag.get(key, 0))
+	materials = next
+	kernel_materials_synced = true
+	save()
+	return true
+
+
+## Short bag line for Inventory / Expand honesty (positive stocks only).
+static func materials_summary(limit: int = 8) -> String:
+	ensure_loaded()
+	var bits: PackedStringArray = []
+	for key in MATERIAL_KEYS:
+		var amount: int = _coerce_nonneg_int(materials.get(key, 0))
+		if amount <= 0:
+			continue
+		bits.append("%s %s" % [str(key), str(amount)])
+		if bits.size() >= limit:
+			break
+	if bits.is_empty():
+		return "bag empty"
+	return " · ".join(bits)
 
 
 static func save() -> bool:

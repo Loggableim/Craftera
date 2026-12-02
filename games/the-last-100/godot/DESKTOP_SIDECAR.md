@@ -83,10 +83,11 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 - `minigame-reward` for host id `minigame.raid` produces spare-parts / ammunition into the live kernel (`appliedToKernel: true`). Godot Raid Hold posts this on finish when the sidecar is up.
 - `expand-spend` consumes bay build materials into the live kernel and appends `builtRooms` (`appliedToKernel: true`). Godot Expand posts this after a local bag spend.
 - `event-choose` resolves the incident journal and applies stock tags (gold/food/water/scrap/ammo spends) into the live kernel (`appliedToKernel: true`). Godot Incident posts this when connected.
-- `event-draw` / `event-advance-day` stay journal-only (`appliedToKernel` false). Loot inventory panel remains presentation-only.
+- `event-draw` / `event-advance-day` stay journal-only (`appliedToKernel` false).
+- Snapshot includes `materials` (full kernel inventory bag, including minigame loot stocks). Godot Loot inventory syncs `Last100RunState.materials` from that field (`appliedToKernel` true for the bag read). Conditioned `itemInstances` cards stay presentation-only.
 
 ## What they cannot do yet
 
 - Android / phone APK: no live kernel tick over the sidecar (all mini-game / expand / incident rewards stay presentation bag only on device). Slice A marketing stance = scoped offline demo — see `docs/ANDROID_AUTHORITY.md`.
-- Loot inventory panel is not kernel-authoritative yet
+- Conditioned loot item cards are not kernel entities (presentation `itemInstances` only)
 - No 2x/5x, trade, refugees, tower defense, or finished economy loop

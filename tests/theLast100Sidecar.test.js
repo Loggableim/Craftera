@@ -288,6 +288,38 @@ test('sidecar minigame-reward for raid produces spare-parts into the kernel', ()
   assert.match(demoState, /raid-hold.*HOST_RAID_ID|HOST_RAID_ID|minigame\.raid/);
 });
 
+test('sidecar snapshot materials bag reflects minigame kernel grants for inventory sync', () => {
+  const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
+  const before = session.snapshot();
+  assert.ok(before.materials);
+  assert.strictEqual(typeof before.materials, 'object');
+  assert.ok(Object.prototype.hasOwnProperty.call(before.materials, 'spare-parts'));
+  assert.ok(Object.prototype.hasOwnProperty.call(before.materials, 'metal'));
+  assert.ok(Object.prototype.hasOwnProperty.call(before.materials, 'medicine'));
+
+  const pipe = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.pipe-patch', score: 100 },
+  });
+  assert.strictEqual(pipe.appliedToKernel, true);
+  assert.strictEqual(pipe.materials['spare-parts'], 2);
+  assert.strictEqual(pipe.materials.metal, 1);
+  assert.ok(pipe.materials.food >= 0);
+
+  const loot = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'loot_inventory.gd'),
+    'utf8',
+  );
+  const runState = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'run_state.gd'),
+    'utf8',
+  );
+  assert.match(loot, /sync_materials_from_host|_try_sync_kernel_bag/);
+  assert.match(loot, /Last100HostSidecarClient/);
+  assert.match(runState, /sync_materials_from_host/);
+  assert.match(runState, /kernel_materials_synced/);
+});
+
 test('sidecar minigame-reward for pipe/power/ruin/cache produces into the kernel', () => {
   const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
 

@@ -950,6 +950,8 @@ test('presentation run state persists loot bag across mini-games', () => {
   assert.match(expand, /builtRoomIds", saved\.get\("built_room_ids"/);
   assert.match(expand, /button\.disabled = true/);
   assert.match(loot, /Last100RunState\.itemInstances/);
+  assert.match(loot, /sync_materials_from_host|_try_sync_kernel_bag/);
+  assert.match(runState, /sync_materials_from_host/);
   assert.match(root, /_apply_run_state_bay_progress/);
   assert.match(root, /Last100RunState/);
   assert.match(host, /merge_into_hud/);
@@ -966,6 +968,7 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   const script = read('scripts/loot_inventory.gd');
   const runState = read('scripts/run_state.gd');
   const status = read('PRESENTATION_STATUS.md');
+  const desktop = read('DESKTOP_SIDECAR.md');
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'scenes', 'loot_inventory.tscn')));
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'scripts', 'loot_inventory.gd')));
   assert.match(cutaway, /text = "Inventory"/);
@@ -973,6 +976,7 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   assert.match(launch, /scenes\/loot_inventory\.tscn/);
   assert.match(launch, /LOOT_LABEL := "Inventory"/);
   assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(launch, /syncs kernel stocks|appliedToKernel true/);
   assert.match(scene, /loot_inventory\.gd/);
   assert.match(scene, /ItemGrid/);
   assert.match(scene, /Close — Bunker cutaway/);
@@ -985,6 +989,9 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   assert.match(script, /Trade value/);
   assert.match(script, /assets\/loot\/items/);
   assert.match(script, /appliedToKernel/);
+  assert.match(script, /Last100HostSidecarClient/);
+  assert.match(script, /sync_materials_from_host|_try_sync_kernel_bag/);
+  assert.match(script, /appliedToKernel true|_applied_to_kernel/);
   assert.match(script, /bunker_cutaway\.tscn/);
   assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(script, /ffe08a|ultrarare/);
@@ -992,8 +999,12 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   assert.match(runState, /ensure_sample_inventory/);
   assert.match(runState, /itemInstances/);
   assert.match(runState, /_sample_item_rolls/);
+  assert.match(runState, /sync_materials_from_host/);
+  assert.match(runState, /kernel_materials_synced/);
+  assert.match(runState, /"medicine"/);
   assert.match(status, /Loot inventory/);
-  assert.match(status, /appliedToKernel/);
+  assert.match(status, /snapshot.*materials|materials.*appliedToKernel.*true/i);
+  assert.match(desktop, /materials/);
   assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
 });
 

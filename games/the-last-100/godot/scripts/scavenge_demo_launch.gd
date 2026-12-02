@@ -59,7 +59,7 @@ func _ready() -> void:
 	if incident_button:
 		incident_button.tooltip_text = "Opens the consequential event choice panel. Desktop posts event-choose (appliedToKernel true when sidecar is up)."
 	if loot_button:
-		loot_button.tooltip_text = "Opens the loot inventory panel (conditioned item icons). Presentation only — appliedToKernel false."
+		loot_button.tooltip_text = "Opens the loot inventory panel. Desktop syncs kernel stocks from sidecar (appliedToKernel true); conditioned cards stay presentation. Android / sidecar-down stay local."
 	if expand_button:
 		expand_button.tooltip_text = "Spend looted materials to expand dim bays. Desktop posts expand-spend (appliedToKernel true when sidecar is up)."
 	_refresh_goal_label()

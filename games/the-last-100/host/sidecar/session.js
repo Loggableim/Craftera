@@ -43,6 +43,23 @@ const EXPANDABLE_ROOM_IDS = Object.freeze([
   'room.security',
 ]);
 /**
+ * Kernel inventory keys exposed on snapshot.materials for Godot loot inventory sync.
+ * Matches Last100RunState.MATERIAL_KEYS plus medicine (ruin-crawl host grant).
+ */
+const MATERIAL_BAG_KEYS = Object.freeze([
+  'metal',
+  'wood',
+  'sand',
+  'construction-material',
+  'spare-parts',
+  'food',
+  'fuel',
+  'ammunition',
+  'electronics',
+  'gold',
+  'medicine',
+]);
+/**
  * Incident choice tags → kernel stock deltas (1 unit). Soft-consumes when thin.
  * Journal flags / attraction / morale still come from rules/events.
  */
@@ -93,6 +110,36 @@ function readKernelStocks(kernel, stockId) {
     power: stockOf(state, stockId, 'power'),
     gold: stockOf(state, stockId, 'gold'),
   };
+}
+
+/**
+ * Full kernel inventory bag for Godot loot inventory / Expand sync.
+ * HUD chips stay food/water/power/air/gold; materials carries minigame loot stocks.
+ * @param {object} kernel
+ * @param {string} stockId
+ * @returns {Record<string, number>}
+ */
+function readMaterialsBagFromKernel(kernel, stockId) {
+  const state = kernel.exportState();
+  const slot = state.inventories[stockId] && typeof state.inventories[stockId] === 'object'
+    ? state.inventories[stockId]
+    : {};
+  const bag = {};
+  for (let i = 0; i < MATERIAL_BAG_KEYS.length; i += 1) {
+    const name = MATERIAL_BAG_KEYS[i];
+    const amount = Object.prototype.hasOwnProperty.call(slot, name) ? slot[name] : 0;
+    bag[name] = Number.isFinite(amount) ? amount : 0;
+  }
+  // Surface any extra host-produced stocks (unknown keys stay visible to inventory).
+  const extraKeys = Object.keys(slot);
+  for (let i = 0; i < extraKeys.length; i += 1) {
+    const name = extraKeys[i];
+    if (Object.prototype.hasOwnProperty.call(bag, name)) continue;
+    const amount = slot[name];
+    if (!Number.isFinite(amount)) continue;
+    bag[name] = amount;
+  }
+  return bag;
 }
 
 /**
@@ -332,6 +379,7 @@ function createSidecarSession(options) {
       ? projected.overlay.snapshot
       : { edges: [] };
     const pendingEvent = buildPendingEventPayload();
+    const materials = readMaterialsBagFromKernel(kernel, scenario.stockId);
     return {
       ok: true,
       bridge: 'sidecar',
@@ -350,6 +398,8 @@ function createSidecarSession(options) {
       commandCount,
       note: 'Desktop sidecar demo. Pause/Advance talk to Node on localhost. Android cannot run this. Not a finished bunker.',
       hud: projected.hud.snapshot,
+      // Kernel inventory bag (incl. minigame loot stocks). Godot Inventory syncs from this.
+      materials,
       overlay,
       crew: crewDocFromIntro(intro),
       lastMinigame,
@@ -871,4 +921,6 @@ module.exports = {
   DEFAULT_EVENT_DRAW_CHANCE,
   EXPANDABLE_ROOM_IDS,
   EVENT_TAG_STOCK_DELTAS,
+  MATERIAL_BAG_KEYS,
+  readMaterialsBagFromKernel,
 };

@@ -1,14 +1,17 @@
 extends Control
 ## godot-presentation loot inventory panel.
 ## Shows conditioned item cards from Last100RunState.itemInstances
-## (or stub sample rolls). Close returns to the bunker cutaway.
-## Does not write the kernel. appliedToKernel stays false.
+## (or stub sample rolls) plus a materials bag line.
+## Desktop: GET /snapshot and sync materials from kernel stocks (appliedToKernel true
+## for the bag read — no second bag authority). Conditioned cards stay presentation.
+## Android / sidecar-down stay presentation-only.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const SPRITE_ROOT := "res://assets/loot/items/"
 const CLOSE_LABEL := "Close — Bunker cutaway"
-const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
-const HONESTY := "Loot inventory — presentation only · appliedToKernel false"
+const CLOSE_TIP := "Return to the bunker cutaway. Desktop may have synced kernel stocks via sidecar."
+const HONESTY_PRESENTATION := "Loot inventory — presentation only · appliedToKernel false"
+const HONESTY_KERNEL := "Loot inventory — kernel stocks synced · appliedToKernel true · conditioned cards presentation"
 
 ## Industrial charcoal + gold condition frames (no purple tiers).
 const CONDITION_BORDERS := {
@@ -39,19 +42,30 @@ const CATEGORY_CHIPS := [
 
 var _filter_category: String = ""
 var _chip_buttons: Array[Button] = []
+var _sidecar: Last100HostSidecarClient
+var _applied_to_kernel: bool = false
+var _sync_pending: bool = false
+var _host_materials: Dictionary = {}
+var _last_grant_line: String = ""
 
 
 func _ready() -> void:
 	_disable_auto_translate()
 	Last100RunState.ensure_loaded()
 	Last100RunState.ensure_sample_inventory()
+	_applied_to_kernel = Last100RunState.kernel_materials_synced
+	_host_materials = Last100RunState.get_materials()
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio and audio.has_method("play"):
 		audio.call("play", "inventory.open")
 	if title_label:
 		title_label.text = "Loot inventory"
+		title_label.tooltip_text = (
+			"Desktop syncs materials from sidecar snapshot.materials after minigame-reward. "
+			+ "Conditioned item cards stay presentation-only."
+		)
 	if honesty_label:
-		honesty_label.text = HONESTY
+		honesty_label.text = HONESTY_KERNEL if _applied_to_kernel else HONESTY_PRESENTATION
 	if close_button:
 		close_button.text = CLOSE_LABEL
 		close_button.tooltip_text = CLOSE_TIP
@@ -59,8 +73,15 @@ func _ready() -> void:
 		if not close_button.pressed.is_connected(_on_close_pressed):
 			close_button.pressed.connect(_on_close_pressed)
 		Last100PresentationJuice.attach_press_scale(close_button)
+	_sidecar = Last100HostSidecarClient.new()
+	_sidecar.name = "LootSidecarClient"
+	add_child(_sidecar)
+	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
+	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
+	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	_build_filter_chips()
 	_refresh_grid()
+	_try_sync_kernel_bag()
 	var viewport := get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_on_viewport_resized):
 		viewport.size_changed.connect(_on_viewport_resized)
@@ -72,6 +93,78 @@ func _disable_auto_translate() -> void:
 	for node in [title_label, status_label, honesty_label, close_button]:
 		if node:
 			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+
+
+func _try_sync_kernel_bag() -> void:
+	## Desktop vertical slice: inventory reflects kernel stocks after minigame rewards.
+	if _sidecar == null or not _sidecar.is_desktop():
+		_applied_to_kernel = false
+		_set_honesty(HONESTY_PRESENTATION)
+		return
+	_sync_pending = true
+	_set_honesty("Loot inventory — syncing kernel stocks from desktop sidecar…")
+	_sidecar.refresh_snapshot()
+
+
+func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
+	_sync_pending = false
+	if str(snapshot.get("bridge", "")) != "sidecar" and not bool(snapshot.get("live", false)):
+		_applied_to_kernel = false
+		_last_grant_line = ""
+		_set_honesty(HONESTY_PRESENTATION)
+		_refresh_grid()
+		return
+	var mats_raw: Variant = snapshot.get("materials", {})
+	if mats_raw is Dictionary:
+		_host_materials = (mats_raw as Dictionary).duplicate(true)
+	_last_grant_line = _sync_line_from_last_minigame(snapshot)
+	var synced: bool = Last100RunState.sync_materials_from_host(snapshot)
+	_applied_to_kernel = synced or Last100RunState.kernel_materials_synced
+	_set_honesty(HONESTY_KERNEL if _applied_to_kernel else HONESTY_PRESENTATION)
+	_refresh_grid()
+
+
+func _on_sidecar_unavailable(_message: String) -> void:
+	_sync_pending = false
+	_applied_to_kernel = false
+	_set_honesty(HONESTY_PRESENTATION)
+	_refresh_grid()
+
+
+func _on_sidecar_command_failed(_message: String) -> void:
+	## Inventory only GETs /snapshot; keep honesty honest if a stray command fails.
+	if _sync_pending:
+		_sync_pending = false
+		_applied_to_kernel = false
+		_set_honesty(HONESTY_PRESENTATION)
+		_refresh_grid()
+
+
+func _set_honesty(text: String) -> void:
+	if honesty_label:
+		honesty_label.text = text
+
+
+func _sync_line_from_last_minigame(snapshot: Dictionary) -> String:
+	var last_raw: Variant = snapshot.get("lastMinigame", null)
+	if not (last_raw is Dictionary):
+		return ""
+	var last: Dictionary = last_raw as Dictionary
+	if not bool(last.get("appliedToKernel", false)):
+		return ""
+	var rewards_raw: Variant = last.get("rewards", {})
+	if not (rewards_raw is Dictionary) or (rewards_raw as Dictionary).is_empty():
+		return "last host grant · %s" % str(last.get("minigameId", "minigame"))
+	var bits: PackedStringArray = []
+	var rewards: Dictionary = rewards_raw as Dictionary
+	for key in rewards.keys():
+		var amount: int = int(rewards[key])
+		if amount == 0:
+			continue
+		bits.append("%s %+d" % [str(key), amount])
+	if bits.is_empty():
+		return ""
+	return "last host grant · %s · %s" % [str(last.get("minigameId", "minigame")), " · ".join(bits)]
 
 
 func _on_viewport_resized() -> void:
@@ -108,7 +201,11 @@ func _build_filter_chips() -> void:
 		button.text = str(chip.get("label", "All"))
 		button.toggle_mode = true
 		button.custom_minimum_size = Vector2(48, 40)
-		button.tooltip_text = "Filter loot by category. Presentation only."
+		button.tooltip_text = (
+			"Filter loot by category. Kernel bag sync is separate from conditioned cards."
+			if _applied_to_kernel
+			else "Filter loot by category. Presentation only."
+		)
 		var category_id: String = str(chip.get("id", ""))
 		button.set_meta("category_id", category_id)
 		button.button_pressed = category_id == _filter_category
@@ -147,17 +244,46 @@ func _refresh_grid() -> void:
 	if shown == 0:
 		item_grid.add_child(_make_empty_state())
 	if status_label:
+		var bag_line: String = Last100RunState.materials_summary()
+		if _applied_to_kernel and not _host_materials.is_empty():
+			bag_line = _format_host_bag(_host_materials)
+		var item_line: String
 		if _filter_category == "":
-			status_label.text = "%s item%s · conditioned loot" % [
+			item_line = "%s item%s · conditioned loot" % [
 				str(shown),
 				"" if shown == 1 else "s",
 			]
 		else:
-			status_label.text = "%s item%s · filter %s" % [
+			item_line = "%s item%s · filter %s" % [
 				str(shown),
 				"" if shown == 1 else "s",
 				_filter_category,
 			]
+		var authority: String = (
+			"appliedToKernel true"
+			if _applied_to_kernel
+			else ("syncing…" if _sync_pending else "appliedToKernel false")
+		)
+		if _last_grant_line != "":
+			status_label.text = "Bag %s · %s · %s · %s" % [
+				bag_line, item_line, authority, _last_grant_line,
+			]
+		else:
+			status_label.text = "Bag %s · %s · %s" % [bag_line, item_line, authority]
+
+
+func _format_host_bag(bag: Dictionary) -> String:
+	var bits: PackedStringArray = []
+	for key in Last100RunState.MATERIAL_KEYS:
+		var amount: int = int(bag.get(key, 0))
+		if amount <= 0:
+			continue
+		bits.append("%s %s" % [str(key), str(amount)])
+		if bits.size() >= 8:
+			break
+	if bits.is_empty():
+		return "kernel bag empty"
+	return " · ".join(bits)
 
 
 func _make_empty_state() -> Control:

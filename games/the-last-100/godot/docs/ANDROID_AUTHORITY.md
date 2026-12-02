@@ -9,7 +9,7 @@ Related: `../DESKTOP_SIDECAR.md`, `../PRESENTATION_STATUS.md`, `../../host/sidec
 
 | Surface | Authority today |
 | --- | --- |
-| Desktop + `node scripts/last100-sidecar.js` | Kernel-authoritative for Accept crew, Advance, Scavenge / Pipe / Power / Ruin / Cache / Raid `minigame-reward`, Expand `expand-spend`, and Incident `event-choose` (`appliedToKernel: true`). Loot inventory panel stays presentation-only. |
+| Desktop + `node scripts/last100-sidecar.js` | Kernel-authoritative for Accept crew, Advance, Scavenge / Pipe / Power / Ruin / Cache / Raid `minigame-reward`, Expand `expand-spend`, Incident `event-choose`, and Inventory bag sync from snapshot `materials` (`appliedToKernel: true`). Conditioned inventory cards stay presentation-only. |
 | Android debug APK (`android-deploy.ps1`) | Embedded / file Slice A HUD + presentation clock + `Last100RunState` bag. No Node process. All mini-game / expand / incident rewards stay presentation-only. |
 | Godot | Never embeds `simulation/kernel`. Never spawns Node. Sidecar client is desktop-only (`127.0.0.1`). |
 

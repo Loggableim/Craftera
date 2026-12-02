@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-; Presentation loot inventory. Conditioned item cards from Last100RunState.
-; Close returns to the bunker. Not kernel authority.
+; Loot inventory. Conditioned item cards from Last100RunState + desktop kernel bag sync.
+; Close returns to the bunker. Desktop sidecar materials are kernel-authoritative.
 
 [ext_resource type="Script" path="res://scripts/loot_inventory.gd" id="1_inv"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -61,7 +61,7 @@ auto_translate_mode = 2
 theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
 theme_override_font_sizes/font_size = 22
 text = "Loot inventory"
-tooltip_text = "Conditioned item icons from Last100RunState.itemInstances. Presentation only — appliedToKernel false."
+tooltip_text = "Desktop syncs materials from sidecar snapshot.materials. Conditioned item cards stay presentation-only."
 
 [node name="Status" type="Label" parent="Margin/Column"]
 layout_mode = 2
@@ -101,7 +101,7 @@ theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 text = "Loot inventory — presentation only · appliedToKernel false"
-tooltip_text = "Shows Last100RunState.itemInstances (or stub sample rolls). Does not write the kernel."
+tooltip_text = "Desktop syncs kernel materials from sidecar. Conditioned cards stay presentation. Android stays local."
 
 [node name="CloseBar" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
@@ -113,6 +113,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 auto_translate_mode = 2
 text = "Close — Bunker cutaway"
-tooltip_text = "Return to the bunker cutaway. Does not write the kernel."
+tooltip_text = "Return to the bunker cutaway. Desktop may have synced kernel stocks via sidecar."
 
 [connection signal="pressed" from="Margin/Column/CloseBar/CloseButton" to="." method="_on_close_pressed"]
