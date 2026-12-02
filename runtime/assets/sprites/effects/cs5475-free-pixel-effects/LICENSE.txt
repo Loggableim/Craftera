@@ -1,0 +1,11 @@
+﻿License: Creative Commons Zero (CC0) 1.0
+http://creativecommons.org/publicdomain/zero/1.0/
+
+Author: cs5475
+Source: https://store.godotengine.org/asset/cs5475/free-pixel-effects/
+
+This pack is released under CC0 1.0 (public domain dedication).
+Attribution is appreciated but not required.
+
+Full legal text also vendored at:
+runtime/assets/sprites/LICENSE/CC0-1.0.txt

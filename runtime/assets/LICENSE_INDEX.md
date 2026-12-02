@@ -20,6 +20,7 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `models/kenney/nature-kit` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/nature-kit | Yes | Author: Kenney (www.kenney.nl). Curated subset (308 files): priority GLB (trees/rocks/plants/terrain) + matching Side PNGs. Full pack 330+ models not vendored. |
 | `models/kenney-factory` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/factory-kit | Yes | Author: Kenney. Curated GLB subset for The Last 100 bunker (boxes, machine, pipes, hopper, cone, cog, lever, floor button). |
 | `models/quaternius/animated-characters` | CC0 1.0 | No (welcome) | https://opengameart.org/content/animated-characters-pack | Yes | Author: Quaternius. Curated FBX character subset; full pack / Blends / OBJ omitted. |
+| `models/quaternius/universal-animation-library` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/quaternius/universal-animation-library/ | Yes | Author: Quaternius. Standard free non-RM GLB only (43 clips, ~7.3 MB); Unity FBX, RM variants, Pro/Source omitted. Complementary to animated-characters meshes. |
 | `models/quaternius/modular-scifi-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Curated glTF subset (104 meshes, 229 files): bunker-relevant props, walls, columns, platforms/doors — full Standard kit ~48 MB / 190+ mod... |
 | `models/quaternius/modular-scifi-standard` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Small wall/door/crate subset only (20 glTF meshes + bins + shared textures). Full Standard kit (~1167 files) is NOT vendored. Total files... |
 | `models/quaternius/stylized-nature-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/stylized-nature-megakit | Yes | Author: Quaternius. Curated glTF nature subset (trees/bushes/rocks/plants); full Standard dump omitted. |
@@ -29,6 +30,7 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/characters/kenney-toon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/toon-characters-1 | Yes | Author: Kenney (www.kenney.nl). Male/Female adventurer poses + tilesheets (HD/parts omitted) |
 | `sprites/characters/rgsdev-square` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hand-drawn-square-characters-animated-8-directions-top-down-free-cc0 | Yes | Author: rgsdev. Hero + Base Character (128×128, 8 directions) |
 | `sprites/characters/tbbk-hero-swordsman` | CC0 1.0 Universal (public domain dedication) | No (welcome) | https://opengameart.org/content/hero-swordsman | Yes | Author: tbbk. Full free zip (idle, run, jump, attack, slide, hurt/die sheets), filenames normalized to `hero_swordsman_*.png` |
+| `sprites/effects/cs5475-free-pixel-effects` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/cs5475/free-pixel-effects/ | Yes | Author: cs5475. 30 one-shot pixel VFX sheets (PNG+JSON+SpriteFrames). Paid itch effect packs are NOT CC0 — not vendored. |
 | `sprites/effects/kenney-particles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/particle-pack-80-sprites | Yes | Author: Kenney (www.kenney.nl). Curated smoke / spark / fire / flame / star / circle / slash / trace subset (full pack ~9.5 MB not vendored) |
 | `sprites/effects/kenney-particles-last100` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
 | `sprites/effects/kenney-smoke-flash` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Sparse blackSmoke + flash frames + a few top-down tank smoke colors (full smoke pack ~13 MB not vendored) |
@@ -64,21 +66,27 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/tiles/spring-industrial-mine` | CC0 1.0 | No (welcome) | https://opengameart.org/content/industrial-mine-tileset | Yes | Author: Spring Spring. Full 32×32 JRPG-style industrial mine tilesheet |
 | `sprites/tiles/tebruno-industrial` | CC0 1.0 / Public Domain | No (welcome) | https://opengameart.org/content/industrial-tilepack | Yes | Author: tebruno99. Full 64×64 concrete floors + misc boxes sheet |
 | `sprites/restricted/atomic-realm-industrial-free` | Custom — attribution required; **no redistribute** | **Yes** (link https://atomicrealm.itch.io/) | https://atomicrealm.itch.io/industrial-assets | Yes (in games; not as asset redistrib) | **RESTRICTED** — FREE collectibles sample only; see pack `LICENSE.md` |
+| `sprites/ui/dumivid-mechanized-magic` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/dumivid/mechanized-magic-ultimate-ui-pack/ | Yes | Author: Dumivid. Curated 64px HUD + Icons (+ status); 256px and cat emojis omitted. |
+| `sprites/ui/headquarters-playful-inputs` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/head-quarters/playful-inputs-ui-kit/ | Yes | Author: Head Quarters (AmauryH). Dark theme PNG 64px only: Keyboard & Mouse + Generic + Xbox. |
 | `sprites/ui/idylwild-inventory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/idylwilds-inventory | Yes | Author: Idylwild. Curated 32x32 icons useful as scrap/metal/food/tools (ingots, ores, apple, bread, bucket, mug, pickaxe, …) |
 | `sprites/ui/kenney-game-icons` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Small black/white 2x PNG subset (power, gear, wrench, warning, coin, cpu, cloud, key, locked, pause, …) |
 | `sprites/ui/kenney-pixel-ui` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
 | `sprites/ui/last100-hud-png` | CC0 1.0 (derived from upstream CC0 packs listed below) | No (welcome) | (see SOURCE.md) | Yes |  |
 | `sprites/ui/oga-food-icons` | CC0 1.0 (compiled / source packs CC0) | No (welcome) | (see SOURCE.md) | Yes | Curated handful (apple, bread, water mug, drinks, soup, takeout, elements) — not the full food-ocal tree |
+| `sprites/ui/softwave-spaceworm` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/softwave/space-worm-retro-gui-theme/ | Yes | Author: Softwave. Retro GUI theme PNGs + .tres + fonts; Godot .import omitted. |
+| `sprites/ui/vvaytoyek-ability-icons` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/vvaytoyek/abilityicon-free/ | Yes | Author: VVaytoyek. 256px ability/element icons only (1024/512 omitted); ASCII slugs + MANIFEST.csv. |
 
-**Row count:** provisional — includes industrial/sci-fi tiles, models loot, and 13 `sprites/oga/*` packs from OGA CC0 loot.
+**Row count:** provisional — includes industrial/sci-fi tiles, models loot, OGA CC0 packs, and Godot Asset Store CC0 UI/VFX loot (see `sprites/GODOT_ASSET_STORE_NOTES.md`).
 
 ## Restricted / non-CC0 policy
 
-Prefer **CC0** for the shared engine library.
+**Commercial shipping default (Craftera / The Last 100):** only **CC0 1.0** (or public-domain equivalent) in shipped builds and store marketing. No mandatory attribution, no SA/NC/ND, no “free sample / no redistribute” packs in the game binary.
 
-Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live under `sprites/restricted/<pack-id>/` (or an equivalent `restricted/` tree) with a clear `LICENSE.md`, and must be listed here with a **RESTRICTED** note. Do **not** mix them into CC0 catalogs without the RESTRICTED flag. Shipping games must carry required credits.
+Prefer **CC0** for the shared engine library so every title can ship commercially without per-title credit plumbing.
 
-## Primary bunker 3D loot paths
+Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live under `sprites/restricted/<pack-id>/` (or an equivalent `restricted/` tree) with a clear `LICENSE.md`, and must be listed here with a **RESTRICTED** note. Do **not** mix them into CC0 catalogs, Godot `games/*/godot/assets/`, or marketing art without an explicit product decision + credits.
+
+## Primary bunker loot paths (CC0 only)
 
 | Path | Role |
 | --- | --- |
@@ -86,6 +94,11 @@ Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live u
 | `models/kenney/factory-kit/` | Kenney Factory Kit GLB + previews (OBJ/FBX omitted) |
 | `models/kenney/modular-space-kit/` | Kenney Modular Space Kit GLB + previews |
 | `models/quaternius/modular-scifi-standard/` | Quaternius Standard — small wall/door/crate subset only |
+| `models/quaternius/universal-animation-library/` | Quaternius UAL Standard — non-RM humanoid anim GLB (43 clips) |
 | `sprites/tiles/` | Industrial / bunker / sci-fi 2D tilesets (CC0 packs) |
-| `sprites/restricted/atomic-realm-industrial-free/` | Atomic Realm FREE sample (**RESTRICTED**) |
+| `sprites/ui/dumivid-mechanized-magic/` | Mechanized HUD frames/icons (GAS CC0) |
+| `sprites/ui/softwave-spaceworm/` | Retro terminal-style Godot GUI theme (GAS CC0) |
+| `sprites/effects/cs5475-free-pixel-effects/` | Pixel explosion / spark VFX sheets (GAS CC0) |
+
+Atomic Realm FREE stays under `sprites/restricted/` only — **not** for shipping The Last 100.
 
