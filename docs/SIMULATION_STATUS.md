@@ -21,7 +21,7 @@ SIM-09 thin slice complete. Next package is SIM-10: connect Godot to the authori
 | SIM-08A | `simulation/kernel/plant.js` (22 modules, world schema 6) and `tests/simulationPlant.test.js` (4 tests). Full `npm test` on 2026-12-02: 558 tests, 551 pass, 7 fail, `duration_ms` 42934.8286. The 4 plant tests passed inside that run (TAP `ok 360` through `ok 363`). The Last 100 host was not changed. |
 | SIM-08B | `simulation/kernel/exchange.js` (23 modules, world schema 7) and `tests/simulationExchange.test.js` (4 tests). Full `npm test` on 2026-12-02: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. The 4 exchange tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
 | SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
-| SIM-09 | `simulation/harness/` and `scripts/sim-accept.js`. Focused `node --test tests/simulationHarness.test.js`: 4 pass, 0 fail, `duration_ms` 3351.2534. Seed 1 host report hash `cde7724efd1f728a1377a6038047fd0c8276116812c22a4f532828447cc09b4f`. `meets365DaySurvivalGate` is false. Full `npm test` was aborted while hung after `runtimeSession.test.js`. Godot was not changed. |
+| SIM-09 | `simulation/harness/` and `scripts/sim-accept.js`. Focused harness tests: 4 pass. Full suite `node --test --test-force-exit "tests/**/*.test.js"` on 2026-12-02: 634 tests, 632 pass, 2 fail, `duration_ms` 101369.0867. Harness cases passed (TAP `ok 334`, `ok 335`, `ok 337`). `meets365DaySurvivalGate` is false. Plain `npm test` stalled after `runtimeSession.test.js`. Godot was not changed. |
 
 ## Kernel
 
@@ -218,6 +218,7 @@ Command: `npm test` (`node --test "tests/**/*.test.js"`).
 | SIM-08A plant, current `main` plus these files | 558 | 551 | 7 | 42934.8286 ms |
 | SIM-08B exchange, current `main` plus these files | 610 | 602 | 8 | 54548.3825 ms |
 | SIM-08C defense, current `main` plus these files | 627 | 626 | 1 | 73740.1229 ms |
+| SIM-09 harness, `--test-force-exit` on the current tree | 634 | 632 | 2 | 101369.0867 ms |
 
 The step from 336 to 366 is 30 tests: 8 already on `main` in `tests/theLast100Presentation.test.js` (TAP `ok 329` through `ok 336` in this run) and 22 new tests in `tests/simulationKernel.test.js`. Pass count 359 = 329 + 8 + 22. Fail count stayed 7. After that run, `dc91f0f` changed only `games/the-last-100/design/DESIGN_GRILL.md`. That file is not part of `npm test`.
 
@@ -238,6 +239,8 @@ SIM-08A measured `npm test` on Node v22.22.3: 558 tests, 551 pass, 7 fail, `dura
 SIM-08B measured `npm test` on Node v22.22.3: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. Four new tests in `tests/simulationExchange.test.js` passed (TAP `ok 326` through `ok 329`). The same seven environment failures failed, plus `project.godot is Godot 4.7 with orthographic cutaway main scene` (TAP `not ok 488`) because `run/main_scene` is `res://scenes/main_menu.tscn`. That presentation file was not part of this change. The count is higher than the SIM-08A measurement of 558 because other tests on the tree passed in this run, plus these 4 exchange tests. `node --check` on `simulation/kernel/exchange.js` exited 0 before the focused kernel tests. `games/the-last-100/host/` was not part of this change.
 
 SIM-08C measured `npm test` on Node v22.22.3: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. Four new tests in `tests/simulationDefense.test.js` passed (TAP `ok 326` through `ok 329`). The only failure was `ollamaFreeKey` (TAP `not ok 166`). The six Godot spawn tests passed in this run. The count is higher than the SIM-08B measurement of 610 because other tests on the tree passed in this run, plus these 4 defense tests. `node --check` on `simulation/kernel/defense.js` exited 0 before the focused kernel tests. `games/the-last-100/host/` was not part of this change.
+
+SIM-09 measured `node --test --test-force-exit "tests/**/*.test.js"` on Node v22.22.3: 634 tests, 632 pass, 2 fail, `duration_ms` 101369.0867. Harness tests passed (TAP `ok 334`, `ok 335`, `ok 337`). Failures were `ollamaFreeKey` (TAP `not ok 166`) and `HUD snapshot binder exposes apply_snapshot and content chip ids` (TAP `not ok 514`). Plain `npm test` stalled after `tests/runtimeSession.test.js`: the last printed case passed and the worker did not exit. That file was not part of this change. `meets365DaySurvivalGate` stays false.
 
 Failing tests, same set as SIM-01:
 
@@ -273,7 +276,7 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 - Godot 4 executable (the adapter looks for a 4.7.1 Windows console build, then falls back to `godot` on `PATH`).
 - Android SDK, already recorded against AP-14 in `docs/SKIPPED_POINTS.md`.
 - iOS/Xcode verification needs macOS. This machine is Windows.
-- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-09 or the first playable slice.
+- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-10 or the first playable slice.
 
 ## Next actionable task
 
