@@ -26,6 +26,8 @@ Last updated: 2026-12-02.
 
 Loader tests: `tests/theLast100ContentPack.test.js`.
 
+Game-rules factories that consume this pack live under `games/the-last-100/rules/` (`rules/STATUS.md`). A headless smoke path is `games/the-last-100/harness/`. Those layers are still not playable and do not bind the kernel.
+
 ## Encoded grill answers (data, not engine code)
 
 1. Crew fairness: `day30BalanceTarget` is null; both shapes legal under cap 100.

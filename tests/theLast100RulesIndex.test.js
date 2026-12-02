@@ -1,0 +1,62 @@
+'use strict';
+
+/**
+ * Last 100 rules barrel. Asserts create*Rules exports exist.
+ * Not playable. Does not import the simulation kernel.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const rules = require('../games/the-last-100/rules');
+const { createFoundingCrewRules } = require('../games/the-last-100/rules/founding-crew');
+const { createLaborRules } = require('../games/the-last-100/rules/labor');
+const { createInfrastructureRules } = require('../games/the-last-100/rules/infrastructure');
+const { createGoldRules } = require('../games/the-last-100/rules/gold');
+const { createTeachingRules } = require('../games/the-last-100/rules/teaching');
+const { createProgressionRules } = require('../games/the-last-100/rules/progression');
+const { createConstructionRules } = require('../games/the-last-100/rules/construction');
+
+const ROOT = path.resolve(__dirname, '..');
+const BARREL = path.join(ROOT, 'games', 'the-last-100', 'rules', 'index.js');
+
+const FACTORIES = [
+  'createFoundingCrewRules',
+  'createLaborRules',
+  'createInfrastructureRules',
+  'createGoldRules',
+  'createTeachingRules',
+  'createProgressionRules',
+  'createConstructionRules',
+];
+
+test('rules barrel exports every create*Rules factory', () => {
+  assert.deepStrictEqual(Object.keys(rules).sort(), FACTORIES.slice().sort());
+  assert.strictEqual(rules.createFoundingCrewRules, createFoundingCrewRules);
+  assert.strictEqual(rules.createLaborRules, createLaborRules);
+  assert.strictEqual(rules.createInfrastructureRules, createInfrastructureRules);
+  assert.strictEqual(rules.createGoldRules, createGoldRules);
+  assert.strictEqual(rules.createTeachingRules, createTeachingRules);
+  assert.strictEqual(rules.createProgressionRules, createProgressionRules);
+  assert.strictEqual(rules.createConstructionRules, createConstructionRules);
+  for (let i = 0; i < FACTORIES.length; i += 1) {
+    assert.strictEqual(typeof rules[FACTORIES[i]], 'function', FACTORIES[i]);
+  }
+});
+
+test('rules barrel stays free of kernel and host builtins', () => {
+  const source = fs.readFileSync(BARREL, 'utf8');
+  assert.strictEqual(source.includes('simulation/kernel'), false);
+  assert.strictEqual(source.includes('createKernel'), false);
+  assert.strictEqual(source.includes('godot'), false);
+  assert.strictEqual(source.includes('Math.random'), false);
+  assert.strictEqual(source.includes('Date.now'), false);
+  for (const builtin of ['fs', 'path', 'child_process', 'http', 'net', 'crypto']) {
+    assert.strictEqual(source.includes(`require('node:${builtin}')`), false);
+    assert.strictEqual(source.includes(`require('${builtin}')`), false);
+  }
+  const loadedKernel = Object.keys(require.cache).some((id) => /simulation[\\/]+kernel/.test(id));
+  assert.strictEqual(loadedKernel, false);
+});
