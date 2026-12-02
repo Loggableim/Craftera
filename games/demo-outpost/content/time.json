@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "tickDurationMinutes": 30,
+  "ticksPerDay": 48,
+  "needsResolve": "every-tick",
+  "productionAdvances": "every-tick"
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-outpost",
+  "name": "Ridge Watch",
+  "packVersion": "0.1.0",
+  "playable": false,
+  "product": false,
+  "purpose": "smoke-scenario",
+  "status": "data-only",
+  "kernelLoadsPack": false,
+  "reuseProof": "second-content-pack",
+  "modules": {
+    "time": "time.json",
+    "rooms": "rooms.json",
+    "resources": "resources.json"
+  }
+}
