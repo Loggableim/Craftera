@@ -5,8 +5,9 @@
  *
  * Loads games/demo-outpost/content, asks the generic kernel to record
  * a storehouse, produce and consume rations and scrap, and advance one
- * Ridge Watch day. Pack ids stay in this folder. The kernel is not
- * modified here. This is not a product and not a Godot session.
+ * Ridge Watch day. A bounded soak can then walk a few more days.
+ * Pack ids stay in this folder. The kernel is not modified here.
+ * This is not a product and not a Godot session.
  */
 
 const { createKernel, loadKernel, replay } = require('../../../simulation/kernel');
@@ -23,6 +24,9 @@ const RESOURCE_UNIT = 'count';
 const RATION_PRODUCE = 5;
 const RATION_CONSUME = 2;
 const SCRAP_CONSUME = 3;
+const SOAK_DAYS = 7;
+const SOAK_DAYS_MAX = 14;
+const SOAK_RATION_EACH_DAY = 1;
 
 class ScenarioHostError extends Error {
   constructor(code, message) {
@@ -86,13 +90,7 @@ function loadPack() {
   return pack;
 }
 
-/**
- * @param {{seed?: number|string}} [options]
- */
-function runDemoOutpostScenario(options) {
-  const opts = options && typeof options === 'object' ? options : {};
-  const seed = opts.seed === undefined ? 1 : opts.seed;
-  const pack = loadPack();
+function readPackMeta(pack) {
   const packId = pack.manifest.id;
   const ticksPerDay = pack.modules.time.ticksPerDay;
   const tickDurationMinutes = pack.modules.time.tickDurationMinutes;
@@ -114,14 +112,27 @@ function runDemoOutpostScenario(options) {
     fail('time-mismatch', 'ticksPerDay must be a positive integer');
   }
 
+  return {
+    packId,
+    ticksPerDay,
+    tickDurationMinutes,
+    startingScrap,
+    roomIds,
+    resourceIds,
+    purpose: pack.manifest.purpose,
+    setting: pack.modules.rooms.setting,
+  };
+}
+
+function openStorehouse(seed, meta) {
   const kernel = createKernel({ seed });
   const batches = [];
 
   const defineResources = [];
-  for (let i = 0; i < resourceIds.length; i += 1) {
+  for (let i = 0; i < meta.resourceIds.length; i += 1) {
     defineResources.push({
       type: 'define-resource',
-      payload: { name: resourceIds[i], unit: RESOURCE_UNIT },
+      payload: { name: meta.resourceIds[i], unit: RESOURCE_UNIT },
     });
   }
   applyBatch(kernel, batches, defineResources);
@@ -130,15 +141,61 @@ function runDemoOutpostScenario(options) {
     { type: 'create-entity', payload: {} },
     { type: 'open-inventory', payload: { id: STOCK_ID } },
     { type: 'set-component', payload: { id: STOCK_ID, name: 'role', value: 'stock' } },
-    { type: 'set-component', payload: { id: STOCK_ID, name: 'packId', value: packId } },
-    { type: 'set-component', payload: { id: STOCK_ID, name: 'setting', value: pack.modules.rooms.setting } },
-    { type: 'set-component', payload: { id: STOCK_ID, name: 'rooms', value: roomIds.slice() } },
+    { type: 'set-component', payload: { id: STOCK_ID, name: 'packId', value: meta.packId } },
+    { type: 'set-component', payload: { id: STOCK_ID, name: 'setting', value: meta.setting } },
+    { type: 'set-component', payload: { id: STOCK_ID, name: 'rooms', value: meta.roomIds.slice() } },
   ]);
 
   applyBatch(kernel, batches, [
-    { type: 'produce', payload: { id: STOCK_ID, resource: 'scrap', amount: startingScrap } },
+    { type: 'produce', payload: { id: STOCK_ID, resource: 'scrap', amount: meta.startingScrap } },
     { type: 'produce', payload: { id: STOCK_ID, resource: 'rations', amount: RATION_PRODUCE } },
   ]);
+
+  return { kernel, batches };
+}
+
+function stocksFrom(kernel) {
+  const state = kernel.exportState();
+  return {
+    rations: stockOf(state, STOCK_ID, 'rations'),
+    scrap: stockOf(state, STOCK_ID, 'scrap'),
+    water: stockOf(state, STOCK_ID, 'water'),
+    charge: stockOf(state, STOCK_ID, 'charge'),
+  };
+}
+
+function reportBase(meta, seed, kernel, batches, checkpoint) {
+  return {
+    playable: false,
+    product: false,
+    godot: false,
+    kernelBound: true,
+    packId: meta.packId,
+    purpose: meta.purpose,
+    scenarioId: `${meta.packId}.ridge-watch`,
+    seed,
+    stateHash: kernel.stateHash(),
+    tick: kernel.tick,
+    ticksPerDay: meta.ticksPerDay,
+    tickDurationMinutes: meta.tickDurationMinutes,
+    startingScrap: meta.startingScrap,
+    rooms: meta.roomIds.slice(),
+    resourceIds: meta.resourceIds.slice(),
+    stocks: stocksFrom(kernel),
+    checkpoint,
+    batches,
+    stockId: STOCK_ID,
+  };
+}
+
+/**
+ * @param {{seed?: number|string}} [options]
+ */
+function runDemoOutpostScenario(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const seed = opts.seed === undefined ? 1 : opts.seed;
+  const meta = readPackMeta(loadPack());
+  const { kernel, batches } = openStorehouse(seed, meta);
 
   const checkpoint = {
     batchCount: batches.length,
@@ -151,41 +208,68 @@ function runDemoOutpostScenario(options) {
     { type: 'consume', payload: { id: STOCK_ID, resource: 'scrap', amount: SCRAP_CONSUME } },
   ]);
   applyBatch(kernel, batches, [
-    { type: 'advance', payload: { ticks: ticksPerDay } },
+    { type: 'advance', payload: { ticks: meta.ticksPerDay } },
   ]);
 
-  const state = kernel.exportState();
-  const rations = stockOf(state, STOCK_ID, 'rations');
-  const scrap = stockOf(state, STOCK_ID, 'scrap');
-
   return {
-    playable: false,
-    product: false,
-    godot: false,
-    kernelBound: true,
-    packId,
-    purpose: pack.manifest.purpose,
-    scenarioId: `${packId}.ridge-watch`,
-    seed,
-    stateHash: kernel.stateHash(),
-    tick: kernel.tick,
-    ticksPerDay,
-    tickDurationMinutes,
-    startingScrap,
+    ...reportBase(meta, seed, kernel, batches, checkpoint),
     rationProduce: RATION_PRODUCE,
     rationConsume: RATION_CONSUME,
     scrapConsume: SCRAP_CONSUME,
-    rooms: roomIds.slice(),
-    resourceIds: resourceIds.slice(),
-    stocks: {
-      rations,
-      scrap,
-      water: stockOf(state, STOCK_ID, 'water'),
-      charge: stockOf(state, STOCK_ID, 'charge'),
-    },
-    checkpoint,
-    batches,
-    stockId: STOCK_ID,
+  };
+}
+
+function readSoakDays(opts) {
+  if (opts.days === undefined) return SOAK_DAYS;
+  if (!Number.isInteger(opts.days) || opts.days < 1) {
+    fail('invalid-days', 'soak days must be a positive integer');
+  }
+  if (opts.days > SOAK_DAYS_MAX) {
+    fail('soak-too-long', `Ridge Watch soak is at most ${SOAK_DAYS_MAX} days`);
+  }
+  return opts.days;
+}
+
+/**
+ * Bounded longer run. Default 7 Ridge Watch days (336 ticks).
+ * Not a 365-day acceptance harness.
+ * @param {{seed?: number|string, days?: number}} [options]
+ */
+function runDemoOutpostSoak(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const seed = opts.seed === undefined ? 1 : opts.seed;
+  const days = readSoakDays(opts);
+  const started = Date.now();
+  const meta = readPackMeta(loadPack());
+  const { kernel, batches } = openStorehouse(seed, meta);
+
+  const checkpoint = {
+    batchCount: batches.length,
+    json: kernel.saveJson(),
+    stateHash: kernel.stateHash(),
+  };
+
+  for (let day = 0; day < days; day += 1) {
+    applyBatch(kernel, batches, [
+      {
+        type: 'produce',
+        payload: { id: STOCK_ID, resource: 'rations', amount: SOAK_RATION_EACH_DAY },
+      },
+      {
+        type: 'consume',
+        payload: { id: STOCK_ID, resource: 'rations', amount: SOAK_RATION_EACH_DAY },
+      },
+      { type: 'advance', payload: { ticks: meta.ticksPerDay } },
+    ]);
+  }
+
+  return {
+    ...reportBase(meta, seed, kernel, batches, checkpoint),
+    soak: true,
+    days,
+    ticks: days * meta.ticksPerDay,
+    rationEachDay: SOAK_RATION_EACH_DAY,
+    durationMs: Date.now() - started,
   };
 }
 
@@ -193,8 +277,11 @@ module.exports = {
   ScenarioHostError,
   PACK_ID,
   STOCK_ID,
+  SOAK_DAYS,
+  SOAK_DAYS_MAX,
   loadPack,
   runDemoOutpostScenario,
+  runDemoOutpostSoak,
   loadKernel,
   replay,
 };

@@ -15,13 +15,16 @@ Last updated: 2026-12-02.
 | `content/rooms.json` | Surface ridge rooms: lookout, well, solar shed, bunkhouse, radio hut |
 | `content/resources.json` | rations, water, charge, scrap — no Gold |
 | `content/validatePack.js` | Demo rules on top of `content-tools/validatePack.js` |
-| `host/index.js` | Headless `runDemoOutpostScenario({ seed })` on the public kernel API |
+| `host/index.js` | Headless `runDemoOutpostScenario({ seed })` and bounded `runDemoOutpostSoak({ seed, days })` |
+| `SIM09_CHECKLIST.md` | Prep acceptance list with pass/fail/n/a evidence slots |
 
 Shared generic checks live in `content-tools/validatePack.js`. They are not The Last 100 grill answers and they are not in `simulation/kernel/`.
 
 The host produces and consumes rations and scrap, advances one 48-tick day, and save/load-replays to the same `stateHash`. Pack id on the world is `demo-outpost`, not `the-last-100`.
 
-`tests/dualPackIsolation.test.js` runs Slice A and Ridge Watch sequentially on the same kernel API and the same seed. Pack ids, Gold vs scrap/rations, and `stateHash` stay on their own worlds. That is still SIM-09 **prep**, not SIM-09 complete.
+`tests/dualPackIsolation.test.js` runs Slice A and Ridge Watch sequentially on the same kernel API and the same seed. Pack ids, Gold vs scrap/rations, and `stateHash` stay on their own worlds.
+
+A bounded soak walks **7 days = 336 ticks** (48 per day), replays to the same hash, and must finish in CI under ~30s. It is not 20 seeds, not 365 days, and not a balance report. That is still SIM-09 **prep**, not SIM-09 complete. See `SIM09_CHECKLIST.md`.
 
 ## What this is not
 
