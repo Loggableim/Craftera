@@ -1,43 +1,105 @@
-﻿# Filtered logcat from on-device playtest 2026-12-02
-# Source: flow_logcat.txt (full dump not committed)
+﻿
+12-02 20:47:43.810 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:47:43.813 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:47:51.311 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:47:51.311 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:47:53.867 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:47:53.868 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:04.072 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:04.073 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:04.108 E/WindowOrganizerController( 2730): Attempting to externally change a non-organized container: 
+Task{3b529ea #9971 type=standard A=10504:com.craftera.thelast100}={handlePackageUpdate:false,} playercount=2 
+taskorg=android.window.ITaskOrganizer$Stub$Proxy@a5f631b
+12-02 20:48:04.625 E/WindowOrganizerController( 2730): Attempting to externally change a non-organized container: 
+Task{5789b94 #9972 type=standard A=10504:com.craftera.thelast100}={handlePackageUpdate:false,} playercount=2 
+taskorg=android.window.ITaskOrganizer$Stub$Proxy@a5f631b
+12-02 20:48:05.456 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:05.456 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:05.644 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:05.645 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:05.647 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:05.647 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:51.735 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:51.736 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:52.437 E/WindowOrganizerController( 2730): Attempting to externally change a non-organized container: 
+Task{87086fc #9973 type=standard A=10504:com.craftera.thelast100}={handlePackageUpdate:false,} playercount=2 
+taskorg=android.window.ITaskOrganizer$Stub$Proxy@a5f631b
+12-02 20:48:53.513 E/TransitionChain( 2730):    ChangeInfo{51c72d8 container=Task{c7130ed #9974 type=standard 
+A=10504:com.craftera.thelast100} flags=0x0}
+12-02 20:48:53.513 E/TransitionChain( 2730):    ChangeInfo{32ae631 container=ActivityRecord{240026372 u0 
+com.craftera.thelast100/com.godot.game.GodotAppLauncher t9974} flags=0x0}
+12-02 20:48:53.513 E/TransitionChain( 2730):    ChangeInfo{51c72d8 container=Task{c7130ed #9974 type=standard 
+A=10504:com.craftera.thelast100} flags=0x0}
+12-02 20:48:53.513 E/TransitionChain( 2730):    ChangeInfo{32ae631 container=ActivityRecord{240026372 u0 
+com.craftera.thelast100/com.godot.game.GodotAppLauncher t9974} flags=0x0}
+12-02 20:48:54.695 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:48:54.698 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:49:04.712 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:49:04.712 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:49:05.363 E/WindowOrganizerController( 2730): Attempting to externally change a non-organized container: 
+Task{c7130ed #9974 type=standard A=10504:com.craftera.thelast100}={handlePackageUpdate:false,} playercount=2 
+taskorg=android.window.ITaskOrganizer$Stub$Proxy@a5f631b
+12-02 20:49:07.228 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:49:07.229 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:50:59.100 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:50:59.100 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:51:00.147 E/WindowOrganizerController( 2730): Attempting to externally change a non-organized container: 
+Task{b1a0960 #9975 type=standard A=10504:com.craftera.thelast100}={handlePackageUpdate:false,} playercount=2 
+taskorg=android.window.ITaskOrganizer$Stub$Proxy@a5f631b
+12-02 20:51:02.693 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:51:02.693 E/AppOps  ( 2730): attributionTag  not declared in manifest of com.craftera.thelast100
+12-02 20:51:15.224 E/godot   (16479): WARNING: 'res://scenes/hud.tscn': In external resource #0, invalid UID: 
+'uid://civromswab2ur' - using text path instead: 'res://scripts/hud.gd'.
+12-02 20:51:15.224 E/godot   (16479):    at: open (core/io/resource_format_binary.cpp:1028)
+12-02 20:51:15.224 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:51:15.224 E/godot   (16479):        [0] _on_close_pressed (res://scripts/loot_inventory.gd:291)
+12-02 20:51:20.866 E/godot   (16479): WARNING: 'res://scenes/hud.tscn': In external resource #0, invalid UID: 
+'uid://civromswab2ur' - using text path instead: 'res://scripts/hud.gd'.
+12-02 20:51:20.866 E/godot   (16479):    at: open (core/io/resource_format_binary.cpp:1028)
+12-02 20:51:20.866 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:51:20.866 E/godot   (16479):        [0] _on_continue_pressed (res://scripts/expand_bay.gd:403)
+12-02 20:51:27.863 E/godot   (16479): WARNING: 'res://scenes/hud.tscn': In external resource #0, invalid UID: 
+'uid://civromswab2ur' - using text path instead: 'res://scripts/hud.gd'.
+12-02 20:51:27.863 E/godot   (16479):    at: open (core/io/resource_format_binary.cpp:1028)
+12-02 20:51:27.863 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:51:27.863 E/godot   (16479):        [0] _change (res://scripts/attack_interstitial.gd:104)
+12-02 20:51:27.863 E/godot   (16479):        [1] return_to_bunker (res://scripts/attack_interstitial.gd:68)
+12-02 20:52:05.071 E/godot   (16479): ERROR: The object does not have any 'meta' values with the key 
+'last100_suggest_tween'.
+12-02 20:52:05.071 E/godot   (16479):    at: get_meta (core/object/object.cpp:1053)
+12-02 20:52:05.071 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:52:05.071 E/godot   (16479):        [0] mark_suggested_button (res://scripts/presentation_juice.gd:268)
+12-02 20:52:05.071 E/godot   (16479):        [1] _highlight_suggested_lane (res://scripts/scavenge_sweep_play.gd:232)
+12-02 20:52:05.071 E/godot   (16479):        [2] _refresh (res://scripts/scavenge_sweep_play.gd:168)
+12-02 20:52:05.071 E/godot   (16479):        [3] _ready (res://scripts/scavenge_sweep_play.gd:45)
+12-02 20:52:05.071 E/godot   (16479): ERROR: The object does not have any 'meta' values with the key 
+'last100_suggest_tween'.
+12-02 20:52:05.071 E/godot   (16479):    at: get_meta (core/object/object.cpp:1053)
+12-02 20:52:05.071 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:52:05.071 E/godot   (16479):        [0] mark_suggested_button (res://scripts/presentation_juice.gd:268)
+12-02 20:52:05.071 E/godot   (16479):        [1] _highlight_suggested_lane (res://scripts/scavenge_sweep_play.gd:232)
+12-02 20:52:05.071 E/godot   (16479):        [2] _refresh (res://scripts/scavenge_sweep_play.gd:168)
+12-02 20:52:05.071 E/godot   (16479):        [3] _ready (res://scripts/scavenge_sweep_play.gd:45)
+12-02 20:52:05.071 E/godot   (16479): ERROR: The object does not have any 'meta' values with the key 
+'last100_suggest_tween'.
+12-02 20:52:05.071 E/godot   (16479):    at: get_meta (core/object/object.cpp:1053)
+12-02 20:52:05.071 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:52:05.071 E/godot   (16479):        [0] mark_suggested_button (res://scripts/presentation_juice.gd:268)
+12-02 20:52:05.071 E/godot   (16479):        [1] _highlight_suggested_lane (res://scripts/scavenge_sweep_play.gd:232)
+12-02 20:52:05.071 E/godot   (16479):        [2] _refresh (res://scripts/scavenge_sweep_play.gd:168)
+12-02 20:52:05.071 E/godot   (16479):        [3] _ready (res://scripts/scavenge_sweep_play.gd:45)
+12-02 20:52:05.071 E/godot   (16479): ERROR: The object does not have any 'meta' values with the key 
+'last100_suggest_tween'.
+12-02 20:52:05.071 E/godot   (16479):    at: get_meta (core/object/object.cpp:1053)
+12-02 20:52:05.071 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:52:05.071 E/godot   (16479):        [0] mark_suggested_button (res://scripts/presentation_juice.gd:268)
+12-02 20:52:05.071 E/godot   (16479):        [1] _highlight_suggested_lane (res://scripts/scavenge_sweep_play.gd:234)
+12-02 20:52:05.071 E/godot   (16479):        [2] _refresh (res://scripts/scavenge_sweep_play.gd:168)
+12-02 20:52:05.071 E/godot   (16479):        [3] _ready (res://scripts/scavenge_sweep_play.gd:45)
+12-02 20:52:09.436 E/godot   (16479): WARNING: 'res://scenes/hud.tscn': In external resource #0, invalid UID: 
+'uid://civromswab2ur' - using text path instead: 'res://scripts/hud.gd'.
+12-02 20:52:09.436 E/godot   (16479):    at: open (core/io/resource_format_binary.cpp:1028)
+12-02 20:52:09.436 E/godot   (16479):    GDScript backtrace (most recent call first):
+12-02 20:52:09.436 E/godot   (16479):        [0] _on_close_pressed (res://scripts/scavenge_sweep_play.gd:102)
 
-## Verdict
-- No FATAL EXCEPTION for com.craftera.thelast100
-- No Fatal signal / tombstone
-- Godot E lines are theme UID invalid -> text path fallback (non-fatal)
-
-## Sample godot WARNING/E (UID + scene_flow)
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #0, invalid UID: 'uid://c75e6oujhn8i' - using text path instead: 'res://assets/ui/frames/button_disabled.png'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #1, invalid UID: 'uid://b1mcu8atmtn55' - using text path instead: 'res://assets/ui/frames/button_hover.png'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #2, invalid UID: 'uid://bheadn4ook7ah' - using text path instead: 'res://assets/ui/frames/button_normal.png'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #3, invalid UID: 'uid://dav5dpeibdcre' - using text path instead: 'res://assets/ui/frames/button_pressed.png'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #4, invalid UID: 'uid://bvntprcg24da4' - using text path instead: 'res://assets/ui/icons/icon_air.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #5, invalid UID: 'uid://10fsfdknebeu' - using text path instead: 'res://assets/ui/icons/icon_alert.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #6, invalid UID: 'uid://c1ypjac0fxjqa' - using text path instead: 'res://assets/ui/icons/icon_food.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #7, invalid UID: 'uid://4htu7q42hdo' - using text path instead: 'res://assets/ui/icons/icon_gold.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #8, invalid UID: 'uid://dw5n7wqdu8h1p' - using text path instead: 'res://assets/ui/icons/icon_pause.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #9, invalid UID: 'uid://ci4jtd3hskeak' - using text path instead: 'res://assets/ui/icons/icon_power.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #10, invalid UID: 'uid://tamjwaq1dva0' - using text path instead: 'res://assets/ui/icons/rule_gold.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #11, invalid UID: 'uid://bf14db3kt0pgh' - using text path instead: 'res://assets/ui/icons/icon_speed_1x.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #12, invalid UID: 'uid://x6pot6libadx' - using text path instead: 'res://assets/ui/icons/icon_water.svg'.
-12-02 20:02:33.749 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #13, invalid UID: 'uid://c1h0pb6elo1sk' - using text path instead: 'res://assets/ui/frames/alert_chip.png'.
-12-02 20:02:33.750 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #14, invalid UID: 'uid://bk6jt4j7m613y' - using text path instead: 'res://assets/ui/frames/alert_chip_caution.png'.
-12-02 20:02:33.750 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #15, invalid UID: 'uid://1026jxwyj61t' - using text path instead: 'res://assets/ui/frames/alert_chip_critical.png'.
-12-02 20:02:33.750 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #16, invalid UID: 'uid://5en51g2tppkw' - using text path instead: 'res://assets/ui/frames/chip_frame.png'.
-12-02 20:02:33.750 28811 28845 E godot   : WARNING: 'res://themes/bunker_ui.tres': In external resource #17, invalid UID: 'uid://bj7sx3rhg0u1a' - using text path instead: 'res://assets/ui/frames/panel_frame.png'.
-12-02 20:02:39.973 28811 28845 E godot   : WARNING: 'res://scenes/hud.tscn': In external resource #0, invalid UID: 'uid://civromswab2ur' - using text path instead: 'res://scripts/hud.gd'.
-12-02 20:02:39.974 28811 28845 E godot   :        [0] _change (res://scripts/scene_flow.gd:65)
-12-02 20:02:39.974 28811 28845 E godot   :        [1] go_next (res://scripts/scene_flow.gd:32)
-12-02 20:02:39.976 28811 28845 E godot   : WARNING: 'res://ui/adaptive_hud_shell_compact.tscn': In external resource #4, invalid UID: 'uid://tamjwaq1dva0' - using text path instead: 'res://assets/ui/icons/rule_gold.svg'.
-12-02 20:02:39.976 28811 28845 E godot   :        [0] _change (res://scripts/scene_flow.gd:65)
-12-02 20:02:39.976 28811 28845 E godot   :        [1] go_next (res://scripts/scene_flow.gd:32)
-12-02 20:02:39.976 28811 28845 E godot   : WARNING: 'res://ui/time_controls_compact.tscn': In external resource #1, invalid UID: 'uid://dw5n7wqdu8h1p' - using text path instead: 'res://assets/ui/icons/icon_pause.svg'.
-
-## AndroidRuntime (all hits)
-12-02 20:03:08.500 29117 29117 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-02 20:03:08.507 29117 29117 I AndroidRuntime: Using default boot image
-12-02 20:03:08.507 29117 29117 I AndroidRuntime: Leaving lock profiling enabled
-12-02 20:03:08.613 29117 29117 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
-12-02 20:03:08.694 29117 29117 I AndroidRuntime: VM exiting with result code 0.
-12-02 20:03:08.966 29138 29138 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
 
