@@ -25,6 +25,10 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `models/quaternius/modular-scifi-standard` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Small wall/door/crate subset only (20 glTF meshes + bins + shared textures). Full Standard kit (~1167 files) is NOT vendored. Total files... |
 | `models/quaternius/stylized-nature-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/stylized-nature-megakit | Yes | Author: Quaternius. Curated glTF nature subset (trees/bushes/rocks/plants); full Standard dump omitted. |
 | `models/rgsdev-prototype` | CC0 1.0 | No (welcome) | https://opengameart.org/content/free-3d-modular-low-poly-assets-for-prototyping | Yes | Author: RGS_Dev. Curated FBX subset (51 pieces): walls, doors, ground, ladders, pillars, railings, stairs, fences, box, cylinders, toggle — not character/sam... |
+| `models/arishdev/fire-extinguisher` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/arishdev/fire-extenguiser/ | Yes | Author: ArishDev. Single GLB fire extinguisher; Blender/FBX omitted. |
+| `models/vvaytoyek/old-fashioned-desk` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/vvaytoyek/old-fashioned-desk/ | Yes | Author: VVaytoyek. FBX desk + Texture.png + UV refs. |
+| `models/kyle-fuji/low-poly-bedroom` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/kyle-fuji/low-poly-bedroom-asset-pack/ | Yes | Author: Kyle Fuji. FBX bedroom furniture (14) + maps; Godot sample scenes omitted. |
+| `models/devsbutpersian1/modern-interior` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/devsbutpersian1/modern-interior-pack/ | Yes | Author: devsbutpersian1. Curated 14 small GLBs (props/walls); sofa/floor/tv_stand/coffee_table/curve_chair omitted (oversized). |
 | `sprites/characters/fry-hero` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hero-character-sprite-sheet | Yes | Author: Fry. player.png + player_full_animation.png |
 | `sprites/characters/kenney-platformer` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-characters-1-5-characters | Yes | Author: Kenney (www.kenney.nl). Player, Adventurer, Soldier pose PNGs only (limbs/vectors omitted for size) |
 | `sprites/characters/kenney-toon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/toon-characters-1 | Yes | Author: Kenney (www.kenney.nl). Male/Female adventurer poses + tilesheets (HD/parts omitted) |
@@ -95,6 +99,10 @@ Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live u
 | `models/kenney/modular-space-kit/` | Kenney Modular Space Kit GLB + previews |
 | `models/quaternius/modular-scifi-standard/` | Quaternius Standard — small wall/door/crate subset only |
 | `models/quaternius/universal-animation-library/` | Quaternius UAL Standard — non-RM humanoid anim GLB (43 clips) |
+| `models/arishdev/fire-extinguisher/` | GAS CC0 fire extinguisher GLB |
+| `models/vvaytoyek/old-fashioned-desk/` | GAS CC0 bunker-office desk FBX |
+| `models/kyle-fuji/low-poly-bedroom/` | GAS CC0 dorm beds/dressers FBX |
+| `models/devsbutpersian1/modern-interior/` | GAS CC0 curated small interior GLBs |
 | `sprites/tiles/` | Industrial / bunker / sci-fi 2D tilesets (CC0 packs) |
 | `sprites/ui/dumivid-mechanized-magic/` | Mechanized HUD frames/icons (GAS CC0) |
 | `sprites/ui/softwave-spaceworm/` | Retro terminal-style Godot GUI theme (GAS CC0) |
@@ -115,5 +123,5 @@ Presentation exclude-from-ship list + export notes: `games/the-last-100/godot/as
 - Industrial tiles (including aggregate `sprites/tiles/industrial/` and game mirrors): **CC0 verified**.
 - UAL / GAS CC0 packs: ship-safe when curated into the game tree.
 - FrameGauge / CrabbyConsole / Phantom Console: **not vendored** — see `tools/*-NOTE.md` (MIT / skip / adopt-dev-only).
-- AI cinematic videos + unclear mood plates: **exclude / replace** before commercial binary (see SHIP_EXCLUDE).
+- AI cinematic videos + unclear mood plates: **exclude** (on disk; Slice A **unhooked** to solid panels / CC0 materials — see SHIP_EXCLUDE).
 
