@@ -19,6 +19,7 @@ Host-agnostic Last 100 rules. **Not playable.** The kernel is not bound. Modules
 | `createTradeRules` | `trade/` (Slice B) | `tests/theLast100Trade.test.js` |
 | `createTowerDefenseRules` | `tower-defense/` (after Slice A) | `tests/theLast100TowerDefense.test.js` |
 | `createSpeedRules` | `speed/` (entitlement flags) | `tests/theLast100Speed.test.js` |
+| `createScoreRules` | `score/` (offline payload) | `tests/theLast100Score.test.js` |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -30,5 +31,5 @@ Headless smoke path (not a kernel world): `games/the-last-100/harness/` — `run
 - Construction does not run production chains (hydroponics does not grow food here).
 - Teaching practical-work is a stub flag, not an XP economy.
 - Slice A harness still omits refugees, trade, and TD. Those modules are after Slice A (`sliceBOnly` / `notInSliceA`).
-- Out of Slice A remains absent from the harness: leaderboard. Paid 2x/5x entitlements exist as flags only (no store).
+- Paid 2x/5x entitlements exist as flags only (no store). Offline survival score exists; it does not submit to a network.
 - Tower-defense combat is not simulated; outcomes are explicit host records.
