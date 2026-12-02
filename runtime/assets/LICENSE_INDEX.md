@@ -1,44 +1,70 @@
-# Engine asset license index
+﻿# Engine asset license index
 
 Canonical license/attribution table for packs under `runtime/assets/`.
 Games must check this index before shipping art; do not vendor packs that are missing from here.
 
-> **Note for maintainers / sibling loot agents:** Re-scan `runtime/assets/**/SOURCE.md` and amend this index (and commit) when new packs land. This snapshot was generated while sibling agents were still looting — treat row count as provisional until looting settles.
+> Snapshot 2026-12-02: curated KayKit / Kenney / Quaternius bunker loot vendored under `models/` + industrial tiles.
 
 Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal text: `sprites/LICENSE/`, `models/LICENSE/`.
 
 | Pack path | License | Attribution required? | Source URL | Usable commercially? | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `sprites/characters/fry-hero` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hero-character-sprite-sheet | Yes | Author: Fry. Top-down 4-dir hero sheets. |
-| `sprites/characters/kenney-platformer` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-characters-1-5-characters | Yes | Author: Kenney. Player / Adventurer / Soldier poses only. |
-| `sprites/characters/kenney-toon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/toon-characters-1 | Yes | Author: Kenney. Male/Female adventurer poses + tilesheets. |
-| `sprites/characters/rgsdev-square` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hand-drawn-square-characters-animated-8-directions-top-down-free-cc0 | Yes | Author: rgsdev. Hero + Base, 128×128, 8 directions. |
-| `sprites/characters/tbbk-hero-swordsman` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hero-swordsman | Yes | Author: tbbk. Attribution optional: “Hero Swordsman by tbbk (opengameart.org)”. |
-| `sprites/effects/kenney-particles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/particle-pack-80-sprites | Yes | Author: Kenney. Curated smoke/spark/fire subset; full pack not vendored. |
-| `sprites/effects/kenney-smoke-flash` | CC0 1.0 | No (welcome) | https://opengameart.org/content/smoke-particle-assets | Yes | Author: Kenney. Also uses top-down tank smoke frames; sparse subset only. |
-| `sprites/loot-items` | Original (repo) | No | (generated for Craftera; catalog `games/the-last-100/content/loot-items.json`) | Yes | Industrial-miniature loot icons for Craftera games; use freely in-repo. |
-| `sprites/props/kenney-platformer-boxes` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-art-complete-pack-often-updated | Yes | Author: Kenney. Curated crate/box tiles only. |
-| `sprites/props/kenney-topdown-obstacles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/topdown-tanks | Yes | Author: Kenney. Curated barrels/oil/sandbags; tanks/roads omitted. |
-| `sprites/ui/idylwild-inventory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/idylwilds-inventory | Yes | Author: Idylwild. Curated 32×32 scrap/metal/food/tools icons. |
-| `sprites/ui/kenney-game-icons` | CC0 1.0 | No (welcome) | https://opengameart.org/content/game-icons | Yes | Author: Kenney. Also expansion pack; small HUD chrome subset. |
-| `sprites/ui/kenney-pixel-ui` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/pixel-ui-pack | Yes | Author: Kenney. OGA mirror: https://opengameart.org/content/pixel-ui-pack-750-assets. See `sprites/LICENSE/kenney-pixel-ui.txt`. |
-| `sprites/ui/last100-hud-png` | CC0 1.0 (derived) | No (welcome) | (derived from `oga-food-icons`, `kenney-game-icons`, `idylwild-inventory`) | Yes | 64×64 HUD PNGs for The Last 100; upstream packs are CC0. |
-| `sprites/ui/oga-food-icons` | CC0 1.0 | No (welcome) | https://opengameart.org/content/cc0-food-icons | Yes | Aggregated CC0 food/drink/element icons (AntumDeluge / Jetrel / Airos / Aldschutze). Curated handful only. |
+| `models/kaykit/adventurers` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF/GLB models + textures; character glTF under characters/ |
+| `models/kaykit/city-builder-bits` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF (+ .bin) models + atlas textures |
+| `models/kaykit/furniture-bits` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF (+ .bin) models + atlas textures |
+| `models/kaykit/prototype-bits` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF (+ .bin) models + atlas textures |
+| `models/kaykit/space-base-bits` | CC0 1.0 | No (welcome) | https://kaylousberg.itch.io/space-base-bits | Yes | Author: Kay Lousberg (KayKit). Curated glTF subset (25 models) + `spacebits_texture.png` — base modules, containers, cargo, tunnels, structures, drill, light... |
+| `models/kaykit-space` | CC0 1.0 | No (welcome) | https://kaylousberg.itch.io/space-base-bits | Yes | Author: Kay Lousberg (KayKit). Compact presentation mirror: containers A–D (+bin), cargo, lights, `spacebits_texture.png`. |
+| `models/kenney/factory-kit` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/factory-kit | Yes | Author: Kenney (www.kenney.nl). GLB models (143) + Previews PNGs (143). OBJ/FBX omitted. Total files: 291. |
+| `models/kenney/modular-space-kit` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/modular-space-kit | Yes | Author: Kenney (www.kenney.nl). GLB models (40) + Previews PNGs (40). OBJ/FBX omitted. Total files: 85. |
+| `models/kenney/nature-kit` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/nature-kit | Yes | Author: Kenney (www.kenney.nl). Curated subset (308 files): priority GLB (trees/rocks/plants/terrain) + matching Side PNGs. Full pack 330+ models not vendored. |
+| `models/kenney-factory` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/factory-kit | Yes | Author: Kenney. Curated GLB subset for The Last 100 bunker (boxes, machine, pipes, hopper, cone, cog, lever, floor button). |
+| `models/quaternius/animated-characters` | CC0 1.0 | No (welcome) | https://opengameart.org/content/animated-characters-pack | Yes | Author: Quaternius. Curated FBX character subset; full pack / Blends / OBJ omitted. |
+| `models/quaternius/modular-scifi-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Curated glTF subset (104 meshes, 229 files): bunker-relevant props, walls, columns, platforms/doors — full Standard kit ~48 MB / 190+ mod... |
+| `models/quaternius/modular-scifi-standard` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Small wall/door/crate subset only (20 glTF meshes + bins + shared textures). Full Standard kit (~1167 files) is NOT vendored. Total files... |
+| `models/quaternius/stylized-nature-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/stylized-nature-megakit | Yes | Author: Quaternius. Curated glTF nature subset (trees/bushes/rocks/plants); full Standard dump omitted. |
+| `models/rgsdev-prototype` | CC0 1.0 | No (welcome) | https://opengameart.org/content/free-3d-modular-low-poly-assets-for-prototyping | Yes | Author: RGS_Dev. Curated FBX subset (51 pieces): walls, doors, ground, ladders, pillars, railings, stairs, fences, box, cylinders, toggle — not character/sam... |
+| `sprites/characters/fry-hero` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hero-character-sprite-sheet | Yes | Author: Fry. player.png + player_full_animation.png |
+| `sprites/characters/kenney-platformer` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-characters-1-5-characters | Yes | Author: Kenney (www.kenney.nl). Player, Adventurer, Soldier pose PNGs only (limbs/vectors omitted for size) |
+| `sprites/characters/kenney-toon` | CC0 1.0 | No (welcome) | https://opengameart.org/content/toon-characters-1 | Yes | Author: Kenney (www.kenney.nl). Male/Female adventurer poses + tilesheets (HD/parts omitted) |
+| `sprites/characters/rgsdev-square` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hand-drawn-square-characters-animated-8-directions-top-down-free-cc0 | Yes | Author: rgsdev. Hero + Base Character (128×128, 8 directions) |
+| `sprites/characters/tbbk-hero-swordsman` | CC0 1.0 Universal (public domain dedication) | No (welcome) | https://opengameart.org/content/hero-swordsman | Yes | Author: tbbk. Full free zip (idle, run, jump, attack, slide, hurt/die sheets), filenames normalized to `hero_swordsman_*.png` |
+| `sprites/effects/kenney-particles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/particle-pack-80-sprites | Yes | Author: Kenney (www.kenney.nl). Curated smoke / spark / fire / flame / star / circle / slash / trace subset (full pack ~9.5 MB not vendored) |
+| `sprites/effects/kenney-particles-last100` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/effects/kenney-smoke-flash` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Sparse blackSmoke + flash frames + a few top-down tank smoke colors (full smoke pack ~13 MB not vendored) |
+| `sprites/kenney/impact-sounds` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/impact-sounds | Yes | Author: Kenney (www.kenney.nl). Metadata only — audio omitted to keep the shared library small. Fetch from kenney.nl if needed. |
+| `sprites/kenney/input-prompts` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/input-prompts | Yes | Author: Kenney (www.kenney.nl). Curated PNG subset: Keyboard & Mouse, Xbox Series, Generic, Touch, Flairs (Default+Double). OGA mirror excludes PlayStation g... |
+| `sprites/kenney/prototype-textures` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/prototype-textures | Yes | Author: Kenney (www.kenney.nl). All PNG prototype textures (81 files). Vector sources omitted. |
+| `sprites/kenney/ui-pack` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/ui-pack | Yes | Author: Kenney (www.kenney.nl). PNG sprites only (871 files). Vector/Font/Sounds omitted. |
+| `sprites/loot-items` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/props/kenney-platformer-boxes` | CC0 1.0 | No (welcome) | https://opengameart.org/content/platformer-art-complete-pack-often-updated | Yes | Author: Kenney (www.kenney.nl). Curated crate/box tiles only (`box`, `boxAlt`, `boxEmpty`, `boxItem`, `boxWarning`, `boxExplosive`) |
+| `sprites/props/kenney-topdown-obstacles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/topdown-tanks | Yes | Author: Kenney (www.kenney.nl). Curated obstacle subset only (barrels, oil spill, sandbags) — tanks/roads omitted |
+| `sprites/tiles/industrial` | CC0 1.0 (per-sheet; authors below) | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/tiles/kenney-roguelike-cave` | CC0 1.0 | No (welcome) | https://opengameart.org/content/roguelike-caves-dungeons-pack | Yes | Author: Kenney (www.kenney.nl). Full spritesheet(s) from the pack (~189 KB ZIP; underground walls/ores/doors) |
+| `sprites/tiles/rubberduck-factory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/factory-tileset | Yes | Author: rubberduck (Kenney collaborator). Full 16×16-friendly factory/pipe tilesheet (single PNG, ~54 KB) |
+| `sprites/tiles/spring-industrial-mine` | CC0 1.0 | No (welcome) | https://opengameart.org/content/industrial-mine-tileset | Yes | Author: Spring Spring. Full 32×32 JRPG-style industrial mine tilesheet |
+| `sprites/tiles/tebruno-industrial` | CC0 1.0 / Public Domain | No (welcome) | https://opengameart.org/content/industrial-tilepack | Yes | Author: tebruno99. Full 64×64 concrete floors + misc boxes sheet |
+| `sprites/ui/idylwild-inventory` | CC0 1.0 | No (welcome) | https://opengameart.org/content/idylwilds-inventory | Yes | Author: Idylwild. Curated 32x32 icons useful as scrap/metal/food/tools (ingots, ores, apple, bread, bucket, mug, pickaxe, …) |
+| `sprites/ui/kenney-game-icons` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Small black/white 2x PNG subset (power, gear, wrench, warning, coin, cpu, cloud, key, locked, pause, …) |
+| `sprites/ui/kenney-pixel-ui` | see SOURCE.md | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/ui/last100-hud-png` | CC0 1.0 (derived from upstream CC0 packs listed below) | No (welcome) | (see SOURCE.md) | Yes |  |
+| `sprites/ui/oga-food-icons` | CC0 1.0 (compiled / source packs CC0) | No (welcome) | (see SOURCE.md) | Yes | Curated handful (apple, bread, water mug, drinks, soup, takeout, elements) — not the full food-ocal tree |
 
-**Row count:** 15 packs (from `sprites/**/SOURCE.md` at index time).
+**Row count:** 40 packs (from `**/SOURCE.md` at index time; includes `models/kaykit-space`, `models/quaternius/animated-characters`, `models/quaternius/stylized-nature-megakit`).
 
 ## Restricted / non-CC0 policy
 
-Do **not** add packs that require mandatory attribution, share-alike, non-commercial clauses, or paid licenses into `runtime/assets/` unless:
+Do **not** add packs that require mandatory attribution, share-alike, non-commercial clauses, or paid licenses into `runtime/assets/` unless listed here with clear restrictions and shipping games carry credits.
 
-1. The pack is listed here with `Attribution required? = Yes` (or clearer restriction notes), and
-2. Shipping games that use it keep credits/attribution in their own credits screen / README.
+Prefer **CC0** for the shared engine library.
 
-Prefer **CC0** for the shared engine library so every Craftera game can ship commercially without per-title credit plumbing.
+## Primary bunker 3D loot paths
 
-## Empty / reserved trees
-
-| Path | Status |
+| Path | Role |
 | --- | --- |
-| `models/` | Reserved for 3D packs; `models/LICENSE/` ready. No vendored models yet. |
-| `sprites/LICENSE/` | Shared CC0 text (`CC0-1.0.txt`) + pack-specific excerpts. |
+| `models/kaykit/space-base-bits/` | KayKit FREE space base modules/containers (curated glTF) |
+| `models/kenney/factory-kit/` | Kenney Factory Kit GLB + previews (OBJ/FBX omitted) |
+| `models/kenney/modular-space-kit/` | Kenney Modular Space Kit GLB + previews |
+| `models/quaternius/modular-scifi-standard/` | Quaternius Standard — small wall/door/crate subset only |
+| `sprites/tiles/industrial/` | Curated OGA industrial 2D sheets |
+

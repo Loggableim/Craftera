@@ -6,4 +6,4 @@
 - **Mirror:** https://opengameart.org/content/modular-space-kit
 - **Pack file:** kenney_modular-space-kit_1.0.zip
 - **Downloaded:** 2026-12-02
-- **Vendored:** GLB models + Previews PNGs (84 files). OBJ/FBX omitted.
+- **Vendored:** GLB models (40) + Previews PNGs (40). OBJ/FBX omitted. Total files: 85.

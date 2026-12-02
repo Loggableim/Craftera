@@ -6,4 +6,4 @@
 - **Mirror:** https://opengameart.org/content/factory-kit
 - **Pack file:** kenney_factory-kit_3.0.zip
 - **Downloaded:** 2026-12-02
-- **Vendored:** GLB models + Previews PNGs (290 files). OBJ/FBX omitted.
+- **Vendored:** GLB models (143) + Previews PNGs (143). OBJ/FBX omitted. Total files: 291.
