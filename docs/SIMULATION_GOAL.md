@@ -29,7 +29,7 @@ The binding game-specific specification is [The Last 100 Master Game Design Goal
 - [ ] SIM-08: Build The Last 100 scenario with capacity 100, validated point-budget crew creation, separate Credits, no wages, configurable balance and player priorities; playable headless loop.
 - [ ] SIM-08A: Implement generic construction, room staffing, utility dependencies, maintenance and production/logistics; test cascading failures.
 - [ ] SIM-08B: Implement faction economy, recruitment, risky trade, hidden NPC intentions, admission and trust; test honest/dishonest deals and arrivals.
-- [ ] SIM-08C: Implement fictional defense waves, room damage, repair and resource costs; integrate playable bunker loop.
+- [ ] SIM-08C: Implement fictional defense waves, alert levels, escalating threat director, room/utility damage, sabotage, repair and resource costs; integrate playable bunker loop.
 - [ ] SIM-09: Build headless simulation harness and balance reports; run acceptance scenarios and second data pack.
 - [ ] SIM-10: Connect Godot 4 to authoritative simulation; implement playable UI and end-to-end smoke tests.
 - [ ] SIM-11: Verify mobile layout and performance; build and test Android on available device/emulator; document iOS export prerequisites and verify on macOS/Xcode when available.
@@ -46,5 +46,12 @@ Run the actual code, not mocked output. Provide reproducible commands, seed, env
 
 7. Verify no recurring salary debits, independent creation points and Credits, valid construction and utility accounting, deterministic hidden intentions, honest and dishonest trade, and attack/repair consequences.
 
+## Post-vertical-slice product gates
+- [ ] SIM-13: Implement free 1x and paid 2x/5x speed entitlements (EUR 0.99/3.99 target prices), platform purchase/restore and deterministic speed-equivalence tests; no artificial delays.
+- [ ] SIM-14: Implement local survival records and optional verified global leaderboard ranked by simulated survival duration; backend validation, replay/anti-cheat, privacy and versioned rules. Offline gameplay remains independent. No fake rankings.
+- [ ] SIM-15: Verify long-run difficulty escalation based on time and bunker strength, fair warning/recovery, meaningful defense and comparable leaderboard scores across speed settings.
+
+These are follow-on product gates, not prerequisites for the first offline engine test. The active game specification governs room simplicity, manually routed paid utility networks, flexible room assignment, talent-based learning, simple research, quality of life and Survival-only launch scope.
+
 ## Agent workflow
-Follow existing CONSISTENT_GOAL verification discipline. One SIM item per run; inspect current code and tests, implement, run static checks and relevant unit/integration tests, verify real behavior, update checkbox only with evidence, commit with SIM-xx prefix. Record blockers and dependencies; do not mark skipped work complete. If Godot/SDK/Xcode unavailable, continue independent headless work and explicitly leave platform gate open. Do not delete existing platform code or change its goals silently. No fake UI, test counts or release claims. Stop after acceptance gates and summarize remaining risks.
+Follow existing CONSISTENT_GOAL verification discipline. One SIM item per run; inspect current code and tests, implement, run static checks and relevant unit/integration tests, verify real behavior, update checkbox only with evidence, commit with SIM-xx prefix. Record blockers and dependencies; do not mark skipped work complete. If Godot/SDK/Xcode unavailable, continue independent headless work and explicitly leave platform gate open. Do not delete existing platform code or change its goals silently. No fake UI, test counts or release claims. At the first offline acceptance gate, summarize results and blockers before proceeding to follow-on product gates in order; stop after all applicable gates and summarize remaining risks.
