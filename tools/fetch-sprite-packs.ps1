@@ -87,13 +87,45 @@ $downloads = @(
     Id = 'idylwild-inventory'
     Url = 'https://opengameart.org/sites/default/files/idylwilds_inventory.zip'
     Out = 'idylwilds_inventory.zip'
+  },
+  # Kenney loot packs (vendored under sprites/kenney/ and models/kenney/)
+  @{
+    Id = 'kenney-factory-kit'
+    Url = 'https://opengameart.org/sites/default/files/kenney_factory-kit_3.0.zip'
+    Out = 'kenney_factory-kit_3.0.zip'
+  },
+  @{
+    Id = 'kenney-modular-space-kit'
+    Url = 'https://opengameart.org/sites/default/files/kenney_modular-space-kit_1.0.zip'
+    Out = 'kenney_modular-space-kit_1.0.zip'
+  },
+  @{
+    Id = 'kenney-ui-pack'
+    Url = 'https://opengameart.org/sites/default/files/kenney_ui-pack.zip'
+    Out = 'kenney_ui-pack.zip'
+  },
+  @{
+    Id = 'kenney-input-prompts'
+    Url = 'https://opengameart.org/sites/default/files/kenney_input-prompts_1.zip'
+    Out = 'kenney_input-prompts_1.zip'
+  },
+  @{
+    Id = 'kenney-prototype-textures'
+    Url = 'https://opengameart.org/sites/default/files/kenney_prototypeTextures.zip'
+    Out = 'kenney_prototypeTextures.zip'
+  },
+  @{
+    Id = 'kenney-nature-kit'
+    Url = 'https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip'
+    Out = 'Nature_Kit_2.1.zip'
   }
+  # Impact Sounds: metadata-only stub under sprites/kenney/impact-sounds/ (fetch audio from https://kenney.nl/assets/impact-sounds)
 )
 
 foreach ($d in $downloads) {
   $dest = Join-Path $tmp $d.Out
   Write-Host "Fetching $($d.Id) ..."
-  & curl.exe -L --fail --retry 3 --connect-timeout 30 --max-time 180 -o $dest $d.Url
+  & curl.exe -L --fail --retry 3 --connect-timeout 30 --max-time 300 -o $dest $d.Url
   if ($LASTEXITCODE -ne 0) {
     Write-Warning "Failed $($d.Id) from $($d.Url)"
     continue
@@ -103,5 +135,5 @@ foreach ($d in $downloads) {
 
 Write-Host ""
 Write-Host "Downloads in $tmp"
-Write-Host "Curated vendored copies live under runtime/assets/sprites/{characters,props,ui,effects}/ — merge manually after review."
-Write-Host "Blocked / not automated: SpriteCanvas free ZIPs (no stable card-free direct URL)."
+Write-Host "Curated vendored copies live under runtime/assets/sprites/{characters,props,ui,effects,kenney}/ and runtime/assets/models/kenney/ — merge manually after review."
+Write-Host "Blocked / not automated: SpriteCanvas free ZIPs (no stable card-free direct URL); Kenney Impact Sounds audio (metadata stub only)."
