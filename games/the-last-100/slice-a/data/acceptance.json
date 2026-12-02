@@ -44,12 +44,18 @@
       {
         "id": "stabilize-air",
         "order": 3,
-        "unlocks": ["room.ventilation", "system.air-network"]
+        "unlocks": [
+          "room.ventilation",
+          "system.air-network",
+          "system.scavenge",
+          "mission.ruin-crawl",
+          "mission.cache-crack"
+        ]
       },
       {
         "id": "stabilize-food",
         "order": 4,
-        "unlocks": ["room.hydroponics", "room.canteen"]
+        "unlocks": ["room.hydroponics", "room.canteen", "mission.scavenge-sweep"]
       },
       {
         "id": "assign-labor",
@@ -59,7 +65,13 @@
       {
         "id": "construct-room",
         "order": 6,
-        "unlocks": ["room.workshop", "room.clinic", "room.security"]
+        "unlocks": [
+          "room.workshop",
+          "room.clinic",
+          "room.security",
+          "room.storage",
+          "system.expand-bay"
+        ]
       },
       {
         "id": "teach-novice",

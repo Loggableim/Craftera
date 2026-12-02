@@ -172,6 +172,9 @@ function rewardCanon(reward) {
   if (reward.kind === 'resource') {
     return `resource:${reward.resource}:${reward.amount}`;
   }
+  if (reward.kind === 'item') {
+    return `item:${reward.itemId || ''}:${reward.conditionId || ''}:${reward.instanceId || ''}`;
+  }
   return `infra:${reward.tag}:${reward.reduction}:${reward.assetId || ''}:${reward.edgeId || ''}`;
 }
 
