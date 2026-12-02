@@ -313,3 +313,21 @@ offset_bottom = 476.0
 auto_translate_mode = 2
 text = "Incident"
 tooltip_text = "Opens the consequential event choice panel. Tags are presentation-only — appliedToKernel false."
+
+[node name="LootButton" type="Button" parent="ScavengeDemo"]
+offset_left = 16.0
+offset_top = 484.0
+offset_right = 220.0
+offset_bottom = 532.0
+auto_translate_mode = 2
+text = "Loot"
+tooltip_text = "Opens the loot inventory panel (conditioned item icons). Presentation only — appliedToKernel false."
+
+[node name="ExpandButton" type="Button" parent="ScavengeDemo"]
+offset_left = 16.0
+offset_top = 540.0
+offset_right = 220.0
+offset_bottom = 588.0
+auto_translate_mode = 2
+text = "Expand"
+tooltip_text = "Spend looted materials to expand dim bays. Presentation only — appliedToKernel false."

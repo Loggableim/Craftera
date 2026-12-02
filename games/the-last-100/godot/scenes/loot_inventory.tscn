@@ -1,0 +1,106 @@
+[gd_scene load_steps=3 format=3]
+
+; Presentation loot inventory. Conditioned item cards from Last100RunState.
+; Close returns to the bunker. Not kernel authority.
+
+[ext_resource type="Script" path="res://scripts/loot_inventory.gd" id="1_inv"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="LootInventory" type="Control"]
+custom_minimum_size = Vector2(360, 320)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_inv")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101961, 0.109804, 0.117647, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 20
+text = "Loot inventory"
+
+[node name="Status" type="Label" parent="Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "0 items · conditioned loot"
+
+[node name="FilterScroll" type="ScrollContainer" parent="Margin/Column"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="FilterRow" type="HBoxContainer" parent="Margin/Column/FilterScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ItemGrid" type="GridContainer" parent="Margin/Column/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="Honesty" type="Label" parent="Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+text = "Loot inventory — presentation only · appliedToKernel false"
+tooltip_text = "Shows Last100RunState.itemInstances (or stub sample rolls). Does not write the kernel."
+
+[node name="CloseBar" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CloseButton" type="Button" parent="Margin/Column/CloseBar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+text = "Close — Bunker cutaway"
+tooltip_text = "Return to the bunker cutaway. Does not write the kernel."
+
+[connection signal="pressed" from="Margin/Column/CloseBar/CloseButton" to="." method="_on_close_pressed"]

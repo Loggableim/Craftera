@@ -1,0 +1,15 @@
+# Loot item sprites
+
+Generated industrial-miniature icons for the loot catalog (`content/loot-items.json`).
+
+- **Base icons:** `<category>/<item>.png` (64×64)
+- **Condition variants:** `<category>/conditions/<item>__{poor|good|top|ultrarare}.png`
+- **Atlases:** `_atlases/<category>.png` (10 icons per row)
+
+Regenerate:
+
+```text
+python games/the-last-100/godot/assets/loot/items/_gen_item_sprites.py
+```
+
+Also mirrors into `runtime/assets/sprites/loot-items/` for other Craftera games.

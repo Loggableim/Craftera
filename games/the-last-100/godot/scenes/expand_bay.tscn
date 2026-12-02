@@ -1,0 +1,102 @@
+[gd_scene load_steps=3 format=3]
+
+; Presentation bay expand panel.
+; Spend looted materials to light dim expandable bays. Not kernel authority.
+; Reachable from bunker ScavengeDemo column as Expand.
+
+[ext_resource type="Script" path="res://scripts/expand_bay.gd" id="1_expand"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="ExpandBay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("2_theme")
+script = ExtResource("1_expand")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0784314, 0.0823529, 0.0862745, 0.92)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 480)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Column" type="VBoxContainer" parent="Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 22
+text = "Expand bay"
+tooltip_text = "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."
+
+[node name="BagSummary" type="Label" parent="Center/Panel/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
+theme_override_font_sizes/font_size = 12
+text = "Bag: —"
+tooltip_text = "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."
+
+[node name="Rooms" type="VBoxContainer" parent="Center/Panel/Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Status" type="Label" parent="Center/Panel/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+text = "Pick a bay. Spend is presentation-only — appliedToKernel false."
+
+[node name="ContinueButton" type="Button" parent="Center/Panel/Margin/Column"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+auto_translate_mode = 2
+text = "Continue — Bunker"
+tooltip_text = "Returns to the bunker cutaway and applies bay progress. Spend is presentation-only — appliedToKernel false."
+
+[node name="Honesty" type="Label" parent="Center/Panel/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
+theme_override_font_sizes/font_size = 11
+text = "appliedToKernel false — display only"
+tooltip_text = "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."

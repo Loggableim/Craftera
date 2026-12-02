@@ -7,12 +7,40 @@ extends Node3D
 const DECK_PULSE_LOW := 0.88
 const DECK_PULSE_HIGH := 1.08
 const DECK_PULSE_SECONDS := 3.6
+const RUN_STATE_PATH := "user://last100_run_state.json"
+const RUN_STATE_SCRIPT := "res://scripts/run_state.gd"
 
 
 func _ready() -> void:
 	_start_deck_warm_pulse()
 	# Sparse starter core vs expandable empty bays (content startingPresent).
+	# Presentation Expand / run bag lights loot-funded built rooms on return.
 	Last100BunkerBayState.apply_starter_bays(self)
+	_apply_run_state_bay_progress()
+
+
+func _apply_run_state_bay_progress() -> void:
+	var built: Array = _load_built_room_ids()
+	if not built.is_empty():
+		apply_bay_progress(built)
+
+
+func _load_built_room_ids() -> Array:
+	if ClassDB.class_exists("Last100RunState") or ResourceLoader.exists(RUN_STATE_SCRIPT):
+		Last100RunState.ensure_loaded()
+		return Last100RunState.built_room_ids.duplicate()
+	if not FileAccess.file_exists(RUN_STATE_PATH):
+		return []
+	var file := FileAccess.open(RUN_STATE_PATH, FileAccess.READ)
+	if file == null:
+		return []
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary:
+		var built: Variant = (parsed as Dictionary).get("builtRoomIds", [])
+		if built is Array:
+			return built as Array
+	return []
 
 
 func _start_deck_warm_pulse() -> void:
