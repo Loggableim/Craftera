@@ -7,9 +7,8 @@ const DEFAULT_SEED := "11"
 const CLOSE_LABEL := "Close — Bunker cutaway"
 const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
-const COLOR_OK := Color(0.45, 0.78, 0.45, 1)
-const COLOR_BAD := Color(0.85, 0.4, 0.35, 1)
-const COLOR_SUGGEST := Color(0.95, 0.82, 0.35, 1)
+const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
+const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
 
 @onready var status_label: Label = $Margin/Column/Status
 @onready var progress_label: Label = $Margin/Column/Progress
@@ -25,6 +24,8 @@ var _state: Dictionary = {}
 var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _last_flash: String = "neutral"
+var _last_outcome_line: String = ""
+var flash_rect: ColorRect
 
 
 func _ready() -> void:
@@ -32,10 +33,12 @@ func _ready() -> void:
 	_state = Last100CacheCrackRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
+	_last_outcome_line = ""
 	_disable_auto_translate()
 	if reward_label:
 		reward_label.text = "5 dials (0–3). Match the published code. Parts/electronics grants are presentation-only — appliedToKernel false."
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
+	flash_rect = Last100PresentationJuice.ensure_feedback_flash(self)
 	_set_play_enabled(true)
 	_refresh()
 
@@ -106,6 +109,8 @@ func _submit(input: Dictionary) -> void:
 		return
 	_state = Last100CacheCrackRules.apply_input(_state, input)
 	_last_flash = _flash_from_last_resolution()
+	_last_outcome_line = "HIT" if _last_flash == "ok" else "MISS"
+	Last100PresentationJuice.play_feedback_flash(self, flash_rect, _last_flash)
 	if int(_state.get("step", 0)) >= int(_state.get("timeLimit", 5)):
 		_finish_round()
 	else:
@@ -132,19 +137,24 @@ func _refresh() -> void:
 	_apply_status_color()
 	_update_progress_counts()
 	if _finished:
-		status_label.text = "Cache Crack complete · 0 dials remaining. Close returns to the bunker cutaway."
+		var prefix: String = ("%s · " % _last_outcome_line) if _last_outcome_line != "" else ""
+		status_label.text = "%sCache Crack complete · 0 dials remaining. Close returns to the bunker cutaway." % prefix
 		_clear_value_highlight()
 		return
 	var step: int = int(_state.get("step", 0))
 	var limit: int = int(_state.get("timeLimit", 5))
 	var remaining: int = maxi(limit - step, 0)
 	var target: int = Last100CacheCrackRules.current_target(_state)
-	status_label.text = "Dial %s/%s · %s remaining — target %s. Set that value or Confirm early." % [
+	var body: String = "Dial %s/%s · %s remaining — target %s ★. Set that value or Confirm early." % [
 		str(step + 1),
 		str(limit),
 		str(remaining),
 		str(target),
 	]
+	if _last_outcome_line != "":
+		status_label.text = "%s · %s" % [_last_outcome_line, body]
+	else:
+		status_label.text = body
 	_highlight_suggested_value(target)
 
 
@@ -176,25 +186,22 @@ func _highlight_suggested_value(target: int) -> void:
 		if button == null:
 			continue
 		_bind_value_caption(button, i)
-		if i == target and not _finished:
-			button.text = "Set %s ★" % str(i)
-			button.modulate = COLOR_SUGGEST
+		var is_suggested: bool = i == target and not _finished
+		if is_suggested:
+			button.text = "→ Set %s ★" % str(i)
 			button.tooltip_text = "Suggested: set dial to %s (published target). Presentation scoring only." % str(i)
-		else:
-			button.modulate = Color(1, 1, 1, 1)
+		Last100PresentationJuice.mark_suggested_button(button, is_suggested, true)
 	if confirm_button:
-		confirm_button.modulate = Color(1, 1, 1, 1)
+		Last100PresentationJuice.mark_suggested_button(confirm_button, false, true)
 
 
 func _clear_value_highlight() -> void:
-	var buttons: Array[Button] = [value0_button, value1_button, value2_button, value3_button]
-	for i in range(buttons.size()):
-		var button: Button = buttons[i]
+	var buttons: Array = [value0_button, value1_button, value2_button, value3_button, confirm_button]
+	for i in range(4):
+		var button: Button = buttons[i] as Button
 		if button:
 			_bind_value_caption(button, i)
-			button.modulate = Color(1, 1, 1, 1)
-	if confirm_button:
-		confirm_button.modulate = Color(1, 1, 1, 1)
+	Last100PresentationJuice.clear_suggested_buttons(buttons)
 
 
 func _flash_from_last_resolution() -> String:

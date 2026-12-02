@@ -1,11 +1,20 @@
 class_name Last100PresentationJuice
 extends RefCounted
-## Presentation-only reward / HUD juice for the Slice A early loop.
-## Charcoal + gold flashes. No kernel writes.
+## Presentation-only reward / HUD / mini-game juice for the Slice A early loop.
+## Charcoal + gold flashes. No kernel writes. Does not own daily-goals logic.
+
 
 const GOLD := Last100ThemeTokens.GOLD
 const GOLD_TEXT := Last100ThemeTokens.GOLD_TEXT
 const CHARCOAL := Last100ThemeTokens.CHARCOAL
+const FLASH_OK := Last100ThemeTokens.FEEDBACK_FLASH_OK
+const FLASH_BAD := Last100ThemeTokens.FEEDBACK_FLASH_BAD
+const FLASH_HAZARD := Last100ThemeTokens.FEEDBACK_FLASH_HAZARD
+const SUGGEST_GLOW := Last100ThemeTokens.FEEDBACK_SUGGEST_GLOW
+const SUGGEST := Last100ThemeTokens.FEEDBACK_SUGGEST
+const DIM := Last100ThemeTokens.FEEDBACK_DIM
+const FLASH_PEAK := Last100ThemeTokens.FEEDBACK_FLASH_PEAK_MS
+const FLASH_FADE := Last100ThemeTokens.FEEDBACK_FLASH_FADE_MS
 
 
 static func attach_press_scale(button: BaseButton, press_scale: float = 0.94) -> void:
@@ -50,22 +59,29 @@ static func play_reward_sting(host: Node, reward_label: CanvasItem = null, resul
 		return
 	var mats_line: String = _mats_label(result)
 	var streak: int = Last100PresentationGoals.streak()
-	if reward_label is Control:
-		_sting_modulate(host, reward_label as CanvasItem)
-	elif host is CanvasItem:
-		_sting_modulate(host, host as CanvasItem)
+	var target: CanvasItem = reward_label if reward_label != null else (host as CanvasItem)
+	if target:
+		_sting_modulate_and_scale(host, target)
 	if mats_line != "":
 		spawn_floating_label(host, mats_line, GOLD_TEXT)
 	if streak > 1:
 		spawn_floating_label(host, "Streak %s" % str(streak), GOLD, Vector2(0, 28))
 
 
-static func _sting_modulate(host: Node, target: CanvasItem) -> void:
+static func _sting_modulate_and_scale(host: Node, target: CanvasItem) -> void:
 	if target == null:
 		return
 	var tween: Tween = host.create_tween()
-	tween.tween_property(target, "modulate", Color(1.15, 1.05, 0.72, 1.0), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(target, "modulate", Color(1, 1, 1, 1), 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.set_parallel(true)
+	tween.tween_property(target, "modulate", Color(1.2, 1.08, 0.7, 1.0), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if target is Control:
+		var control: Control = target as Control
+		control.pivot_offset = control.size * 0.5
+		tween.tween_property(control, "scale", Vector2(1.08, 1.08), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.set_parallel(false)
+	tween.tween_property(target, "modulate", Color(1, 1, 1, 1), 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if target is Control:
+		tween.parallel().tween_property(target as Control, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 static func spawn_floating_label(host: Node, text: String, color: Color = GOLD_TEXT, offset: Vector2 = Vector2.ZERO) -> void:
@@ -110,7 +126,86 @@ static func pulse_alert_strip(shell_or_hud: Node) -> void:
 	tween.tween_property(strip, "modulate", base, 0.35)
 
 
+## Stronger hit/miss/hazard screen flash; alpha peaks then fades so HUD stays readable.
+static func play_feedback_flash(host: Node, flash_rect: ColorRect, kind: String) -> Tween:
+	if host == null or flash_rect == null:
+		return null
+	var tint: Color = Color(1, 1, 1, 0)
+	match kind:
+		"ok", "success", "hit":
+			tint = FLASH_OK
+		"hazard", "warn":
+			tint = FLASH_HAZARD
+		"bad", "miss", "fail":
+			tint = FLASH_BAD
+		_:
+			return null
+	var peak: float = tint.a
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash_rect.color = Color(tint.r, tint.g, tint.b, 0.0)
+	var prior: Variant = flash_rect.get_meta("last100_flash_tween", null)
+	if prior is Tween and (prior as Tween).is_valid():
+		(prior as Tween).kill()
+	var tween: Tween = host.create_tween()
+	flash_rect.set_meta("last100_flash_tween", tween)
+	tween.tween_property(flash_rect, "color:a", peak, FLASH_PEAK).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(flash_rect, "color:a", 0.0, FLASH_FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	return tween
+
+
+## Ensure a full-bleed FeedbackFlash ColorRect exists (for demos without one in the .tscn).
+static func ensure_feedback_flash(host: Control) -> ColorRect:
+	if host == null:
+		return null
+	var existing: ColorRect = host.get_node_or_null("FeedbackFlash") as ColorRect
+	if existing:
+		existing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return existing
+	var flash := ColorRect.new()
+	flash.name = "FeedbackFlash"
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.color = Color(1, 1, 1, 0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	flash.grow_vertical = Control.GROW_DIRECTION_BOTH
+	host.add_child(flash)
+	host.move_child(flash, 1 if host.get_child_count() > 1 else 0)
+	return flash
+
+
+## Mark the suggested action with a bright gold glow + light pulse; dim siblings.
+static func mark_suggested_button(button: BaseButton, suggested: bool, dim_when_idle: bool = true) -> void:
+	if button == null:
+		return
+	var prior: Variant = button.get_meta("last100_suggest_tween", null)
+	if prior is Tween and (prior as Tween).is_valid():
+		(prior as Tween).kill()
+	button.set_meta("last100_suggest_tween", null)
+	button.pivot_offset = button.size * 0.5
+	if suggested:
+		button.modulate = SUGGEST_GLOW
+		button.scale = Vector2(1.04, 1.04)
+		var tween: Tween = button.create_tween()
+		button.set_meta("last100_suggest_tween", tween)
+		tween.set_loops()
+		tween.tween_property(button, "modulate", SUGGEST, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(button, "modulate", SUGGEST_GLOW, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		button.modulate = DIM if dim_when_idle else Color(1, 1, 1, 1)
+		button.scale = Vector2.ONE
+
+
+static func clear_suggested_buttons(buttons: Array) -> void:
+	for item in buttons:
+		if item is BaseButton:
+			mark_suggested_button(item as BaseButton, false, false)
+
+
 static func _mats_label(result: Dictionary) -> String:
+	## Prefer the session bag delta after record_finish → apply_minigame_result.
+	var from_state: String = Last100RunState.last_mats_gained_line()
+	if from_state.strip_edges() != "":
+		return from_state
 	var rewards_raw: Variant = result.get("rewards", [])
 	var rewards: Array = rewards_raw if rewards_raw is Array else []
 	var total: int = 0
@@ -143,6 +238,5 @@ static func _mats_label(result: Dictionary) -> String:
 	if bits.is_empty():
 		return ""
 	if total > 0 and not ("+mats" in bits):
-		# Prefer a short mats sting when any resource grant landed.
 		return "+mats · " + " ".join(bits)
 	return " ".join(bits)

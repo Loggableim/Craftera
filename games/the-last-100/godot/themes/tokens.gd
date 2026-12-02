@@ -51,13 +51,18 @@ const ALERT_CAUTION := UTILITY_POWER
 const ALERT_CRITICAL := UTILITY_HEALTH
 
 ## Mini-game feedback (presentation demos only; no kernel meaning).
+## Flash alphas stay translucent so phone-landscape HUD text remains readable.
 const FEEDBACK_OK := Color("73c759")
 const FEEDBACK_BAD := Color("d96659")
 const FEEDBACK_HAZARD := Color("e0a03a")
 const FEEDBACK_SUGGEST := Color("f2d15a")
-const FEEDBACK_FLASH_OK := Color(0.28, 0.72, 0.32, 0.28)
-const FEEDBACK_FLASH_BAD := Color(0.78, 0.28, 0.22, 0.32)
-const FEEDBACK_FLASH_HAZARD := Color(0.86, 0.58, 0.18, 0.34)
+const FEEDBACK_SUGGEST_GLOW := Color(1.18, 1.08, 0.55, 1)
+const FEEDBACK_DIM := Color(0.68, 0.68, 0.7, 1)
+const FEEDBACK_FLASH_OK := Color(0.32, 0.82, 0.36, 0.46)
+const FEEDBACK_FLASH_BAD := Color(0.86, 0.3, 0.24, 0.5)
+const FEEDBACK_FLASH_HAZARD := Color(0.92, 0.62, 0.2, 0.48)
+const FEEDBACK_FLASH_PEAK_MS := 0.08
+const FEEDBACK_FLASH_FADE_MS := 0.36
 const TOUCH_ACTION_SIZE := Vector2(48, 56)
 
 const ICONS := {

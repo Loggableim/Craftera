@@ -9,10 +9,6 @@ const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
 const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
-const COLOR_SUGGEST := Last100ThemeTokens.FEEDBACK_SUGGEST
-const COLOR_IDLE := Color(1, 1, 1, 1)
-const FLASH_OK := Last100ThemeTokens.FEEDBACK_FLASH_OK
-const FLASH_BAD := Last100ThemeTokens.FEEDBACK_FLASH_BAD
 const NEEDLE_MIN := -100
 const NEEDLE_MAX := 100
 
@@ -31,7 +27,6 @@ var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _last_flash: String = "neutral"
 var _last_outcome_line: String = ""
-var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -50,9 +45,7 @@ func _ready() -> void:
 		needle_bar.max_value = float(NEEDLE_MAX - NEEDLE_MIN)
 		needle_bar.show_percentage = false
 		needle_bar.custom_minimum_size = Vector2(0, 32)
-	if flash_rect:
-		flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		flash_rect.color = Color(1, 1, 1, 0)
+	flash_rect = Last100PresentationJuice.ensure_feedback_flash(self)
 	_set_play_enabled(true)
 	_refresh()
 
@@ -184,31 +177,29 @@ func _refresh() -> void:
 func _highlight_suggested_nudge(drift: int, needle: int) -> void:
 	if down_button:
 		down_button.text = "Nudge −1"
-		down_button.modulate = COLOR_IDLE
 	if hold_button:
 		hold_button.text = "Hold 0"
-		hold_button.modulate = COLOR_IDLE
 	if up_button:
 		up_button.text = "Nudge +1"
-		up_button.modulate = COLOR_IDLE
 	if _finished:
+		Last100PresentationJuice.clear_suggested_buttons([down_button, hold_button, up_button])
 		return
 	var suggested: int = _suggested_direction(drift, needle)
+	Last100PresentationJuice.mark_suggested_button(down_button, suggested == -1, true)
+	Last100PresentationJuice.mark_suggested_button(hold_button, suggested == 0, true)
+	Last100PresentationJuice.mark_suggested_button(up_button, suggested == 1, true)
 	match suggested:
 		-1:
 			if down_button:
 				down_button.text = "→ Nudge −1 ★"
-				down_button.modulate = COLOR_SUGGEST
 				down_button.tooltip_text = "Suggested: nudge down against next drift %+d." % drift
 		0:
 			if hold_button:
 				hold_button.text = "→ Hold 0 ★"
-				hold_button.modulate = COLOR_SUGGEST
 				hold_button.tooltip_text = "Suggested: hold; next drift %+d keeps the needle nearer green." % drift
 		1:
 			if up_button:
 				up_button.text = "→ Nudge +1 ★"
-				up_button.modulate = COLOR_SUGGEST
 				up_button.tooltip_text = "Suggested: nudge up against next drift %+d." % drift
 
 
@@ -253,21 +244,7 @@ func _needle_in_green(needle: int) -> bool:
 
 
 func _play_flash(kind: String) -> void:
-	if flash_rect == null:
-		return
-	var tint: Color = Color(1, 1, 1, 0)
-	match kind:
-		"ok":
-			tint = FLASH_OK
-		"bad":
-			tint = FLASH_BAD
-		_:
-			return
-	if _flash_tween and _flash_tween.is_valid():
-		_flash_tween.kill()
-	flash_rect.color = tint
-	_flash_tween = create_tween()
-	_flash_tween.tween_property(flash_rect, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Last100PresentationJuice.play_feedback_flash(self, flash_rect, kind)
 
 
 func _apply_status_color() -> void:

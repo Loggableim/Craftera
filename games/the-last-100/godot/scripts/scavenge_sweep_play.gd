@@ -12,12 +12,6 @@ const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
 const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
 const COLOR_HAZARD := Last100ThemeTokens.FEEDBACK_HAZARD
-const COLOR_SUGGEST := Last100ThemeTokens.FEEDBACK_SUGGEST
-const COLOR_IDLE := Color(1, 1, 1, 1)
-const FLASH_OK := Last100ThemeTokens.FEEDBACK_FLASH_OK
-const FLASH_BAD := Last100ThemeTokens.FEEDBACK_FLASH_BAD
-const FLASH_HAZARD := Last100ThemeTokens.FEEDBACK_FLASH_HAZARD
-
 @onready var status_label: Label = $Margin/Column/Status
 @onready var progress_label: Label = $Margin/Column/Progress
 @onready var reward_label: Label = $Margin/Column/Reward
@@ -33,7 +27,6 @@ var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _last_flash: String = "neutral"
 var _last_outcome_line: String = ""
-var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -47,9 +40,7 @@ func _ready() -> void:
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_preview("scavenge-sweep")
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
-	if flash_rect:
-		flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		flash_rect.color = Color(1, 1, 1, 0)
+	flash_rect = Last100PresentationJuice.ensure_feedback_flash(self)
 	_set_play_enabled(true)
 	_refresh()
 
@@ -234,25 +225,22 @@ func _highlight_suggested_lane(lane: int) -> void:
 		if button == null:
 			continue
 		_bind_lane_caption(button, i)
-		if i == lane and not _finished:
+		var is_suggested: bool = i == lane and not _finished
+		if is_suggested:
 			button.text = "→ Sweep lane %s ★" % str(i)
-			button.modulate = COLOR_SUGGEST
 			button.tooltip_text = "Suggested: sweep lane %s (current spawn). Presentation scoring only." % str(i)
-		else:
-			button.modulate = COLOR_IDLE
+		Last100PresentationJuice.mark_suggested_button(button, is_suggested, true)
 	if pass_button:
-		pass_button.modulate = COLOR_IDLE
+		Last100PresentationJuice.mark_suggested_button(pass_button, false, true)
 
 
 func _clear_lane_highlight() -> void:
-	var buttons: Array[Button] = [lane0_button, lane1_button, lane2_button]
-	for i in range(buttons.size()):
-		var button: Button = buttons[i]
+	var buttons: Array = [lane0_button, lane1_button, lane2_button, pass_button]
+	for i in range(3):
+		var button: Button = buttons[i] as Button
 		if button:
 			_bind_lane_caption(button, i)
-			button.modulate = COLOR_IDLE
-	if pass_button:
-		pass_button.modulate = COLOR_IDLE
+	Last100PresentationJuice.clear_suggested_buttons(buttons)
 
 
 func _flash_from_last_resolution() -> String:
@@ -305,23 +293,7 @@ func _signed_points(points: int) -> String:
 
 
 func _play_flash(kind: String) -> void:
-	if flash_rect == null:
-		return
-	var tint: Color = Color(1, 1, 1, 0)
-	match kind:
-		"ok":
-			tint = FLASH_OK
-		"hazard":
-			tint = FLASH_HAZARD
-		"bad":
-			tint = FLASH_BAD
-		_:
-			return
-	if _flash_tween and _flash_tween.is_valid():
-		_flash_tween.kill()
-	flash_rect.color = tint
-	_flash_tween = create_tween()
-	_flash_tween.tween_property(flash_rect, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Last100PresentationJuice.play_feedback_flash(self, flash_rect, kind)
 
 
 func _apply_status_color() -> void:

@@ -9,12 +9,9 @@ const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
 const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
-const COLOR_SUGGEST := Last100ThemeTokens.FEEDBACK_SUGGEST
 const COLOR_CONNECTED := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_REMAINING := Color(1, 1, 1, 1)
 const COLOR_WRONG := Color(0.7, 0.45, 0.4, 1)
-const FLASH_OK := Last100ThemeTokens.FEEDBACK_FLASH_OK
-const FLASH_BAD := Last100ThemeTokens.FEEDBACK_FLASH_BAD
 
 @onready var status_label: Label = $Margin/Column/Status
 @onready var reward_label: Label = $Margin/Column/Reward
@@ -29,7 +26,6 @@ var _seed: String = DEFAULT_SEED
 var _link_buttons: Array[Button] = []
 var _last_flash: String = "neutral"
 var _last_outcome_line: String = ""
-var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -43,9 +39,7 @@ func _ready() -> void:
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_preview("pipe-patch")
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
-	if flash_rect:
-		flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		flash_rect.color = Color(1, 1, 1, 0)
+	flash_rect = Last100PresentationJuice.ensure_feedback_flash(self)
 	_build_link_buttons()
 	_refresh()
 
@@ -175,25 +169,27 @@ func _sync_link_button_states() -> void:
 		var was_attempted: bool = attempted.find(key) >= 0
 		var was_connected: bool = connected.find(key) >= 0
 		if was_connected:
+			Last100PresentationJuice.mark_suggested_button(button, false, false)
 			button.text = "Connected %s — %s" % [from_node, to_node]
 			button.modulate = COLOR_CONNECTED
 			button.tooltip_text = "Already connected. Counts toward the inlet→outlet chain."
 			button.disabled = true
 		elif was_attempted:
+			Last100PresentationJuice.mark_suggested_button(button, false, false)
 			button.text = "Wrong %s — %s" % [from_node, to_node]
 			button.modulate = COLOR_WRONG
 			button.tooltip_text = "Wrong link. Attempt used."
 			button.disabled = true
 		elif key == suggested_key:
 			button.text = "→ Connect %s — %s ★" % [from_node, to_node]
-			button.modulate = COLOR_SUGGEST
 			button.tooltip_text = "Suggested next link on the inlet→outlet chain. Presentation scoring only."
 			button.disabled = _finished
+			Last100PresentationJuice.mark_suggested_button(button, true, false)
 		else:
 			button.text = "Connect %s — %s" % [from_node, to_node]
-			button.modulate = COLOR_REMAINING
 			button.tooltip_text = "Remaining candidate. Presentation scoring only."
 			button.disabled = _finished
+			Last100PresentationJuice.mark_suggested_button(button, false, true)
 
 
 func _suggested_link_key() -> String:
@@ -292,21 +288,7 @@ func _link_key(from_node: String, to_node: String) -> String:
 
 
 func _play_flash(kind: String) -> void:
-	if flash_rect == null:
-		return
-	var tint: Color = Color(1, 1, 1, 0)
-	match kind:
-		"ok":
-			tint = FLASH_OK
-		"bad":
-			tint = FLASH_BAD
-		_:
-			return
-	if _flash_tween and _flash_tween.is_valid():
-		_flash_tween.kill()
-	flash_rect.color = tint
-	_flash_tween = create_tween()
-	_flash_tween.tween_property(flash_rect, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Last100PresentationJuice.play_feedback_flash(self, flash_rect, kind)
 
 
 func _apply_status_color() -> void:

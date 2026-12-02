@@ -55,6 +55,8 @@ static var streak: int = 0
 static var best_streak: int = 0
 static var goals_rotation: int = 0
 static var goals_completed: Dictionary = {}
+## Session-only delta from the latest mini-game finish (not persisted).
+static var last_mats_gained: Dictionary = {}
 static var _loaded: bool = false
 
 
@@ -91,6 +93,7 @@ static func reset() -> void:
 	best_streak = 0
 	goals_rotation = 0
 	goals_completed = {}
+	last_mats_gained = {}
 	_loaded = true
 
 
@@ -270,6 +273,7 @@ static func apply_minigame_result(result: Dictionary) -> void:
 	ensure_loaded()
 	if result.is_empty():
 		return
+	last_mats_gained = {}
 	var rewards_raw: Variant = result.get("rewards", [])
 	var rewards: Array = rewards_raw if rewards_raw is Array else []
 	for reward_item in rewards:
@@ -280,6 +284,8 @@ static func apply_minigame_result(result: Dictionary) -> void:
 			continue
 		var resource: String = str(reward.get("resource", ""))
 		var amount: int = int(reward.get("amount", 0))
+		if amount > 0 and MATERIAL_KEYS.has(resource):
+			last_mats_gained[resource] = int(last_mats_gained.get(resource, 0)) + amount
 		add_material(resource, amount)
 	var drops_raw: Variant = result.get("itemDrops", [])
 	if drops_raw is Array:
@@ -292,6 +298,42 @@ static func apply_minigame_result(result: Dictionary) -> void:
 		flags["flag.raid-fought"] = true
 	bump_streak(int(result.get("score", 0)) > 0)
 	save()
+
+
+## Short end-screen sting line for mats gained this finish (session bag only).
+static func last_mats_gained_line() -> String:
+	ensure_loaded()
+	if last_mats_gained.is_empty():
+		return ""
+	var bits: PackedStringArray = PackedStringArray()
+	var total: int = 0
+	for key in MATERIAL_KEYS:
+		var amount: int = int(last_mats_gained.get(key, 0))
+		if amount <= 0:
+			continue
+		total += amount
+		match key:
+			"spare-parts":
+				bits.append("+scrap %s" % str(amount))
+			"construction-material":
+				bits.append("+mats %s" % str(amount))
+			"food":
+				bits.append("+food %s" % str(amount))
+			"fuel":
+				bits.append("+fuel %s" % str(amount))
+			"ammunition":
+				bits.append("+ammo %s" % str(amount))
+			"electronics":
+				bits.append("+parts %s" % str(amount))
+			"gold":
+				bits.append("+gold %s" % str(amount))
+			_:
+				bits.append("+%s %s" % [key, str(amount)])
+	if bits.is_empty():
+		return ""
+	if total > 0:
+		return "+mats · " + " · ".join(bits)
+	return " · ".join(bits)
 
 
 static func bump_streak(success: bool) -> int:
