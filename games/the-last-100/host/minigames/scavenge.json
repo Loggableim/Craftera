@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "minigame.scavenge",
+  "name": "Scavenge",
+  "playable": false,
+  "product": false,
+  "leaderboardSafe": true,
+  "scoreMin": 0,
+  "scoreMax": 100,
+  "tiers": [
+    {
+      "minScore": 0,
+      "maxScore": 24,
+      "resources": { "spare-parts": 1 }
+    },
+    {
+      "minScore": 25,
+      "maxScore": 49,
+      "resources": { "spare-parts": 2, "metal": 1 }
+    },
+    {
+      "minScore": 50,
+      "maxScore": 74,
+      "resources": { "spare-parts": 3, "metal": 2 },
+      "gold": 2
+    },
+    {
+      "minScore": 75,
+      "maxScore": 100,
+      "resources": { "spare-parts": 4, "metal": 3, "food": 2 },
+      "gold": 5
+    }
+  ]
+}
