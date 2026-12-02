@@ -2,7 +2,7 @@
 
 Status date: 2026-12-02. This folder is **not a playable game**. The Godot 4 editor/runtime **may be missing** on CI and on a developer machine. `tests/theLast100Presentation.test.js` checks file structure only and does **not** spawn `godot`.
 
-Nothing in this project loads `simulation/kernel` or spawns Node. The JS bridge is missing. Checked-in JSON under `data/` is display-only. A host must still call `apply_snapshot` and `apply_network_overlay` for a live world. Startup does not.
+Nothing in this project loads `simulation/kernel`. Godot does not spawn Node. Desktop can read JSON that `node scripts/export-last100-host.js` already wrote under `data/live/`. If that folder is empty, the screens use the checked-in files. Android does not run Node, so a phone APK keeps the stub packed at export. `playable` stays false. A host must still call `apply_snapshot` and `apply_network_overlay` for a connected world. Startup does not.
 
 ## Scene loop
 
@@ -12,8 +12,8 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 | --- | --- |
 | Main menu | Next opens the crew builder. Intro opens `scenes/intro.tscn` through `open_intro()`. Back stays disabled. |
 | Intro | `VideoStreamPlayer` for `intro-bunker.mp4`. Opening the scene calls `play_intro()`. `autoplay` stays false. Skip stays disabled. `play_attack()` is not called. Back returns to the main menu. The intro scene is not the main scene. MP4s may not decode. |
-| Crew builder | Shows a checked-in intro-flow stub (mixed template, 8 people, 2 creation points left). Add generalist and Add expert stay disabled. It does not call founding-crew rules. The shell is **not** instanced by the cutaway. |
-| Bunker cutaway | Loads `data/slice_a_host_report.json` and forwards the hud and overlay dictionaries. `call_node_stub()` does not spawn Node. The label says the JS bridge is missing. |
+| Crew builder | Prefers `data/live/intro_flow.json` when the Node helper has written it. Otherwise the checked-in intro-flow stub (mixed template, 8 people, 2 creation points left). Add generalist and Add expert stay disabled. It does not call founding-crew rules. The shell is **not** instanced by the cutaway. |
+| Bunker cutaway | Prefers `data/live/slice_a_host_report.json`, then the checked-in report, and forwards the hud and overlay dictionaries. `call_node_stub()` reloads that file and does not spawn Node. The label stays `playable false`. |
 
 ## Wired in the cutaway
 
@@ -56,4 +56,4 @@ UI frames and icons are listed in `assets/ASSET_INDEX.md`. They are art, not a r
 
 ## Still open
 
-Replace CSG rooms with reusable meshes. Connect a host-supplied snapshot and overlay dictionary at runtime. The scene flow does not call the headless host, and opening it does not run a scenario. Touch pan and pinch are not implemented. Do not treat this tree as a playable vertical slice.
+Replace CSG rooms with reusable meshes. The file bridge is not a running host connection: Godot never calls Node, and an Android APK does not regenerate snapshots on device. Touch pan and pinch are not implemented. Do not treat this tree as a playable vertical slice.

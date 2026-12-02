@@ -30,4 +30,7 @@ venv/
 
 # Craftera Laufzeit-Daten (lokal, nicht committen)
 .data/
+
+# Desktop host files written by scripts/export-last100-host.js
+games/the-last-100/godot/data/live/*.json
 node_modules/

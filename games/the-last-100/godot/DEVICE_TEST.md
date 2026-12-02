@@ -62,6 +62,7 @@ MP4 intro/attack may fail to decode (no VideoStream loader in this export). Scri
 ## Honest limits
 
 - No live kernel tick on device.
-- No JS bridge — snapshot is presentation-side stub data.
+- The phone does not run Node. The APK shows the checked-in stub unless `data/live/` was written on the desktop and then packed by a new export. That packed file is still frozen. It is not a device-side host.
+- Desktop refresh, from the repo root, before opening the Godot project: `node scripts/export-last100-host.js`. Godot then reads `res://data/live/`. `playable` stays false.
 - Touch pan/pinch for the cutaway camera is not implemented.
 - Battery was ~24% during first probe; keep the phone charged for longer soak taps.
