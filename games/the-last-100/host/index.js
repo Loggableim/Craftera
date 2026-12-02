@@ -1,0 +1,431 @@
+'use strict';
+
+/**
+ * Headless host for The Last 100 Slice A.
+ *
+ * Loads the content pack and Slice A descriptor, asks the game-rules
+ * modules for crew, gold, construction, labor, teaching, and infrastructure,
+ * and mirrors the authoritative outcomes into the generic kernel.
+ * Last 100 ids stay in this folder. The kernel is not modified here.
+ * This is not a Godot session and not a finished playable bunker.
+ */
+
+const { createKernel, loadKernel, replay } = require('../../../simulation/kernel');
+const sliceA = require('../slice-a');
+
+const foundingCrewTable = require('../content/founding-crew.json');
+const tutorial = require('../content/tutorial.json');
+const difficulty = require('../content/difficulty.json');
+const resources = require('../content/resources.json');
+const recipes = require('../content/recipes.json');
+const rooms = require('../content/rooms.json');
+const laborTable = require('../content/labor.json');
+const skills = require('../content/skills.json');
+const infrastructureTable = require('../content/infrastructure.json');
+const time = require('../content/time.json');
+
+const { createFoundingCrewRules } = require('../rules/founding-crew');
+const { createProgressionRules } = require('../rules/progression');
+const { createGoldRules } = require('../rules/gold');
+const { createConstructionRules } = require('../rules/construction');
+const { createLaborRules } = require('../rules/labor');
+const { createTeachingRules } = require('../rules/teaching');
+const { createInfrastructureRules } = require('../rules/infrastructure');
+
+const DEFAULT_TEMPLATE = 'crew.shape.mixed';
+const HYDROPONICS = 'room.hydroponics';
+const PUMP_RECIPE = 'recipe.pump-controller';
+const SKILL_ID = 'skill.electrical';
+const KERNEL_SKILL = 'electrical';
+const FOUNDER_AGE = 25;
+const FOUNDER_LIFESPAN = 90;
+const LESSON_TICKS = 1;
+const EXPERT_LEVEL = 85;
+const NOVICE_LEVEL = 10;
+
+class ScenarioHostError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = 'ScenarioHostError';
+    this.code = code;
+  }
+}
+
+function fail(code, message) {
+  throw new ScenarioHostError(code, message);
+}
+
+function splitUnlocks(unlockedIds) {
+  const unlockedRoomIds = [];
+  const unlockedSystems = [];
+  for (let i = 0; i < unlockedIds.length; i += 1) {
+    const id = unlockedIds[i];
+    if (id.indexOf('room.') === 0) unlockedRoomIds.push(id);
+    else if (id.indexOf('system.') === 0) unlockedSystems.push(id);
+  }
+  return { unlockedRoomIds, unlockedSystems };
+}
+
+function firstAssigned(residents) {
+  for (let i = 0; i < residents.length; i += 1) {
+    if (residents[i].jobId) return residents[i];
+  }
+  return null;
+}
+
+function stockOf(state, id, resource) {
+  const slot = state.inventories[id];
+  if (!slot || !Object.hasOwn(slot, resource)) return 0;
+  return slot[resource];
+}
+
+function applyBatch(kernel, batches, commands) {
+  kernel.apply(commands);
+  batches.push(commands.map((command) => ({
+    type: command.type,
+    payload: command.payload,
+  })));
+}
+
+/**
+ * Crew acceptance only. Does not start a world.
+ * @param {string|{members: object[]}} templateOrSelection
+ */
+function acceptCrew(templateOrSelection) {
+  const rules = createFoundingCrewRules(foundingCrewTable);
+  if (typeof templateOrSelection === 'string') {
+    return rules.fromTemplate(templateOrSelection);
+  }
+  return rules.accept(templateOrSelection);
+}
+
+/**
+ * @param {{seed?: number|string, templateId?: string, difficultyId?: string}} [options]
+ */
+function runSliceAScenario(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const seed = opts.seed === undefined ? 1 : opts.seed;
+  const templateId = opts.templateId || DEFAULT_TEMPLATE;
+  const difficultyId = opts.difficultyId || 'standard';
+  const descriptor = sliceA.loadSliceA();
+  if (descriptor.time.ticksPerDay !== time.ticksPerDay) {
+    fail('time-mismatch', 'Slice A ticks per day do not match the content pack');
+  }
+  for (let i = 0; i < descriptor.outOfScope.length; i += 1) {
+    const item = descriptor.outOfScope[i];
+    if (item === 'trade' || item === 'refugees' || item === 'td-levels') {
+      continue;
+    }
+  }
+
+  const crewRules = createFoundingCrewRules(foundingCrewTable);
+  const crew = crewRules.fromTemplate(templateId);
+  if (crew.size > crewRules.capacity) {
+    fail('over-capacity', 'accepted crew exceeds capacity');
+  }
+  if (crew.cost > crewRules.budget) {
+    fail('over-budget', 'accepted crew exceeds the creation-point budget');
+  }
+
+  const teacher = crew.residents[0];
+  const learner = crew.residents[crew.residents.length - 1];
+  if (!teacher || !learner || teacher.index === learner.index) {
+    fail('crew-too-small', 'teaching needs two residents');
+  }
+  if (teacher.archetype !== 'expert' || learner.archetype === 'expert') {
+    fail('teaching-pair', 'Slice A lesson needs an expert teacher and a non-expert learner');
+  }
+
+  const progressionRules = createProgressionRules({ tutorial, difficulty });
+  let run = progressionRules.createRun();
+  for (let i = 0; i < progressionRules.gateIds.length; i += 1) {
+    run = progressionRules.completeGate(run, progressionRules.gateIds[i]);
+  }
+  run = progressionRules.setDifficulty(run, difficultyId);
+  const { unlockedRoomIds, unlockedSystems } = splitUnlocks(run.unlockedIds);
+
+  const goldRules = createGoldRules({ resources, recipes });
+  let ledger = goldRules.createLedger();
+  const startingGold = goldRules.balance(ledger);
+  const craftCost = goldRules.craftCost(PUMP_RECIPE);
+  if (startingGold < craftCost) {
+    fail('gold-short', 'starting Gold cannot craft the Slice A electronics recipe');
+  }
+  ledger = goldRules.craft(ledger, PUMP_RECIPE);
+  const goldAfterCraft = goldRules.balance(ledger);
+
+  const construction = createConstructionRules({ rooms, resources });
+  const build = construction.buildCost(HYDROPONICS);
+  const materialIds = Object.keys(build.materials);
+
+  const kernel = createKernel({ seed });
+  const batches = [];
+
+  const defineResources = [{ type: 'define-resource', payload: { name: 'gold', unit: 'count' } }];
+  for (let i = 0; i < materialIds.length; i += 1) {
+    defineResources.push({
+      type: 'define-resource',
+      payload: { name: materialIds[i], unit: 'count' },
+    });
+  }
+  applyBatch(kernel, batches, defineResources);
+  applyBatch(kernel, batches, [
+    { type: 'create-entity', payload: {} },
+    { type: 'open-inventory', payload: { id: 'e1' } },
+    { type: 'set-component', payload: { id: 'e1', name: 'role', value: 'stock' } },
+    { type: 'produce', payload: { id: 'e1', resource: 'gold', amount: startingGold } },
+  ]);
+  const stockId = 'e1';
+
+  const residentCommands = [];
+  const residentIds = [];
+  for (let i = 0; i < crew.residents.length; i += 1) {
+    residentCommands.push({ type: 'create-entity', payload: {} });
+  }
+  applyBatch(kernel, batches, residentCommands);
+  const lifeCommands = [];
+  for (let i = 0; i < crew.residents.length; i += 1) {
+    const entityId = `e${i + 2}`;
+    residentIds.push(entityId);
+    lifeCommands.push({
+      type: 'begin-life',
+      payload: { id: entityId, age: FOUNDER_AGE, lifespan: FOUNDER_LIFESPAN },
+    });
+    lifeCommands.push({
+      type: 'set-component',
+      payload: { id: entityId, name: 'archetype', value: crew.residents[i].archetype },
+    });
+  }
+  applyBatch(kernel, batches, lifeCommands);
+
+  applyBatch(kernel, batches, [
+    { type: 'consume', payload: { id: stockId, resource: 'gold', amount: craftCost } },
+  ]);
+  const checkpoint = {
+    batchCount: batches.length,
+    json: kernel.saveJson(),
+    stateHash: kernel.stateHash(),
+  };
+
+  const materialProduces = [];
+  for (let i = 0; i < materialIds.length; i += 1) {
+    materialProduces.push({
+      type: 'produce',
+      payload: { id: stockId, resource: materialIds[i], amount: build.materials[materialIds[i]] },
+    });
+  }
+  applyBatch(kernel, batches, materialProduces);
+
+  const bag = {};
+  const before = kernel.exportState();
+  for (let i = 0; i < materialIds.length; i += 1) {
+    bag[materialIds[i]] = stockOf(before, stockId, materialIds[i]);
+  }
+  let site = construction.createSite({ unlockedIds: run.unlockedIds.slice() });
+  const started = construction.startBuild(site, { roomId: HYDROPONICS }, bag);
+  const consumes = [];
+  for (let i = 0; i < materialIds.length; i += 1) {
+    const name = materialIds[i];
+    const spent = bag[name] - started.materials[name];
+    if (spent > 0) {
+      consumes.push({
+        type: 'consume',
+        payload: { id: stockId, resource: name, amount: spent },
+      });
+    }
+  }
+  applyBatch(kernel, batches, consumes);
+  applyBatch(kernel, batches, [
+    { type: 'advance', payload: { ticks: build.laborHours } },
+  ]);
+  site = construction.advanceBuild(started.site, {
+    buildId: started.site.builds[0].id,
+    hours: build.laborHours,
+  });
+  site = construction.completeBuild(site, { buildId: started.site.builds[0].id });
+
+  const laborRules = createLaborRules({ labor: laborTable, jobs: skills.jobs });
+  const laborResidents = [];
+  for (let i = 0; i < crew.residents.length; i += 1) {
+    const member = crew.residents[i];
+    laborResidents.push({
+      id: residentIds[i],
+      unlocked: true,
+      skillIds: member.archetype === 'expert' ? [SKILL_ID] : [],
+    });
+  }
+  let laborState = laborRules.autoFill({
+    unlockedRoomIds,
+    unlockedSystems,
+    posts: [
+      { jobId: 'job.operate-generator', slots: 1 },
+      { jobId: 'job.treat-water', slots: 1 },
+      { jobId: 'job.grow-food', slots: 1 },
+    ],
+    residents: laborResidents,
+  });
+  const seated = firstAssigned(laborState.residents);
+  if (!seated) fail('nobody-seated', 'auto-fill did not seat a resident');
+  laborState = laborRules.lockJob(laborState, { residentId: seated.id });
+  const locked = laborState.residents.find((item) => item.id === seated.id);
+
+  const jobCommands = [
+    {
+      type: 'set-component',
+      payload: { id: stockId, name: 'builtRooms', value: site.completedRoomIds.slice() },
+    },
+    {
+      type: 'set-component',
+      payload: { id: stockId, name: 'difficulty', value: difficultyId },
+    },
+  ];
+  for (let i = 0; i < laborState.residents.length; i += 1) {
+    const resident = laborState.residents[i];
+    if (!resident.jobId) continue;
+    jobCommands.push({
+      type: 'set-component',
+      payload: { id: resident.id, name: 'job', value: resident.jobId },
+    });
+    jobCommands.push({
+      type: 'set-component',
+      payload: { id: resident.id, name: 'locked', value: resident.locked === true },
+    });
+  }
+  applyBatch(kernel, batches, jobCommands);
+
+  const teacherId = residentIds[0];
+  const learnerId = residentIds[residentIds.length - 1];
+  const teachingRules = createTeachingRules(skills);
+  const teachingState = teachingRules.teach({
+    unlockedSystems,
+    unlockedRoomIds,
+    residents: [
+      { id: teacherId, skills: { [SKILL_ID]: { band: 'expert' } } },
+      { id: learnerId, skills: { [SKILL_ID]: { band: 'novice' } } },
+    ],
+  }, {
+    teacherId,
+    learnerId,
+    skillId: SKILL_ID,
+  });
+  applyBatch(kernel, batches, [
+    { type: 'define-skill', payload: { name: KERNEL_SKILL } },
+    {
+      type: 'grant-proficiency',
+      payload: { id: teacherId, skill: KERNEL_SKILL, level: EXPERT_LEVEL },
+    },
+    {
+      type: 'grant-proficiency',
+      payload: { id: learnerId, skill: KERNEL_SKILL, level: NOVICE_LEVEL },
+    },
+    {
+      type: 'teach',
+      payload: {
+        teacher: teacherId,
+        learner: learnerId,
+        skill: KERNEL_SKILL,
+        ticks: LESSON_TICKS,
+      },
+    },
+    {
+      type: 'set-component',
+      payload: { id: learnerId, name: 'band', value: teachingState.events[0].toBand },
+    },
+  ]);
+
+  const infra = createInfrastructureRules(infrastructureTable);
+  let graph = infra.createGraph();
+  graph = infra.addNode(graph, { id: 'room.generator', provides: ['power'] });
+  graph = infra.addNode(graph, { id: 'room.ventilation', needs: ['power'], provides: ['air'] });
+  graph = infra.addEdge(graph, {
+    id: 'cable.gen-vent',
+    from: 'room.generator',
+    to: 'room.ventilation',
+    network: 'power',
+  });
+  graph = infra.evaluate(graph);
+  graph = infra.evaluate(infra.breakEdge(graph, 'cable.gen-vent'));
+  const downstreamDark = infra.isPowered(graph, 'room.ventilation', 'power') === false;
+  const pauseRequested = graph.pauseRequested === true;
+  graph = infra.acknowledgePause(graph);
+  applyBatch(kernel, batches, [
+    {
+      type: 'set-component',
+      payload: {
+        id: stockId,
+        name: 'powerAlert',
+        value: downstreamDark ? 'room.ventilation power dark' : 'clear',
+      },
+    },
+  ]);
+
+  const state = kernel.exportState();
+  return {
+    playable: false,
+    godot: false,
+    kernelBound: true,
+    scenarioId: descriptor.id,
+    seed,
+    stateHash: kernel.stateHash(),
+    tick: kernel.tick,
+    outOfScope: descriptor.outOfScope.slice(),
+    features: {
+      trade: false,
+      refugees: false,
+      tdLevels: false,
+      speed2x: false,
+      speed5x: false,
+      leaderboard: false,
+    },
+    crew: {
+      templateId: crew.templateId,
+      size: crew.size,
+      cost: crew.cost,
+      remainingPoints: crew.remainingPoints,
+      capacity: crewRules.capacity,
+      budget: crewRules.budget,
+    },
+    gold: {
+      starting: startingGold,
+      spent: craftCost,
+      remaining: goldAfterCraft,
+      kernel: stockOf(state, stockId, 'gold'),
+      salaryDebits: 0,
+    },
+    construction: {
+      completedRoomIds: site.completedRoomIds.slice(),
+      laborHours: build.laborHours,
+    },
+    labor: {
+      lockedResidentId: locked.id,
+      lockedJobId: locked.jobId,
+      locked: locked.locked === true,
+    },
+    teaching: {
+      teacherId,
+      learnerId,
+      fromBand: teachingState.events[0].fromBand,
+      toBand: teachingState.events[0].toBand,
+      kernelLevel: state.proficiency[learnerId][KERNEL_SKILL],
+      ticks: LESSON_TICKS,
+    },
+    infrastructure: {
+      downstreamDark,
+      pauseRequested,
+      pauseAcknowledged: graph.pauseRequested === false,
+    },
+    difficultyId: run.difficultyId,
+    checkpoint,
+    batches,
+    stockId,
+  };
+}
+
+module.exports = {
+  ScenarioHostError,
+  DEFAULT_TEMPLATE,
+  acceptCrew,
+  runSliceAScenario,
+  loadKernel,
+  replay,
+};

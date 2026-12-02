@@ -1,0 +1,20 @@
+# Slice A headless host
+
+Status: headless proof. Not a Godot session and not a finished playable bunker.
+
+`runSliceAScenario({ seed, templateId, difficultyId })` loads the Slice A descriptor and the content pack. Game decisions stay in `games/the-last-100/rules/`. The generic kernel records the world: residents, Gold and build materials, the hour ticks for the hydroponics labor plus one teaching tick, and the learner's skill step.
+
+What one mixed-crew run proves:
+
+- A template crew is inside capacity 100 and the creation-point budget. Those points are not Gold.
+- Gold is one stock. The electronics craft debits it. No salary command runs.
+- Hydroponics spends its material bag and completes after those labor hours.
+- Auto-fill seats a resident and job-lock keeps that post.
+- Teaching rules raise the learner one band. The kernel records one `teach` step.
+- Breaking the generator-to-ventilation power edge makes ventilation dark and requests a pause. The host acknowledges that pause.
+- The same seed and command batches reload and replay to the same `stateHash`. Another seed keeps the same outcomes and a different hash.
+- Trade, refugees, and tower defense are not called.
+
+`crew.shape.expert-heavy` and `crew.shape.generalist-heavy` are accepted by the crew rules. The full lesson path needs an expert teacher and a non-expert learner, so those two templates are not forced through teaching.
+
+Tests: `tests/theLast100Scenario.test.js`.
