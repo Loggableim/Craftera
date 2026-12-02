@@ -79,6 +79,34 @@ function stockOf(state, id, resource) {
   return slot[resource];
 }
 
+function crewMemberLines(crew) {
+  const lines = Array.isArray(crew.members) ? crew.members : [];
+  const out = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line || typeof line.archetype !== 'string' || !Number.isInteger(line.count)) continue;
+    out.push({ archetype: line.archetype, count: line.count });
+  }
+  return out;
+}
+
+function overlayGraph(graph) {
+  const edges = [];
+  for (let i = 0; i < graph.edges.length; i += 1) {
+    const edge = graph.edges[i];
+    edges.push({
+      id: edge.id,
+      from: edge.from,
+      to: edge.to,
+      network: edge.network,
+    });
+  }
+  return {
+    edges,
+    brokenEdgeIds: graph.brokenEdgeIds.slice(),
+  };
+}
+
 function applyBatch(kernel, batches, commands) {
   kernel.apply(commands);
   batches.push(commands.map((command) => ({
@@ -384,6 +412,7 @@ function runSliceAScenario(options) {
       remainingPoints: crew.remainingPoints,
       capacity: crewRules.capacity,
       budget: crewRules.budget,
+      members: crewMemberLines(crew),
     },
     gold: {
       starting: startingGold,
@@ -413,7 +442,12 @@ function runSliceAScenario(options) {
       downstreamDark,
       pauseRequested,
       pauseAcknowledged: graph.pauseRequested === false,
+      graph: overlayGraph(graph),
     },
+    // Food, water, oxygen, and power are not simulated in Slice A.
+    // The empty bag is explicit so a projector does not invent stocks.
+    resources: {},
+    supplyStocksSimulated: false,
     difficultyId: run.difficultyId,
     checkpoint,
     batches,

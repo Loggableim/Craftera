@@ -122,20 +122,33 @@ test('an attached graph and founding evaluate are projected and do not invent su
   assert.ok(projected.gaps.includes('host report has no food stock'));
 });
 
-test('runSliceAScenario report stays non-playable and omits the missing graph', () => {
+test('runSliceAScenario report projects the broken edge and crew lines', () => {
   const report = runSliceAScenario({ seed: 1 });
   const projected = projectHostReport(report);
 
   assert.strictEqual(report.playable, false);
+  assert.strictEqual(report.supplyStocksSimulated, false);
+  assert.deepStrictEqual(report.resources, {});
   assert.strictEqual(projected.playable, false);
   assert.strictEqual(projected.godot, false);
   assert.strictEqual(projected.hud.snapshot.chips[HUD_CHIP_IDS.gold], report.gold.remaining);
   assert.strictEqual(projected.hud.snapshot.resources.gold, report.gold.kernel);
+  assert.strictEqual(Object.hasOwn(projected.hud.snapshot.chips, HUD_CHIP_IDS.food), false);
+  assert.strictEqual(Object.hasOwn(projected.hud.snapshot.chips, HUD_CHIP_IDS.air), false);
   assert.strictEqual(projected.crew.snapshot.pointsRemaining, report.crew.remainingPoints);
   assert.strictEqual(projected.crew.snapshot.crewSize, report.crew.size);
-  assert.strictEqual(Object.hasOwn(projected.crew.snapshot, 'members'), false);
-  assert.strictEqual(projected.overlay, null);
-  assert.ok(projected.gaps.includes('host report has no infrastructure graph'));
+  assert.ok(projected.crew.snapshot.members.length >= 1);
+  assert.deepStrictEqual(projected.overlay.snapshot, {
+    edges: [{
+      from: 'room.generator',
+      to: 'room.ventilation',
+      network: 'power',
+      broken: true,
+    }],
+  });
+  assert.strictEqual(projected.gaps.includes('host report has no infrastructure graph'), false);
+  assert.strictEqual(projected.gaps.includes('host report has no founding member lines'), false);
+  assert.ok(projected.gaps.includes('host report has no food stock'));
   assert.deepStrictEqual(projected.hud.snapshot.alerts, [{
     text: 'room.ventilation power dark',
     severity: 'critical',

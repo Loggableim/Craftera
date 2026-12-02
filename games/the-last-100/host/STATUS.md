@@ -11,7 +11,9 @@ What one mixed-crew run proves:
 - Hydroponics spends its material bag and completes after those labor hours.
 - Auto-fill seats a resident and job-lock keeps that post.
 - Teaching rules raise the learner one band. The kernel records one `teach` step.
-- Breaking the generator-to-ventilation power edge makes ventilation dark and requests a pause. The host acknowledges that pause.
+- Breaking the generator-to-ventilation power edge makes ventilation dark and requests a pause. The host acknowledges that pause and exports that rules graph for an overlay.
+- The crew summary includes founding member lines (`archetype`, `count`). Creation points are not Gold.
+- Food, water, oxygen, and power are not simulated. The report's `resources` bag is empty and `supplyStocksSimulated` is false.
 - The same seed and command batches reload and replay to the same `stateHash`. Another seed keeps the same outcomes and a different hash.
 - Trade, refugees, and tower defense are not called.
 

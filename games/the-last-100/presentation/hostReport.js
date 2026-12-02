@@ -4,11 +4,10 @@
  * Maps a Slice A host run report onto presentation dictionaries.
  * Not a playable game and not a Godot session.
  *
- * The host report exports gold totals, a crew summary, and infrastructure
- * flags. It does not export food, water, oxygen, or power stocks, and it
- * does not export the infrastructure edge list. Those stay omitted.
- * A graph or a founding evaluate object is projected only when the report
- * actually carries one.
+ * The Slice A host exports gold, crew member lines, and infrastructure.graph.
+ * Food, water, oxygen, and power are not simulated, so those stocks stay
+ * absent unless report.resources carries them. A graph or founding evaluate
+ * is projected only when the report actually carries one.
  */
 
 const { projectCrewSnapshot } = require('./crewSnapshot');
