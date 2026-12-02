@@ -69,7 +69,7 @@ const BASE = [
 ];
 
 test('plant tables start empty and the tick does not build or route', () => {
-  assert.strictEqual(SCHEMA_VERSION, 7);
+  assert.strictEqual(SCHEMA_VERSION, 8);
   const kernel = createKernel({ seed: 1 });
   assert.deepStrictEqual(kernel.exportState().plant.structures, {});
   assert.deepStrictEqual(kernel.exportState().plant.links, {});

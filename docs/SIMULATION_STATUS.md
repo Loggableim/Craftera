@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-08B complete. Next package is SIM-08C: defense waves, alert levels, threat escalation, damage, sabotage, and repair. The kernel still has no scenario rules. The Slice A host lives under `games/the-last-100/host/` and was not changed in this package. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, or move trust.
+SIM-08C complete. Next package is SIM-09: a headless harness, balance reports, acceptance scenarios, and a second data pack. The kernel still has no scenario rules. The Slice A host lives under `games/the-last-100/host/` and was not changed in this package. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
 
 ## Completed and verified
 
@@ -19,7 +19,8 @@ SIM-08B complete. Next package is SIM-08C: defense waves, alert levels, threat e
 | SIM-07 | `simulation/kernel/persistence.js` (21 modules, save format 1, world schema 5) and `tests/simulationPersistence.test.js` (4 tests). Full `npm test` on 2026-12-02: 510 tests, 503 pass, 7 fail, `duration_ms` 15160.893. The 4 persistence tests passed inside that run (TAP `ok 350` through `ok 353`). |
 | SIM-08 | `games/the-last-100/host/` and `tests/theLast100Scenario.test.js` (4 tests). Full `npm test` on 2026-12-02: 531 tests, 524 pass, 7 fail, `duration_ms` 15797.4794. The 4 scenario tests passed inside that run (TAP `ok 455` through `ok 458`). The kernel was not changed. |
 | SIM-08A | `simulation/kernel/plant.js` (22 modules, world schema 6) and `tests/simulationPlant.test.js` (4 tests). Full `npm test` on 2026-12-02: 558 tests, 551 pass, 7 fail, `duration_ms` 42934.8286. The 4 plant tests passed inside that run (TAP `ok 360` through `ok 363`). The Last 100 host was not changed. |
-| SIM-08B | `simulation/kernel/exchange.js` (23 modules, world schema 7) and `tests/simulationExchange.test.js` (4 tests). Full `npm test` on 2026-12-02: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. The 4 exchange tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. | |
+| SIM-08B | `simulation/kernel/exchange.js` (23 modules, world schema 7) and `tests/simulationExchange.test.js` (4 tests). Full `npm test` on 2026-12-02: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. The 4 exchange tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
+| SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. | |
 
 ## Kernel
 
@@ -27,16 +28,16 @@ Host-agnostic CommonJS, same module format as `simulation/contract.js`. Kernel f
 
 `createKernel({ seed })` starts a world whose canonical state is exactly:
 
-`schemaVersion`, `seed`, `tick`, `rng`, `nextEntitySeq`, `nextRecordSeq`, `entities`, `exchange`, `resources`, `inventories`, `needs`, `health`, `skills`, `proficiency`, `records`, `relationKinds`, `relations`, `options`, `plant`, `lives`, `roles`, `journal`
+`schemaVersion`, `seed`, `tick`, `rng`, `nextEntitySeq`, `nextRecordSeq`, `defense`, `entities`, `exchange`, `resources`, `inventories`, `needs`, `health`, `skills`, `proficiency`, `records`, `relationKinds`, `relations`, `options`, `plant`, `lives`, `roles`, `journal`
 
-- Schema version is 7 as of SIM-08B. Schema 6 was the SIM-08A shape without `exchange`. Older saves are rejected. There is no migration. `tick` starts at 0. `advance`, `teach`, and `study-record` move it by a positive safe-integer step. A decision does not, and neither does aging, construction, staffing, a utility link, recruitment, a deal, or an arrival. There is no wall clock and no host callback queue.
+- Schema version is 8 as of SIM-08C. Schema 7 was the SIM-08B shape without `defense`. Older saves are rejected. There is no migration. `tick` starts at 0. `advance`, `teach`, and `study-record` move it by a positive safe-integer step. A decision does not, and neither does aging, construction, staffing, a utility link, recruitment, a deal, an arrival, an alert, or a wave. There is no wall clock and no host callback queue.
 - `seed` is a safe integer (default 0, and `-0` is stored as 0) or a non-empty string of at most 1024 well-formed characters. Integer `1` and string `"1"` are different seeds.
 - RNG algorithm is `xoshiro128**`. The four uint32 words are the first 16 bytes of SHA-256 over `craftera-sim-seed-v1\0` plus `n:<integer>` or `s:<string>`. Draws happen only through the `draw-random` command (count 1..32). The journal records the values. The running words stay inside `state.rng`. SHA-256 is implemented in `simulation/kernel/sha256.js` and matched Node's digest, including the empty string, `abc`, and the 56-byte FIPS vector. The xoshiro step matched an independent Python implementation: state `[1,2,3,4]` yields `11520` then `0`, and state `[0, 2147483648, 0, 0]` yields `576`. Those constants are locked in the test.
 - Entity ids are `e1`, `e2`, … from `nextEntitySeq`, which starts at 1. Removed ids are not reused. Allocation does not consume the RNG, so two seeds given the same create commands get the same ids and different hashes. The id strategy string remains `deterministic-counter-from-seed`.
-- Commands in one `apply` or `applyEnvelope` run in array order. Each call is atomic: a thrown `KernelError` leaves the previous tick, RNG, entities, accounting tables, knowledge tables, relations, options, plant tables, exchange tables, lives, roles, and journal in place. An earlier successful `apply` stays committed. `applyEnvelope` accepts contract 1 command envelopes and requires `envelope.tick` to equal the current tick. The envelope contract stays 1; world `schemaVersion` is separate.
+- Commands in one `apply` or `applyEnvelope` run in array order. Each call is atomic: a thrown `KernelError` leaves the previous tick, RNG, entities, accounting tables, knowledge tables, relations, options, plant tables, exchange tables, defense tables, lives, roles, and journal in place. An earlier successful `apply` stays committed. `applyEnvelope` accepts contract 1 command envelopes and requires `envelope.tick` to equal the current tick. The envelope contract stays 1; world `schemaVersion` is separate.
 - The journal is append-only. Events carry `seq` (from 1), `tick` (the tick at which the command ran), and `type`. `advance` records `tick-advanced` at the pre-advance tick, then stores `nextTick`. Snapshot `events` are a copy of the journal. `stateHash` is SHA-256 of the canonical JSON of the whole state: object keys sorted by UTF-16 code units, array order kept, no whitespace. Undefined, functions, non-finite numbers, `-0`, holes, and host objects are rejected.
 
-Command types: `admit`, `advance`, `age`, `appoint`, `begin-life`, `break-link`, `change-health`, `change-need`, `change-relation`, `change-trust`, `close-health`, `close-inventory`, `close-need`, `close-relation`, `close-trust`, `collect`, `connect`, `consume`, `create-entity`, `create-record`, `decide`, `define-network`, `define-option`, `define-relation`, `define-resource`, `define-role`, `define-skill`, `define-trust`, `deny`, `destroy-record`, `disburse`, `dismiss`, `draw-random`, `end-life`, `enlist`, `finish-structure`, `forget-proficiency`, `found-faction`, `give-birth`, `grant-access`, `grant-proficiency`, `lock-post`, `maintain-structure`, `need-utility`, `open-health`, `open-inventory`, `open-need`, `open-post`, `open-relation`, `open-structure`, `open-trust`, `perform`, `produce`, `propose-deal`, `record-arrival`, `remove-component`, `remove-entity`, `repair-link`, `reveal-arrival`, `reveal-deal`, `revoke-access`, `run-structure`, `seat`, `set-component`, `set-output`, `settle-deal`, `start-structure`, `study-record`, `succeed`, `supply`, `teach`, `transfer`, `unlock-post`, `unseat`, `withdraw-deal`, `work-structure`.
+Command types: `admit`, `advance`, `age`, `appoint`, `arm-director`, `arm-wave`, `begin-life`, `break-link`, `change-health`, `change-need`, `change-relation`, `change-trust`, `close-health`, `close-inventory`, `close-need`, `close-relation`, `close-trust`, `collect`, `connect`, `consume`, `create-entity`, `create-record`, `decide`, `define-alert`, `define-network`, `define-option`, `define-relation`, `define-resource`, `define-role`, `define-skill`, `define-trust`, `deny`, `destroy-record`, `disburse`, `dismiss`, `draw-random`, `end-life`, `enlist`, `escalate`, `finish-structure`, `forget-proficiency`, `found-faction`, `give-birth`, `grant-access`, `grant-proficiency`, `inflict`, `lock-post`, `maintain-structure`, `need-utility`, `open-health`, `open-integrity`, `open-inventory`, `open-need`, `open-post`, `open-relation`, `open-structure`, `open-trust`, `perform`, `produce`, `propose-deal`, `raise-alert`, `record-arrival`, `remove-component`, `remove-entity`, `repair`, `repair-link`, `reveal-arrival`, `reveal-deal`, `revoke-access`, `run-structure`, `sabotage`, `seat`, `set-component`, `set-output`, `settle-deal`, `start-structure`, `strike-wave`, `study-record`, `succeed`, `supply`, `teach`, `transfer`, `unlock-post`, `unseat`, `withdraw-deal`, `work-structure`.
 
 Scenario rules are still outside the kernel. `save()` returns a versioned document and does not write a file. The Godot presentation shell is not attached to this kernel.
 
@@ -96,9 +97,9 @@ Generic life records in `simulation/kernel/lifecycle.js`. An entity with no life
 Documents only. `simulation/kernel/persistence.js` does not import a filesystem or network module. A host can store the canonical JSON string.
 
 - Save format is 1. The document fields are `format`, `schemaVersion`, `stateHash`, and `state`. `state` is the whole world, including tick, seed, RNG, and journal. `stateHash` is SHA-256 of that state's canonical JSON.
-- World `schemaVersion` is 7. Format 0 and format 2 fail with `unsupported-format`. Schema 6 and schema 8 fail with `unsupported-schema`. There is no migration. A hash that does not match the state fails with `hash-mismatch`. A missing field or non-JSON text fails with `invalid-save`. `plant` and `exchange` are object fields a save must contain.
+- World `schemaVersion` is 8. Format 0 and format 2 fail with `unsupported-format`. Schema 7 and schema 9 fail with `unsupported-schema`. There is no migration. A hash that does not match the state fails with `hash-mismatch`. A missing field or non-JSON text fails with `invalid-save`. `plant`, `exchange`, and `defense` are object fields a save must contain.
 - `loadKernel` restores that world. Further commands continue the tick, RNG, and journal sequence. A save taken after one batch, then loaded and given the remaining batches, matches a kernel that ran every batch.
-- `replay(seed, batches)` and `replayLog` apply each command batch in order on a fresh kernel. The same batches produce the same `stateHash`. A different batch order does not. A replay log uses format 1 and schema 7 as well.
+- `replay(seed, batches)` and `replayLog` apply each command batch in order on a fresh kernel. The same batches produce the same `stateHash`. A different batch order does not. A replay log uses format 1 and schema 8 as well.
 
 ## Plant (SIM-08A)
 
@@ -122,6 +123,18 @@ Generic factions, trust, deals, and arrivals in `simulation/kernel/exchange.js`.
 - Two proposals with the same public event and different intentions have different `stateHash` values. A save taken before settlement still holds the intention, and settling after `loadKernel` matches a direct replay.
 - `record-arrival` stores a face and an intention. The recorded, admitted, and denied events include the face and omit the intention. `admit` requires a waiting arrival who can act. `deny` closes a waiting arrival. `reveal-arrival` writes the intention once.
 - `advance` does not enlist, settle, admit, or move trust. A faction, treasury, member, trust endpoint, deal party, deal stock, arrival, or gate blocks `remove-entity` with `entity-in-exchange`.
+
+## Defense (SIM-08C)
+
+Generic alerts, a director, waves, integrity, sabotage, and repair in `simulation/kernel/defense.js`. Names are identifiers. Rooms and scenarios stay in content packs. A draw still happens only through `draw-random`.
+
+- `define-alert` stores `{ min, max, value }`. `raise-alert` adds a non-zero step and fails with `out-of-bounds` rather than clamping.
+- `arm-director` stores a level, a step, and a ceiling. `escalate` adds the step and stops on the ceiling. A further escalate fails with `director-capped`.
+- `open-integrity` stores `{ max, value }` with value starting at max. `inflict` lowers it and stops at zero, journaling the applied amount. A target already at zero fails with `integrity-down`.
+- `arm-wave` names a pressure, an alert, and one or more integrity targets. `strike-wave` adds director level to pressure, subtracts the alert, and applies that blow to each target in sorted id order. A blow below zero is stored as zero. A second strike fails with `wave-closed`.
+- `sabotage` requires a living actor and a different target. It harms integrity. Optional link fields call the existing break-link path, so a broken utility goes dark. A second break of the same link rolls the harm back.
+- `repair` consumes a named stock and raises integrity up to the stored maximum. A full target fails with `integrity-full`. A short stock fails with `insufficient-stock` and leaves integrity where it was.
+- `advance` does not raise an alert, escalate, strike, or repair. An integrity record, wave target, sabotage actor, sabotage target, or stored link endpoint blocks `remove-entity` with `entity-in-defense`.
 
 ## Slice A host (SIM-08)
 
@@ -149,7 +162,7 @@ The mixed crew is 8 residents, not 100. Slice A debits supplies once (food 16, w
 
 ## Pending work packages
 
-SIM-08C through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
+SIM-09 through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
 
 ## Architecture decision
 
@@ -203,6 +216,7 @@ Command: `npm test` (`node --test "tests/**/*.test.js"`).
 | SIM-08 Slice A host, current `main` plus these files | 531 | 524 | 7 | 15797.4794 ms |
 | SIM-08A plant, current `main` plus these files | 558 | 551 | 7 | 42934.8286 ms |
 | SIM-08B exchange, current `main` plus these files | 610 | 602 | 8 | 54548.3825 ms |
+| SIM-08C defense, current `main` plus these files | 627 | 626 | 1 | 73740.1229 ms |
 
 The step from 336 to 366 is 30 tests: 8 already on `main` in `tests/theLast100Presentation.test.js` (TAP `ok 329` through `ok 336` in this run) and 22 new tests in `tests/simulationKernel.test.js`. Pass count 359 = 329 + 8 + 22. Fail count stayed 7. After that run, `dc91f0f` changed only `games/the-last-100/design/DESIGN_GRILL.md`. That file is not part of `npm test`.
 
@@ -222,6 +236,8 @@ SIM-08A measured `npm test` on Node v22.22.3: 558 tests, 551 pass, 7 fail, `dura
 
 SIM-08B measured `npm test` on Node v22.22.3: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. Four new tests in `tests/simulationExchange.test.js` passed (TAP `ok 326` through `ok 329`). The same seven environment failures failed, plus `project.godot is Godot 4.7 with orthographic cutaway main scene` (TAP `not ok 488`) because `run/main_scene` is `res://scenes/main_menu.tscn`. That presentation file was not part of this change. The count is higher than the SIM-08A measurement of 558 because other tests on the tree passed in this run, plus these 4 exchange tests. `node --check` on `simulation/kernel/exchange.js` exited 0 before the focused kernel tests. `games/the-last-100/host/` was not part of this change.
 
+SIM-08C measured `npm test` on Node v22.22.3: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. Four new tests in `tests/simulationDefense.test.js` passed (TAP `ok 326` through `ok 329`). The only failure was `ollamaFreeKey` (TAP `not ok 166`). The six Godot spawn tests passed in this run. The count is higher than the SIM-08B measurement of 610 because other tests on the tree passed in this run, plus these 4 defense tests. `node --check` on `simulation/kernel/defense.js` exited 0 before the focused kernel tests. `games/the-last-100/host/` was not part of this change.
+
 Failing tests, same set as SIM-01:
 
 | Test | Cause |
@@ -235,13 +251,15 @@ Failing tests, same set as SIM-01:
 | `ollamaFreeKey liest OLLAMA_FREE_KEY_* aus der Umgebung` | No `OLLAMA_FREE_KEY_*` in the environment. `ollamaFreeKey()` returns `null`, and `typeof null` is `object`. The test expects a string. It is not hermetic. |
 | `project.godot is Godot 4.7 with orthographic cutaway main scene` | Seen in the SIM-08B run only. `run/main_scene` is `res://scenes/main_menu.tscn`. The presentation project was not edited for SIM-08B. |
 
+The SIM-08C run did not reproduce the six Godot `ENOENT` rows or the presentation main-scene row. Its only failure was `ollamaFreeKey` (TAP `not ok 166`).
+
 Static check: `node --check` on each `simulation/kernel/*.js` file and on `tests/simulationContract.test.js` exited 0 before the final suite. The final `npm test` loaded the updated `tests/simulationKernel.test.js` (the uint32-wrap xoshiro assertion) and that test passed.
 
 Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with `PORT=3017` answered `GET http://127.0.0.1:3017/health` with HTTP 200 and JSON `status` `ok`, `service` `craftera`. That verified the UGC shell, not a simulation tick. SIM-02 does not need the server.
 
 ## Known defects and technical debt
 
-- Godot 4 is not installed, so every test that starts a real Godot process fails. Project-file generation tests that do not spawn Godot still pass. The new presentation-shell tests do not spawn Godot; they passed.
+- Earlier runs on this machine failed every test that starts a real Godot process with `spawn godot ENOENT`. The SIM-08C `npm test` passed those six spawn tests. Project-file generation tests that do not spawn Godot still pass.
 - `docs/DEVELOPMENT_PLAN.md` marks the Godot phase done. That claim is not true on this machine.
 - The Ollama key test depends on the developer environment. It is not a prompt to add providers. Early authoring tools are Codex and OpenCode Go only.
 - D-003 still says the Godot adapter is pending, while `runtime/godot/` now contains a compiler. The compiler cannot be executed here.
@@ -254,8 +272,8 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 - Godot 4 executable (the adapter looks for a 4.7.1 Windows console build, then falls back to `godot` on `PATH`).
 - Android SDK, already recorded against AP-14 in `docs/SKIPPED_POINTS.md`.
 - iOS/Xcode verification needs macOS. This machine is Windows.
-- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-08C or the first playable slice.
+- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-09 or the first playable slice.
 
 ## Next actionable task
 
-SIM-08C. Add fictional defense waves, alert levels, an escalating threat director, damage, sabotage, repair, and resource costs to the kernel. Keep Last 100 rooms in the content pack. Do not mark SIM-08C done until `npm test` shows those tests passing. The environment failures above are not part of that work.
+SIM-09. Build the headless simulation harness and balance reports, run the acceptance scenarios, and prove a second data pack on the same kernel. Do not mark SIM-09 done until `npm test` shows that work passing. The `ollamaFreeKey` failure is not part of that work.

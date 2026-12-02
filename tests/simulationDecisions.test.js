@@ -48,11 +48,11 @@ function lastDecision(kernel) {
 }
 
 test('relation and option tables start empty', () => {
-  assert.strictEqual(SCHEMA_VERSION, 7);
+  assert.strictEqual(SCHEMA_VERSION, 8);
   assert.strictEqual(contract.SCHEMA_VERSION, 1);
   const kernel = createKernel({ seed: 2 });
   const state = kernel.exportState();
-  assert.strictEqual(state.schemaVersion, 7);
+  assert.strictEqual(state.schemaVersion, 8);
   assert.deepStrictEqual(state.relationKinds, {});
   assert.deepStrictEqual(state.relations, {});
   assert.deepStrictEqual(state.options, {});

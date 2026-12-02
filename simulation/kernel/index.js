@@ -18,6 +18,8 @@
  * A broken link does not invent another path.
  * Factions, trust, deals, and arrivals change only through their commands.
  * A hidden intention stays out of the journal until a reveal command.
+ * Alerts, waves, and integrity change only through their commands.
+ * A strike uses the stored alert and director level. The tick does not strike.
  * A save is a versioned document. The kernel does not write files.
  * Scenario rules and presentation stay outside.
  *

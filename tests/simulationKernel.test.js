@@ -115,8 +115,8 @@ test('xoshiro128** reference step does not mutate its input', () => {
 test('fresh kernel state is only the canonical schema', () => {
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(SCHEMA_VERSION, 7);
-  assert.strictEqual(kernel.schemaVersion, 7);
+  assert.strictEqual(SCHEMA_VERSION, 8);
+  assert.strictEqual(kernel.schemaVersion, 8);
   assert.strictEqual(ID_STRATEGY, contract.ID_STRATEGY);
   assert.strictEqual(kernel.idStrategy, 'deterministic-counter-from-seed');
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
@@ -125,6 +125,8 @@ test('fresh kernel state is only the canonical schema', () => {
     'advance',
     'age',
     'appoint',
+    'arm-director',
+    'arm-wave',
     'begin-life',
     'break-link',
     'change-health',
@@ -142,6 +144,7 @@ test('fresh kernel state is only the canonical schema', () => {
     'create-entity',
     'create-record',
     'decide',
+    'define-alert',
     'define-network',
     'define-option',
     'define-relation',
@@ -156,16 +159,19 @@ test('fresh kernel state is only the canonical schema', () => {
     'draw-random',
     'end-life',
     'enlist',
+    'escalate',
     'finish-structure',
     'forget-proficiency',
     'found-faction',
     'give-birth',
     'grant-access',
     'grant-proficiency',
+    'inflict',
     'lock-post',
     'maintain-structure',
     'need-utility',
     'open-health',
+    'open-integrity',
     'open-inventory',
     'open-need',
     'open-post',
@@ -175,19 +181,23 @@ test('fresh kernel state is only the canonical schema', () => {
     'perform',
     'produce',
     'propose-deal',
+    'raise-alert',
     'record-arrival',
     'remove-component',
     'remove-entity',
+    'repair',
     'repair-link',
     'reveal-arrival',
     'reveal-deal',
     'revoke-access',
     'run-structure',
+    'sabotage',
     'seat',
     'set-component',
     'set-output',
     'settle-deal',
     'start-structure',
+    'strike-wave',
     'study-record',
     'succeed',
     'supply',
@@ -198,11 +208,20 @@ test('fresh kernel state is only the canonical schema', () => {
     'withdraw-deal',
     'work-structure',
   ]);
-  assert.strictEqual(state.schemaVersion, 7);
+  assert.strictEqual(state.schemaVersion, 8);
   assert.strictEqual(state.seed, 1);
   assert.strictEqual(state.tick, 0);
   assert.strictEqual(kernel.tick, 0);
   assert.strictEqual(state.nextEntitySeq, 1);
+  assert.deepStrictEqual(state.defense, {
+    alerts: {},
+    director: { armed: false, level: 0, step: 1, ceiling: 0 },
+    waves: {},
+    nextWaveSeq: 1,
+    integrity: {},
+    acts: {},
+    nextActSeq: 1,
+  });
   assert.deepStrictEqual(state.entities, {});
   assert.deepStrictEqual(state.exchange, {
     factions: {},
@@ -595,6 +614,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'clock.js',
     'commands.js',
     'decisions.js',
+    'defense.js',
     'entities.js',
     'errors.js',
     'exchange.js',

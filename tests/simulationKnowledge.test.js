@@ -116,11 +116,11 @@ function fold(journal) {
 }
 
 test('knowledge tables start empty and a tick does not fill them', () => {
-  assert.strictEqual(SCHEMA_VERSION, 7);
+  assert.strictEqual(SCHEMA_VERSION, 8);
   assert.strictEqual(contract.SCHEMA_VERSION, 1);
   const kernel = createKernel({ seed: 4 });
   const state = kernel.exportState();
-  assert.strictEqual(state.schemaVersion, 7);
+  assert.strictEqual(state.schemaVersion, 8);
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
   assert.deepStrictEqual(state.skills, {});
   assert.deepStrictEqual(state.proficiency, {});

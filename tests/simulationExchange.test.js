@@ -62,7 +62,7 @@ const MARKET = [
 ];
 
 test('exchange tables start empty and the tick does not recruit or settle', () => {
-  assert.strictEqual(SCHEMA_VERSION, 7);
+  assert.strictEqual(SCHEMA_VERSION, 8);
   const kernel = createKernel({ seed: 1 });
   assert.deepStrictEqual(kernel.exportState().exchange.deals, {});
   assert.deepStrictEqual(kernel.exportState().exchange.factions, {});

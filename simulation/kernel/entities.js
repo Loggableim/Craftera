@@ -4,6 +4,7 @@ const { fail } = require('./errors');
 const { assertEntityClear } = require('./accounts');
 const { entityInPlant } = require('./plant');
 const { entityInExchange } = require('./exchange');
+const { entityInDefense } = require('./defense');
 const { cloneCanonical } = require('./canonical');
 const { formatEntityId } = require('./ids');
 const { appendEvent } = require('./journal');
@@ -55,6 +56,9 @@ function removeEntity(state, id) {
   }
   if (entityInExchange(state, id)) {
     fail('entity-in-exchange', `entity ${id} is part of a faction, deal, or arrival`);
+  }
+  if (entityInDefense(state, id)) {
+    fail('entity-in-defense', `entity ${id} is part of a wave, act, or integrity record`);
   }
   assertEntityClear(state, id);
   const entities = copyEntities(state.entities);

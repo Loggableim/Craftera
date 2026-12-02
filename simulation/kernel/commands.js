@@ -85,6 +85,18 @@ const {
   denyArrival,
   revealArrival,
 } = require('./exchange');
+const {
+  defineAlert,
+  raiseAlert,
+  armDirector,
+  escalate,
+  openIntegrity,
+  inflict,
+  armWave,
+  strikeWave,
+  repair,
+  sabotage,
+} = require('./defense');
 
 /**
  * Generic commands. They carry no scenario rules. Resource, need, and health
@@ -798,11 +810,91 @@ function applyRevealArrival(state, payload, index) {
   return revealArrival(state, payload.id);
 }
 
+function applyDefineAlert(state, payload, index) {
+  assertKeys(payload, ['name', 'min', 'max', 'value'], [], index);
+  assertToken(payload.name, index, 'name');
+  return defineAlert(state, payload.name, payload.min, payload.max, payload.value);
+}
+
+function applyRaiseAlert(state, payload, index) {
+  assertKeys(payload, ['name', 'delta'], [], index);
+  assertToken(payload.name, index, 'name');
+  return raiseAlert(state, payload.name, payload.delta);
+}
+
+function applyArmDirector(state, payload, index) {
+  assertKeys(payload, ['level', 'step', 'ceiling'], [], index);
+  return armDirector(state, payload.level, payload.step, payload.ceiling);
+}
+
+function applyEscalate(state, payload, index) {
+  assertKeys(payload, [], [], index);
+  return escalate(state);
+}
+
+function applyOpenIntegrity(state, payload, index) {
+  assertKeys(payload, ['id', 'max'], [], index);
+  assertEntityId(payload.id, index);
+  return openIntegrity(state, payload.id, payload.max);
+}
+
+function applyInflict(state, payload, index) {
+  assertKeys(payload, ['id', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  return inflict(state, payload.id, payload.amount);
+}
+
+function applyArmWave(state, payload, index) {
+  assertKeys(payload, ['name', 'pressure', 'alert', 'targets'], [], index);
+  assertToken(payload.name, index, 'name');
+  assertToken(payload.alert, index, 'alert');
+  return armWave(state, payload.name, payload.pressure, payload.alert, payload.targets);
+}
+
+function applyStrikeWave(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return strikeWave(state, payload.id);
+}
+
+function applyRepair(state, payload, index) {
+  assertKeys(payload, ['id', 'stock', 'resource', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  assertEntityId(payload.stock, index, 'stock');
+  assertToken(payload.resource, index, 'resource');
+  return repair(state, payload.id, payload.stock, payload.resource, payload.amount);
+}
+
+function linkSpec(payload, index) {
+  const names = ['network', 'from', 'to'];
+  let count = 0;
+  for (let i = 0; i < names.length; i += 1) {
+    if (Object.hasOwn(payload, names[i])) count += 1;
+  }
+  if (count === 0) return null;
+  if (count !== names.length) {
+    fail('invalid-payload', `commands[${index}].payload link fields must be set together`);
+  }
+  assertToken(payload.network, index, 'network');
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  return { network: payload.network, from: payload.from, to: payload.to };
+}
+
+function applySabotage(state, payload, index) {
+  assertKeys(payload, ['actor', 'target', 'amount'], ['network', 'from', 'to'], index);
+  assertEntityId(payload.actor, index, 'actor');
+  assertEntityId(payload.target, index, 'target');
+  return sabotage(state, payload.actor, payload.target, payload.amount, linkSpec(payload, index));
+}
+
 const HANDLERS = {
   advance: applyAdvance,
   admit: applyAdmit,
   age: applyAge,
   appoint: applyAppoint,
+  'arm-director': applyArmDirector,
+  'arm-wave': applyArmWave,
   'begin-life': applyBeginLife,
   'break-link': applyBreakLink,
   'change-health': applyChangeHealth,
@@ -820,6 +912,7 @@ const HANDLERS = {
   'create-entity': applyCreateEntity,
   'create-record': applyCreateRecord,
   decide: applyDecide,
+  'define-alert': applyDefineAlert,
   'define-network': applyDefineNetwork,
   'define-option': applyDefineOption,
   'define-relation': applyDefineRelation,
@@ -834,16 +927,19 @@ const HANDLERS = {
   'draw-random': applyDrawRandom,
   'end-life': applyEndLife,
   enlist: applyEnlist,
+  escalate: applyEscalate,
   'finish-structure': applyFinishStructure,
   'forget-proficiency': applyForgetProficiency,
   'found-faction': applyFoundFaction,
   'give-birth': applyGiveBirth,
   'grant-access': applyGrantAccess,
   'grant-proficiency': applyGrantProficiency,
+  inflict: applyInflict,
   'lock-post': applyLockPost,
   'maintain-structure': applyMaintainStructure,
   'need-utility': applyNeedUtility,
   'open-health': applyOpenHealth,
+  'open-integrity': applyOpenIntegrity,
   'open-inventory': applyOpenInventory,
   'open-need': applyOpenNeed,
   'open-post': applyOpenPost,
@@ -853,19 +949,23 @@ const HANDLERS = {
   perform: applyPerform,
   produce: applyProduce,
   'propose-deal': applyProposeDeal,
+  'raise-alert': applyRaiseAlert,
   'record-arrival': applyRecordArrival,
   'remove-component': applyRemoveComponent,
   'remove-entity': applyRemoveEntity,
+  repair: applyRepair,
   'repair-link': applyRepairLink,
   'reveal-arrival': applyRevealArrival,
   'reveal-deal': applyRevealDeal,
   'revoke-access': applyRevokeAccess,
   'run-structure': applyRunStructure,
+  sabotage: applySabotage,
   seat: applySeat,
   'set-component': applySetComponent,
   'set-output': applySetOutput,
   'settle-deal': applySettleDeal,
   'start-structure': applyStartStructure,
+  'strike-wave': applyStrikeWave,
   'study-record': applyStudyRecord,
   succeed: applySucceed,
   supply: applySupply,
