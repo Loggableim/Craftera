@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 [ext_resource type="Material" path="res://materials/crate_timber.tres" id="8_crate"]
+[ext_resource type="Material" path="res://materials/industrial_tiles.tres" id="4_tiles"]
 
 [node name="room.generator" type="Node3D"]
 
@@ -14,6 +15,11 @@
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
 size = Vector3(6.9, 0.18, 5.85)
 material = ExtResource("1_concrete")
+
+[node name="FloorDetail" type="CSGBox3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.84, 0.15)
+size = Vector3(4.8, 0.04, 3.6)
+material = ExtResource("4_tiles")
 
 [node name="Ceiling" type="CSGBox3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)

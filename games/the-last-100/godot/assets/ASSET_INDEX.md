@@ -86,4 +86,18 @@ To show caution or critical, set the strip's `theme_type_variation` to `Last100A
 
 Slice A bunker room panels and albedos: `assets/bunker/rooms/` (`room_*_panel.jpg`, `tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg`). Catalog `games/the-last-100/design/BUNKER_ROOMS.md`. Materials `concrete_dark.tres`, `steel.tres`, `rock_dark.tres`, `crate_timber.tres`, `warm_emissive.tres`, `panel_console.tres`, and `plant_grow.tres` sample those albedos (charcoal concrete + steel + warm bulb; expandable empty bays use darker shell + steel rim via `scripts/bunker_bay_state.gd`). Modular rooms: `scenes/rooms/room_*.tscn` (starters keep warm props; expandable keep permanent `BayFixtures` conduit/pipe stubs when unbuilt).
 
+## Looted industrial props (curated CC0)
+
+Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (CSG albedo retints + optional `.glb`/`.gltf` instances + MeshInstance stand-ins; AmbientSpark on the generator). Charcoal + steel; no purple neon.
+
+| Path | Contents | Rooms |
+| --- | --- | --- |
+| `props/3d/kaykit/` | KayKit containers A–D (+ `.bin`), cargo_A/B (+ packed), lights, `spacebits_texture.png` (CC0) | Storage / canteen / clinic / security containers |
+| `props/3d/kenney-factory/` | Boxes, machine, pipes, hopper, cone, cog, lever, floor button + `variation-a.png` (CC0) | Generator, storage, workshop, clinic, security |
+| `bunker/textures/` + `bunker/rooms/industrial/` | Industrial tile sheets (Kenney + curated OGA CC0) | Storage / workshop floors; generator `FloorDetail` pad (`industrial_tiles.tres`) |
+| `ui/loot-icons/` + `ui/hud-icons/` | Idylwild + Kenney game-icon PNGs; HUD scrap/food/water/power | Reward juice bursts; compact/comfortable chip icons |
+| `effects/` | Smoke / spark PNGs from shared Kenney particle packs | `presentation_juice` loot burst + bunker AmbientSpark |
+
+License notes live beside copies (`SOURCE.md`, Kenney `License.txt`). Materials: `industrial_tiles.tres`, `factory_steel_loot.tres`, `kaykit_crate.tres`. Engine index: `runtime/assets/LICENSE_INDEX.md`.
+
 Godot writes `.import` sidecars on open. They are not required for the structure checks, and this index does not ship them.

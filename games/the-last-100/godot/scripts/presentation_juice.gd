@@ -54,6 +54,19 @@ static func _on_press_up(button: BaseButton) -> void:
 	tween.tween_property(button, "scale", base, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+const PARTICLE_OK := "res://assets/effects/spark_05.png"
+const PARTICLE_SMOKE := "res://assets/effects/smoke_07.png"
+const HUD_ICON_SCRAP := "res://assets/ui/icons/icon_scrap.png"
+const LOOT_ICON_CANDIDATES := [
+	"res://assets/ui/loot-icons/sack.png",
+	"res://assets/ui/loot-icons/white_star.png",
+	"res://assets/ui/loot-icons/iron_ingot.png",
+	"res://assets/ui/loot-icons/white_gear.png",
+	"res://assets/ui/hud-icons/icon_scrap.png",
+	HUD_ICON_SCRAP,
+]
+
+
 static func play_reward_sting(host: Node, reward_label: CanvasItem = null, result: Dictionary = {}) -> void:
 	if host == null:
 		return
@@ -64,8 +77,83 @@ static func play_reward_sting(host: Node, reward_label: CanvasItem = null, resul
 		_sting_modulate_and_scale(host, target)
 	if mats_line != "":
 		spawn_floating_label(host, mats_line, GOLD_TEXT)
+		spawn_loot_burst(host, result)
 	if streak > 1:
 		spawn_floating_label(host, "Streak %s" % str(streak), GOLD, Vector2(0, 28))
+
+
+## Tiny CC0 loot-icon / particle burst near mid-screen — presentation only.
+static func spawn_loot_burst(host: Node, result: Dictionary = {}) -> void:
+	if host == null:
+		return
+	var parent: Control = host as Control
+	if parent == null:
+		parent = host.get_node_or_null("Margin") as Control
+	if parent == null:
+		return
+	var textures: Array = _loot_burst_textures(result)
+	if textures.is_empty():
+		return
+	var origin := Vector2(parent.size.x * 0.5, parent.size.y * 0.36)
+	for i in range(5):
+		var tex: Texture2D = textures[i % textures.size()] as Texture2D
+		var spr := TextureRect.new()
+		spr.texture = tex
+		spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spr.custom_minimum_size = Vector2(28, 28)
+		spr.size = Vector2(28, 28)
+		spr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		spr.modulate = Color(1, 0.92, 0.55, 0.95)
+		spr.z_index = 45
+		spr.position = origin + Vector2(float(i - 2) * 10.0, float(i % 2) * -6.0)
+		parent.add_child(spr)
+		var drift := Vector2(float(i - 2) * 26.0, -48.0 - float(i) * 8.0)
+		var tween: Tween = host.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(spr, "position", spr.position + drift, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(spr, "modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tween.set_parallel(false)
+		tween.tween_callback(spr.queue_free)
+
+
+static func _loot_burst_textures(result: Dictionary) -> Array:
+	var out: Array = []
+	var prefer: PackedStringArray = PackedStringArray()
+	var rewards_raw: Variant = result.get("rewards", [])
+	if rewards_raw is Array:
+		for reward_item in rewards_raw:
+			if typeof(reward_item) != TYPE_DICTIONARY:
+				continue
+			var resource: String = str((reward_item as Dictionary).get("resource", (reward_item as Dictionary).get("label", "")))
+			match resource:
+				"food":
+					prefer.append("res://assets/ui/loot-icons/bread.png")
+					prefer.append("res://assets/ui/icons/icon_food.png")
+				"spare-parts", "construction-material":
+					prefer.append("res://assets/ui/loot-icons/iron_ingot.png")
+					prefer.append(HUD_ICON_SCRAP)
+				"fuel":
+					prefer.append("res://assets/ui/loot-icons/torch_lit.png")
+				"ammunition", "ammo":
+					prefer.append("res://assets/ui/loot-icons/white_gear.png")
+				_:
+					prefer.append("res://assets/ui/loot-icons/sack.png")
+	for path in prefer:
+		_append_tex_if_exists(out, path)
+	for path in LOOT_ICON_CANDIDATES:
+		_append_tex_if_exists(out, path)
+	_append_tex_if_exists(out, PARTICLE_OK)
+	_append_tex_if_exists(out, PARTICLE_SMOKE)
+	return out
+
+
+static func _append_tex_if_exists(out: Array, path: String) -> void:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = load(path) as Texture2D
+	if tex:
+		out.append(tex)
 
 
 static func _sting_modulate_and_scale(host: Node, target: CanvasItem) -> void:

@@ -18,6 +18,13 @@ func _ready() -> void:
 	# Sparse starter core vs expandable empty bays (content startingPresent).
 	Last100BunkerBayState.apply_starter_bays(self)
 	refresh_from_run_state()
+	# Curated CC0 Kenney/KayKit meshes + CSG albedo retints (presentation only).
+	call_deferred("_apply_looted_props")
+
+
+func _apply_looted_props() -> void:
+	Last100BunkerProps.apply(self)
+	Last100BunkerProps.attach_ambient_spark(self)
 
 
 ## Called on bunker _ready and after Expand / Inventory / Raid / Incident returns (full reload).
