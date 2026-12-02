@@ -21,15 +21,15 @@ static func load_crew() -> Dictionary:
 static func _load(live_path: String, stub_path: String, file_name: String, kind: String) -> Dictionary:
 	var env_dir := OS.get_environment("LAST100_HOST_DIR").strip_edges()
 	if env_dir != "":
-		var from_env := _read_json(env_dir.path_join(file_name))
+		var from_env: Variant = _read_json(env_dir.path_join(file_name))
 		if from_env is Dictionary:
-			return _hit(from_env, env_dir.path_join(file_name), true, kind)
-	var live := _read_json(live_path)
+			return _hit(from_env as Dictionary, env_dir.path_join(file_name), true, kind)
+	var live: Variant = _read_json(live_path)
 	if live is Dictionary:
-		return _hit(live, live_path, true, kind)
-	var stub := _read_json(stub_path)
+		return _hit(live as Dictionary, live_path, true, kind)
+	var stub: Variant = _read_json(stub_path)
 	if stub is Dictionary:
-		return _hit(stub, stub_path, false, kind)
+		return _hit(stub as Dictionary, stub_path, false, kind)
 	return {
 		"ok": false,
 		"live": false,
@@ -61,10 +61,41 @@ static func _hit(data: Dictionary, path: String, live: bool, kind: String) -> Di
 	}
 
 
-static func _read_json(path: String):
-	if path == "" or not FileAccess.file_exists(path):
+## Prefer opening over FileAccess.file_exists — on Android packed res://
+## files, file_exists can return false even when the file is readable.
+static func _read_json(path: String) -> Variant:
+	if path == "":
 		return null
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var text := _read_text(path)
+	if text == "":
+		return null
+	var parsed: Variant = JSON.parse_string(text)
 	if parsed is Dictionary:
 		return parsed
 	return null
+
+
+static func _read_text(path: String) -> String:
+	# 1) Direct open (works for packed res:// on Android when file_exists lies).
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file != null:
+		var contents := file.get_as_text()
+		file.close()
+		if contents != "":
+			return contents
+	# 2) get_file_as_string as a second path for editor / desktop.
+	if FileAccess.file_exists(path):
+		var as_string := FileAccess.get_file_as_string(path)
+		if as_string != "":
+			return as_string
+	# 3) ResourceLoader for any imported/packed text resource edge cases.
+	if ResourceLoader.exists(path):
+		var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
+		if res is JSON:
+			var json_res := res as JSON
+			var data: Variant = json_res.data
+			if data is Dictionary or data is Array:
+				return JSON.stringify(data)
+			if typeof(data) == TYPE_STRING:
+				return str(data)
+	return ""

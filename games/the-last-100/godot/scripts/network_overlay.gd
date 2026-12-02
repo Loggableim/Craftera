@@ -112,16 +112,17 @@ func _is_broken(edge: Dictionary, broken_ids: Dictionary) -> bool:
 
 func _resolve_end(edge: Dictionary, id_key: String, position_key: String) -> Variant:
 	if edge.has(position_key):
-		var explicit := _as_vector(edge[position_key])
+		var explicit: Variant = _as_vector(edge[position_key])
 		if explicit != null:
 			return explicit
 	var node_id := str(edge.get(id_key, ""))
 	if ROOM_ANCHORS.has(node_id):
-		return ROOM_ANCHORS[node_id]
+		var anchor: Variant = ROOM_ANCHORS[node_id]
+		return anchor
 	return null
 
 
-func _as_vector(value) -> Variant:
+func _as_vector(value: Variant) -> Variant:
 	if value is Vector3:
 		return value
 	if value is Array and value.size() >= 3:
