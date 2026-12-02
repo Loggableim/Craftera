@@ -1,4 +1,4 @@
-﻿# Re-download free CC0 character packs recorded in the sprite library catalog.
+﻿# Re-download free CC0 packs recorded in the sprite library catalog.
 # Does not purchase anything. Writes ZIPs under %TEMP%\craftera-sprites then
 # leaves extraction/curation to maintainers (vendored tree is already curated).
 
@@ -36,6 +36,57 @@ $downloads = @(
     Id = 'tbbk-hero-swordsman'
     Url = 'https://opengameart.org/sites/default/files/hero_swordsman.zip'
     Out = 'hero-swordsman.zip'
+  },
+  # Props / UI / effects (curated subsets vendored under props/, ui/, effects/)
+  @{
+    Id = 'kenney-game-icons'
+    Url = 'https://opengameart.org/sites/default/files/Kenney_gameIcons.zip'
+    Out = 'Kenney_gameIcons.zip'
+  },
+  @{
+    Id = 'kenney-game-icons-expansion'
+    Url = 'https://opengameart.org/sites/default/files/Game%20icons%20expansion.zip'
+    Out = 'Game_icons_expansion.zip'
+  },
+  @{
+    Id = 'kenney-particle-pack'
+    Url = 'https://opengameart.org/sites/default/files/kenney_particlePack.zip'
+    Out = 'kenney_particlePack.zip'
+  },
+  @{
+    Id = 'kenney-smoke-particles'
+    Url = 'https://opengameart.org/sites/default/files/smokeParticleAssets.zip'
+    Out = 'smokeParticleAssets.zip'
+  },
+  @{
+    Id = 'kenney-platformer-complete'
+    Url = 'https://opengameart.org/sites/default/files/Platformer%20Art%20Complete%20Pack.zip'
+    Out = 'Platformer_Art_Complete_Pack.zip'
+  },
+  @{
+    Id = 'kenney-topdown-tanks'
+    Url = 'https://opengameart.org/sites/default/files/Kenney_topdownTanks.zip'
+    Out = 'Kenney_topdownTanks.zip'
+  },
+  @{
+    Id = 'oga-food-ocal'
+    Url = 'https://opengameart.org/sites/default/files/food-ocal.zip'
+    Out = 'food-ocal.zip'
+  },
+  @{
+    Id = 'oga-food-jetrel'
+    Url = 'https://opengameart.org/sites/default/files/food-jetrel_20201222.zip'
+    Out = 'food-jetrel.zip'
+  },
+  @{
+    Id = 'oga-food-32'
+    Url = 'https://opengameart.org/sites/default/files/food_32x32.zip'
+    Out = 'food_32x32.zip'
+  },
+  @{
+    Id = 'idylwild-inventory'
+    Url = 'https://opengameart.org/sites/default/files/idylwilds_inventory.zip'
+    Out = 'idylwilds_inventory.zip'
   }
 )
 
@@ -52,5 +103,5 @@ foreach ($d in $downloads) {
 
 Write-Host ""
 Write-Host "Downloads in $tmp"
-Write-Host "Curated vendored copies live under runtime/assets/sprites/characters/ — merge manually after review."
+Write-Host "Curated vendored copies live under runtime/assets/sprites/{characters,props,ui,effects}/ — merge manually after review."
 Write-Host "Blocked / not automated: SpriteCanvas free ZIPs (no stable card-free direct URL)."

@@ -1,0 +1,6 @@
+﻿License: Creative Commons Zero (CC0) 1.0
+http://creativecommons.org/publicdomain/zero/1.0/
+
+Created/distributed by Kenney (www.kenney.nl)
+Free to use in personal, educational and commercial projects.
+Credit Kenney or www.kenney.nl is appreciated but not required.

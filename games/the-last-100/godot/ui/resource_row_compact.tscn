@@ -3,10 +3,10 @@
 ; Compact Food / Water / Air / Power / Gold row. Unbound dashes. Not a playable HUD.
 
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_food.svg" id="2_food"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_water.svg" id="3_water"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_food.png" id="2_food"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_water.png" id="3_water"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_air.svg" id="4_air"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_power.svg" id="5_power"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_power.png" id="5_power"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_gold.svg" id="6_gold"]
 
 [node name="ResourceRowCompact" type="HBoxContainer"]

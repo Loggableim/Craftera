@@ -66,11 +66,12 @@ const FEEDBACK_FLASH_FADE_MS := 0.36
 const TOUCH_ACTION_SIZE := Vector2(48, 56)
 
 const ICONS := {
-	"food": "res://assets/ui/icons/icon_food.svg",
-	"water": "res://assets/ui/icons/icon_water.svg",
+	"food": "res://assets/ui/icons/icon_food.png",
+	"water": "res://assets/ui/icons/icon_water.png",
 	"air": "res://assets/ui/icons/icon_air.svg",
-	"power": "res://assets/ui/icons/icon_power.svg",
+	"power": "res://assets/ui/icons/icon_power.png",
 	"gold": "res://assets/ui/icons/icon_gold.svg",
+	"scrap": "res://assets/ui/icons/icon_scrap.png",
 	"alert": "res://assets/ui/icons/icon_alert.svg",
 	"pause": "res://assets/ui/icons/icon_pause.svg",
 	"speed_1x": "res://assets/ui/icons/icon_speed_1x.svg",
