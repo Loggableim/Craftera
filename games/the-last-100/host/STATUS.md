@@ -30,3 +30,5 @@ Tower-defense smoke (descriptor only, not playable combat) lives in `tower-defen
 Attack interstitial (not playable combat) lives in `attack/`: `runAttackInterstitial()`, `tests/theLast100AttackInterstitial.test.js`.
 
 Intro flow (not playable) lives in `intro/`: `runIntroFlow()`, `tests/theLast100IntroFlow.test.js`.
+
+Vertical narrative (not Godot-playable) lives in `vertical/`: `runVerticalNarrative()`, `tests/theLast100VerticalNarrative.test.js`.
