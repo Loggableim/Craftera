@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "minigame.raid",
+  "name": "Raid Hold",
+  "playable": false,
+  "product": false,
+  "leaderboardSafe": true,
+  "scoreMin": 0,
+  "scoreMax": 100,
+  "tiers": [
+    {
+      "minScore": 0,
+      "maxScore": 19,
+      "resources": {}
+    },
+    {
+      "minScore": 20,
+      "maxScore": 49,
+      "resources": { "spare-parts": 1 }
+    },
+    {
+      "minScore": 50,
+      "maxScore": 79,
+      "resources": { "spare-parts": 1, "ammunition": 1 }
+    },
+    {
+      "minScore": 80,
+      "maxScore": 100,
+      "resources": { "spare-parts": 2, "ammunition": 2 }
+    }
+  ]
+}

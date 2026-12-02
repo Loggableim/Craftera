@@ -5,8 +5,9 @@ extends RefCounted
 ## grants land in the live kernel (appliedToKernel true). Other demos and
 ## Android stay presentation-only. Local bag still stocks Expand materials.
 
-## Host table id for desktop scavenge grants (host/minigames/scavenge.json).
+## Host table ids for desktop sidecar grants (host/minigames/*.json).
 const HOST_SCAVENGE_ID := "minigame.scavenge"
+const HOST_RAID_ID := "minigame.raid"
 
 static var last_result: Dictionary = {}
 static var presentation_food_bonus: int = 0
@@ -33,10 +34,12 @@ static func reset() -> void:
 
 
 static func host_minigame_id_for(game_id: String) -> String:
-	## Only scavenge has a host reward table today. Others stay presentation-only.
+	## Scavenge + Raid Hold have host reward tables. Others stay presentation-only.
 	match game_id:
 		"scavenge-sweep", "scavengeSweep", "minigame.scavenge":
 			return HOST_SCAVENGE_ID
+		"raid-hold", "raidHold", "minigame.raid":
+			return HOST_RAID_ID
 		_:
 			return ""
 
@@ -120,7 +123,8 @@ static func reward_preview(game_id: String) -> String:
 			return (
 				"Five raid waves. Match pressure: Place turret (rush) · Reinforce (sustained) · Hold fire (light). "
 				+ "Bands: 0–19 none · 20–49 scrap 1 · 50–79 scrap 1 + ammo 1 · 80–100 scrap 2 + ammo 2. "
-				+ "Presentation only — appliedToKernel false."
+				+ "Desktop sidecar posts host minigame.raid tiers into the kernel when connected; "
+				+ "otherwise presentation bag only."
 			)
 		_:
 			return "Presentation loot only — appliedToKernel false. Kernel stocks unchanged."

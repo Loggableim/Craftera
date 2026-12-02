@@ -9,6 +9,7 @@
  */
 
 const scavengeTable = require('./scavenge.json');
+const raidTable = require('./raid.json');
 
 const SCORE_INPUT_KEYS = Object.freeze([
   'schemaVersion',
@@ -19,6 +20,7 @@ const SCORE_INPUT_KEYS = Object.freeze([
 
 const TABLES = Object.freeze({
   [scavengeTable.id]: scavengeTable,
+  [raidTable.id]: raidTable,
 });
 
 class MinigameHostError extends Error {
@@ -163,6 +165,7 @@ module.exports = {
   MinigameHostError,
   SCORE_INPUT_KEYS,
   SCAVENGE_TABLE: scavengeTable,
+  RAID_TABLE: raidTable,
   scoreInputsFromRun,
   applyMinigameResult,
 };

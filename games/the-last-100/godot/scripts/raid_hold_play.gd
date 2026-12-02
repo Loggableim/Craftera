@@ -1,13 +1,15 @@
 extends Control
 ## godot-presentation Raid Hold demo loop.
-## Scores offline with Last100RaidHoldRules. Rewards are presentation-only.
+## Scores offline with Last100RaidHoldRules.
+## Desktop: posts minigame-reward to the Node sidecar so host raid tiers produce
+## into the live kernel (appliedToKernel true). Android / sidecar-down stay local.
 
 const SCENE_BUNKER := "res://scenes/bunker_cutaway.tscn"
 const SCENE_VICTORY := "res://scenes/victory.tscn"
 const SCENE_GAME_OVER := "res://scenes/game_over.tscn"
 const DEFAULT_SEED := "11"
 const CLOSE_LABEL := "Close — Bunker cutaway"
-const CLOSE_TIP := "Return to the bunker cutaway. Does not write the kernel."
+const CLOSE_TIP := "Return to the bunker cutaway. Desktop may have posted kernel grants via sidecar."
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
 const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
@@ -30,7 +32,10 @@ var _finished: bool = false
 var _seed: String = DEFAULT_SEED
 var _last_flash: String = "neutral"
 var _last_outcome_line: String = ""
+var _last_result: Dictionary = {}
 var flash_rect: ColorRect
+var _sidecar: Last100HostSidecarClient
+var _kernel_post_pending: bool = false
 
 
 func _ready() -> void:
@@ -39,7 +44,15 @@ func _ready() -> void:
 	_finished = false
 	_last_flash = "neutral"
 	_last_outcome_line = ""
+	_last_result = {}
+	_kernel_post_pending = false
 	_disable_auto_translate()
+	_sidecar = Last100HostSidecarClient.new()
+	_sidecar.name = "RaidSidecarClient"
+	add_child(_sidecar)
+	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
+	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
+	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_preview("raid-hold")
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
@@ -133,6 +146,7 @@ func _submit(input: Dictionary) -> void:
 func _finish_round() -> void:
 	_finished = true
 	var result: Dictionary = Last100RaidHoldRules.finish(_state)
+	_last_result = result.duplicate(true)
 	Last100ScavengeDemoState.record_finish(result)
 	_write_input_log(result)
 	var score: int = int(result.get("score", 0))
@@ -154,7 +168,74 @@ func _finish_round() -> void:
 		game_over_button.disabled = held
 		if not held:
 			game_over_button.text = "Game over — below %s" % str(HOLD_THRESHOLD)
+	_try_post_kernel_reward(result)
 	_refresh()
+
+
+func _try_post_kernel_reward(result: Dictionary) -> void:
+	## Desktop vertical slice: score → sidecar minigame-reward → kernel produce.
+	if _sidecar == null or not _sidecar.is_desktop():
+		return
+	var host_id: String = Last100ScavengeDemoState.host_minigame_id_for(
+		str(result.get("gameId", "raid-hold"))
+	)
+	if host_id == "":
+		return
+	_kernel_post_pending = true
+	if reward_label:
+		reward_label.text = (
+			Last100ScavengeDemoState.reward_summary(result)
+			+ " Posting host grant to desktop sidecar…"
+		)
+	_sidecar.apply_minigame_reward(host_id, int(result.get("score", 0)))
+
+
+func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
+	if not _kernel_post_pending:
+		return
+	var cmd_raw: Variant = snapshot.get("command", {})
+	if not (cmd_raw is Dictionary):
+		return
+	var cmd: Dictionary = cmd_raw as Dictionary
+	var cmd_type: String = str(cmd.get("type", ""))
+	if cmd_type != "minigame-reward" and cmd_type != "apply-minigame" and cmd_type != "minigame":
+		return
+	_kernel_post_pending = false
+	var detail_raw: Variant = cmd.get("detail", {})
+	var detail: Dictionary = detail_raw if detail_raw is Dictionary else {}
+	var rewards_raw: Variant = detail.get("rewards", {})
+	var rewards: Dictionary = rewards_raw if rewards_raw is Dictionary else {}
+	var minigame_id: String = str(detail.get("minigameId", Last100ScavengeDemoState.HOST_RAID_ID))
+	var score: int = int(detail.get("score", _last_result.get("score", 0)))
+	if bool(detail.get("appliedToKernel", snapshot.get("appliedToKernel", false))):
+		Last100ScavengeDemoState.mark_kernel_applied(minigame_id, rewards, score)
+		_write_input_log(_last_result)
+	if reward_label:
+		var held: bool = score >= HOLD_THRESHOLD
+		var gate: String = (
+			"HELD ridge (score %s ≥ %s)" % [str(score), str(HOLD_THRESHOLD)]
+			if held
+			else "BREACHED (score %s < %s)" % [str(score), str(HOLD_THRESHOLD)]
+		)
+		reward_label.text = "%s — %s" % [gate, Last100ScavengeDemoState.reward_summary(_last_result)]
+		reward_label.add_theme_color_override("font_color", COLOR_OK if held else COLOR_BAD)
+	_refresh()
+
+
+func _on_sidecar_unavailable(_message: String) -> void:
+	_kernel_post_pending = false
+
+
+func _on_sidecar_command_failed(message: String) -> void:
+	if not _kernel_post_pending:
+		return
+	_kernel_post_pending = false
+	if reward_label:
+		reward_label.text = (
+			Last100ScavengeDemoState.reward_summary(_last_result)
+			+ " Sidecar grant failed: %s" % message
+		)
+		reward_label.add_theme_color_override("font_color", COLOR_BAD)
 
 
 func _refresh() -> void:
@@ -166,17 +247,28 @@ func _refresh() -> void:
 		var score: int = _running_score()
 		var held: bool = score >= HOLD_THRESHOLD
 		var prefix: String = ("%s · " % _last_outcome_line) if _last_outcome_line != "" else ""
+		var kernel_note: String = (
+			"appliedToKernel true — desktop sidecar."
+			if Last100ScavengeDemoState.last_applied_to_kernel
+			else (
+				"posting host grant…"
+				if _kernel_post_pending
+				else "presentation only, appliedToKernel false."
+			)
+		)
 		if held:
-			status_label.text = "%sRaid Hold complete · HELD (score %s ≥ %s). Victory stub unlocked — presentation only, appliedToKernel false." % [
+			status_label.text = "%sRaid Hold complete · HELD (score %s ≥ %s). Victory stub unlocked — %s" % [
 				prefix,
 				str(score),
 				str(HOLD_THRESHOLD),
+				kernel_note,
 			]
 		else:
-			status_label.text = "%sRaid Hold complete · BREACHED (score %s < %s). Game over stub unlocked — presentation only, appliedToKernel false." % [
+			status_label.text = "%sRaid Hold complete · BREACHED (score %s < %s). Game over stub unlocked — %s" % [
 				prefix,
 				str(score),
 				str(HOLD_THRESHOLD),
+				kernel_note,
 			]
 		Last100PresentationJuice.clear_suggested_buttons([turret_button, reinforce_button, hold_button])
 		return
@@ -356,12 +448,14 @@ func _set_play_enabled(enabled: bool) -> void:
 
 
 func _write_input_log(result: Dictionary) -> void:
+	var kernel_ok: bool = Last100ScavengeDemoState.last_applied_to_kernel
 	var payload: Dictionary = {
 		"gameId": "raid-hold",
 		"seed": _seed,
 		"inputs": _state.get("inputs", []),
-		"presentationOnly": true,
-		"appliedToKernel": false,
+		"presentationOnly": not kernel_ok,
+		"appliedToKernel": kernel_ok,
+		"hostMinigameId": Last100ScavengeDemoState.last_kernel_minigame_id if kernel_ok else "",
 		"note": "Written by the Godot raid-hold demo.",
 		"gdscriptResult": {
 			"score": result.get("score", 0),

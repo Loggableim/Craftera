@@ -364,6 +364,7 @@ test('in-house Bewohner look panel is presentation-only and CC0-safe', () => {
   assert.match(script, /Never founding-crew rules \/ kernel|not kernel/i);
   assert.match(runState, /crewRoster|crew_roster/);
   assert.match(runState, /func upsert_bewohner/);
+  assert.match(runState, /func founding_accept_payload/);
   assert.match(runState, /SKIN_TONES/);
   assert.match(note, /\*\*skip\*\*/);
   assert.match(note, /Grumoth/);
@@ -371,6 +372,28 @@ test('in-house Bewohner look panel is presentation-only and CC0-safe', () => {
   assert.match(note, /in-house/i);
   assert.doesNotMatch(script, /createFoundingCrewRules|simulation\/kernel|Grumoth|LordVasilescu/);
   assert.doesNotMatch(panel, /createFoundingCrewRules|founding-crew\.json|\.glb|\.fbx/);
+});
+
+test('sealed crewRoster paints bunker inhabitants and Accept posts residents', () => {
+  const inhabitants = read('scripts/bunker_inhabitants.gd');
+  const root = read('scripts/presentation_root.gd');
+  const stub = read('scripts/crew_accept_stub.gd');
+  const report = read('scripts/host_report_stub.gd');
+  const client = read('scripts/host_sidecar_client.gd');
+  const status = read('PRESENTATION_STATUS.md');
+  assert.match(inhabitants, /class_name Last100BunkerInhabitants/);
+  assert.match(inhabitants, /InhabitantStrip/);
+  assert.match(inhabitants, /get_crew_roster/);
+  assert.match(root, /_apply_sealed_inhabitants/);
+  assert.match(root, /Last100BunkerInhabitants\.apply/);
+  assert.match(stub, /founding_accept_payload/);
+  assert.match(stub, /accept_crew\(template, payload\)/);
+  assert.match(report, /founding_accept_payload/);
+  assert.match(client, /roster_payload/);
+  assert.match(client, /residents|templateId/);
+  assert.match(status, /sealed roster|crewRoster/i);
+  assert.match(status, /bunker_inhabitants/);
+  assert.doesNotMatch(inhabitants, /simulation\/kernel|createFoundingCrewRules/);
 });
 
 test('intro cinematic hook stays unbound and is not the main scene', () => {
@@ -497,9 +520,12 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(crew, /text = "Next — Bunker cutaway"/);
   assert.match(crew, /method="go_next"/);
   assert.match(crew, /method="go_back"/);
+  assert.match(crew, /BodyScroll|pinned Nav/);
   assert.match(crew, /Add generalist and Add expert are presentation-only counters/);
   assert.match(crew, /does not call founding-crew rules/);
   assert.match(crew, /AcceptCrewButton/);
+  assert.match(flow, /_apply_crew_builder_layout/);
+  assert.match(flow, /nav\.visible = true|Next — Bunker/);
   assert.doesNotMatch(crew, /disabled = false|createFoundingCrewRules|founding-crew\.json|apply_crew_snapshot|scenes\/intro\.tscn/);
 
   assert.match(chrome, /flow_screen = "bunker_cutaway"/);
@@ -1108,13 +1134,16 @@ test('Attack Hold the ridge opens Raid Hold presentation combat mini-loop', () =
   assert.match(raidPlay, /bunker_cutaway\.tscn/);
   assert.match(raidPlay, /victory\.tscn/);
   assert.match(raidPlay, /game_over\.tscn/);
+  assert.match(raidPlay, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(raidPlay, /Last100HostSidecarClient/);
+  assert.match(raidPlay, /appliedToKernel true|last_applied_to_kernel/);
   assert.match(raidRules, /class_name Last100RaidHoldRules/);
   assert.match(raidRules, /raid-hold/);
   assert.match(raidRules, /"appliedToKernel": false/);
   assert.match(raidRules, /ammunition/);
   assert.match(raidRules, /spare-parts/);
   assert.match(status, /Raid Hold demo/);
-  assert.match(status, /appliedToKernel/);
+  assert.match(status, /minigame\.raid|minigame-reward|appliedToKernel.*true/i);
   assert.doesNotMatch(raidPlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(raidRules, /simulation\/kernel|createKernel/);
 });

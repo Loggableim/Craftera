@@ -22,6 +22,7 @@ const {
   MinigameHostError,
   SCORE_INPUT_KEYS,
   SCAVENGE_TABLE,
+  RAID_TABLE,
   scoreInputsFromRun,
   applyMinigameResult,
 } = require('../games/the-last-100/host/minigames');
@@ -103,6 +104,38 @@ test('scavenge score credits stocks and stays unplayable', () => {
   assert.strictEqual(high.resources['spare-parts'], 4);
   assert.strictEqual(high.resources.metal, 3);
   assert.strictEqual(high.resources.food, 2);
+});
+
+test('raid score credits spare-parts and ammunition', () => {
+  assert.strictEqual(RAID_TABLE.id, 'minigame.raid');
+  assert.strictEqual(RAID_TABLE.playable, false);
+  assert.strictEqual(RAID_TABLE.leaderboardSafe, true);
+
+  const none = applyMinigameResult({
+    ledger: { gold: 10 },
+    resources: {},
+    result: { minigameId: 'minigame.raid', score: 10 },
+  });
+  assert.deepStrictEqual(none.rewards, {});
+  assert.strictEqual(none.ledger.gold, 10);
+
+  const mid = applyMinigameResult({
+    ledger: { gold: 10 },
+    resources: {},
+    result: { minigameId: 'minigame.raid', score: 60 },
+  });
+  assert.deepStrictEqual(mid.rewards, { 'spare-parts': 1, ammunition: 1 });
+  assert.strictEqual(mid.resources['spare-parts'], 1);
+  assert.strictEqual(mid.resources.ammunition, 1);
+
+  const top = applyMinigameResult({
+    ledger: { gold: 10 },
+    resources: { 'spare-parts': 2 },
+    result: { minigameId: 'minigame.raid', score: 95 },
+  });
+  assert.deepStrictEqual(top.rewards, { 'spare-parts': 2, ammunition: 2 });
+  assert.strictEqual(top.resources['spare-parts'], 4);
+  assert.strictEqual(top.resources.ammunition, 2);
 });
 
 test('leaderboard-safe rewards are excluded from scoreFromRun inputs', () => {

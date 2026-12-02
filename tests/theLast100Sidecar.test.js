@@ -107,6 +107,23 @@ test('sidecar session advances the kernel and accepts crew / minigame rewards', 
   assert.ok(accepted.hud.chips['hud.chip.food'] >= 0);
   assert.match(accepted.feedback, /accept-crew/);
   assert.match(accepted.feedback, /HUD refreshed/);
+
+  const sealed = session.command({
+    type: 'accept-crew',
+    templateId: 'crew.shape.mixed',
+    residents: [
+      { archetype: 'generalist', displayName: 'Ash' },
+      { archetype: 'generalist', displayName: 'Rook' },
+      { archetype: 'generalist', displayName: 'Mira' },
+      { archetype: 'expert', displayName: 'Holt' },
+      { archetype: 'generalist', displayName: 'Sable' },
+    ],
+  });
+  assert.strictEqual(sealed.command.detail.fromSelection, true);
+  assert.strictEqual(sealed.command.detail.crewSize, 5);
+  assert.strictEqual(sealed.crew.crewSize, 5);
+  assert.strictEqual(sealed.paused, true);
+  assert.match(sealed.feedback, /accept-crew/);
 });
 
 test('play-loop feedback helpers stay crash-safe and surface consume chip deltas', () => {
@@ -237,8 +254,38 @@ test('godot desktop client is honest about android and localhost', () => {
   assert.match(play, /Last100HostSidecarClient/);
   assert.match(play, /mark_kernel_applied|last_applied_to_kernel/);
   assert.match(demoState, /HOST_SCAVENGE_ID|minigame\.scavenge/);
+  assert.match(demoState, /HOST_RAID_ID|minigame\.raid/);
   assert.match(demoState, /mark_kernel_applied/);
   assert.match(demoState, /last_applied_to_kernel/);
+});
+
+test('sidecar minigame-reward for raid produces spare-parts into the kernel', () => {
+  const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
+  const rewarded = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.raid', score: 70 },
+  });
+  assert.strictEqual(rewarded.command.detail.minigameId, 'minigame.raid');
+  assert.strictEqual(rewarded.command.detail.appliedToKernel, true);
+  assert.strictEqual(rewarded.appliedToKernel, true);
+  assert.ok(rewarded.command.detail.rewards);
+  assert.strictEqual(rewarded.command.detail.rewards['spare-parts'], 1);
+  assert.strictEqual(rewarded.command.detail.rewards.ammunition, 1);
+  assert.match(rewarded.feedback, /minigame-reward/);
+  assert.match(rewarded.feedback, /appliedToKernel/);
+
+  const raidPlay = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'raid_hold_play.gd'),
+    'utf8',
+  );
+  const demoState = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'scavenge_demo_state.gd'),
+    'utf8',
+  );
+  assert.match(raidPlay, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(raidPlay, /Last100HostSidecarClient/);
+  assert.match(raidPlay, /mark_kernel_applied|last_applied_to_kernel/);
+  assert.match(demoState, /raid-hold.*HOST_RAID_ID|HOST_RAID_ID|minigame\.raid/);
 });
 
 test('sidecar expand-spend consumes materials and marks builtRooms', () => {
