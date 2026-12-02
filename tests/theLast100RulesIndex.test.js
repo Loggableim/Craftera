@@ -148,20 +148,14 @@ test('barrel require paths match on-disk directories; appliedToKernel is false',
     createRecruitmentRules,
     createMoraleRules,
     createLogisticsRules,
-    () => createLootItemRules({
-      schemaVersion: 1,
-      conditions: { good: { id: 'good', statMultiplier: 1, tradeValueMultiplier: 1, weight: 1 } },
-      items: {
-        'item.stub': {
-          id: 'item.stub',
-          category: 'materials',
-          name: 'Stub',
-          baseTradeValue: 1,
-          baseStats: {},
-          spriteBase: 'stub',
-        },
-      },
-    }),
+    () => createLootItemRules(
+      JSON.parse(
+        fs.readFileSync(
+          path.join(ROOT, 'games', 'the-last-100', 'content', 'loot-items.json'),
+          'utf8',
+        ),
+      ),
+    ),
     createMinigameRules,
   ];
   for (let i = 0; i < stubFactories.length; i += 1) {
