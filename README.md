@@ -57,7 +57,7 @@ npm start
 npm test
 ```
 
-Gemessener Stand 2026-12-02 (Node v22.22.3, Windows, `npm test`): 336 Tests, 329 bestanden, 7 fehlgeschlagen. Sechs Fehler sind `spawn godot ENOENT`. Ein Fehler ist `ollamaFreeKey()` ohne gesetztes `OLLAMA_FREE_KEY_*` (`null`). Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Gemessener Stand 2026-12-02 (Node v22.22.3, Windows, `npm test`): 366 Tests, 359 bestanden, 7 fehlgeschlagen (`duration_ms` 12466.152). Sechs Fehler sind `spawn godot ENOENT`. Ein Fehler ist `ollamaFreeKey()` ohne gesetztes `OLLAMA_FREE_KEY_*` (`null`). Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ### Datenverzeichnis
 Alle lokalen Laufzeit-Daten liegen unter `.data/` (per `.gitignore` ausgeschlossen). Überschreibbar über die Umgebungsvariable `CRAFTERA_DATA_DIR`.
@@ -78,15 +78,15 @@ tests/     → Unit- & Integrationstests
 templates/ → Start-Templates
 examples/  → Beispiel-Experiences
 docs/      → Dokumentation
-simulation/→ Simulationsvertrag; der Kern beginnt mit SIM-02
-games/     → Spielspezifische Vorgaben (The Last 100: Design, noch ohne Simulation)
+simulation/→ Simulationskern (Takt, RNG, Entitäten, Befehle, Journal); Ressourcen ab SIM-03
+games/     → The Last 100: Design und nicht-autoritative Godot-Präsentation; Spielregeln noch nicht im Kern
 ```
 
 ---
 
 ## 🗺️ Projektstatus
 
-**UGC-MVP der Phasen 1–15 ist im Repository als abgeschlossen markiert.** Der aktive Zyklus ist die Simulation (`docs/SIMULATION_GOAL.md`). SIM-01 (2026-12-02) maß die historische 248/248-Angabe neu: Baseline **329 Tests, 322 bestanden, 7 fehlgeschlagen**; nach dem Nachrichtenvertrag **336 Tests, 329 bestanden, dieselben 7 Fehlschläge**. Stand: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+**UGC-MVP der Phasen 1–15 ist im Repository als abgeschlossen markiert.** Der aktive Zyklus ist die Simulation (`docs/SIMULATION_GOAL.md`). SIM-01 (2026-12-02) maß die historische 248/248-Angabe neu: Baseline **329 Tests, 322 bestanden, 7 fehlgeschlagen**; nach dem Nachrichtenvertrag **336 Tests, 329 bestanden, dieselben 7 Fehlschläge**. SIM-02: **366 Tests, 359 bestanden, dieselben 7 Fehlschläge** (`duration_ms` 12466.152). Stand: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 | Phase | Inhalt | Status |
 |-------|--------|--------|
@@ -112,7 +112,7 @@ games/     → Spielspezifische Vorgaben (The Last 100: Design, noch ohne Simula
 
 ## Aktiver Zyklus: Simulation / The Last 100
 
-Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_GOAL.md`](docs/SIMULATION_GOAL.md). SIM-01 legt den autoritativen Simulationskern als host-agnostisches JavaScript fest; Godot 4 ist nur Präsentation und Export. Entscheidung: [`docs/adr/ADR-SIM-001-simulation-kernel.md`](docs/adr/ADR-SIM-001-simulation-kernel.md). Fortschritt: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_GOAL.md`](docs/SIMULATION_GOAL.md). SIM-02 liefert den autoritativen Simulationskern als host-agnostisches JavaScript (Takt, RNG, Entitäten, Befehle, Journal). Godot 4 ist nur Präsentation und Export. Entscheidung: [`docs/adr/ADR-SIM-001-simulation-kernel.md`](docs/adr/ADR-SIM-001-simulation-kernel.md). Fortschritt: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ---
 

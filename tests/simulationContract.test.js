@@ -98,13 +98,25 @@ test('only in-process hosts are authoritative', () => {
   assert.throws(() => contract.hostAuthority('second-simulation'), TypeError);
 });
 
-test('simulation kernel is not implemented yet', () => {
-  assert.strictEqual(fs.existsSync(path.join(ROOT, 'simulation', 'kernel')), false);
-  const source = fs.readFileSync(path.join(ROOT, 'simulation', 'contract.js'), 'utf8');
-  assert.strictEqual(source.includes('Math.random'), false);
-  for (const builtin of contract.KERNEL_FORBIDDEN_BUILTINS) {
-    assert.strictEqual(source.includes(`require('node:${builtin}')`), false);
-    assert.strictEqual(source.includes(`require('${builtin}')`), false);
+test('simulation kernel and contract stay free of host builtins', () => {
+  const kernelIndex = path.join(ROOT, 'simulation', 'kernel', 'index.js');
+  assert.strictEqual(fs.existsSync(kernelIndex), true);
+  const files = [path.join(ROOT, 'simulation', 'contract.js')];
+  walk(path.join(ROOT, 'simulation', 'kernel'), (file) => {
+    if (file.endsWith('.js')) files.push(file);
+  });
+  assert.ok(files.length > 2);
+  for (const file of files) {
+    const source = fs.readFileSync(file, 'utf8');
+    const label = path.relative(ROOT, file);
+    assert.strictEqual(source.includes('Math.random'), false, label);
+    assert.strictEqual(source.includes('Date.now'), false, label);
+    for (const builtin of contract.KERNEL_FORBIDDEN_BUILTINS) {
+      assert.strictEqual(source.includes(`require('node:${builtin}')`), false, label);
+      assert.strictEqual(source.includes(`require("node:${builtin}")`), false, label);
+      assert.strictEqual(source.includes(`require('${builtin}')`), false, label);
+      assert.strictEqual(source.includes(`require("${builtin}")`), false, label);
+    }
   }
 });
 

@@ -1,0 +1,140 @@
+'use strict';
+
+/**
+ * SIM-02 simulation kernel.
+ *
+ * Host-agnostic world: deterministic tick, seeded RNG, stable entity ids,
+ * ordered command application, and an append-only event journal.
+ * Scenario rules, resources, needs, save files, and presentation stay outside.
+ *
+ * Committed state is replaced only after a whole `apply` or `applyEnvelope`
+ * call returns. A thrown KernelError leaves the previous state in place.
+ */
+
+const { KernelError, fail } = require('./errors');
+const { canonicalJson, cloneCanonical, deepFreeze, isPlainObject } = require('./canonical');
+const { sha256Hex } = require('./sha256');
+const { ID_STRATEGY } = require('./ids');
+const { RNG_ALGORITHM, createInitialRngState, nextUint32 } = require('./rng');
+const { SCHEMA_VERSION, STATE_FIELDS, initialState } = require('./state');
+const { COMMAND_TYPES, applyCommands } = require('./commands');
+
+function normalizeSeed(seed) {
+  if (seed === undefined) return 0;
+  if (typeof seed === 'number') {
+    if (!Number.isSafeInteger(seed)) {
+      fail('invalid-seed', 'seed must be a safe integer or a non-empty string');
+    }
+    return seed === 0 ? 0 : seed;
+  }
+  if (typeof seed === 'string') {
+    if (seed.length === 0) {
+      fail('invalid-seed', 'seed string must not be empty');
+    }
+    if (seed.length > 1024) {
+      fail('invalid-seed', 'seed string must be at most 1024 characters');
+    }
+  } else {
+    fail('invalid-seed', 'seed must be a safe integer or a non-empty string');
+  }
+  try {
+    canonicalJson(seed);
+  } catch (err) {
+    if (err instanceof KernelError) {
+      fail('invalid-seed', 'seed must be a safe integer or a well-formed string');
+    }
+    throw err;
+  }
+  return seed;
+}
+
+function createKernel(options = {}) {
+  if (!isPlainObject(options)) {
+    fail('invalid-options', 'options must be a plain object');
+  }
+  const optionKeys = Object.keys(options);
+  for (let i = 0; i < optionKeys.length; i += 1) {
+    if (optionKeys[i] !== 'seed') {
+      fail('invalid-options', `unknown option ${optionKeys[i]}`);
+    }
+  }
+  const seed = normalizeSeed(options.seed);
+  let state = deepFreeze(initialState(seed, createInitialRngState(seed)));
+
+  function apply(commands) {
+    const before = state.journal.length;
+    const next = applyCommands(state, commands);
+    state = deepFreeze(next);
+    return state.journal.slice(before).map((event) => cloneCanonical(event));
+  }
+
+  function applyEnvelope(envelope) {
+    if (!isPlainObject(envelope)) {
+      fail('invalid-envelope', 'envelope must be a plain object');
+    }
+    const keys = Object.keys(envelope);
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      if (key !== 'contract' && key !== 'type' && key !== 'tick' && key !== 'commands') {
+        fail('invalid-envelope', `envelope has unknown field ${key}`);
+      }
+    }
+    if (envelope.contract !== 1) {
+      fail('invalid-envelope', 'envelope contract must be 1');
+    }
+    if (envelope.type !== 'command') {
+      fail('invalid-envelope', 'envelope type must be command');
+    }
+    if (!Number.isSafeInteger(envelope.tick) || envelope.tick < 0) {
+      fail('invalid-tick', 'envelope tick must be a non-negative safe integer');
+    }
+    if (envelope.tick !== state.tick) {
+      fail('tick-mismatch', `envelope tick ${envelope.tick} does not match kernel tick ${state.tick}`);
+    }
+    return apply(envelope.commands);
+  }
+
+  function exportState() {
+    return cloneCanonical(state);
+  }
+
+  function stateHash() {
+    return sha256Hex(canonicalJson(state));
+  }
+
+  function snapshot() {
+    const copy = exportState();
+    return {
+      tick: copy.tick,
+      stateHash: sha256Hex(canonicalJson(copy)),
+      state: copy,
+      events: cloneCanonical(copy.journal),
+    };
+  }
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    idStrategy: ID_STRATEGY,
+    get tick() {
+      return state.tick;
+    },
+    apply,
+    applyEnvelope,
+    exportState,
+    stateHash,
+    snapshot,
+  };
+}
+
+module.exports = {
+  SCHEMA_VERSION,
+  ID_STRATEGY,
+  RNG_ALGORITHM,
+  STATE_FIELDS,
+  COMMAND_TYPES,
+  KernelError,
+  createKernel,
+  canonicalJson,
+  sha256Hex,
+  nextUint32,
+};
