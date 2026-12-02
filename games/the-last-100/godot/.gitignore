@@ -2,4 +2,10 @@
 .godot/
 *.translation
 export.cfg
-export_presets.cfg
+# export_presets.cfg is tracked (Android debug APK preset for device tests).
+# Keystores and export credentials stay local:
+android/*.keystore
+builds/*.apk
+build/
+device-captures/*.png
+device-captures/*.jpg
