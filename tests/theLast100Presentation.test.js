@@ -72,15 +72,17 @@ test('project.godot is Godot 4.7 and does not boot the intro cinematic', () => {
   assert.doesNotMatch(project, /leaderboard|store|iap|monetization/i);
 });
 
-test('cutaway scene is orthographic with labeled placeholder rooms', () => {
+test('cutaway scene is orthographic with subtle room plaques', () => {
   const scene = read('scenes/bunker_cutaway.tscn');
   assert.match(scene, /\[node name="Camera3D" type="Camera3D"/);
   assert.match(scene, /projection = 1/);
   assert.match(scene, /type="CSGBox3D"/);
   assert.match(scene, /type="MeshInstance3D"/);
+  assert.match(scene, /name="Plaque"/);
+  assert.doesNotMatch(scene, /PLACEHOLDER —/);
   const rooms = [
     'Generator',
-    'Water treatment',
+    'Water',
     'Ventilation',
     'Storage',
     'Workshop',
@@ -91,7 +93,7 @@ test('cutaway scene is orthographic with labeled placeholder rooms', () => {
     'Security',
   ];
   for (const room of rooms) {
-    assert.match(scene, new RegExp(`PLACEHOLDER — ${room}`));
+    assert.match(scene, new RegExp(`name="Plaque"[\\s\\S]*?text = "${room}"`));
   }
 });
 
@@ -100,6 +102,9 @@ test('camera script exposes pan and zoom hooks', () => {
   assert.match(camera, /func pan_by\(offset: Vector2\)/);
   assert.match(camera, /func zoom_by\(delta: float\)/);
   assert.match(camera, /PROJECTION_ORTHOGONAL/);
+  assert.match(camera, /InputEventScreenTouch/);
+  assert.match(camera, /InputEventScreenDrag/);
+  assert.match(camera, /_screen_to_world_scale/);
   assert.doesNotMatch(camera, /gold_inventory|resident_count|tick\s*\+=/);
 });
 
