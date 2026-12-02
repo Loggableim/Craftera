@@ -3,6 +3,8 @@
 Date: 2026-12-02 ~20:45–20:51 CET (flow). Logo redeploy ~20:53–20:56 CET. Device: Nothing Phone A059P (`00166157Q000249`).
 Package: `com.craftera.thelast100`. Orientation: `user_rotation=1` locked → logical `2392×1080` (`ROTATION_90`).
 
+**RELEASE_READY: no** — this doc records **on-device presentation PASS** only (Slice A loop + logo). Not commercial ship-ready: kernel authority, Android sidecar, release signing, and full CC0 ship audit remain open. See `../PRESENTATION_STATUS.md` § RELEASE_READY. Stamp commit: `23743b6` (logo PASS); logo content: `687d3cd`.
+
 ## Deploy
 
 | Step | Result | Notes |

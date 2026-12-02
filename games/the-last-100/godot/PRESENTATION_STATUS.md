@@ -1,6 +1,37 @@
 # The Last 100 — presentation status
 
-Status date: 2026-12-02. This folder is **not a finished playable bunker**. A **desktop-only sidecar demo** can drive the JS host on localhost; **Android cannot**. The Godot 4 editor/runtime **may be missing** on CI and on a developer machine. `tests/theLast100Presentation.test.js` checks file structure only and does **not** spawn `godot`.
+Status date: 2026-12-02 (release readiness audit).
+
+## RELEASE_READY: no
+
+**On-device Slice A presentation loop: tested PASS** (bunker → loot → expand → threat + brand logo). **Commercial / store ship: not ready.**
+
+| Gate | Verdict | Evidence |
+| --- | --- | --- |
+| Slice A playable loop (presentation) | **PASS** on device | `device-captures/ON_DEVICE_PLAYTEST.md` — menu→crew→bunker→scavenge→inventory→expand→incident→attack; logo redeploy `687d3cd` / stamp `23743b6` |
+| Branding logo | **PASS** | `playtest/logo_pass_main_menu_20261202-205624.png`; brand `assets/ui/brand/` (original / CC0) |
+| Kernel authority in Godot / APK | **FAIL** | All loot/expand/raid/event paths `appliedToKernel: false`; JS kernel never embedded |
+| Android live sidecar / host | **FAIL** | Desktop-only `last100-sidecar.js`; phone APK = embedded stub + presentation clock (`host/sidecar/STATUS.md`) |
+| CC0-only commercial ship hygiene | **PARTIAL** | Curated CC0 props indexed; industrial tiles need upstream verify (`assets/bunker/rooms/industrial/SOURCE.md`); AI review cinematics gated; restricted packs must stay out of ship binary |
+| Store packaging | **FAIL** | Debug APK + debug keystore only (`android/KEYSTORE.md`); no release signing / store listing / IAP |
+
+### Blockers (ordered)
+
+1. **Kernel authority** — Godot run state is presentation-only; commercial playable loop needs host/kernel grants (`appliedToKernel` true) for loot, expand, incident, raid.
+2. **Android packaging / sidecar** — no on-device Node host; phone cannot Accept crew or live-tick; need Android-capable authority path (or honest “offline demo” product scope).
+3. **Release signing + store checklist** — debug keystore only; no production keystore, Play listing, privacy policy, IAP (SIM-13+).
+4. **CC0 ship audit** — verify or replace non-confirmed tiles; keep AI/restricted/adopt-dev MIT·CC-BY out of runtime/ship; credits only if product explicitly allows non-CC0.
+5. **Scope beyond Slice A demo** — SIM-10 vertical slice, iOS (SIM-11), monetization/leaderboard (SIM-13–15) open per `../RELEASE.md`.
+
+### Recommended next work
+
+1. Wire desktop sidecar `minigame-reward` / expand / event-choose into Godot so desktop loop is kernel-authoritative end-to-end.
+2. Design Android authority path (bundled WASM/host, remote, or scoped offline demo) — do not claim live kernel on phone until it exists.
+3. Run CC0 ship audit on `godot/assets` + `runtime/assets` (drop/verify industrial tiles; quarantine AI plates from ship).
+
+---
+
+This folder is **not a finished playable bunker** (kernel-bound). A **desktop-only sidecar demo** can drive the JS host on localhost; **Android cannot**. The Godot 4 editor/runtime **may be missing** on CI and on a developer machine. `tests/theLast100Presentation.test.js` checks file structure only and does **not** spawn `godot`.
 
 Nothing in this project embeds `simulation/kernel`. Godot does not spawn Node. Desktop can (1) run `node scripts/last100-sidecar.js` and talk HTTP to `127.0.0.1:8765`, or (2) read JSON under `data/live/`. The bunker prefers `sim_accept_report.json` from `node scripts/sim-accept.js --write` (also written by `node scripts/export-last100-host.js`), then `slice_a_host_report.json`. That file is not a 365-day survival pass. If the sidecar is down and that folder is empty, the screens use the checked-in / embedded files and a **presentation clock** (Pause / 1x reload the snapshot and advance a display tick). Android does not run Node, so a phone APK keeps the stub packed at export and uses the same presentation clock. See `DESKTOP_SIDECAR.md`.
 
