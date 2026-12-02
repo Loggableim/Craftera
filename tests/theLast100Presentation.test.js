@@ -215,6 +215,26 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|place_cable|route_edge/);
 });
 
+test('presentation status and crew shell stay unbound', () => {
+  const status = fs.readFileSync(path.join(PRESENTATION, 'PRESENTATION_STATUS.md'), 'utf8');
+  const crew = read('ui/crew_builder_shell.tscn');
+  assert.match(status, /not a playable game/i);
+  assert.match(status, /may be missing/i);
+  assert.match(status, /does \*\*not\*\* spawn `godot`/);
+  assert.match(status, /apply_snapshot/);
+  assert.match(status, /apply_network_overlay/);
+  assert.match(status, /placeholder/i);
+  assert.match(status, /creation points/i);
+  assert.match(status, /not\*\* instanced by the cutaway/);
+  assert.match(crew, /text = "Creation points —"/);
+  assert.match(crew, /text = "Crew size —"/);
+  assert.match(crew, /disabled = true/);
+  assert.match(crew, /Add generalist/);
+  assert.match(crew, /Add expert/);
+  assert.doesNotMatch(crew, /disabled = false|createFoundingCrewRules|founding-crew\.json|ext_resource type="Script"/);
+  assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /crew_builder_shell/);
+});
+
 test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];

@@ -10,7 +10,7 @@ ADR-SIM-001 lists this role as `games/<game-id>/presentation/`. This workstream 
 
 ## Godot binary
 
-The Godot 4 editor/runtime **may be missing on CI and on this machine**. Valid project files are still committed. Node tests under `tests/theLast100Presentation.test.js` check file presence and structure only; they do not spawn `godot`.
+The Godot 4 editor/runtime **may be missing on CI and on this machine**. Valid project files are still committed. Node tests under `tests/theLast100Presentation.test.js` check file presence and structure only; they do not spawn `godot`. Honest inventory: `PRESENTATION_STATUS.md`.
 
 If a Godot 4.7+ binary is installed:
 
