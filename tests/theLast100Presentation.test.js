@@ -767,6 +767,7 @@ test('bunker Incident opens consequential event decision presentation panel', ()
   assert.match(script, /appliedToKernel/);
   assert.match(script, /bunker_cutaway\.tscn/);
   assert.match(script, /event_decision_stub\.json/);
+  assert.match(script, /event_choose|event-choose/);
   assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(stub, /"eventId"/);
   assert.match(stub, /"choices"/);

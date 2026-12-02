@@ -121,6 +121,18 @@ function createSidecarServer(options) {
         return;
       }
 
+      if (pathName === '/event' && req.method === 'GET') {
+        const snap = session.snapshot();
+        sendJson(res, 200, {
+          ok: true,
+          bridge: 'sidecar',
+          appliedToKernel: false,
+          pendingEvent: snap.pendingEvent,
+          eventJournal: snap.eventJournal,
+        });
+        return;
+      }
+
       if (pathName === '/command' && req.method === 'POST') {
         const body = await readBody(req);
         sendJson(res, 200, session.command(body));

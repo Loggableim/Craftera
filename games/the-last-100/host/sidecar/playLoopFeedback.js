@@ -153,6 +153,27 @@ function formatPlayLoopFeedback(command, opts) {
     } else {
       parts.push('HUD refreshed');
     }
+  } else if (type === 'event-draw' || type === 'event_draw') {
+    parts.push('event-draw');
+    if (detail && detail.pendingEvent && typeof detail.pendingEvent === 'object') {
+      const eventId = detail.pendingEvent.eventId;
+      if (typeof eventId === 'string' && eventId) parts.push(eventId);
+    }
+  } else if (type === 'event-choose' || type === 'event_choose') {
+    parts.push('event-choose');
+    if (detail && typeof detail.choiceId === 'string' && detail.choiceId) {
+      parts.push(detail.choiceId);
+    }
+    const queued = detail && Array.isArray(detail.pendingConsequences)
+      ? detail.pendingConsequences.length
+      : null;
+    if (queued !== null && queued > 0) parts.push(`queued ${queued}`);
+  } else if (type === 'event-advance-day' || type === 'event_advance_day') {
+    parts.push('event-advance-day');
+    const day = detail ? asFiniteNumber(detail.day) : null;
+    if (day !== null) parts.push(`day ${day}`);
+    const fired = detail && Array.isArray(detail.fired) ? detail.fired.length : null;
+    if (fired !== null && fired > 0) parts.push(`fired ${fired}`);
   } else if (type) {
     parts.push(type);
   }

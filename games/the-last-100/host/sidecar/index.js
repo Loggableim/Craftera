@@ -1,6 +1,11 @@
 'use strict';
 
-const { createSidecarSession, SidecarSessionError } = require('./session');
+const {
+  createSidecarSession,
+  SidecarSessionError,
+  LIVE_EVENT_PATH,
+  DEFAULT_EVENT_DRAW_CHANCE,
+} = require('./session');
 const { createSidecarServer, DEFAULT_HOST, DEFAULT_PORT } = require('./server');
 const {
   readChipValues,
@@ -17,6 +22,8 @@ module.exports = {
   createSidecarServer,
   DEFAULT_HOST,
   DEFAULT_PORT,
+  LIVE_EVENT_PATH,
+  DEFAULT_EVENT_DRAW_CHANCE,
   readChipValues,
   diffChipValues,
   formatChipDeltas,

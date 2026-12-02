@@ -45,7 +45,8 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 | Method | Path | Body | Result |
 | --- | --- | --- | --- |
 | GET | `/health` | — | ok, tick, paused |
-| GET/POST | `/snapshot` | optional `{}` | Slice A HUD + overlay + crew |
+| GET/POST | `/snapshot` | optional `{}` | Slice A HUD + overlay + crew + `pendingEvent` / `eventJournal` |
+| GET | `/event` | — | pending incident payload (`pendingEvent`) for the Incident panel |
 | POST | `/command` | see below | command result + fresh snapshot (`feedback`, optional `chipDeltas`) |
 
 ### Commands
@@ -56,10 +57,15 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 { "type": "advance", "ticks": 1 }
 { "type": "accept-crew", "templateId": "crew.shape.mixed" }
 { "type": "minigame-reward", "result": { "minigameId": "minigame.scavenge", "score": 80 } }
+{ "type": "event-draw" }
+{ "type": "event-draw", "eventId": "event.refugee-at-door" }
+{ "type": "event-choose", "occurrenceId": "event-drawn-0", "choiceId": "admit" }
+{ "type": "event-choose", "eventId": "event.refugee-at-door", "choiceId": "admit" }
+{ "type": "event-advance-day", "days": 4 }
 { "type": "reset" }
 ```
 
-`advance` detail includes day-cycle fields (`foodConsumed`, `waterConsumed`, `aged`, …) plus `chipDeltas` when stocks moved. Snapshot also carries a safe `feedback` string for the Godot bridge label.
+`advance` detail includes day-cycle fields (`foodConsumed`, `waterConsumed`, `aged`, …) plus `chipDeltas` when stocks moved. Crossing a day also runs event `advanceDay` (delayed consequences) and may chance-draw an incident at a low rate (`drawEvent: true` forces a draw when nothing is pending). Snapshot also carries a safe `feedback` string for the Godot bridge label. Event commands keep **appliedToKernel false**.
 
 ## What they cannot do yet
 

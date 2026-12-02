@@ -71,6 +71,32 @@ func apply_minigame_reward(minigame_id: String, score: int) -> void:
 	})
 
 
+func event_draw(event_id: String = "") -> void:
+	var payload := {}
+	if event_id.strip_edges() != "":
+		payload["eventId"] = event_id.strip_edges()
+	post_command("event-draw", payload)
+
+
+func event_choose(choice_id: String, occurrence_id: String = "", event_id: String = "") -> void:
+	var payload := {"choiceId": choice_id}
+	if occurrence_id.strip_edges() != "":
+		payload["occurrenceId"] = occurrence_id.strip_edges()
+	elif event_id.strip_edges() != "":
+		payload["eventId"] = event_id.strip_edges()
+	post_command("event-choose", payload)
+
+
+func event_advance_day(days: int = 1) -> void:
+	post_command("event-advance-day", {"days": days})
+
+
+func fetch_pending_event() -> void:
+	if not _desktop:
+		return
+	_enqueue({"kind": "event", "method": HTTPClient.METHOD_GET, "path": "/event", "body": null})
+
+
 func _is_desktop() -> bool:
 	if OS.has_feature("android") or OS.has_feature("ios"):
 		return false
@@ -107,7 +133,7 @@ func _pump() -> void:
 		connected = false
 		var kind: String = str(job.get("kind", "request"))
 		var msg: String = "Could not reach sidecar %s (err %s). Run: node scripts/last100-sidecar.js" % [kind, str(err)]
-		if kind == "snapshot":
+		if kind == "snapshot" or kind == "event":
 			sidecar_unavailable.emit(msg)
 		else:
 			command_failed.emit(msg)
@@ -123,7 +149,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
 		connected = false
 		var msg: String = "Sidecar %s failed (result %s, HTTP %s). Desktop demo needs node scripts/last100-sidecar.js on 127.0.0.1." % [kind, str(result), str(response_code)]
-		if kind == "snapshot":
+		if kind == "snapshot" or kind == "event":
 			sidecar_unavailable.emit(msg)
 		else:
 			command_failed.emit(msg)

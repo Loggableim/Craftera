@@ -1,10 +1,11 @@
 extends Control
 ## godot-presentation consequential event choice panel.
-## Display-only: loads event copy, shows choices, summarizes tags.
-## Does not call the kernel. appliedToKernel stays false.
+## Prefers desktop sidecar pendingEvent when connected; else local stub.
+## Choice tags update the sidecar journal only — appliedToKernel stays false.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const STUB_PATH := "res://data/event_decision_stub.json"
+const LIVE_EVENT_PATH := "res://data/live/pending_event.json"
 const CONTINUE_LABEL := "Continue — Bunker"
 const CONTINUE_TIP := "Returns to the bunker cutaway. Choice tags are presentation-only — appliedToKernel false."
 const HONESTY_TIP := "Presentation incident panel. Choice tags and delayed beats are display-only — appliedToKernel false. Not kernel authority."
@@ -53,6 +54,9 @@ const EMBEDDED_EVENT := {
 var _event: Dictionary = {}
 var _choice_buttons: Array[Button] = []
 var _chose: bool = false
+var _sidecar: Last100HostSidecarClient
+var _sidecar_choice_posted: bool = false
+var _loaded_from_sidecar: bool = false
 
 
 func _ready() -> void:
@@ -70,11 +74,21 @@ func _ready() -> void:
 	if honesty_label:
 		honesty_label.text = "appliedToKernel false — display only"
 		honesty_label.tooltip_text = HONESTY_TIP
+	_sidecar = Last100HostSidecarClient.new()
+	_sidecar.name = "EventSidecarClient"
+	add_child(_sidecar)
+	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
+	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
+	_sidecar.command_failed.connect(_on_command_failed)
+	# Offline-first: show stub/live file immediately, replace if sidecar has a pending event.
 	apply_event({})
+	if _sidecar.is_desktop():
+		_sidecar.fetch_pending_event()
 
 
 func apply_event(payload: Dictionary) -> void:
 	_chose = false
+	_sidecar_choice_posted = false
 	_event = _normalize_event(payload)
 	_refresh_copy()
 	_rebuild_choices()
@@ -84,6 +98,11 @@ func apply_event(payload: Dictionary) -> void:
 	if continue_button:
 		continue_button.visible = false
 		continue_button.disabled = true
+	if honesty_label:
+		if _loaded_from_sidecar:
+			honesty_label.text = "sidecar journal · appliedToKernel false"
+		else:
+			honesty_label.text = "appliedToKernel false — display only"
 
 
 func _normalize_event(payload: Dictionary) -> Dictionary:
@@ -91,6 +110,7 @@ func _normalize_event(payload: Dictionary) -> Dictionary:
 	if source.is_empty():
 		source = _load_stub_or_embedded()
 	var out: Dictionary = {
+		"occurrenceId": str(source.get("occurrenceId", "")),
 		"eventId": str(source.get("eventId", source.get("id", "event.unknown"))),
 		"title": str(source.get("title", "Incident")),
 		"prompt": str(source.get("prompt", "")),
@@ -127,6 +147,14 @@ func _normalize_event(payload: Dictionary) -> Dictionary:
 
 
 func _load_stub_or_embedded() -> Dictionary:
+	_loaded_from_sidecar = false
+	if ResourceLoader.exists(LIVE_EVENT_PATH) or FileAccess.file_exists(LIVE_EVENT_PATH):
+		var live := FileAccess.open(LIVE_EVENT_PATH, FileAccess.READ)
+		if live:
+			var live_parsed: Variant = JSON.parse_string(live.get_as_text())
+			live.close()
+			if live_parsed is Dictionary and not (live_parsed as Dictionary).is_empty():
+				return live_parsed as Dictionary
 	if ResourceLoader.exists(STUB_PATH) or FileAccess.file_exists(STUB_PATH):
 		var file := FileAccess.open(STUB_PATH, FileAccess.READ)
 		if file:
@@ -199,6 +227,13 @@ func _on_choice_pressed(choice_id: String) -> void:
 		return
 	_chose = true
 	_set_choices_enabled(false)
+	if _sidecar != null and _sidecar.connected and _sidecar.is_desktop():
+		_sidecar_choice_posted = true
+		_sidecar.event_choose(
+			choice_id,
+			str(_event.get("occurrenceId", "")),
+			str(_event.get("eventId", "")),
+		)
 	var summary: String = _consequence_summary(choice)
 	if consequence_label:
 		consequence_label.visible = true
@@ -236,7 +271,10 @@ func _consequence_summary(choice: Dictionary) -> String:
 				lines.append("later: %s" % tag_text)
 	else:
 		lines.append("later: none")
-	lines.append("appliedToKernel false — not written to the kernel.")
+	if _sidecar_choice_posted:
+		lines.append("Posted to sidecar journal — appliedToKernel false.")
+	else:
+		lines.append("appliedToKernel false — not written to the kernel.")
 	return "\n".join(lines)
 
 
@@ -244,6 +282,27 @@ func _set_choices_enabled(enabled: bool) -> void:
 	for button in _choice_buttons:
 		if button:
 			button.disabled = not enabled
+
+
+func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
+	if _chose:
+		return
+	var pending: Variant = snapshot.get("pendingEvent", null)
+	if pending is Dictionary and not (pending as Dictionary).is_empty():
+		var row: Dictionary = pending as Dictionary
+		if str(row.get("eventId", "")).strip_edges() != "":
+			_loaded_from_sidecar = true
+			apply_event(row)
+
+
+func _on_sidecar_unavailable(_message: String) -> void:
+	# Keep local stub / live file path working offline.
+	pass
+
+
+func _on_command_failed(_message: String) -> void:
+	# Local consequence summary already shown; keep Continue enabled.
+	pass
 
 
 func _on_continue_pressed() -> void:

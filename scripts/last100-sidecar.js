@@ -41,11 +41,13 @@ Binds 127.0.0.1. Android cannot run this.
 Endpoints:
   GET  /health
   GET  /snapshot
+  GET  /event
   POST /snapshot
-  POST /command   { "type": "advance"|"pause"|"resume"|"accept-crew"|"minigame-reward", ... }
+  POST /command   { "type": "advance"|"pause"|"resume"|"accept-crew"|"minigame-reward"|"event-draw"|"event-choose"|"event-advance-day", ... }
 
 Advance responses include day-cycle consume/age detail, chipDeltas, and a feedback string
 for the Godot bridge label. Accept-crew rebuilds Slice A and refreshes HUD chips.
+Event commands drive the consequential journal (flags/attraction/morale/delayed); appliedToKernel false.
 
 Then open the Godot project on desktop. Pause / 1x talk to this process.`);
 }
