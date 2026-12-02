@@ -3,10 +3,11 @@
 /**
  * The Last 100 dynamic-difficulty stubs (after Slice A, post-tutorial).
  *
- * Survival pressure rises with elapsed ticks/days. Calm, standard, and
- * harsh seed different curves. Modifier tags (raid frequency, resource
- * drain, and related threat labels) are data only. This module does not
- * apply those tags to the kernel.
+ * Survival pressure rises with elapsed ticks/days plus optional bunker
+ * attraction (population, built rooms, wealth). Calm, standard, and harsh
+ * seed different curves. Modifier tags (raid frequency, resource drain,
+ * and related threat labels) are data only. This module does not apply
+ * those tags to the kernel.
  */
 
 const ERROR_CODES = Object.freeze({
@@ -52,6 +53,15 @@ const DEFAULT_PROFILES = Object.freeze([
     curve: Object.freeze({ base: 0.32, slopePerDay: 0.022, ceiling: 1 }),
   },
 ]);
+
+/** Weights for bunker attraction → roughly 0..0.45 with typical softcap gold. */
+const ATTRACTION_WEIGHTS = Object.freeze({
+  populationMax: 0.35,
+  builtRoomsMax: 0.25,
+  goldMax: 0.1,
+  builtRoomsDenom: 16,
+  goldSoftcap: 200,
+});
 
 class DynamicDifficultyError extends Error {
   /**
@@ -210,10 +220,74 @@ function modifiersFor(bandId) {
   return { modifiers, tags };
 }
 
-function pressureValue(curve, tick, ticksPerDay) {
+function clamp01(value) {
+  if (value <= 0) return 0;
+  if (value >= 1) return 1;
+  return value;
+}
+
+/**
+ * Pure bunker attraction score from population, built rooms, and gold.
+ * Theoretical max is 0.7; with gold softcap typical strong bunkers land near ~0.45–0.6.
+ *
+ * @param {{ population?: number, capacity?: number, builtRoomCount?: number, gold?: number }} input
+ * @returns {number}
+ */
+function attractionOf(input) {
+  assertPlainObject(input, 'attraction', ERROR_CODES.INVALID_PRESSURE);
+  const population = input.population === undefined ? 0 : input.population;
+  const capacity = input.capacity === undefined ? 100 : input.capacity;
+  const builtRoomCount = input.builtRoomCount === undefined ? 0 : input.builtRoomCount;
+  const gold = input.gold === undefined ? 0 : input.gold;
+  if (typeof population !== 'number' || !Number.isFinite(population) || population < 0) {
+    fail(ERROR_CODES.INVALID_PRESSURE, 'attraction.population must be a non-negative finite number');
+  }
+  if (typeof capacity !== 'number' || !Number.isFinite(capacity) || capacity <= 0) {
+    fail(ERROR_CODES.INVALID_PRESSURE, 'attraction.capacity must be a positive finite number');
+  }
+  if (typeof builtRoomCount !== 'number' || !Number.isFinite(builtRoomCount) || builtRoomCount < 0) {
+    fail(ERROR_CODES.INVALID_PRESSURE, 'attraction.builtRoomCount must be a non-negative finite number');
+  }
+  if (typeof gold !== 'number' || !Number.isFinite(gold) || gold < 0) {
+    fail(ERROR_CODES.INVALID_PRESSURE, 'attraction.gold must be a non-negative finite number');
+  }
+
+  const popShare = ATTRACTION_WEIGHTS.populationMax * clamp01(population / capacity);
+  const roomsShare = ATTRACTION_WEIGHTS.builtRoomsMax
+    * clamp01(builtRoomCount / ATTRACTION_WEIGHTS.builtRoomsDenom);
+  const goldRatio = gold <= 0 ? 0 : gold / (gold + ATTRACTION_WEIGHTS.goldSoftcap);
+  const goldShare = ATTRACTION_WEIGHTS.goldMax * goldRatio;
+  return round4(popShare + roomsShare + goldShare);
+}
+
+function hasBunkerStats(input) {
+  return input.population !== undefined
+    || input.capacity !== undefined
+    || input.builtRoomCount !== undefined
+    || input.gold !== undefined;
+}
+
+function resolveAttraction(input) {
+  if (input == null || typeof input !== 'object' || Array.isArray(input)) return 0;
+  if (typeof input.attraction === 'number') {
+    if (!Number.isFinite(input.attraction) || input.attraction < 0) {
+      fail(ERROR_CODES.INVALID_PRESSURE, 'attraction must be a non-negative finite number');
+    }
+    return round4(input.attraction);
+  }
+  if (!hasBunkerStats(input)) return 0;
+  return attractionOf(input);
+}
+
+function timePressureValue(curve, tick, ticksPerDay) {
   const days = tick / ticksPerDay;
-  const raw = curve.base + curve.slopePerDay * days;
-  const capped = raw > curve.ceiling ? curve.ceiling : raw;
+  return round4(curve.base + curve.slopePerDay * days);
+}
+
+function pressureValue(curve, tick, ticksPerDay, attraction) {
+  const timePressure = timePressureValue(curve, tick, ticksPerDay);
+  const added = attraction > 0 ? timePressure + attraction : timePressure;
+  const capped = added > curve.ceiling ? curve.ceiling : added;
   return round4(capped);
 }
 
@@ -237,9 +311,11 @@ function copyPressure(state) {
   };
 }
 
-function snapshot(next, catalog) {
+function snapshot(next, catalog, attraction) {
   const profile = catalog.profiles[next.profileId];
-  const pressure = pressureValue(profile.curve, next.tick, catalog.ticksPerDay);
+  const attractionScore = attraction > 0 ? round4(attraction) : 0;
+  const timePressure = timePressureValue(profile.curve, next.tick, catalog.ticksPerDay);
+  const pressure = pressureValue(profile.curve, next.tick, catalog.ticksPerDay, attractionScore);
   const bandId = bandIdAt(pressure);
   const mods = modifiersFor(bandId);
   return freezeDeep({
@@ -247,6 +323,8 @@ function snapshot(next, catalog) {
     day: dayOf(next.tick, catalog.ticksPerDay),
     profileId: next.profileId,
     postTutorial: next.postTutorial === true,
+    timePressure: round4(timePressure > profile.curve.ceiling ? profile.curve.ceiling : timePressure),
+    attraction: attractionScore,
     pressure,
     bandId,
     modifiers: mods.modifiers,
@@ -289,15 +367,16 @@ function createDynamicDifficultyRules(table) {
     if (!Number.isInteger(tick) || tick < 0) {
       fail(ERROR_CODES.INVALID_PRESSURE, 'pressure.tick must be a non-negative integer');
     }
+    const attraction = resolveAttraction(input);
     return snapshot({
       tick,
       profileId: profile.id,
       postTutorial: true,
       events: [],
-    }, catalog);
+    }, catalog, attraction);
   }
 
-  function setProfile(state, profileId) {
+  function setProfile(state, profileId, input) {
     const next = copyPressure(state);
     requirePostTutorial(next);
     const profile = requireProfile(profileId);
@@ -308,7 +387,7 @@ function createDynamicDifficultyRules(table) {
       tick: next.tick,
       appliedToKernel: false,
     }];
-    return snapshot(next, catalog);
+    return snapshot(next, catalog, resolveAttraction(input));
   }
 
   function advancePressure(state, input) {
@@ -321,7 +400,8 @@ function createDynamicDifficultyRules(table) {
       fail(ERROR_CODES.INVALID_TICKS, 'ticks must be a positive integer', { ticks });
     }
     next.tick += ticks;
-    const preview = snapshot(next, catalog);
+    const attraction = resolveAttraction(input);
+    const preview = snapshot(next, catalog, attraction);
     next.events = [{
       type: 'pressure-advanced',
       tick: preview.tick,
@@ -329,20 +409,21 @@ function createDynamicDifficultyRules(table) {
       profileId: preview.profileId,
       pressure: preview.pressure,
       bandId: preview.bandId,
+      attraction: preview.attraction,
       appliedToKernel: false,
     }];
-    return snapshot(next, catalog);
+    return snapshot(next, catalog, attraction);
   }
 
-  function currentPressure(state) {
+  function currentPressure(state, input) {
     const next = copyPressure(state);
     requirePostTutorial(next);
     requireProfile(next.profileId);
-    return snapshot(next, catalog);
+    return snapshot(next, catalog, resolveAttraction(input));
   }
 
-  function currentModifiers(state) {
-    const now = currentPressure(state);
+  function currentModifiers(state, input) {
+    const now = currentPressure(state, input);
     return freezeDeep({
       profileId: now.profileId,
       bandId: now.bandId,
@@ -358,13 +439,15 @@ function createDynamicDifficultyRules(table) {
     optionalSlice: true,
     appliedToKernel: false,
     postTutorial: true,
-    bunkerStrength: false,
+    bunkerStrength: true,
     recoveryWindows: false,
     ticksPerDay: catalog.ticksPerDay,
     tickDurationHours: catalog.tickDurationHours,
     profileIds: REQUIRED_PROFILES.slice(),
     bandIds: BAND_IDS.slice(),
     modifierKinds: MODIFIER_KINDS.slice(),
+    attractionWeights: freezeDeep(clonePlain(ATTRACTION_WEIGHTS)),
+    attractionOf,
     createPressure,
     setProfile,
     advancePressure,
@@ -383,6 +466,8 @@ module.exports = {
   MODIFIER_KINDS,
   BAND_IDS,
   DEFAULT_PROFILES,
+  ATTRACTION_WEIGHTS,
   DynamicDifficultyError,
+  attractionOf,
   createDynamicDifficultyRules,
 };

@@ -14,7 +14,9 @@ const time = require('../games/the-last-100/content/time.json');
 const difficulty = require('../games/the-last-100/content/difficulty.json');
 const {
   ERROR_CODES,
+  ATTRACTION_WEIGHTS,
   DynamicDifficultyError,
+  attractionOf,
   createDynamicDifficultyRules,
 } = require('../games/the-last-100/rules/dynamic-difficulty');
 
@@ -53,7 +55,7 @@ test('dynamic difficulty is not Slice A and is post-tutorial', () => {
   assert.strictEqual(difficultyRules.optionalSlice, true);
   assert.strictEqual(difficultyRules.appliedToKernel, false);
   assert.strictEqual(difficultyRules.postTutorial, true);
-  assert.strictEqual(difficultyRules.bunkerStrength, false);
+  assert.strictEqual(difficultyRules.bunkerStrength, true);
   assert.strictEqual(difficultyRules.recoveryWindows, false);
   assert.strictEqual(difficultyRules.ticksPerDay, 24);
   assert.strictEqual(difficultyRules.tickDurationHours, 1);
@@ -165,6 +167,77 @@ test('modifier tags stay off the kernel and tutorial-incomplete is an error', ()
     () => difficultyRules.createPressure({ profileId: 'brutal', postTutorial: true }),
     (error) => error instanceof DynamicDifficultyError && error.code === ERROR_CODES.UNKNOWN_PROFILE,
   );
+});
+
+test('bunker attraction raises pressure beyond time-only curves', () => {
+  const difficultyRules = rules();
+  const small = attractionOf({
+    population: 4,
+    capacity: 100,
+    builtRoomCount: 4,
+    gold: 20,
+  });
+  assert.ok(small < 0.12);
+  assert.ok(small > 0);
+
+  const strong = attractionOf({
+    population: 95,
+    capacity: 100,
+    builtRoomCount: 14,
+    gold: 180,
+  });
+  assert.ok(strong > 0.4);
+  assert.ok(strong <= ATTRACTION_WEIGHTS.populationMax
+    + ATTRACTION_WEIGHTS.builtRoomsMax
+    + ATTRACTION_WEIGHTS.goldMax);
+
+  const timeOnly = difficultyRules.createPressure({
+    profileId: 'standard',
+    postTutorial: true,
+    tick: 0,
+  });
+  assert.strictEqual(timeOnly.tick, 0);
+  assert.strictEqual(timeOnly.attraction, 0);
+  assert.strictEqual(timeOnly.pressure, timeOnly.timePressure);
+  assert.strictEqual(timeOnly.bandId, 'quiet');
+
+  const quietBunker = difficultyRules.currentPressure(timeOnly, {
+    population: 4,
+    capacity: 100,
+    builtRoomCount: 1,
+    gold: 0,
+  });
+  assert.ok(quietBunker.attraction < 0.05);
+  assert.strictEqual(quietBunker.bandId, 'quiet');
+  assert.ok(quietBunker.pressure > timeOnly.pressure);
+
+  const loudBunker = difficultyRules.currentPressure(timeOnly, {
+    population: 95,
+    capacity: 100,
+    builtRoomCount: 16,
+    gold: 400,
+  });
+  assert.ok(loudBunker.attraction > quietBunker.attraction);
+  assert.ok(loudBunker.pressure > quietBunker.pressure);
+  assert.ok(['elevated', 'critical'].includes(loudBunker.bandId));
+  assert.strictEqual(loudBunker.appliedToKernel, false);
+  assert.strictEqual(loudBunker.modifiers.raidFrequency, `raid-frequency.${loudBunker.bandId}`);
+
+  const advanced = difficultyRules.advancePressure(timeOnly, {
+    ticks: 1,
+    population: 95,
+    capacity: 100,
+    builtRoomCount: 16,
+    gold: 400,
+  });
+  assert.strictEqual(advanced.tick, 1);
+  assert.ok(advanced.attraction > 0.4);
+  assert.ok(advanced.pressure > timeOnly.pressure);
+  assert.strictEqual(advanced.events[0].attraction, advanced.attraction);
+
+  const viaScore = difficultyRules.currentPressure(timeOnly, { attraction: 0.5 });
+  assert.strictEqual(viaScore.attraction, 0.5);
+  assert.ok(viaScore.pressure >= 0.5);
 });
 
 test('dynamic difficulty sources stay free of kernel and host builtins', () => {

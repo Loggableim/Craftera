@@ -44,6 +44,13 @@ test('pack templates for generalists and experts are both legal under budget and
   assert.strictEqual(rules.minimumCrewSize, 4);
   assert.strictEqual(rules.creationPointsAreNotGold, true);
 
+  const scavenger = rules.fromTemplate('crew.shape.scavenger');
+  assert.strictEqual(scavenger.ok, true);
+  assert.strictEqual(scavenger.size, 4);
+  assert.strictEqual(scavenger.cost, 32);
+  assert.strictEqual(scavenger.residents[0].archetype, 'generalist');
+  assert.ok(scavenger.size < rules.capacity);
+
   const generalists = rules.fromTemplate('crew.shape.generalist-heavy');
   assert.strictEqual(generalists.ok, true);
   assert.strictEqual(generalists.size, 12);

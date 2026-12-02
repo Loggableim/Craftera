@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "balanceStatus": "unplaytested",
+  "designRef": "games/the-last-100/design/PROGRESSION_ARC.md",
+  "capacityCeiling": 100,
+  "startAtCapacity": false,
+  "phases": [
+    {
+      "id": "seal",
+      "order": 1,
+      "focus": "Stabilize starter utilities with a small founding crew",
+      "starterRooms": [
+        "room.generator",
+        "room.water-treatment",
+        "room.ventilation",
+        "room.dormitory"
+      ],
+      "primaryActivities": ["stabilize-power", "stabilize-water", "stabilize-air"]
+    },
+    {
+      "id": "scavenge",
+      "order": 2,
+      "focus": "Explore and loot to stock materials before expanding",
+      "primaryActivities": [
+        "mission.scavenge-sweep",
+        "mission.ruin-crawl",
+        "mission.cache-crack",
+        "minigame.pipe-patch",
+        "minigame.power-balance"
+      ],
+      "populationBias": "stay-small"
+    },
+    {
+      "id": "expand",
+      "order": 3,
+      "focus": "Spend loot to open bays and recruit toward capacity",
+      "primaryActivities": ["system.expand-bay", "recruitment", "stabilize-food", "construct-room"],
+      "attractionRisesWith": ["population", "builtRooms", "gold"]
+    },
+    {
+      "id": "hold",
+      "order": 4,
+      "focus": "Defend a larger bunker; size is a beacon",
+      "primaryActivities": ["tower-defense", "trade", "diplomacy"],
+      "attractionRisesWith": ["population", "builtRooms", "gold", "elapsedDays"]
+    }
+  ],
+  "lootFundsExpansion": true,
+  "enemyAttractionScalesWithSize": true
+}

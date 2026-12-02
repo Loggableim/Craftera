@@ -3,11 +3,15 @@
   "status": "data-only",
   "balanceStatus": "unplaytested",
   "capacity": 100,
+  "capacityIsCeilingNotStart": true,
+  "notes": "Capacity 100 is a late-game ceiling, not day-one occupancy. Prefer tiny scavenger crews early; grow via loot and recruitment.",
   "creationPointBudget": 100,
   "creationPointsAreNotGold": true,
   "startingGoldIsSeparate": true,
   "minimumCrewSize": 4,
   "foundingCrewNeedNotFillCapacity": true,
+  "earlyGameFocus": "scavenge-and-loot",
+  "growTowardCapacityViaLootAndRecruitment": true,
   "recurringSalaries": false,
   "purchasableForRealMoney": false,
   "mixedCrewsAllowed": true,
@@ -31,6 +35,13 @@
     }
   ],
   "templates": [
+    {
+      "id": "crew.shape.scavenger",
+      "legal": true,
+      "label": "Tiny scavenger seal team",
+      "members": [{ "archetype": "generalist", "count": 4 }],
+      "earlyGameRecommended": true
+    },
     {
       "id": "crew.shape.generalist-heavy",
       "legal": true,
