@@ -189,9 +189,11 @@ test('death stops action and keeps knowledge until it is forgotten', () => {
     cmd('grant-access', { record: 'r1', id: 'e2' }),
     cmd('define-resource', { name: 'grain', unit: 'mass' }),
     cmd('open-inventory', { id: 'e1' }),
+    cmd('open-inventory', { id: 'e2' }),
     cmd('produce', { id: 'e1', resource: 'grain', amount: 3 }),
     cmd('define-option', { name: 'rest', terms: [{ source: 'constant', value: 1, weight: 1 }] }),
     cmd('open-need', { id: 'e1', name: 'rest', min: 0, max: 5, value: 1 }),
+    cmd('open-health', { id: 'e1', min: 0, max: 8, value: 4 }),
   ]);
   kernel.apply([cmd('end-life', { id: 'e1', cause: 'injury' })]);
   assert.strictEqual(kernel.exportState().proficiency.e1.heat, 2);
@@ -201,13 +203,41 @@ test('death stops action and keeps knowledge until it is forgotten', () => {
     [cmd('give-birth', { parents: ['e1'], lifespan: 4 }), 'dead'],
     [cmd('perform', { id: 'e1', skill: 'heat', level: 1 }), 'dead'],
     [cmd('produce', { id: 'e1', resource: 'grain', amount: 1 }), 'dead'],
+    [cmd('consume', { id: 'e1', resource: 'grain', amount: 1 }), 'dead'],
+    [cmd('transfer', { from: 'e2', to: 'e1', resource: 'grain', amount: 1 }), 'dead'],
+    [cmd('open-inventory', { id: 'e1' }), 'dead'],
     [cmd('decide', { id: 'e1' }), 'dead'],
     [cmd('change-need', { id: 'e1', name: 'rest', delta: 1 }), 'dead'],
+    [cmd('change-health', { id: 'e1', delta: -1 }), 'dead'],
+    [cmd('open-need', { id: 'e1', name: 'hunger', min: 0, max: 3, value: 0 }), 'dead'],
+    [cmd('open-health', { id: 'e1', min: 0, max: 5, value: 1 }), 'dead'],
     [cmd('teach', { teacher: 'e1', learner: 'e2', skill: 'heat', ticks: 1 }), 'dead'],
+    [cmd('create-record', { id: 'e1', skill: 'heat' }), 'dead'],
   ];
   for (const [command, code] of blocked) {
     assertUnchanged(kernel, () => kernel.apply([command]), code);
   }
+  assertUnchanged(kernel, () => kernel.apply([
+    cmd('close-inventory', { id: 'e1' }),
+  ]), 'inventory-not-empty');
+
+  const moved = kernel.apply([
+    cmd('transfer', { from: 'e1', to: 'e2', resource: 'grain', amount: 3 }),
+  ]);
+  assert.strictEqual(moved[0].type, 'resource-transferred');
+  assert.strictEqual(moved[0].fromBalance, 0);
+  assert.strictEqual(moved[0].toBalance, 3);
+  assert.strictEqual(Object.hasOwn(kernel.exportState().inventories.e1, 'grain'), false);
+  assert.strictEqual(kernel.exportState().inventories.e2.grain, 3);
+  kernel.apply([
+    cmd('close-inventory', { id: 'e1' }),
+    cmd('close-need', { id: 'e1', name: 'rest' }),
+    cmd('close-health', { id: 'e1' }),
+  ]);
+  assert.strictEqual(Object.hasOwn(kernel.exportState().inventories, 'e1'), false);
+  assert.strictEqual(Object.hasOwn(kernel.exportState().needs, 'e1'), false);
+  assert.strictEqual(Object.hasOwn(kernel.exportState().health, 'e1'), false);
+
   kernel.apply([cmd('forget-proficiency', { id: 'e1', skill: 'heat' })]);
   assert.strictEqual(Object.hasOwn(kernel.exportState().proficiency, 'e1'), false);
   assert.strictEqual(kernel.exportState().records.r1.level, 2);
@@ -216,6 +246,14 @@ test('death stops action and keeps knowledge until it is forgotten', () => {
   ]), 'dead');
   kernel.apply([cmd('study-record', { id: 'e2', record: 'r1', ticks: 1 })]);
   assert.strictEqual(kernel.exportState().proficiency.e2.heat, 1);
+
+  assertUnchanged(kernel, () => kernel.apply([
+    cmd('create-entity', {}),
+    cmd('begin-life', { id: 'e3', age: 0, lifespan: 2 }),
+    cmd('end-life', { id: 'e3', cause: 'injury' }),
+    cmd('open-inventory', { id: 'e3' }),
+  ]), 'dead');
+  assert.strictEqual(Object.hasOwn(kernel.exportState().inventories, 'e3'), false);
 });
 
 test('life commands reject bad lineage and a life record cannot be removed', () => {

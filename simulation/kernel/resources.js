@@ -10,6 +10,9 @@ const { assertCanAct } = require('./lifecycle');
  * Resource catalog and per-entity inventories.
  * Quantities are positive safe integers. Zero is stored as an absent key.
  * Units are labels copied from the catalog into each stock event.
+ * Produce and consume require a living actor. Transfer still requires a living
+ * destination, but a dead source may give up stock so an estate can empty and
+ * close. Opening a new inventory on a dead entity is rejected.
  * This module does not convert units or change stock when the tick advances.
  */
 
@@ -70,6 +73,7 @@ function defineResource(state, name, unit) {
 }
 
 function openInventory(state, id) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   if (Object.hasOwn(state.inventories, id)) {
     fail('duplicate-inventory', `entity ${id} already has an inventory`);
@@ -146,7 +150,7 @@ function consume(state, id, resource, amount) {
 }
 
 function transfer(state, from, to, resource, amount) {
-  assertCanAct(state, from);
+  // Destination must be able to act. Source may be dead so heirs can empty it.
   assertCanAct(state, to);
   assertPositiveAmount(amount);
   if (from === to) {

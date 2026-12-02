@@ -13,7 +13,8 @@ const { assertCanAct } = require('./lifecycle');
  * A level changes only through grant, forget, teach, or study.
  * Teaching and study each name a positive number of ticks.
  * Lost levels are not put back when the tick advances.
- * A record is a snapshot. Studying it is the recovery step.
+ * A record is a snapshot authored by a living holder. Studying it is the
+ * recovery step. Forget still works after death so a life can be cleared.
  */
 
 function copyMap(source) {
@@ -230,6 +231,7 @@ function teach(state, teacher, learner, skill, ticks) {
 }
 
 function createRecord(state, id, skill) {
+  assertCanAct(state, id);
   requireEntity(state, id);
   assertIdentifier(skill, 'invalid-payload', 'skill name must be an identifier');
   requireSkill(state, skill);
