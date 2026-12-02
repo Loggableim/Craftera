@@ -46,13 +46,15 @@ custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 disabled = true
 focus_mode = 0
-text = "Add generalist"
-tooltip_text = "Disabled. This shell does not add a resident."
+auto_translate_mode = 2
+text = "Add generalist (presentation)"
+tooltip_text = "Presentation-only counter. Does not call founding-crew rules."
 
 [node name="ExpertButton" type="Button" parent="Body"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 disabled = true
 focus_mode = 0
-text = "Add expert"
-tooltip_text = "Disabled. This shell does not add a resident."
+auto_translate_mode = 2
+text = "Add expert (presentation)"
+tooltip_text = "Presentation-only counter. Does not call founding-crew rules."

@@ -12,7 +12,7 @@ node scripts/last100-sidecar.js
 
 Then open `games/the-last-100/godot` in Godot 4.7 (editor or desktop export) and go **Main menu → Crew → Bunker**.
 
-Optional static JSON (no live commands): `node scripts/export-last100-host.js`.
+Optional static JSON (no live commands): `node scripts/export-last100-host.js`. That also writes `data/live/sim_accept_report.json`. `node scripts/sim-accept.js --write` writes the same kernel report. The bunker HUD loads it when the sidecar is down. `meets365DaySurvivalGate` stays false.
 
 ## API (127.0.0.1 only)
 

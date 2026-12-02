@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
-; Crew builder screen. Instances the unbound shell. Not a playable game.
-; Add generalist and Add expert stay disabled inside the shell.
+; Crew builder screen. Instances the presentation shell.
+; Add generalist / Add expert are presentation-only counters (honest labels).
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -61,7 +61,7 @@ custom_minimum_size = Vector2(460, 72)
 layout_mode = 2
 mouse_filter = 2
 autowrap_mode = 3
-text = "Desktop: start node scripts/last100-sidecar.js, then Accept crew. Add generalist and Add expert stay disabled. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
+text = "Add generalist and Add expert are presentation-only counters. Desktop: start node scripts/last100-sidecar.js for Accept crew. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
 
 [node name="BridgeLabel" type="Label" parent="Screen/Center/Panel/Column"]
 custom_minimum_size = Vector2(460, 48)

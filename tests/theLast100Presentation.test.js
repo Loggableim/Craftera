@@ -45,9 +45,9 @@ test('Godot 4 presentation project files exist', () => {
     'scripts/hud.gd',
     'themes/tokens.gd',
     'themes/bunker_ui.tres',
-    'materials/concrete_placeholder.tres',
-    'materials/steel_placeholder.tres',
-    'materials/rock_placeholder.tres',
+    'materials/concrete_dark.tres',
+    'materials/steel.tres',
+    'materials/rock_dark.tres',
     'environments/bunker_env.tres',
     'assets/PLACEHOLDERS.md',
     'icon.svg',
@@ -244,9 +244,14 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.match(script, /"broken"/);
   assert.match(script, /brokenEdgeIds/);
   assert.match(script, /PowerToggle/);
-  assert.match(scene, /PLACEHOLDER_PowerGhost/);
-  assert.match(scene, /PLACEHOLDER_WaterGhost/);
-  assert.match(scene, /PLACEHOLDER_AirGhost/);
+  assert.match(script, /\$PowerGhost/);
+  assert.match(script, /\$WaterGhost/);
+  assert.match(script, /\$AirGhost/);
+  assert.doesNotMatch(script, /PLACEHOLDER_PowerGhost|PLACEHOLDER_WaterGhost|PLACEHOLDER_AirGhost/);
+  assert.match(scene, /name="PowerGhost"/);
+  assert.match(scene, /name="WaterGhost"/);
+  assert.match(scene, /name="AirGhost"/);
+  assert.doesNotMatch(scene, /PLACEHOLDER_PowerGhost|PLACEHOLDER_WaterGhost|PLACEHOLDER_AirGhost/);
   assert.match(scene, /visible = false/);
   assert.match(scene, /button_pressed = false/);
   assert.match(scene, /offset_top = 304\.0/);
@@ -255,6 +260,29 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.match(readme, /apply_network_overlay\(graph: Dictionary\)/);
   assert.match(readme, /not a playable routing UI/);
   assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|place_cable|route_edge/);
+});
+
+test('bunker materials sample authored tex_* albedos', () => {
+  const mats = {
+    'materials/concrete_dark.tres': 'tex_concrete_dark.jpg',
+    'materials/steel.tres': 'tex_steel.jpg',
+    'materials/rock_dark.tres': 'tex_rock_dark.jpg',
+    'materials/plant_grow.tres': 'tex_hydroponics_green.jpg',
+  };
+  for (const [rel, tex] of Object.entries(mats)) {
+    assert.ok(fs.existsSync(path.join(PRESENTATION, rel)), rel);
+    assert.ok(
+      fs.existsSync(path.join(PRESENTATION, 'assets/bunker/rooms', tex)),
+      `assets/bunker/rooms/${tex}`,
+    );
+    const body = read(rel);
+    assert.match(body, /albedo_texture/);
+    assert.match(body, new RegExp(tex.replace('.', '\\.')));
+    assert.doesNotMatch(rel, /_placeholder/);
+  }
+  assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/concrete_placeholder.tres')));
+  assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/steel_placeholder.tres')));
+  assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/rock_placeholder.tres')));
 });
 
 test('presentation status and crew shell stay unbound', () => {
@@ -560,7 +588,8 @@ test('bunker Scavenge button opens an offline presentation mini-loop', () => {
   assert.match(state, /presentation_food_bonus/);
   assert.match(state, /apply_presentation_bonus/);
   assert.match(state, /not kernel/i);
-  assert.match(report, /Last100ScavengeDemoState\.apply_presentation_bonus/);
+  assert.match(report, /apply_presentation_bonus/);
+  assert.match(report, /scavenge_demo_state\.gd/);
   assert.match(status, /Scavenge Sweep demo/);
   assert.match(status, /presentation only/i);
   assert.doesNotMatch(play, /simulation\/kernel|createKernel|OS\.execute/);

@@ -15,8 +15,8 @@ Captures under this folder (`01`…`07`). App: `com.craftera.thelast100`.
 ## Broken / gaps
 
 1. **Bunker HUD empty** — chips `—`, alert empty, label `No host report JSON` while crew JSON *does* load. Loose `assets/data/*.json` in APK not reliably read for host report; embedded stub fallback shipping next.
-2. **Not playable** — Pause/1x/Add crew disabled; no tick; no kernel on device.
-3. **Scavenge** — tap did not open playable loop; label mangled (`__Scavenge`).
+2. **Presentation clock** — Pause/1x/Advance now work without the sidecar (file/embedded reload + display tick). Accept crew still needs the desktop sidecar. No kernel on device.
+3. **Scavenge** — label forced literal (`auto_translate` off); opens `scavenge_sweep.tscn`.
 4. **Camera** — no touch pan/pinch; placeholders tear/overlap on landscape phone.
 5. **Attack vs Game over** — easy mis-tap; interstitial vs stub confusion.
 6. **Skip** on intro partially clipped on landscape safe area.

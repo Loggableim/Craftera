@@ -20,9 +20,15 @@ const ROOM_ANCHORS := {
 	"room.security": Vector3(14, 7.2, 0),
 }
 
-@onready var _power_lines: MeshInstance3D = $PLACEHOLDER_PowerGhost
-@onready var _water_lines: MeshInstance3D = $PLACEHOLDER_WaterGhost
-@onready var _air_lines: MeshInstance3D = $PLACEHOLDER_AirGhost
+@onready var _power_lines: MeshInstance3D = $PowerGhost
+@onready var _water_lines: MeshInstance3D = $WaterGhost
+@onready var _air_lines: MeshInstance3D = $AirGhost
+
+var _layer_on := {
+	"power": false,
+	"water": false,
+	"air": false,
+}
 
 
 func _ready() -> void:
@@ -40,9 +46,14 @@ func apply_network_overlay(graph: Dictionary) -> void:
 	_rebuild(_power_lines, "power", edges, broken_ids)
 	_rebuild(_water_lines, "water", edges, broken_ids)
 	_rebuild(_air_lines, "air", edges, broken_ids)
+	# Preserve toggle state after a host/file reload so ghost lines stay visible.
+	set_network_visible("power", bool(_layer_on.get("power", false)))
+	set_network_visible("water", bool(_layer_on.get("water", false)))
+	set_network_visible("air", bool(_layer_on.get("air", false)))
 
 
 func set_network_visible(network: String, enabled: bool) -> void:
+	_layer_on[network] = enabled
 	var lines := _lines_for(network)
 	if lines:
 		lines.visible = enabled
@@ -57,7 +68,12 @@ func _connect_toggle(node_name: String, network: String) -> void:
 	var toggle := get_node_or_null("OverlayToggles/Toggles/" + node_name) as BaseButton
 	if toggle == null:
 		return
-	toggle.set_pressed_no_signal(false)
+	toggle.set_pressed_no_signal(bool(_layer_on.get(network, false)))
+	toggle.tooltip_text = "Show temporary %s ghost lines from the host overlay. Not a routing UI." % network
+	var meta_key := "last100_toggle_%s" % network
+	if toggle.has_meta(meta_key):
+		return
+	toggle.set_meta(meta_key, true)
 	toggle.toggled.connect(func(on: bool) -> void: set_network_visible(network, on))
 
 
@@ -86,6 +102,8 @@ func _rebuild(lines: MeshInstance3D, network: String, edges: Array, broken_ids: 
 	if lines == null:
 		return
 	var immediate := ImmediateMesh.new()
+	var drew := false
+	var saw_broken := false
 	for entry in edges:
 		if not entry is Dictionary:
 			continue
@@ -96,11 +114,18 @@ func _rebuild(lines: MeshInstance3D, network: String, edges: Array, broken_ids: 
 		if from_point == null or to_point == null:
 			continue
 		var broken := _is_broken(entry, broken_ids)
+		saw_broken = saw_broken or broken
 		var material := _line_material(_color_for(network, broken))
 		immediate.surface_begin(Mesh.PRIMITIVE_LINES, material)
-		_add_line(immediate, _present(from_point, network), _present(to_point, network), broken)
+		_add_line(immediate, _present(from_point as Vector3, network), _present(to_point as Vector3, network), broken)
 		immediate.surface_end()
-	lines.mesh = immediate
+		drew = true
+	lines.mesh = immediate if drew else null
+	# MeshInstance material keeps alpha lines readable if ImmediateMesh surface mats drop.
+	if drew:
+		lines.material_override = _line_material(_color_for(network, saw_broken))
+	else:
+		lines.material_override = null
 
 
 func _is_broken(edge: Dictionary, broken_ids: Dictionary) -> bool:

@@ -2,7 +2,8 @@ class_name Last100CrewBinder
 extends RefCounted
 ## godot-presentation crew shell binder.
 ## apply_crew_snapshot(shell, snapshot) copies pointsRemaining, crewSize,
-## and optional members onto labels. Buttons stay disabled.
+## and optional members onto labels.
+## Presentation-only Add generalist / Add expert can be enabled by the crew stub.
 ## This does not call founding-crew rules and does not import the
 ## JavaScript kernel. Not a playable game.
 ##
@@ -13,6 +14,8 @@ extends RefCounted
 ## Missing keys stay an em dash.
 
 const UNBOUND := "—"
+const GENERALIST_LABEL := "Add generalist (presentation)"
+const EXPERT_LABEL := "Add expert (presentation)"
 
 
 static func apply_crew_snapshot(shell: Node, snapshot: Dictionary) -> void:
@@ -21,7 +24,22 @@ static func apply_crew_snapshot(shell: Node, snapshot: Dictionary) -> void:
 	_set_labeled(shell, "BudgetLabel", "Creation points ", snapshot.get("pointsRemaining", null))
 	_set_labeled(shell, "SizeLabel", "Crew size ", snapshot.get("crewSize", null))
 	_set_members(shell, snapshot.get("members", null))
-	_keep_buttons_disabled(shell)
+
+
+static func set_presentation_add_buttons(shell: Node, enabled: bool) -> void:
+	if shell == null:
+		return
+	for entry in [
+		{"name": "GeneralistButton", "text": GENERALIST_LABEL, "tip": "Presentation-only counter. Does not call founding-crew rules."},
+		{"name": "ExpertButton", "text": EXPERT_LABEL, "tip": "Presentation-only counter. Does not call founding-crew rules."},
+	]:
+		var button := shell.find_child(str(entry["name"]), true, false) as Button
+		if button == null:
+			continue
+		button.disabled = not enabled
+		button.text = str(entry["text"])
+		button.tooltip_text = str(entry["tip"]) if enabled else "Disabled. This shell does not add a resident."
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
 
 static func _set_labeled(shell: Node, node_name: String, prefix: String, value) -> void:
@@ -52,10 +70,3 @@ static func _set_members(shell: Node, members) -> void:
 		label.text = "Members " + UNBOUND
 	else:
 		label.text = "Members " + ", ".join(parts)
-
-
-static func _keep_buttons_disabled(shell: Node) -> void:
-	for node_name in ["GeneralistButton", "ExpertButton"]:
-		var button := shell.find_child(node_name, true, false) as Button
-		if button:
-			button.disabled = true

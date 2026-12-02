@@ -2,7 +2,7 @@ extends CanvasLayer
 ## godot-presentation HUD host. Picks a compact or comfortable art shell
 ## from the live viewport. apply_snapshot(snapshot) copies a Dictionary
 ## onto that shell. Missing keys stay an em dash.
-## Desktop sidecar can enable Pause / 1x (advance). Android stays unbound.
+## Pause / 1x enable for the desktop sidecar or a local presentation clock.
 ## This does not embed the JavaScript kernel.
 
 const COMPACT_SHELL := preload("res://ui/adaptive_hud_shell_compact.tscn")
@@ -19,7 +19,8 @@ var _snapshot: Dictionary = {}
 var _has_snapshot := false
 var _controls_live := false
 var _paused := true
-var _sidecar_tick = null
+var _control_tick = null
+var _control_source := "none"
 
 
 func _ready() -> void:
@@ -76,13 +77,15 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_paint()
 
 
-func set_sidecar_controls(enabled: bool, paused: bool = true, tick = null) -> void:
+## source: "sidecar" | "presentation" | "none"
+func set_sidecar_controls(enabled: bool, paused: bool = true, tick = null, source: String = "sidecar") -> void:
 	_controls_live = enabled
 	_paused = paused
+	_control_source = source if enabled else "none"
 	if tick != null:
-		_sidecar_tick = tick
+		_control_tick = tick
 	elif not enabled:
-		_sidecar_tick = null
+		_control_tick = null
 	_wire_time_controls()
 	_paint()
 
@@ -100,17 +103,22 @@ func _paint() -> void:
 	if _has_snapshot:
 		Last100HudBinder.apply_snapshot(shell, _snapshot)
 		if status_label:
-			if _controls_live:
-				if _sidecar_tick != null:
-					status_label.text = "Desktop sidecar — tick %s. Press Advance or Accept crew." % str(_sidecar_tick)
+			if _controls_live and _control_source == "sidecar":
+				if _control_tick != null:
+					status_label.text = "Desktop sidecar — tick %s. Press Advance or Accept crew." % str(_control_tick)
 				else:
 					status_label.text = "Desktop sidecar HUD — incomplete demo, not a finished bunker"
+			elif _controls_live and _control_source == "presentation":
+				if _control_tick != null:
+					status_label.text = "Presentation clock — tick %s (file/embedded reload, not kernel)." % str(_control_tick)
+				else:
+					status_label.text = "Presentation clock — Pause/1x local only, not a live kernel"
 			else:
 				status_label.text = "Presentation shell — snapshot dictionary applied, not a live simulation"
 	else:
 		Last100HudBinder.keep_time_controls_disabled(shell)
 	if _controls_live:
-		Last100HudBinder.set_time_controls_enabled(shell, true)
+		Last100HudBinder.set_time_controls_enabled(shell, true, _control_source)
 		_paint_pause_caption(shell)
 	else:
 		Last100HudBinder.keep_time_controls_disabled(shell)
@@ -135,7 +143,7 @@ func _wire_time_controls() -> void:
 		if not speed.pressed.is_connected(_on_advance_pressed):
 			speed.pressed.connect(_on_advance_pressed)
 		if _controls_live:
-			speed.text = "Adv"
+			speed.text = "1x"
 
 
 func _on_pause_pressed() -> void:

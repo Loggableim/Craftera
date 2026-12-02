@@ -22,7 +22,7 @@ extends RefCounted
 ## Alerts: snapshot.alerts, or snapshot["hud.strip.mini-alerts"].
 ## Each entry may be a String or a Dictionary with text/message and severity.
 ## Severity: info, caution, critical. The highest severity in the list is shown.
-## Pause and 1x stay disabled unless the desktop sidecar enables them.
+## Pause and 1x enable for the desktop sidecar or a local presentation clock.
 ## Android and unbound shells are not a finished playable bunker.
 
 const UNBOUND := "—"
@@ -49,7 +49,7 @@ static func keep_time_controls_disabled(shell: Node) -> void:
 	set_time_controls_enabled(shell, false)
 
 
-static func set_time_controls_enabled(shell: Node, enabled: bool) -> void:
+static func set_time_controls_enabled(shell: Node, enabled: bool, source: String = "sidecar") -> void:
 	if shell == null:
 		return
 	for node_name in ["PauseButton", "SpeedButton"]:
@@ -57,10 +57,16 @@ static func set_time_controls_enabled(shell: Node, enabled: bool) -> void:
 		if button:
 			button.disabled = not enabled
 			if enabled:
-				if node_name == "PauseButton":
-					button.tooltip_text = "Desktop sidecar: toggle pause. Android cannot run the sidecar."
+				if source == "presentation":
+					if node_name == "PauseButton":
+						button.tooltip_text = "Presentation clock: toggle local pause. Reloads file/embedded snapshot only. Not the kernel."
+					else:
+						button.tooltip_text = "Presentation clock: advance one display tick and reload the file/embedded snapshot. Not a kernel step."
 				else:
-					button.tooltip_text = "Desktop sidecar: advance one kernel tick (1x step). Incomplete demo."
+					if node_name == "PauseButton":
+						button.tooltip_text = "Desktop sidecar: toggle pause. Android cannot run the sidecar."
+					else:
+						button.tooltip_text = "Desktop sidecar: advance one kernel tick (1x step). Incomplete demo."
 			else:
 				if node_name == "PauseButton":
 					button.tooltip_text = "Unbound pause slot. Pause is free in the game rules. This button does not pause a simulation."
