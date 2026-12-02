@@ -1,24 +1,31 @@
 extends Control
-## Hand-animated intro: The Sealing.
-## Stylized Compact runners + hatch seal. No AI video stream.
-## Skip / Continue return to the main menu. Does not tick the kernel.
+## The Sealing intro — reviewable cinematic path + hand-animated fallback.
+## If `intro-sealing.ogv` exists and USE_REVIEW_VIDEO is true, plays AI video (Skip always on).
+## Otherwise: authored still plates + Tween beats. Does not tick the kernel.
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
+## Flip to true after you approve `assets/cinematics/intro-sealing-review.mp4` / `.ogv`.
+const USE_REVIEW_VIDEO := false
+const REVIEW_VIDEO_PATH := "res://assets/cinematics/intro-sealing.ogv"
 
 @onready var caption: Label = $CaptionBar/VBox/Caption
 @onready var chapter: Label = $CaptionBar/VBox/Chapter
 @onready var ash: CPUParticles2D = $Stage/Ash
 @onready var skyline: Control = $Stage/Skyline
+@onready var skyline_art: TextureRect = $Stage/Skyline/Art
 @onready var hatch: Control = $Stage/Hatch
 @onready var shaft: Control = $Stage/Shaft
 @onready var seal_plate: Label = $Stage/SealPlate
 @onready var title_card: Label = $Stage/TitleCard
 @onready var runners: Control = $Stage/Runners
+@onready var runners_art: TextureRect = $Stage/Runners/Art
 @onready var skip_button: Button = $SkipButton
 @onready var continue_button: Button = $ContinueButton
+@onready var review_video: VideoStreamPlayer = $ReviewVideo
 
 var _playing: bool = false
 var _leg_loop: Tween
+var _mode: String = "plates"
 
 
 func _ready() -> void:
@@ -30,12 +37,13 @@ func _ready() -> void:
 	if continue_button:
 		continue_button.visible = false
 		continue_button.disabled = true
+	if review_video and not review_video.finished.is_connected(_on_review_finished):
+		review_video.finished.connect(_on_review_finished)
 	_reset_stage()
 	play_intro()
 
 
 func _apply_safe_area_chrome() -> void:
-	# Keep Skip / Continue clear of notches and gesture bars without redesigning lore.
 	var safe: Rect2 = DisplayServer.get_display_safe_area()
 	var screen: Vector2 = Vector2(DisplayServer.screen_get_size())
 	if screen.x <= 0.0 or screen.y <= 0.0:
@@ -65,16 +73,64 @@ func play_intro() -> void:
 	if _playing:
 		return
 	_playing = true
-	_run_sequence()
+	if USE_REVIEW_VIDEO and _can_play_review_video():
+		_mode = "video"
+		_run_review_video()
+	else:
+		_mode = "plates"
+		_run_sequence()
 
 
 func play_attack() -> void:
-	# Attack interstitial is its own scene. Kept for API parity with the old intro hook.
 	pass
+
+
+func _can_play_review_video() -> bool:
+	if review_video == null:
+		return false
+	if review_video.stream != null:
+		return true
+	if not ResourceLoader.exists(REVIEW_VIDEO_PATH):
+		return false
+	var stream: Resource = load(REVIEW_VIDEO_PATH)
+	if stream == null:
+		return false
+	review_video.stream = stream
+	return true
+
+
+func _run_review_video() -> void:
+	_set_alpha(skyline, 0.0)
+	_set_alpha(hatch, 0.0)
+	_set_alpha(shaft, 0.0)
+	_set_alpha(runners, 0.0)
+	_set_alpha(seal_plate, 0.0)
+	_set_alpha(title_card, 0.0)
+	if ash:
+		ash.emitting = false
+	if review_video:
+		review_video.visible = true
+		review_video.play()
+	_beat("THE SEALING", "Ashfall. The Compact. Capacity is a seal.")
+	if skip_button:
+		skip_button.text = "Skip — Main menu"
+
+
+func _on_review_finished() -> void:
+	_set_alpha(title_card, 1.0)
+	_beat("THE LAST 100", "You are the founding crew of that seal.")
+	if continue_button:
+		continue_button.visible = true
+		continue_button.disabled = false
+		continue_button.text = "Continue — Main menu"
+	_playing = false
 
 
 func _reset_stage() -> void:
 	_stop_leg_bob()
+	if review_video:
+		review_video.visible = false
+		review_video.stop()
 	_set_alpha(skyline, 1.0)
 	_set_alpha(hatch, 0.0)
 	_set_alpha(shaft, 0.0)
@@ -82,54 +138,45 @@ func _reset_stage() -> void:
 	_set_alpha(title_card, 0.0)
 	_set_alpha(runners, 0.0)
 	if runners:
-		runners.position = Vector2(-120.0, 250.0)
+		runners.position = Vector2(0.0, 40.0)
 	if ash:
 		ash.emitting = true
 	_beat("PROLOGUE", "Ashfall did not end the world in a night.")
 
 
 func _run_sequence() -> void:
-	await get_tree().create_timer(1.4).timeout
-	_beat("ASHFALL", "The sky thickened. Open air became a ration.")
-	await _fade(skyline, 1.0, 0.25)
 	await get_tree().create_timer(1.6).timeout
+	_beat("ASHFALL", "The sky thickened. Open air became a ration.")
+	await get_tree().create_timer(2.0).timeout
+	await _fade(skyline, 1.0, 0.0)
 
-	_set_alpha(skyline, 0.0)
 	_set_alpha(hatch, 1.0)
 	_set_alpha(runners, 1.0)
-	_start_leg_bob()
+	if runners:
+		runners.position = Vector2(-40.0, 80.0)
 	_beat("THE COMPACT", "Sealed habitats kept the ledgers. Most vaults never finished.")
 	if runners:
 		var tw := create_tween()
-		tw.tween_property(runners, "position:x", 420.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(runners, "position:x", 120.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await tw.finished
 	else:
-		await get_tree().create_timer(2.6).timeout
-	_stop_leg_bob()
+		await get_tree().create_timer(2.4).timeout
 
 	_set_alpha(hatch, 0.0)
 	_set_alpha(runners, 0.0)
 	_set_alpha(shaft, 1.0)
-	if runners:
-		runners.position = Vector2(520.0, 210.0)
-		_set_alpha(runners, 1.0)
 	_beat("DESCENT", "Whoever reached the hydro-works shaft went down before the surface gate locked.")
-	await get_tree().create_timer(1.2).timeout
-	if runners:
-		var down := create_tween()
-		down.tween_property(runners, "position:y", 360.0, 1.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await down.finished
+	await get_tree().create_timer(2.2).timeout
 
-	_set_alpha(shaft, 0.35)
-	_set_alpha(runners, 0.0)
+	_set_alpha(shaft, 0.0)
 	_set_alpha(seal_plate, 1.0)
 	_beat("THE SEAL", "The plate reads one hundred. Capacity is not a hope.")
-	await get_tree().create_timer(2.8).timeout
+	await get_tree().create_timer(2.6).timeout
 
 	_set_alpha(seal_plate, 0.0)
 	_set_alpha(title_card, 1.0)
 	_beat("THE LAST 100", "You are the founding crew of that seal.")
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.2).timeout
 
 	if continue_button:
 		continue_button.visible = true
@@ -143,12 +190,6 @@ func _run_sequence() -> void:
 
 func _start_leg_bob() -> void:
 	_stop_leg_bob()
-	if runners == null:
-		return
-	var base_y := runners.position.y
-	_leg_loop = create_tween().set_loops()
-	_leg_loop.tween_property(runners, "position:y", base_y - 6.0, 0.14)
-	_leg_loop.tween_property(runners, "position:y", base_y + 2.0, 0.14)
 
 
 func _stop_leg_bob() -> void:
@@ -183,6 +224,8 @@ func _fade(node: CanvasItem, from_a: float, to_a: float) -> void:
 
 
 func _on_skip() -> void:
+	if review_video and review_video.is_playing():
+		review_video.stop()
 	var tree := get_tree()
 	if tree == null:
 		return

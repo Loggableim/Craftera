@@ -10,7 +10,7 @@ Attack interstitial still uses Theora. The **intro** is hand-animated Godot UI (
 
 | ASSET id | File | Kind | Use |
 | --- | --- | --- | --- |
-| `ASSET_CINEMATIC_INTRO` | Godot: `scenes/intro.tscn` + `scripts/intro_story.gd` (archived AI masters `intro-bunker.mp4` / `.ogv` unused) | hand-animated | **The Sealing** — Ashfall skyline, Compact runners, shaft descent, capacity plate, title. Skip / Continue → main menu. |
+| `ASSET_CINEMATIC_INTRO` | Godot: `scenes/intro.tscn` + `intro_story.gd`; plates `assets/cinematics/intro/*.jpg`; review clip `intro-sealing-review.mp4` / optional `intro-sealing.ogv` | plates (+ optional AI video) | **The Sealing**. Default = still plates + Tween (`USE_REVIEW_VIDEO=false`). AI video candidate gated by `design/cinematics/INTRO_REVIEW.md`. |
 | `ASSET_CINEMATIC_ATTACK_STILL` | `cinematics/attack-approach.jpg` (alias `ASSET_CINEMATIC_ATTACK_STILL.jpg`) | still | Raiders approach a blast door; turret silhouettes on the ridge. Used under the attack interstitial. |
 | `ASSET_CINEMATIC_ATTACK` | `cinematics/ASSET_CINEMATIC_ATTACK.mp4` (Godot: `ASSET_CINEMATIC_ATTACK.ogv`) | video | Image-to-video from the attack still. Hook: `scenes/attack_interstitial.tscn` only. |
 | `ASSET_CINEMATIC_MAIN_MENU_HERO` | `cinematics/ASSET_CINEMATIC_MAIN_MENU_HERO.jpg` | still | Main-menu establishing hillside / blast-door glow. Baked title lettering is **not** a UI spec. |

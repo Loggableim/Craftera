@@ -1,10 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
-; Hand-animated intro: The Sealing. Stylized figures, no AI video.
-; Skip/Continue returns to main menu. Does not tick the kernel.
+; The Sealing intro. Default: AI still plates + Tween. Optional review video behind USE_REVIEW_VIDEO.
+; Skip/Continue → main menu. Does not tick the kernel.
 
 [ext_resource type="Script" path="res://scripts/intro_story.gd" id="1_intro"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/cinematics/intro/ashfall_skyline.jpg" id="3_sky"]
+[ext_resource type="Texture2D" path="res://assets/cinematics/intro/compact_runners.jpg" id="4_run"]
 
 [node name="Intro" type="Control"]
 layout_mode = 3
@@ -25,7 +27,20 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.07, 0.075, 0.082, 1)
+color = Color(0.05, 0.055, 0.06, 1)
+
+[node name="ReviewVideo" type="VideoStreamPlayer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -110.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand = true
+autoplay = false
 
 [node name="Stage" type="Control" parent="."]
 layout_mode = 1
@@ -39,20 +54,21 @@ mouse_filter = 2
 clip_contents = true
 
 [node name="Ash" type="CPUParticles2D" parent="Stage"]
+z_index = 8
 position = Vector2(640, -20)
-amount = 48
-lifetime = 6.0
-preprocess = 2.0
+amount = 64
+lifetime = 7.0
+preprocess = 2.5
 emission_shape = 3
-emission_rect_extents = Vector2(720, 8)
-direction = Vector2(0.15, 1)
-spread = 18.0
-gravity = Vector2(0, 28)
-initial_velocity_min = 12.0
-initial_velocity_max = 36.0
-scale_amount_min = 1.5
-scale_amount_max = 3.5
-color = Color(0.65, 0.64, 0.6, 0.55)
+emission_rect_extents = Vector2(780, 10)
+direction = Vector2(0.12, 1)
+spread = 22.0
+gravity = Vector2(0, 32)
+initial_velocity_min = 14.0
+initial_velocity_max = 42.0
+scale_amount_min = 1.2
+scale_amount_max = 3.2
+color = Color(0.72, 0.7, 0.64, 0.5)
 
 [node name="Skyline" type="Control" parent="Stage"]
 layout_mode = 1
@@ -63,61 +79,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Horizon" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 280.0
-offset_right = 1600.0
-offset_bottom = 720.0
-color = Color(0.12, 0.11, 0.1, 1)
-
-[node name="TowerA" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 180.0
-offset_top = 140.0
-offset_right = 260.0
-offset_bottom = 320.0
-color = Color(0.16, 0.155, 0.15, 1)
-
-[node name="TowerB" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 300.0
-offset_top = 90.0
-offset_right = 410.0
-offset_bottom = 320.0
-color = Color(0.18, 0.17, 0.16, 1)
-
-[node name="TowerC" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 460.0
-offset_top = 160.0
-offset_right = 520.0
-offset_bottom = 320.0
-color = Color(0.15, 0.145, 0.14, 1)
-
-[node name="TowerD" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 700.0
-offset_top = 110.0
-offset_right = 820.0
-offset_bottom = 320.0
-color = Color(0.17, 0.16, 0.15, 1)
-
-[node name="TowerE" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 900.0
-offset_top = 180.0
-offset_right = 980.0
-offset_bottom = 320.0
-color = Color(0.14, 0.135, 0.13, 1)
-
-[node name="Glow" type="ColorRect" parent="Stage/Skyline"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 1600.0
-offset_bottom = 220.0
-color = Color(0.35, 0.22, 0.1, 0.18)
+[node name="Art" type="TextureRect" parent="Stage/Skyline"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_sky")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Hatch" type="Control" parent="Stage"]
 modulate = Color(1, 1, 1, 0)
@@ -132,35 +104,35 @@ mouse_filter = 2
 [node name="Ground" type="ColorRect" parent="Stage/Hatch"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 360.0
+offset_top = 420.0
 offset_right = 1600.0
 offset_bottom = 720.0
-color = Color(0.1, 0.1, 0.11, 1)
+color = Color(0.08, 0.08, 0.09, 0.85)
 
 [node name="DoorFrame" type="ColorRect" parent="Stage/Hatch"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 980.0
 offset_top = 220.0
-offset_right = 760.0
-offset_bottom = 400.0
-color = Color(0.25, 0.24, 0.22, 1)
+offset_right = 1180.0
+offset_bottom = 430.0
+color = Color(0.22, 0.2, 0.16, 1)
 
 [node name="Door" type="ColorRect" parent="Stage/Hatch"]
 layout_mode = 0
-offset_left = 580.0
+offset_left = 1000.0
 offset_top = 240.0
-offset_right = 740.0
-offset_bottom = 390.0
-color = Color(0.45, 0.38, 0.18, 1)
+offset_right = 1160.0
+offset_bottom = 410.0
+color = Color(0.72, 0.58, 0.18, 1)
 
 [node name="DoorMark" type="Label" parent="Stage/Hatch"]
 layout_mode = 0
-offset_left = 600.0
-offset_top = 290.0
-offset_right = 720.0
-offset_bottom = 330.0
-theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
-theme_override_font_sizes/font_size = 22
+offset_left = 1010.0
+offset_top = 300.0
+offset_right = 1150.0
+offset_bottom = 350.0
+theme_override_colors/font_color = Color(0.08, 0.07, 0.05, 1)
+theme_override_font_sizes/font_size = 28
 text = "100"
 horizontal_alignment = 1
 
@@ -180,7 +152,7 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 1600.0
 offset_bottom = 720.0
-color = Color(0.09, 0.085, 0.08, 1)
+color = Color(0.07, 0.065, 0.06, 1)
 
 [node name="Well" type="ColorRect" parent="Stage/Shaft"]
 layout_mode = 0
@@ -188,7 +160,7 @@ offset_left = 480.0
 offset_top = 40.0
 offset_right = 800.0
 offset_bottom = 700.0
-color = Color(0.14, 0.13, 0.12, 1)
+color = Color(0.12, 0.11, 0.1, 1)
 
 [node name="RailL" type="ColorRect" parent="Stage/Shaft"]
 layout_mode = 0
@@ -196,7 +168,7 @@ offset_left = 500.0
 offset_top = 40.0
 offset_right = 512.0
 offset_bottom = 700.0
-color = Color(0.55, 0.45, 0.2, 0.7)
+color = Color(0.7, 0.55, 0.2, 0.75)
 
 [node name="RailR" type="ColorRect" parent="Stage/Shaft"]
 layout_mode = 0
@@ -204,141 +176,36 @@ offset_left = 768.0
 offset_top = 40.0
 offset_right = 780.0
 offset_bottom = 700.0
-color = Color(0.55, 0.45, 0.2, 0.7)
+color = Color(0.7, 0.55, 0.2, 0.75)
 
 [node name="Warm" type="ColorRect" parent="Stage/Shaft"]
 layout_mode = 0
 offset_left = 520.0
-offset_top = 500.0
+offset_top = 480.0
 offset_right = 760.0
 offset_bottom = 680.0
-color = Color(0.7, 0.45, 0.15, 0.2)
+color = Color(0.85, 0.55, 0.18, 0.22)
 
 [node name="Runners" type="Control" parent="Stage"]
 modulate = Color(1, 1, 1, 0)
 layout_mode = 0
-offset_left = -120.0
-offset_top = 250.0
-offset_right = 80.0
-offset_bottom = 390.0
+offset_left = 0.0
+offset_top = 40.0
+offset_right = 1280.0
+offset_bottom = 560.0
 mouse_filter = 2
 
-[node name="Runner1" type="Control" parent="Stage/Runners"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 20.0
-offset_right = 48.0
-offset_bottom = 120.0
-
-[node name="Body" type="ColorRect" parent="Stage/Runners/Runner1"]
-layout_mode = 0
-offset_left = 12.0
-offset_top = 28.0
-offset_right = 36.0
-offset_bottom = 78.0
-color = Color(0.9, 0.78, 0.2, 1)
-
-[node name="Head" type="ColorRect" parent="Stage/Runners/Runner1"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 8.0
-offset_right = 34.0
-offset_bottom = 28.0
-color = Color(0.85, 0.72, 0.18, 1)
-
-[node name="LegL" type="ColorRect" parent="Stage/Runners/Runner1"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 78.0
-offset_right = 22.0
-offset_bottom = 110.0
-color = Color(0.25, 0.24, 0.22, 1)
-
-[node name="LegR" type="ColorRect" parent="Stage/Runners/Runner1"]
-layout_mode = 0
-offset_left = 26.0
-offset_top = 78.0
-offset_right = 34.0
-offset_bottom = 110.0
-color = Color(0.25, 0.24, 0.22, 1)
-
-[node name="Runner2" type="Control" parent="Stage/Runners"]
-layout_mode = 0
-offset_left = 56.0
-offset_top = 10.0
-offset_right = 104.0
-offset_bottom = 120.0
-
-[node name="Body" type="ColorRect" parent="Stage/Runners/Runner2"]
-layout_mode = 0
-offset_left = 12.0
-offset_top = 28.0
-offset_right = 36.0
-offset_bottom = 78.0
-color = Color(0.88, 0.76, 0.18, 1)
-
-[node name="Head" type="ColorRect" parent="Stage/Runners/Runner2"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 8.0
-offset_right = 34.0
-offset_bottom = 28.0
-color = Color(0.82, 0.7, 0.16, 1)
-
-[node name="LegL" type="ColorRect" parent="Stage/Runners/Runner2"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 78.0
-offset_right = 22.0
-offset_bottom = 110.0
-color = Color(0.25, 0.24, 0.22, 1)
-
-[node name="LegR" type="ColorRect" parent="Stage/Runners/Runner2"]
-layout_mode = 0
-offset_left = 26.0
-offset_top = 78.0
-offset_right = 34.0
-offset_bottom = 110.0
-color = Color(0.25, 0.24, 0.22, 1)
-
-[node name="Runner3" type="Control" parent="Stage/Runners"]
-layout_mode = 0
-offset_left = 112.0
-offset_top = 24.0
-offset_right = 160.0
-offset_bottom = 120.0
-
-[node name="Body" type="ColorRect" parent="Stage/Runners/Runner3"]
-layout_mode = 0
-offset_left = 12.0
-offset_top = 28.0
-offset_right = 36.0
-offset_bottom = 78.0
-color = Color(0.92, 0.8, 0.22, 1)
-
-[node name="Head" type="ColorRect" parent="Stage/Runners/Runner3"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 8.0
-offset_right = 34.0
-offset_bottom = 28.0
-color = Color(0.86, 0.74, 0.2, 1)
-
-[node name="LegL" type="ColorRect" parent="Stage/Runners/Runner3"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 78.0
-offset_right = 22.0
-offset_bottom = 110.0
-color = Color(0.25, 0.24, 0.22, 1)
-
-[node name="LegR" type="ColorRect" parent="Stage/Runners/Runner3"]
-layout_mode = 0
-offset_left = 26.0
-offset_top = 78.0
-offset_right = 34.0
-offset_bottom = 110.0
-color = Color(0.25, 0.24, 0.22, 1)
+[node name="Art" type="TextureRect" parent="Stage/Runners"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_run")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="SealPlate" type="Label" parent="Stage"]
 modulate = Color(1, 1, 1, 0)
@@ -348,14 +215,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -220.0
+offset_left = -260.0
 offset_top = -48.0
-offset_right = 220.0
+offset_right = 260.0
 offset_bottom = 48.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.9, 0.74, 0.28, 1)
+theme_override_font_sizes/font_size = 44
 text = "CAPACITY  100"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -368,19 +235,20 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -280.0
+offset_left = -300.0
 offset_top = -40.0
-offset_right = 280.0
+offset_right = 300.0
 offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.9, 0.74, 0.28, 1)
+theme_override_font_sizes/font_size = 52
 text = "THE LAST 100"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CaptionBar" type="PanelContainer" parent="."]
+z_index = 20
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -399,7 +267,7 @@ theme_override_constants/separation = 4
 
 [node name="Chapter" type="Label" parent="CaptionBar/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_colors/font_color = Color(0.9, 0.74, 0.28, 1)
 theme_override_font_sizes/font_size = 14
 text = "THE SEALING"
 
@@ -409,6 +277,7 @@ autowrap_mode = 3
 text = ""
 
 [node name="SkipButton" type="Button" parent="."]
+z_index = 21
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 1
 anchors_preset = 3
@@ -427,6 +296,7 @@ tooltip_text = "Returns to the main menu. Does not accept a crew or tick the wor
 
 [node name="ContinueButton" type="Button" parent="."]
 visible = false
+z_index = 21
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 1
 anchors_preset = 2
