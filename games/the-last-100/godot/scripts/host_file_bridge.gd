@@ -1,13 +1,74 @@
 class_name Last100HostFileBridge
 extends RefCounted
 ## godot-presentation file bridge.
-## Prefers JSON written by the Node export helper, then the checked-in stub.
+## Prefers JSON written by the Node export helper, then packed files, then
+## embedded stubs (Android FileAccess on loose assets/ JSON is unreliable).
 ## Does not spawn Node. playable stays false. Not a playable game.
 
 const LIVE_HOST := "res://data/live/slice_a_host_report.json"
 const STUB_HOST := "res://data/slice_a_host_report.json"
 const LIVE_CREW := "res://data/live/intro_flow.json"
 const STUB_CREW := "res://data/intro_flow_stub.json"
+
+## Checked-in Slice A host report (seed 1). Kept in-script so Android APK HUD works
+## even when packed loose JSON under assets/ is not readable via FileAccess.
+const EMBEDDED_HOST_JSON := """{
+  "bridge": "missing",
+  "playable": false,
+  "godotCallsNode": false,
+  "seed": 1,
+  "tick": 41,
+  "note": "Embedded Slice A host report for seed 1. Godot does not spawn Node. Not a live simulation.",
+  "hud": {
+    "chips": {
+      "hud.chip.food": 16,
+      "hud.chip.water": 16,
+      "hud.chip.power": 72,
+      "hud.chip.air": 0,
+      "hud.chip.gold": 60
+    },
+    "resources": {
+      "food": 16,
+      "water": 16,
+      "power": 72,
+      "oxygen": 0,
+      "gold": 60
+    },
+    "alerts": [
+      { "text": "room.ventilation power dark", "severity": "critical" }
+    ]
+  },
+  "overlay": {
+    "edges": [
+      {
+        "from": "room.generator",
+        "to": "room.ventilation",
+        "network": "power",
+        "broken": true
+      }
+    ]
+  }
+}"""
+
+const EMBEDDED_CREW_JSON := """{
+  "bridge": "missing",
+  "playable": false,
+  "godotCallsNode": false,
+  "source": "intro-flow-shape",
+  "seed": 1,
+  "templateId": "crew.shape.mixed",
+  "ok": true,
+  "pointsRemaining": 2,
+  "crewSize": 8,
+  "capacity": 100,
+  "budget": 100,
+  "creationPointsAreNotGold": true,
+  "members": [
+    { "archetype": "expert", "count": 2 },
+    { "archetype": "generalist", "count": 6 }
+  ],
+  "note": "Embedded intro-flow crew accept for seed 1. Godot does not call Node. Not a live accept."
+}"""
 
 
 static func load_host_report() -> Dictionary:
@@ -30,6 +91,9 @@ static func _load(live_path: String, stub_path: String, file_name: String, kind:
 	var stub: Variant = _read_json(stub_path)
 	if stub is Dictionary:
 		return _hit(stub as Dictionary, stub_path, false, kind)
+	var embedded: Variant = _embedded(kind)
+	if embedded is Dictionary:
+		return _hit(embedded as Dictionary, "embedded:%s" % kind, false, kind)
 	return {
 		"ok": false,
 		"live": false,
@@ -40,15 +104,27 @@ static func _load(live_path: String, stub_path: String, file_name: String, kind:
 	}
 
 
+static func _embedded(kind: String) -> Variant:
+	var raw := EMBEDDED_HOST_JSON if kind == "host" else EMBEDDED_CREW_JSON
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary:
+		return parsed
+	return null
+
+
 static func _hit(data: Dictionary, path: String, live: bool, kind: String) -> Dictionary:
 	var label := ""
 	if kind == "host":
 		if live:
 			label = "Host file loaded. playable false. Godot did not call Node. Not a live simulation."
+		elif path.begins_with("embedded:"):
+			label = "Embedded Slice A host report. playable false. FileAccess miss on device. Not a live simulation."
 		else:
 			label = "JS bridge missing. Checked-in Slice A host report. Not a live simulation."
 	elif live:
 		label = "Host file loaded for %s. playable false. Not a live accept." % str(data.get("templateId", "—"))
+	elif path.begins_with("embedded:"):
+		label = "Embedded intro-flow stub for %s. playable false. Not a live accept." % str(data.get("templateId", "—"))
 	else:
 		label = "JS bridge missing. Checked-in intro-flow stub for %s. Not a live accept." % str(data.get("templateId", "—"))
 	return {
@@ -61,8 +137,6 @@ static func _hit(data: Dictionary, path: String, live: bool, kind: String) -> Di
 	}
 
 
-## Prefer opening over FileAccess.file_exists — on Android packed res://
-## files, file_exists can return false even when the file is readable.
 static func _read_json(path: String) -> Variant:
 	if path == "":
 		return null
@@ -76,19 +150,16 @@ static func _read_json(path: String) -> Variant:
 
 
 static func _read_text(path: String) -> String:
-	# 1) Direct open (works for packed res:// on Android when file_exists lies).
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file != null:
 		var contents := file.get_as_text()
 		file.close()
 		if contents != "":
 			return contents
-	# 2) get_file_as_string as a second path for editor / desktop.
 	if FileAccess.file_exists(path):
 		var as_string := FileAccess.get_file_as_string(path)
 		if as_string != "":
 			return as_string
-	# 3) ResourceLoader for any imported/packed text resource edge cases.
 	if ResourceLoader.exists(path):
 		var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
 		if res is JSON:
