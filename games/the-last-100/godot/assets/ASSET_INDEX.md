@@ -88,13 +88,15 @@ Slice A bunker room panels and albedos: `assets/bunker/rooms/` (`room_*_panel.jp
 
 ## Looted industrial props (curated CC0)
 
-Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (CSG albedo retints + optional `.glb`/`.gltf` instances + MeshInstance stand-ins; AmbientSpark on the generator). Charcoal + steel; no purple neon.
+Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (deferred from bunker `_ready`; `bunker_loot_props.gd` is a shim): CSG albedo retints, optional `.glb`/`.gltf` `MESH_PLACEMENTS` for generator/storage/workshop/canteen/clinic/security, per-room MeshInstance stand-ins when imports are missing, AmbientSpark on the generator. Charcoal + steel; no purple neon. Do not delete curated folders under `props/3d/`.
 
-| Path | Contents | Rooms |
+| Path | Contents | Rooms / use |
 | --- | --- | --- |
-| `props/3d/kaykit/` | KayKit containers A–D (+ `.bin`), cargo_A/B (+ packed), lights, `spacebits_texture.png` (CC0) | Storage / canteen / clinic / security containers |
-| `props/3d/kenney-factory/` | Boxes, machine, pipes, hopper, cone, cog, lever, floor button + `variation-a.png` (CC0) | Generator, storage, workshop, clinic, security |
-| `bunker/textures/` + `bunker/rooms/industrial/` | Industrial tile sheets (Kenney + curated OGA CC0) | Storage / workshop floors; generator `FloorDetail` pad (`industrial_tiles.tres`) |
+| `props/3d/kaykit/` | KayKit space-base containers (+ `.bin`), cargo, lights, `spacebits_texture.png` (CC0) | Storage / canteen / clinic / security placements |
+| `props/3d/kaykit-furniture/` | KayKit furniture bits subset (CC0) | Canteen / clinic / dorm dressing (when placed) |
+| `props/3d/kenney-factory/` | Kenney factory boxes, machine, pipes, hopper, cone, cog, lever, floor button (CC0) | Generator, storage, workshop, clinic, security |
+| `props/3d/quaternius-scifi/` | Quaternius modular sci-fi subset (CC0) | Optional bunker prop expansion |
+| `bunker/textures/` + `bunker/rooms/industrial/` | Industrial tile sheets (Kenney + curated OGA CC0) | Storage / workshop floors via `industrial_tiles.tres`; generator `FloorDetail` pad |
 | `ui/loot-icons/` + `ui/hud-icons/` | Idylwild + Kenney game-icon PNGs; HUD scrap/food/water/power | Reward juice bursts; compact/comfortable chip icons |
 | `effects/` | Smoke / spark PNGs from shared Kenney particle packs | `presentation_juice` loot burst + bunker AmbientSpark |
 

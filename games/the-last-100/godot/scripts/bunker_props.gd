@@ -33,7 +33,7 @@ const MESH_PLACEMENTS := {
 		{"file": "pipe-large-long.glb", "pack": "kenney", "pos": Vector3(-2.35, 0.35, -0.85), "scale": 0.22},
 		{"file": "cog-a.glb", "pack": "kenney", "pos": Vector3(-1.55, -0.85, 1.05), "scale": 0.45},
 		{"file": "lever-double.glb", "pack": "kenney", "pos": Vector3(1.35, -1.15, 1.15), "scale": 0.38},
-		{"file": "Prop_PipeHolder.gltf", "pack": "quaternius", "pos": Vector3(-1.85, -1.35, 0.35), "scale": 0.45},
+		{"file": "Prop_Vent_Small.gltf", "pack": "quaternius", "pos": Vector3(-1.85, -1.35, 0.35), "scale": 0.45},
 	],
 	"room.canteen": [
 		{"file": "cargo_A_packed.gltf", "pack": "kaykit", "pos": Vector3(1.55, -1.55, 1.35), "scale": 1.4},
