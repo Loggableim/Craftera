@@ -8,6 +8,7 @@ const {
   projectHudSnapshot,
   rankHudAlertSeverity,
 } = require('./hudSnapshot');
+const { projectNetworkOverlay } = require('./networkOverlay');
 
 module.exports = {
   ALERT_STRIP_ID,
@@ -15,5 +16,6 @@ module.exports = {
   normalizeHudSeverity,
   pickHudAlert,
   projectHudSnapshot,
+  projectNetworkOverlay,
   rankHudAlertSeverity,
 };
