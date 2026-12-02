@@ -6,14 +6,17 @@ Engine-wide art under `runtime/assets/sprites/` so **any** Craftera game can reu
 | --- | --- |
 | `characters/` | CC0 character packs (side-view + top-down). See `characters/CATALOG.md`. |
 | `props/` | Crates, barrels, obstacles. See root `CATALOG.md`. |
+| `tiles/` | Industrial / bunker / sci-fi 2D tilesets. |
+| `restricted/` | Non-CC0 packs (attribution / no-redistribute). Keep separate. |
 | `ui/` | Food / water / power / scrap-style icons + Kenney chrome. |
 | `kenney/` | Fuller Kenney 2D packs (UI Pack, Input Prompts, Prototype Textures). |
+| `oga/` | Bulk OpenGameArt CC0 loot (UI, fonts, effects, items, dungeon, craft). |
 | `effects/` | Smoke, spark, fire, flash particle textures. |
 | `LICENSE/` | Shared CC0 legal text. |
 | `godot/` | `sprite_library.gd` helpers (`CrafteraSpriteLibrary`). |
 | `loot-items/` | Separate loot/icon atlases (if present). |
-| `CATALOG.md` | Props / UI / effects / Kenney pack index. |
-| `../models/kenney/` | Kenney 3D kits (Factory, Modular Space, Nature subset). |
+| `CATALOG.md` | Props / tiles / UI / effects / Kenney / OGA index (**License** column). |
+| `../models/` | 3D kits — Kenney factory/space, Quaternius sci-fi, KayKit, RGS (`models/CATALOG.md`). |
 
 ## Quick start (Godot)
 

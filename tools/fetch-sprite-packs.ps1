@@ -118,8 +118,137 @@ $downloads = @(
     Id = 'kenney-nature-kit'
     Url = 'https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip'
     Out = 'Nature_Kit_2.1.zip'
+  },
+  # Bunker / industrial / sci-fi (curated under sprites/tiles/ and models/)
+  @{
+    Id = 'quaternius-scifi-standard'
+    Url = 'https://opengameart.org/sites/default/files/modular_scifi_megakitstandard.zip'
+    Out = 'modular_scifi_megakitstandard.zip'
+  },
+  @{
+    Id = 'rgsdev-prototype-3d'
+    Url = 'https://opengameart.org/sites/default/files/free_3d_modular_game_assets_for_prototyping.zip'
+    Out = 'free_3d_modular_game_assets_for_prototyping.zip'
+  },
+  @{
+    Id = 'kaykit-space-base-bits'
+    Url = 'https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/archive/refs/heads/main.zip'
+    Out = 'KayKit-Space-Base-Bits.zip'
+  },
+  @{
+    Id = 'rubberduck-factory-tileset'
+    Url = 'https://opengameart.org/sites/default/files/factory_tileset.png'
+    Out = 'factory_tileset.png'
+  },
+  @{
+    Id = 'spring-industrial-mine'
+    Url = 'https://opengameart.org/sites/default/files/mine_0.png'
+    Out = 'mine.png'
+  },
+  @{
+    Id = 'tebruno-industrial-tilepack'
+    Url = 'https://opengameart.org/sites/default/files/Industrial-TileSheet.png'
+    Out = 'Industrial-TileSheet.png'
+  },
+  @{
+    Id = 'kenney-roguelike-cave'
+    Url = 'https://opengameart.org/sites/default/files/Roguelike%20Cave%20pack.zip'
+    Out = 'Roguelike_Cave_pack.zip'
+  },
+  @{
+    Id = 'kenney-platformer-industrial'
+    Url = 'https://opengameart.org/sites/default/files/kenney_platformerPack_industrial.zip'
+    Out = 'kenney_platformerPack_industrial.zip'
+  },
+  @{
+    Id = 'fuzzywuzzie-bunker-office'
+    Url = 'https://opengameart.org/sites/default/files/tiles_10.png'
+    Out = 'fuzzywuzzie_bunker_tiles.png'
+  },
+  @{
+    Id = 'coldcoffee-factory'
+    Url = 'https://opengameart.org/sites/default/files/usine_tilesetv3_5.png'
+    Out = 'coldcoffee_usine_tileset.png'
+  },
+  # OGA bulk CC0 loot (vendored under sprites/oga/<pack-id>/)
+  # Note: kenney_ui-pack.zip already listed above as kenney-ui-pack (also under sprites/kenney/)
+  @{
+    Id = 'oga-kenney-tiny-dungeon'
+    Url = 'https://opengameart.org/sites/default/files/kenney_tinydungeon.zip'
+    Out = 'kenney_tinydungeon.zip'
+  },
+  @{
+    Id = 'oga-owlish-rpg-ui'
+    Url = 'https://opengameart.org/sites/default/files/RPG_Icons_Pack_OwlishMedia.zip'
+    Out = 'RPG_Icons_Pack_OwlishMedia.zip'
+  },
+  @{
+    Id = 'oga-codemanu-pixel-fx'
+    Url = 'https://opengameart.org/sites/default/files/Free%20Pixel%20Effects%20Pack.zip'
+    Out = 'Free_Pixel_Effects_Pack.zip'
+  },
+  @{
+    Id = 'oga-kit-rpg-items'
+    Url = 'https://opengameart.org/sites/default/files/rpg_inventory.zip'
+    Out = 'rpg_inventory.zip'
+  },
+  @{
+    Id = 'oga-tinyrpg-font-kit'
+    Url = 'https://opengameart.org/sites/default/files/tinyrpg_fontkit02_v1_0.zip'
+    Out = 'tinyrpg_fontkit02_v1_0.zip'
+  },
+  @{
+    Id = 'oga-buch-ui-pieces'
+    Url = 'https://opengameart.org/sites/default/files/ui.png'
+    Out = 'buch_ui.png'
+  },
+  @{
+    Id = 'oga-buch-ui-pieces-upscaled'
+    Url = 'https://opengameart.org/sites/default/files/ui_upscaled.png'
+    Out = 'buch_ui_upscaled.png'
+  },
+  @{
+    Id = 'oga-blarumyrran-chests-32'
+    Url = 'https://opengameart.org/sites/default/files/chests_32x32.png'
+    Out = 'chests_32x32.png'
+  },
+  @{
+    Id = 'oga-blarumyrran-chests-16'
+    Url = 'https://opengameart.org/sites/default/files/chests_16x16_0.png'
+    Out = 'chests_16x16_0.png'
+  },
+  @{
+    Id = 'oga-bonsai-gold-treasure'
+    Url = 'https://opengameart.org/sites/default/files/gold_treasure_icons_16x16.zip'
+    Out = 'gold_treasure_icons_16x16.zip'
+  },
+  @{
+    Id = 'oga-enyph-dungeon-32'
+    Url = 'https://opengameart.org/sites/default/files/TilesDungeon.zip'
+    Out = 'TilesDungeon.zip'
+  },
+  @{
+    Id = 'oga-rubberduck-2d-fx'
+    Url = 'https://opengameart.org/sites/default/files/2d-special-effects.zip'
+    Out = '2d-special-effects.zip'
+  },
+  @{
+    Id = 'oga-sevensoul-496-icons'
+    Url = 'https://opengameart.org/sites/default/files/496_RPG_icons.zip'
+    Out = '496_RPG_icons.zip'
+  },
+  @{
+    Id = 'oga-puny-dungeon'
+    Url = 'https://opengameart.org/sites/default/files/puny_dungeon_v1.zip'
+    Out = 'puny_dungeon_v1.zip'
+  },
+  @{
+    Id = 'oga-stealthix-16x16-icons'
+    Url = 'https://opengameart.org/sites/default/files/tileset_icons.png'
+    Out = 'tileset_icons.png'
   }
   # Impact Sounds: metadata-only stub under sprites/kenney/impact-sounds/ (fetch audio from https://kenney.nl/assets/impact-sounds)
+  # itch.io free downloads: GiMiCkO / Omniclause / 0x72 / Atomic Realm — use PWYW "No thanks" flow; see tiles/SOURCE.md
 )
 
 foreach ($d in $downloads) {
@@ -135,5 +264,6 @@ foreach ($d in $downloads) {
 
 Write-Host ""
 Write-Host "Downloads in $tmp"
-Write-Host "Curated vendored copies live under runtime/assets/sprites/{characters,props,ui,effects,kenney}/ and runtime/assets/models/kenney/ — merge manually after review."
-Write-Host "Blocked / not automated: SpriteCanvas free ZIPs (no stable card-free direct URL); Kenney Impact Sounds audio (metadata stub only)."
+Write-Host "Curated vendored copies live under runtime/assets/sprites/{characters,props,tiles,ui,effects,kenney,oga}/ and runtime/assets/models/ — merge manually after review."
+Write-Host "Itch packs (GiMiCkO, Omniclause, 0x72, Atomic FREE): not automated here — use browser PWYW free download; see runtime/assets/sprites/tiles/SOURCE.md"
+Write-Host "Also not automated: SpriteCanvas; Kenney Impact Sounds audio (metadata stub only)."
