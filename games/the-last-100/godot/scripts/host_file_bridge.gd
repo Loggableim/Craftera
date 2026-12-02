@@ -5,6 +5,7 @@ extends RefCounted
 ## embedded stubs (Android FileAccess on loose assets/ JSON is unreliable).
 ## Does not spawn Node. playable stays false. Not a playable game.
 
+const LIVE_SIM := "res://data/live/sim_accept_report.json"
 const LIVE_HOST := "res://data/live/slice_a_host_report.json"
 const STUB_HOST := "res://data/slice_a_host_report.json"
 const LIVE_CREW := "res://data/live/intro_flow.json"
@@ -72,7 +73,25 @@ const EMBEDDED_CREW_JSON := """{
 
 
 static func load_host_report() -> Dictionary:
+	var env_dir := OS.get_environment("LAST100_HOST_DIR").strip_edges()
+	if env_dir != "":
+		var sim_env: Variant = _read_json(env_dir.path_join("sim_accept_report.json"))
+		if sim_env is Dictionary and _host_hud(sim_env):
+			return _hit(sim_env as Dictionary, env_dir.path_join("sim_accept_report.json"), true, "host")
+	var sim_live: Variant = _read_json(LIVE_SIM)
+	if sim_live is Dictionary and _host_hud(sim_live):
+		return _hit(sim_live as Dictionary, LIVE_SIM, true, "host")
 	return _load(LIVE_HOST, STUB_HOST, "slice_a_host_report.json", "host")
+
+
+static func _host_hud(parsed: Variant) -> bool:
+	if not (parsed is Dictionary):
+		return false
+	var hud_raw: Variant = (parsed as Dictionary).get("hud", null)
+	if not (hud_raw is Dictionary):
+		return false
+	var chips_raw: Variant = (hud_raw as Dictionary).get("chips", null)
+	return chips_raw is Dictionary and not (chips_raw as Dictionary).is_empty()
 
 
 static func load_crew() -> Dictionary:
@@ -114,7 +133,9 @@ static func _embedded(kind: String) -> Variant:
 
 static func _hit(data: Dictionary, path: String, live: bool, kind: String) -> Dictionary:
 	var label := ""
-	if kind == "host":
+	if kind == "host" and path.ends_with("sim_accept_report.json"):
+		label = "Sim-accept report loaded. playable false. Godot did not call Node. Not a 365-day survival run."
+	elif kind == "host":
 		if live:
 			label = "Host file loaded. playable false. Godot did not call Node. Not a live simulation."
 		elif path.begins_with("embedded:"):

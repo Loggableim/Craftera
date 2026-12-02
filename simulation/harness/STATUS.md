@@ -18,4 +18,4 @@ What that does not prove:
 - Twenty seeds of a world that can run short of supplies. The clock check opens no inventory.
 - A playable Godot or Android loop. Those stay later packages.
 
-`node scripts/sim-accept.js` prints one JSON object for seed 1. `hud` and `overlay` are the dictionaries the existing Godot file bridge already forwards. `playable` is false. `meets365DaySurvivalGate` is false. Tests live in `tests/simulationHarness.test.js`.
+`node scripts/sim-accept.js` prints one JSON object for seed 1. `node scripts/sim-accept.js --write` also stores `sim_accept_report.json` under `games/the-last-100/godot/data/live/`. The bunker file bridge prefers that file, then the Slice A host report, and applies `hud` and `overlay`. Godot does not spawn Node. `playable` is false. `meets365DaySurvivalGate` is false. Tests live in `tests/simulationHarness.test.js`.

@@ -1,6 +1,7 @@
 'use strict';
 
 const { exportHostSnapshots } = require('../games/the-last-100/host/exportSnapshot');
+const { writeSeededHostReport } = require('../simulation/harness');
 
 function takeValue(argv, index, flag) {
   const value = argv[index + 1];
@@ -15,11 +16,19 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') out.help = true;
-    else if (arg === '--seed') out.seed = Number(takeValue(argv, i, arg));
-    else if (arg === '--out') out.outDir = takeValue(argv, i, arg);
-    else if (arg === '--template') out.templateId = takeValue(argv, i, arg);
-    else if (arg === '--difficulty') out.difficultyId = takeValue(argv, i, arg);
-    else throw new Error(`unknown argument ${arg}`);
+    else if (arg === '--seed') {
+      out.seed = Number(takeValue(argv, i, arg));
+      i += 1;
+    } else if (arg === '--out') {
+      out.outDir = takeValue(argv, i, arg);
+      i += 1;
+    } else if (arg === '--template') {
+      out.templateId = takeValue(argv, i, arg);
+      i += 1;
+    } else if (arg === '--difficulty') {
+      out.difficultyId = takeValue(argv, i, arg);
+      i += 1;
+    } else throw new Error(`unknown argument ${arg}`);
   }
   return out;
 }
@@ -27,10 +36,11 @@ function parseArgs(argv) {
 function printHelp() {
   console.log(`Usage: node scripts/export-last100-host.js [--seed 1] [--out DIR] [--template crew.shape.mixed] [--difficulty standard]
 
-Writes slice_a_host_report.json and intro_flow.json for the Godot file bridge.
+Writes slice_a_host_report.json, intro_flow.json, and sim_accept_report.json.
 Default directory: games/the-last-100/godot/data/live/
-Godot reads those files on desktop when the project is opened from disk.
-This does not start Godot, does not run on Android, and does not make the game playable.`);
+The bunker HUD prefers sim_accept_report.json, then the Slice A host file.
+Godot reads those files. It does not spawn Node.
+meets365DaySurvivalGate stays false. This does not run on Android and does not make the game playable.`);
 }
 
 function main() {
@@ -48,15 +58,19 @@ function main() {
   }
   try {
     const written = exportHostSnapshots(args);
+    const sim = writeSeededHostReport({ seed: args.seed, outDir: args.outDir });
     console.log(JSON.stringify({
       ok: true,
-      playable: written.playable,
+      playable: false,
       godotCallsNode: false,
+      meets365DaySurvivalGate: false,
       hostPath: written.hostPath,
       crewPath: written.crewPath,
+      simAcceptPath: sim.filePath,
       seed: written.hostDoc.seed,
       tick: written.hostDoc.tick,
       stateHash: written.hostDoc.stateHash,
+      simStateHash: sim.report.stateHash,
       crewSize: written.crewDoc.crewSize,
     }, null, 2));
   } catch (err) {

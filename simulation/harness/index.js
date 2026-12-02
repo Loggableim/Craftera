@@ -11,6 +11,7 @@ const {
   runAcceptance,
 } = require('./accept');
 const { runSeededHostReport } = require('./demoReport');
+const { SIM_ACCEPT_FILE, DEFAULT_OUT, writeSeededHostReport } = require('./liveReport');
 
 module.exports = {
   SURVIVAL_REASON,
@@ -24,4 +25,7 @@ module.exports = {
   runClockStress,
   runAcceptance,
   runSeededHostReport,
+  SIM_ACCEPT_FILE,
+  DEFAULT_LIVE_DIR: DEFAULT_OUT,
+  writeSeededHostReport,
 };

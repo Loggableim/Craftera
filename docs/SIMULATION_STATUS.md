@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-09 thin slice complete. Next package is SIM-10: connect Godot to the authoritative simulation. The kernel still has no scenario rules. `node scripts/sim-accept.js` prints a seed-1 HUD and overlay document the existing file bridge can forward. `meets365DaySurvivalGate` is false. Godot and Android were not changed. The Slice A host lives under `games/the-last-100/host/` and was not changed in this package. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
+SIM-10 file-bridge slice is in. `node scripts/sim-accept.js --write` and `node scripts/export-last100-host.js` write `sim_accept_report.json` under `games/the-last-100/godot/data/live/`. When the desktop sidecar is down, the bunker HUD loads that file, then the Slice A host report. Godot does not spawn Node. `meets365DaySurvivalGate` stays false. Playable UI and an end-to-end Godot smoke are still open. The kernel still has no scenario rules. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, reroute a utility, recruit, settle a deal, admit an arrival, move trust, raise an alert, escalate, strike, or repair.
 
 ## Completed and verified
 
@@ -22,6 +22,7 @@ SIM-09 thin slice complete. Next package is SIM-10: connect Godot to the authori
 | SIM-08B | `simulation/kernel/exchange.js` (23 modules, world schema 7) and `tests/simulationExchange.test.js` (4 tests). Full `npm test` on 2026-12-02: 610 tests, 602 pass, 8 fail, `duration_ms` 54548.3825. The 4 exchange tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
 | SIM-08C | `simulation/kernel/defense.js` (24 modules, world schema 8) and `tests/simulationDefense.test.js` (4 tests). Full `npm test` on 2026-12-02: 627 tests, 626 pass, 1 fail, `duration_ms` 73740.1229. The 4 defense tests passed inside that run (TAP `ok 326` through `ok 329`). The Last 100 host was not changed. |
 | SIM-09 | `simulation/harness/` and `scripts/sim-accept.js`. Focused harness tests: 4 pass. Full suite `node --test --test-force-exit "tests/**/*.test.js"` on 2026-12-02: 634 tests, 632 pass, 2 fail, `duration_ms` 101369.0867. Harness cases passed (TAP `ok 334`, `ok 335`, `ok 337`). `meets365DaySurvivalGate` is false. Plain `npm test` stalled after `runtimeSession.test.js`. Godot was not changed. |
+| SIM-10 file bridge | `simulation/harness/liveReport.js`, `scripts/sim-accept.js --write`, `scripts/export-last100-host.js`, and `games/the-last-100/godot/scripts/host_file_bridge.gd`. Focused `node --test tests/simulationHarness.test.js tests/theLast100HostExport.test.js` on 2026-12-02: 8 pass, 0 fail, `duration_ms` 3990.5483. The bunker prefers `data/live/sim_accept_report.json`. `meets365DaySurvivalGate` stays false. Playable UI is not in this slice. Full `npm test` was not re-run. |
 
 ## Kernel
 
@@ -163,7 +164,7 @@ The mixed crew is 8 residents, not 100. Slice A debits supplies once (food 16, w
 
 ## Pending work packages
 
-SIM-10 through SIM-15 in `docs/SIMULATION_GOAL.md`. The 365-day survival gate is still open. SIM-13, SIM-14, and SIM-15 stay off the critical path until that gate.
+The rest of SIM-10 (playable UI and an end-to-end Godot smoke), then SIM-11 through SIM-15, in `docs/SIMULATION_GOAL.md`. The 365-day survival gate is still open. SIM-13, SIM-14, and SIM-15 stay off the critical path until that gate.
 
 ## Architecture decision
 
@@ -280,4 +281,4 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 
 ## Next actionable task
 
-SIM-10. Connect Godot 4 to the authoritative simulation and the host report already printed by `node scripts/sim-accept.js`. Do not treat the 365-day clock check as a survival pass. Godot still does not spawn Node.
+The rest of SIM-10. The bunker can already load `data/live/sim_accept_report.json`. Playable UI and an end-to-end Godot smoke are still open. Do not treat the 365-day clock check, or this file, as a survival pass. Godot still does not spawn Node.

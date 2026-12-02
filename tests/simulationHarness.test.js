@@ -2,6 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const { createKernel } = require('../simulation/kernel');
 const {
@@ -9,8 +13,12 @@ const {
   runAcceptance,
   runClockStress,
   runSeededHostReport,
+  writeSeededHostReport,
+  SIM_ACCEPT_FILE,
   SURVIVAL_REASON,
 } = require('../simulation/harness');
+
+const ROOT = path.resolve(__dirname, '..');
 
 test('a balance report counts lives, stock, and knowledge loss', () => {
   const kernel = createKernel({ seed: 2 });
@@ -66,6 +74,40 @@ test('a seeded host report is the HUD and overlay dictionary', () => {
   assert.deepStrictEqual(report.overlay.edges, [
     { from: 'e1', to: 'e2', network: 'power', broken: true },
   ]);
+});
+
+test('a seeded host report writes the file the bunker bridge prefers', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sim-accept-'));
+  try {
+    const written = writeSeededHostReport({ seed: 1, outDir });
+    assert.strictEqual(written.playable, false);
+    assert.strictEqual(written.godotCallsNode, false);
+    assert.strictEqual(written.meets365DaySurvivalGate, false);
+    assert.strictEqual(written.fileName, SIM_ACCEPT_FILE);
+    const onDisk = JSON.parse(fs.readFileSync(written.filePath, 'utf8'));
+    assert.strictEqual(onDisk.meets365DaySurvivalGate, false);
+    assert.strictEqual(onDisk.playable, false);
+    assert.strictEqual(onDisk.godotCallsNode, false);
+    assert.strictEqual(onDisk.stateHash, onDisk.replayHash);
+    assert.strictEqual(onDisk.hud.chips['hud.chip.food'], 16);
+    assert.strictEqual(onDisk.hud.chips['hud.chip.air'], 1);
+    assert.strictEqual(onDisk.overlay.edges[0].broken, true);
+    const printed = spawnSync(process.execPath, [
+      path.join(ROOT, 'scripts', 'sim-accept.js'),
+      '--seed',
+      '1',
+      '--write',
+      '--out',
+      outDir,
+    ], { encoding: 'utf8' });
+    assert.strictEqual(printed.status, 0, printed.stderr);
+    const fromCli = JSON.parse(printed.stdout);
+    assert.strictEqual(fromCli.stateHash, onDisk.stateHash);
+    assert.strictEqual(fromCli.meets365DaySurvivalGate, false);
+    assert.match(printed.stderr, /sim_accept_report\.json/);
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
 });
 
 test('acceptance runs the kernel scenarios and leaves the 365-day gate open', () => {
