@@ -6,7 +6,7 @@ Status: proposed implementation goal, not implemented. First priority for the ne
 Build a reusable, deterministic, offline-first simulation core and prove it with a genuinely playable standalone mobile-first game, The Last 100 (working title). Godot 4 is the intended presentation/export layer. Audit the existing JavaScript engine/runtime before choosing the integration boundary; document an ADR comparing reuse of JS, a portable core, and GDScript. Do not maintain two competing authoritative simulations. Avoid rewriting working components without evidence.
 
 ## Game design
-The binding game-specific specification is [The Last 100 Master Game Design Goal](../games/the-last-100/GOAL.md). Build a bunker management, construction, economy and tower-defense simulator. Initial capacity is 100; the player selects a founding crew using a limited creation-point budget separate from starting Credits. No recurring salaries. Residents consume physical supplies. Experts teach novices; knowledge may be lost. External recruitment, refugees with pre-generated hidden intentions, dynamic clans, risky trade, room construction, utilities, maintenance and defense are core mechanics. Keep the bunker central. Use fictional configurable scenarios.
+The binding game-specific specification is [The Last 100 Master Game Design Goal](../games/the-last-100/GOAL.md). Build a bunker management, construction, economy and tower-defense simulator. Initial capacity is 100; the player selects a founding crew using a limited creation-point budget separate from starting Gold. No recurring salaries. Residents consume physical supplies. Experts teach novices; knowledge may be lost. External recruitment, refugees with pre-generated hidden intentions, dynamic clans, risky trade, room construction, utilities, maintenance and defense are core mechanics. Keep the bunker central. Use fictional configurable scenarios.
 
 ## Architecture and invariants
 - Separate simulation state, commands, rules, presentation and content. No game-specific rules in generic core.
@@ -26,7 +26,7 @@ The binding game-specific specification is [The Last 100 Master Game Design Goal
 - [ ] SIM-05: Implement relationships and explainable autonomous NPC decisions.
 - [ ] SIM-06: Implement aging, death, births and generational succession with tests.
 - [ ] SIM-07: Implement versioned save/load and deterministic replay.
-- [ ] SIM-08: Build The Last 100 scenario with capacity 100, validated point-budget crew creation, separate Credits, no wages, configurable balance and player priorities; playable headless loop.
+- [ ] SIM-08: Build The Last 100 scenario with capacity 100, validated point-budget crew creation, separate Gold, no wages, configurable balance and player priorities; playable headless loop.
 - [ ] SIM-08A: Implement generic construction, room staffing, utility dependencies, maintenance and production/logistics; test cascading failures.
 - [ ] SIM-08B: Implement faction economy, recruitment, risky trade, hidden NPC intentions, admission and trust; test honest/dishonest deals and arrivals.
 - [ ] SIM-08C: Implement fictional defense waves, alert levels, escalating threat director, room/utility damage, sabotage, repair and resource costs; integrate playable bunker loop.
@@ -44,7 +44,7 @@ Run the actual code, not mocked output. Provide reproducible commands, seed, env
 5. Run at least 20 seeds for 365 ticks and report population, resource shortages, knowledge losses and runtime; report failures rather than hiding them. Include a second small scenario using the same core.
 6. Demonstrate a playable Godot vertical slice separately: create crew, observe, assign jobs, train, build, trade, handle arrivals and defend, advance, inspect consequences, save/reload. Android/iOS builds are separate gates, not implied by headless success.
 
-7. Verify no recurring salary debits, independent creation points and Credits, valid construction and utility accounting, deterministic hidden intentions, honest and dishonest trade, and attack/repair consequences.
+7. Verify no recurring salary debits, independent creation points and Gold, shared gold inventory for currency and industrial consumption, valid construction and utility accounting, deterministic hidden intentions, honest and dishonest trade, and attack/repair consequences.
 
 ## Post-vertical-slice product gates
 - [ ] SIM-13: Implement free 1x and paid 2x/5x speed entitlements (EUR 0.99/3.99 target prices), platform purchase/restore and deterministic speed-equivalence tests; no artificial delays.
