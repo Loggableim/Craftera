@@ -25,7 +25,11 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | Path | Role |
 | --- | --- |
 | `project.godot` | Godot 4.7, editor window 1280×720, stretch aspect expand, main scene |
-| `scenes/bunker_cutaway.tscn` | Orthographic cutaway shell, CSG rooms, mesh stubs |
+| `scenes/main_menu.tscn` | Boot scene. Next opens the crew builder. Intro opens the cinematic hook |
+| `scenes/crew_builder.tscn` | Founding-crew accept screen. Checked-in intro-flow stub. Buttons stay disabled |
+| `scenes/bunker_cutaway.tscn` | Orthographic cutaway shell, CSG rooms, mesh stubs, checked-in Slice A host report |
+| `data/intro_flow_stub.json`, `data/slice_a_host_report.json` | Display-only JSON. Godot does not spawn Node. JS bridge missing |
+| `scripts/scene_flow.gd` | `go_next()`, `go_back()`, and `open_intro()` change scenes only |
 | `scenes/network_overlay.tscn`, `scripts/network_overlay.gd` | Temporary power/water/air ghost lines, default off |
 | `scenes/intro.tscn`, `scripts/intro.gd` | Intro and attack `VideoStreamPlayer` hooks, autoplay off, Skip disabled |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |

@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
@@ -8,6 +8,8 @@
 [ext_resource type="Material" path="res://materials/steel_placeholder.tres" id="6_steel"]
 [ext_resource type="Material" path="res://materials/rock_placeholder.tres" id="7_rock"]
 [ext_resource type="PackedScene" path="res://scenes/network_overlay.tscn" id="8_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/flow_chrome.tscn" id="9_flow"]
+[ext_resource type="Script" path="res://scripts/host_report_stub.gd" id="10_report"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_generator"]
 size = Vector3(1.6, 2.2, 1.6)
@@ -200,3 +202,19 @@ surface_material_override/0 = ExtResource("6_steel")
 [node name="NetworkOverlay" parent="." instance=ExtResource("8_overlay")]
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+; Scene-flow bar. Back opens the crew shell scene. Next stays disabled.
+[node name="FlowChrome" parent="." instance=ExtResource("9_flow")]
+
+[node name="HostReportStub" type="CanvasLayer" parent="."]
+layer = 15
+script = ExtResource("10_report")
+
+[node name="BridgeLabel" type="Label" parent="HostReportStub"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 720.0
+offset_bottom = 64.0
+mouse_filter = 2
+autowrap_mode = 3
+text = "JS bridge missing. No host report JSON. Not a playable game."

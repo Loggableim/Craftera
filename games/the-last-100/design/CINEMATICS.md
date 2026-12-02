@@ -21,20 +21,20 @@ Godot 4 core video playback is Theora. These MP4 files may not decode until an i
 
 Direction plates that are **not** cinematics remain in `design/mockups/`.
 
-## Godot VideoStreamPlayer hook points (unbound)
+## Godot VideoStreamPlayer hook points
 
-`scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. Skip stays disabled. No host event plays these clips.
+`scenes/intro.tscn` is **not** the main scene and is **not** instanced by `main_menu.tscn`, `crew_builder.tscn`, or `bunker_cutaway.tscn`. The main menu calls `open_intro()`, which changes to the intro scene. That scene then calls `play_intro()`. Skip stays disabled. `play_attack()` is still not called. No host event plays these clips. MP4 playback is unverified.
 
 | Node | Type | Stream / texture | Bound? |
 | --- | --- | --- | --- |
-| `Intro/Video` | `VideoStreamPlayer` | `res://assets/cinematics/intro-bunker.mp4` | Unbound. `autoplay = false`. `Intro.play_intro()` exists and is not called at startup. |
+| `Intro/Video` | `VideoStreamPlayer` | `res://assets/cinematics/intro-bunker.mp4` | Scene open calls `play_intro()`. `autoplay = false`. `finished` returns to the main menu. |
 | `Intro/AttackVideo` | `VideoStreamPlayer` | `res://assets/cinematics/ASSET_CINEMATIC_ATTACK.mp4` | Unbound. Hidden. `autoplay = false`. `Intro.play_attack()` exists and is not called at startup. |
 | `Intro/AttackStill` | `TextureRect` | `res://assets/cinematics/attack-approach.jpg` | Unbound. Hidden. Not an interstitial trigger. |
 | `Intro/SkipButton` | `Button` | — | Disabled. Tooltip states it does not skip. |
+| `Intro/MenuButton` | `Button` | — | Returns to `main_menu.tscn`. Does not accept a crew. |
 
-Suggested later wiring (not done):
+Not done:
 
-- Boot / return-to-menu: instance `intro.tscn`, call `play_intro()`, then change to `main_menu.tscn`.
 - Dedicated tower-defense interstitial: call `play_attack()` before a TD level. Slice A does not include TD.
 
 ## Shot list — not generated

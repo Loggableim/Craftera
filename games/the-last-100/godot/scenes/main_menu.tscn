@@ -1,0 +1,99 @@
+[gd_scene load_steps=3 format=3]
+
+; Presentation main menu. Next opens the unbound crew shell. Not a playable game.
+
+[ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="MainMenu" type="CanvasLayer"]
+script = ExtResource("1_flow")
+flow_screen = "main_menu"
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Backdrop" type="ColorRect" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101961, 0.109804, 0.117647, 1)
+
+[node name="Center" type="CenterContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Screen/Center"]
+custom_minimum_size = Vector2(520, 280)
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Screen/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Screen/Center/Panel/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_font_sizes/font_size = 20
+text = "THE LAST 100"
+
+[node name="Kicker" type="Label" parent="Screen/Center/Panel/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
+theme_override_font_sizes/font_size = 14
+text = "Presentation scaffold"
+
+[node name="Body" type="Label" parent="Screen/Center/Panel/Column"]
+custom_minimum_size = Vector2(460, 72)
+layout_mode = 2
+mouse_filter = 2
+autowrap_mode = 3
+text = "Not a playable game. Authority stays in the JavaScript host and kernel. Next and back only change scenes."
+
+[node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+focus_mode = 0
+text = "Back — none"
+tooltip_text = "Disabled. The main menu is the first screen. This button does not leave the scaffold."
+
+[node name="IntroButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Intro"
+tooltip_text = "Opens the intro VideoStreamPlayer. Skip stays disabled. The clip may not decode. Not a playable game."
+
+[node name="NextButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Next — Crew builder"
+tooltip_text = "Opens the unbound crew shell. Does not create residents or read founding-crew rules."
+
+[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/BackButton" to="." method="go_back"]
+[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/IntroButton" to="." method="open_intro"]
+[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/NextButton" to="." method="go_next"]

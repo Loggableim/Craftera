@@ -1,0 +1,55 @@
+[gd_scene load_steps=3 format=3]
+
+; Cutaway next/back bar. Back opens the crew shell scene. Next stays disabled.
+; Does not tick the world. Not a playable game.
+
+[ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[node name="FlowChrome" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_flow")
+flow_screen = "bunker_cutaway"
+
+[node name="Bar" type="HBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -112.0
+offset_right = 760.0
+offset_bottom = -48.0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+text = "Back — Crew builder"
+tooltip_text = "Returns to the unbound crew shell. Does not rewind a host snapshot."
+
+[node name="NextButton" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+disabled = true
+focus_mode = 0
+text = "Next — unbound"
+tooltip_text = "Disabled. No screen follows the cutaway in this scaffold. This button does not advance the kernel."
+
+[node name="Authority" type="Label" parent="Bar"]
+custom_minimum_size = Vector2(280, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+autowrap_mode = 3
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
+theme_override_font_sizes/font_size = 14
+text = "Scene flow only. Authority stays in the JavaScript host and kernel."
+
+[connection signal="pressed" from="Bar/BackButton" to="." method="go_back"]
+[connection signal="pressed" from="Bar/NextButton" to="." method="go_next"]

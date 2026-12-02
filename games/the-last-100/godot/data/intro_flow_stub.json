@@ -1,0 +1,19 @@
+{
+  "bridge": "missing",
+  "playable": false,
+  "godotCallsNode": false,
+  "source": "intro-flow-shape",
+  "seed": 1,
+  "templateId": "crew.shape.mixed",
+  "ok": true,
+  "pointsRemaining": 2,
+  "crewSize": 8,
+  "capacity": 100,
+  "budget": 100,
+  "creationPointsAreNotGold": true,
+  "members": [
+    { "archetype": "expert", "count": 2 },
+    { "archetype": "generalist", "count": 6 }
+  ],
+  "note": "Checked-in intro-flow crew accept for seed 1. Godot does not call Node and does not run founding-crew rules. Not a live accept."
+}
