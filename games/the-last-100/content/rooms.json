@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "balanceStatus": "unplaytested",
+  "upgradeModel": "simple-equipment-tiers",
+  "rooms": [
+    {
+      "id": "room.generator",
+      "name": "Generator",
+      "slice": "A",
+      "category": "utility",
+      "startingPresent": true,
+      "tutorialGateId": "stabilize-power",
+      "residentCapacityHint": 2,
+      "staffing": { "min": 0, "recommended": 1 },
+      "utilityNeeds": ["fuel"],
+      "utilityProvides": ["power"],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "reinforced" }
+      ],
+      "build": {
+        "laborHours": 24,
+        "materials": { "metal": 12, "construction-material": 8 }
+      }
+    },
+    {
+      "id": "room.water-treatment",
+      "name": "Water treatment",
+      "slice": "A",
+      "category": "utility",
+      "startingPresent": true,
+      "tutorialGateId": "stabilize-water",
+      "residentCapacityHint": 2,
+      "staffing": { "min": 0, "recommended": 1 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": ["water"],
+      "networks": ["power", "water"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "reinforced" }
+      ],
+      "build": {
+        "laborHours": 24,
+        "materials": { "metal": 8, "construction-material": 10, "sand": 4 }
+      }
+    },
+    {
+      "id": "room.ventilation",
+      "name": "Ventilation",
+      "slice": "A",
+      "category": "utility",
+      "startingPresent": true,
+      "tutorialGateId": "stabilize-air",
+      "residentCapacityHint": 2,
+      "staffing": { "min": 0, "recommended": 1 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": ["oxygen"],
+      "networks": ["power", "air"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "reinforced" }
+      ],
+      "build": {
+        "laborHours": 24,
+        "materials": { "metal": 10, "construction-material": 6 }
+      }
+    },
+    {
+      "id": "room.storage",
+      "name": "Storage",
+      "slice": "A",
+      "category": "logistics",
+      "startingPresent": true,
+      "tutorialGateId": null,
+      "residentCapacityHint": 2,
+      "staffing": { "min": 0, "recommended": 1 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "expanded" }
+      ],
+      "build": {
+        "laborHours": 16,
+        "materials": { "wood": 8, "construction-material": 8 }
+      }
+    },
+    {
+      "id": "room.dormitory",
+      "name": "Dormitory",
+      "slice": "A",
+      "category": "habitat",
+      "startingPresent": true,
+      "tutorialGateId": null,
+      "residentCapacityHint": 12,
+      "staffing": { "min": 0, "recommended": 0 },
+      "utilityNeeds": ["power", "water", "oxygen"],
+      "utilityProvides": ["shelter"],
+      "networks": ["power", "water", "air"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "private-bunks" }
+      ],
+      "build": {
+        "laborHours": 32,
+        "materials": { "wood": 10, "construction-material": 12 }
+      }
+    },
+    {
+      "id": "room.workshop",
+      "name": "Workshop",
+      "slice": "A",
+      "category": "production",
+      "startingPresent": false,
+      "tutorialGateId": "construct-room",
+      "residentCapacityHint": 4,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "precision" }
+      ],
+      "build": {
+        "laborHours": 36,
+        "materials": { "metal": 16, "wood": 6, "construction-material": 8 }
+      }
+    },
+    {
+      "id": "room.canteen",
+      "name": "Canteen",
+      "slice": "A",
+      "category": "habitat",
+      "startingPresent": false,
+      "tutorialGateId": "stabilize-food",
+      "residentCapacityHint": 8,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power", "water"],
+      "utilityProvides": [],
+      "networks": ["power", "water"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "kitchen" }
+      ],
+      "build": {
+        "laborHours": 24,
+        "materials": { "metal": 6, "wood": 8, "construction-material": 8 }
+      }
+    },
+    {
+      "id": "room.hydroponics",
+      "name": "Hydroponics",
+      "slice": "A",
+      "category": "production",
+      "startingPresent": false,
+      "tutorialGateId": "stabilize-food",
+      "residentCapacityHint": 4,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power", "water"],
+      "utilityProvides": ["food"],
+      "networks": ["power", "water"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "dense-racks" }
+      ],
+      "build": {
+        "laborHours": 40,
+        "materials": { "metal": 8, "sand": 6, "construction-material": 10 }
+      }
+    },
+    {
+      "id": "room.clinic",
+      "name": "Clinic",
+      "slice": "A",
+      "category": "care",
+      "startingPresent": false,
+      "tutorialGateId": "construct-room",
+      "residentCapacityHint": 4,
+      "staffing": { "min": 1, "recommended": 1 },
+      "utilityNeeds": ["power", "water"],
+      "utilityProvides": [],
+      "networks": ["power", "water"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" },
+        { "tier": 2, "label": "ward" }
+      ],
+      "build": {
+        "laborHours": 28,
+        "materials": { "metal": 6, "construction-material": 10 }
+      }
+    },
+    {
+      "id": "room.security",
+      "name": "Security",
+      "slice": "A",
+      "category": "security",
+      "startingPresent": false,
+      "tutorialGateId": "construct-room",
+      "residentCapacityHint": 4,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "watch" },
+        { "tier": 2, "label": "armory" }
+      ],
+      "build": {
+        "laborHours": 28,
+        "materials": { "metal": 14, "construction-material": 8 }
+      }
+    },
+    {
+      "id": "room.classroom",
+      "name": "Classroom",
+      "slice": "A",
+      "category": "knowledge",
+      "startingPresent": false,
+      "tutorialGateId": "teach-novice",
+      "residentCapacityHint": 6,
+      "staffing": { "min": 1, "recommended": 1 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "basic" }
+      ],
+      "build": {
+        "laborHours": 24,
+        "materials": { "wood": 8, "construction-material": 6 }
+      }
+    },
+    {
+      "id": "room.library",
+      "name": "Library",
+      "slice": "later",
+      "category": "knowledge",
+      "startingPresent": false,
+      "tutorialGateId": null,
+      "residentCapacityHint": 4,
+      "staffing": { "min": 0, "recommended": 1 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "archives-stub" }
+      ],
+      "build": {
+        "laborHours": 24,
+        "materials": { "wood": 10, "construction-material": 6 }
+      }
+    },
+    {
+      "id": "room.laboratory",
+      "name": "Laboratory",
+      "slice": "later",
+      "category": "knowledge",
+      "startingPresent": false,
+      "tutorialGateId": null,
+      "residentCapacityHint": 3,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power", "water"],
+      "utilityProvides": [],
+      "networks": ["power", "water"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "bench-stub" }
+      ],
+      "build": {
+        "laborHours": 40,
+        "materials": { "metal": 10, "construction-material": 8 }
+      }
+    },
+    {
+      "id": "room.trade-reception",
+      "name": "Trade reception",
+      "slice": "B",
+      "category": "economy",
+      "startingPresent": false,
+      "tutorialGateId": null,
+      "residentCapacityHint": 4,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "dock-stub" }
+      ],
+      "build": {
+        "laborHours": 32,
+        "materials": { "metal": 12, "construction-material": 10 }
+      }
+    },
+    {
+      "id": "room.quarantine",
+      "name": "Quarantine",
+      "slice": "B",
+      "category": "care",
+      "startingPresent": false,
+      "tutorialGateId": null,
+      "residentCapacityHint": 6,
+      "staffing": { "min": 1, "recommended": 1 },
+      "utilityNeeds": ["power", "water", "oxygen"],
+      "utilityProvides": [],
+      "networks": ["power", "water", "air"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "isolation-stub" }
+      ],
+      "build": {
+        "laborHours": 28,
+        "materials": { "metal": 8, "construction-material": 10 }
+      }
+    },
+    {
+      "id": "room.defense",
+      "name": "Defense",
+      "slice": "later",
+      "category": "defense",
+      "startingPresent": false,
+      "tutorialGateId": null,
+      "residentCapacityHint": 4,
+      "staffing": { "min": 1, "recommended": 2 },
+      "utilityNeeds": ["power"],
+      "utilityProvides": [],
+      "networks": ["power"],
+      "upgradeTiers": [
+        { "tier": 1, "label": "turret-bay-stub" }
+      ],
+      "build": {
+        "laborHours": 36,
+        "materials": { "metal": 18, "construction-material": 8 }
+      }
+    }
+  ]
+}

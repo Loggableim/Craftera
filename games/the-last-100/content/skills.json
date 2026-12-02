@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "status": "stub",
+  "model": {
+    "aptitude": true,
+    "learnedSkill": true,
+    "experience": true,
+    "practicalWorkCanDiscoverSkills": true,
+    "learningSlowerOutsideTalents": true,
+    "advancedTasksMayRequireMinimumCompetence": true,
+    "expertsCanTeach": true,
+    "teachingConsumesTimeAndFacilities": true,
+    "knowledgeLostWhenLastHolderDiesUnlessTransferredOrRecorded": true
+  },
+  "skills": [
+    { "id": "skill.mechanics", "name": "Mechanics", "domain": "workshop", "status": "stub" },
+    { "id": "skill.electrical", "name": "Electrical", "domain": "power", "status": "stub" },
+    { "id": "skill.plumbing", "name": "Plumbing", "domain": "water", "status": "stub" },
+    { "id": "skill.airflow", "name": "Airflow", "domain": "ventilation", "status": "stub" },
+    { "id": "skill.agriculture", "name": "Agriculture", "domain": "hydroponics", "status": "stub" },
+    { "id": "skill.cooking", "name": "Cooking", "domain": "canteen", "status": "stub" },
+    { "id": "skill.medicine", "name": "Medicine", "domain": "clinic", "status": "stub" },
+    { "id": "skill.security", "name": "Security", "domain": "security", "status": "stub" },
+    { "id": "skill.teaching", "name": "Teaching", "domain": "classroom", "status": "stub" },
+    { "id": "skill.logistics", "name": "Logistics", "domain": "storage", "status": "stub" }
+  ],
+  "talents": [
+    { "id": "talent.tinkerer", "name": "Tinkerer", "relatedSkillId": "skill.mechanics", "status": "stub" },
+    { "id": "talent.spark", "name": "Spark", "relatedSkillId": "skill.electrical", "status": "stub" },
+    { "id": "talent.green-thumb", "name": "Green thumb", "relatedSkillId": "skill.agriculture", "status": "stub" },
+    { "id": "talent.steady-hands", "name": "Steady hands", "relatedSkillId": "skill.medicine", "status": "stub" },
+    { "id": "talent.watchful", "name": "Watchful", "relatedSkillId": "skill.security", "status": "stub" },
+    { "id": "talent.mentor", "name": "Mentor", "relatedSkillId": "skill.teaching", "status": "stub" }
+  ]
+}

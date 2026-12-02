@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "layout": "adaptive",
+  "fixedResolution": false,
+  "graphics": "modular-composable",
+  "alwaysOn": {
+    "bunkerView": true,
+    "pause": true,
+    "speed1x": true,
+    "miniAlertStrip": true
+  },
+  "chips": [
+    { "id": "hud.chip.food", "resourceId": "food", "alwaysOn": true },
+    { "id": "hud.chip.water", "resourceId": "water", "alwaysOn": true },
+    { "id": "hud.chip.air", "resourceId": "oxygen", "alwaysOn": true },
+    { "id": "hud.chip.power", "resourceId": "power", "alwaysOn": true },
+    { "id": "hud.chip.gold", "resourceId": "gold", "alwaysOn": true }
+  ],
+  "miniAlertStripId": "hud.strip.mini-alerts",
+  "controls": [
+    { "id": "hud.control.pause", "alwaysOn": true },
+    { "id": "hud.control.speed-1x", "alwaysOn": true }
+  ]
+}

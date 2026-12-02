@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "model": "hybrid",
+  "autoFill": true,
+  "manualAssign": true,
+  "jobLock": true,
+  "playerMayAssignAnyRoomRegardlessOfProfession": true,
+  "lockedJobPreventsAutonomousLeave": true,
+  "npcsPerformTasksAutonomouslyWhenUnassigned": true,
+  "flags": ["autoFill", "manualAssign", "jobLock"]
+}

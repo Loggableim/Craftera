@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "balanceStatus": "unplaytested",
+  "gold": {
+    "id": "gold",
+    "roles": ["trade-currency", "electronics-input"],
+    "singleAuthoritativeStock": true,
+    "soldForRealMoney": false,
+    "recurringSalaries": false
+  },
+  "relativeCosts": {
+    "typicalClanPurchaseGold": 40,
+    "electronicsCraftGold": 20,
+    "electronicsCraftRelativeToClanPurchase": 0.5,
+    "note": "One electronics craft costs about half a typical clan purchase against the same Gold pile."
+  },
+  "startingGold": 80,
+  "needsResolveDaily": [
+    "food",
+    "water",
+    "oxygen",
+    "sleep",
+    "hygiene",
+    "health",
+    "privacy",
+    "recreation",
+    "social-contact",
+    "recognition",
+    "safety",
+    "personal-development"
+  ],
+  "resources": [
+    { "id": "food", "group": "supply", "hudChipId": "hud.chip.food" },
+    { "id": "water", "group": "supply", "hudChipId": "hud.chip.water" },
+    { "id": "oxygen", "group": "supply", "hudChipId": "hud.chip.air" },
+    { "id": "power", "group": "supply", "hudChipId": "hud.chip.power" },
+    { "id": "metal", "group": "material", "hudChipId": null },
+    { "id": "wood", "group": "material", "hudChipId": null },
+    { "id": "sand", "group": "material", "hudChipId": null },
+    { "id": "construction-material", "group": "material", "hudChipId": null },
+    { "id": "gold", "group": "material", "hudChipId": "hud.chip.gold" },
+    { "id": "silver", "group": "material", "hudChipId": null },
+    { "id": "electronics", "group": "material", "hudChipId": null },
+    { "id": "spare-parts", "group": "material", "hudChipId": null },
+    { "id": "medicine", "group": "consumable", "hudChipId": null },
+    { "id": "fuel", "group": "consumable", "hudChipId": null },
+    { "id": "ammunition", "group": "consumable", "hudChipId": null },
+    { "id": "trade-goods", "group": "economy", "hudChipId": null },
+    { "id": "research-materials", "group": "economy", "hudChipId": null }
+  ],
+  "notResources": ["textiles", "literature"],
+  "electronicsRecipeStub": {
+    "status": "stub",
+    "outputs": { "electronics": 1 },
+    "inputs": { "gold": 20, "silver": 4, "metal": 2 },
+    "goldCostEqualsElectronicsCraftGold": true
+  }
+}

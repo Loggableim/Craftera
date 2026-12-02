@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "balanceStatus": "unplaytested",
+  "playerChosen": true,
+  "appliesAfterTutorial": true,
+  "tutorialAlwaysRequired": true,
+  "profiles": [
+    {
+      "id": "calm",
+      "label": "Calm",
+      "startingPressure": {
+        "resourceStockMultiplier": 1.35,
+        "faultRateMultiplier": 0.6,
+        "needDrainMultiplier": 0.85
+      }
+    },
+    {
+      "id": "standard",
+      "label": "Standard",
+      "startingPressure": {
+        "resourceStockMultiplier": 1.0,
+        "faultRateMultiplier": 1.0,
+        "needDrainMultiplier": 1.0
+      }
+    },
+    {
+      "id": "harsh",
+      "label": "Harsh",
+      "startingPressure": {
+        "resourceStockMultiplier": 0.75,
+        "faultRateMultiplier": 1.4,
+        "needDrainMultiplier": 1.2
+      }
+    }
+  ]
+}

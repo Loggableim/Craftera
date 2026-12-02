@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "playerRoutesNetworksManually": true,
+  "faultPropagation": "downstream-only",
+  "upstreamUnaffected": true,
+  "criticalFailurePause": true,
+  "criticalFailurePauseMode": "once-for-confirmation",
+  "networks": [
+    { "id": "power", "overlayColorHint": "orange" },
+    { "id": "water", "overlayColorHint": "blue" },
+    { "id": "air", "overlayColorHint": "pale" }
+  ]
+}
