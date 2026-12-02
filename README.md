@@ -57,7 +57,7 @@ npm start
 npm test
 ```
 
-Gemessener Stand 2026-12-02 (Node v22.22.3, Windows, `npm test`): 335 Tests, 328 bestanden, 7 fehlgeschlagen. Sechs Fehler sind `spawn godot ENOENT`. Ein Fehler ist `ollamaFreeKey()` ohne gesetztes `OLLAMA_FREE_KEY_*` (`null`). Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Gemessener Stand 2026-12-02 (Node v22.22.3, Windows, `npm test`): 336 Tests, 329 bestanden, 7 fehlgeschlagen. Sechs Fehler sind `spawn godot ENOENT`. Ein Fehler ist `ollamaFreeKey()` ohne gesetztes `OLLAMA_FREE_KEY_*` (`null`). Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ### Datenverzeichnis
 Alle lokalen Laufzeit-Daten liegen unter `.data/` (per `.gitignore` ausgeschlossen). Überschreibbar über die Umgebungsvariable `CRAFTERA_DATA_DIR`.
@@ -86,7 +86,7 @@ games/     → Spielspezifische Vorgaben (The Last 100: Design, noch ohne Simula
 
 ## 🗺️ Projektstatus
 
-**MVP der Phasen 1–15 ist abgeschlossen** – alle bearbeitbaren Arbeitspunkte sind erledigt (✅) oder dokumentiert übersprungen (⏭️).
+**UGC-MVP der Phasen 1–15 ist im Repository als abgeschlossen markiert.** Der aktive Zyklus ist die Simulation (`docs/SIMULATION_GOAL.md`). SIM-01 (2026-12-02) maß die historische 248/248-Angabe neu: Baseline **329 Tests, 322 bestanden, 7 fehlgeschlagen**; nach dem Nachrichtenvertrag **336 Tests, 329 bestanden, dieselben 7 Fehlschläge**. Stand: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 | Phase | Inhalt | Status |
 |-------|--------|--------|
@@ -128,6 +128,9 @@ Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_G
 - [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md) — nicht bearbeitbare Arbeitspunkte
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — Architektur-Entscheidungen
 - [`docs/PACKAGE_STORAGE.md`](docs/PACKAGE_STORAGE.md) — abstrakte Package-Storage-Schnittstelle
+- [`docs/SIMULATION_GOAL.md`](docs/SIMULATION_GOAL.md) — aktiver Simulationszyklus
+- [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md) — verifizierter Stand
+- [`docs/adr/ADR-SIM-001-simulation-kernel.md`](docs/adr/ADR-SIM-001-simulation-kernel.md) — Simulationsarchitektur
 
 ---
 

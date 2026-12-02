@@ -110,7 +110,7 @@ function createCommandEnvelope(tick, commands) {
     }
     const payload = command.payload === undefined ? {} : command.payload;
     assertPlainObject(payload, `commands[${index}].payload`);
-    return { type: command.type, payload: { ...payload } };
+    return { type: command.type, payload: structuredClone(payload) };
   });
   return {
     contract: SCHEMA_VERSION,
@@ -159,8 +159,31 @@ function createSnapshotEnvelope(input) {
     type: MESSAGE_TYPES.SNAPSHOT,
     tick: input.tick,
     stateHash: input.stateHash,
-    state: input.state,
-    events: input.events.slice(),
+    state: structuredClone(input.state),
+    events: structuredClone(input.events),
+  };
+}
+
+/**
+ * Transport error from an authoritative host. No world mutation.
+ * @param {number} tick
+ * @param {string} code
+ * @param {string} message
+ */
+function createErrorEnvelope(tick, code, message) {
+  assertNonNegativeInteger(tick, 'tick');
+  if (typeof code !== 'string' || code.trim() === '') {
+    throw new TypeError('code must be a non-empty string');
+  }
+  if (typeof message !== 'string') {
+    throw new TypeError('message must be a string');
+  }
+  return {
+    contract: SCHEMA_VERSION,
+    type: MESSAGE_TYPES.ERROR,
+    tick,
+    code,
+    message,
   };
 }
 
@@ -192,5 +215,6 @@ module.exports = {
   createCommandEnvelope,
   createQueryEnvelope,
   createSnapshotEnvelope,
+  createErrorEnvelope,
   hostAuthority,
 };

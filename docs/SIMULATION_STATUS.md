@@ -10,7 +10,7 @@ SIM-01 complete. Next package is SIM-02: deterministic clock, seeded RNG, entiti
 
 | Package | Evidence |
 | --- | --- |
-| SIM-01 | Audit below. Decision: `docs/adr/ADR-SIM-001-simulation-kernel.md` (also indexed as D-006 in `docs/DECISIONS.md`). Executable contract: `simulation/contract.js`, covered by `tests/simulationContract.test.js` (6 tests, all passing inside `npm test`). |
+| SIM-01 | Audit below. Decision: `docs/adr/ADR-SIM-001-simulation-kernel.md` (also indexed as D-006 in `docs/DECISIONS.md`). Executable contract: `simulation/contract.js`, covered by `tests/simulationContract.test.js` (7 tests, all passing inside `npm test`). |
 
 The kernel directory `simulation/kernel/` is intentionally absent. No bunker rules are implemented.
 
@@ -60,7 +60,7 @@ Command: `npm test` (`node --test "tests/**/*.test.js"`).
 | Run | Tests | Pass | Fail | Duration |
 | --- | --- | --- | --- | --- |
 | Baseline, before SIM-01 files | 329 | 322 | 7 | 22276.7556 ms |
-| After SIM-01 contract tests | 335 | 328 | 7 | 13715.5132 ms |
+| After SIM-01 contract tests | 336 | 329 | 7 | 13615.3891 ms |
 
 Failing tests, same set in both runs:
 
@@ -76,7 +76,7 @@ Failing tests, same set in both runs:
 
 Static check: `node --check simulation/contract.js` and `node --check tests/simulationContract.test.js` exited 0.
 
-Runtime: `node server/src/index.js` with `HOST=127.0.0.1` and `PORT=31991` logged that it was listening. `GET http://127.0.0.1:31991/health` returned HTTP 200 and `{"status":"ok","service":"craftera","uptime":40.1852596}`. The process was then stopped. Port 3000 was not used for this check.
+Runtime: `node server/src/index.js` with `PORT=3017` answered `GET http://127.0.0.1:3017/health` with HTTP 200 and JSON `status` `ok`, `service` `craftera`, `uptime` 0.516941. A separate process logged that it was listening on `127.0.0.1:31991` and then exited. Port 3000 was not used for these checks.
 
 ## Known defects and technical debt
 

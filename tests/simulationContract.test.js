@@ -29,6 +29,10 @@ test('command envelope copies payload and rejects invalid commands', () => {
   assert.deepStrictEqual(envelope.commands, [{ type: 'assign', payload: { job: 'farm' } }]);
   payload.job = 'mutated';
   assert.strictEqual(envelope.commands[0].payload.job, 'farm');
+  const nested = { crew: { size: 2 } };
+  const nestedEnvelope = contract.createCommandEnvelope(1, [{ type: 'note', payload: nested }]);
+  nested.crew.size = 9;
+  assert.strictEqual(nestedEnvelope.commands[0].payload.crew.size, 2);
 
   assert.throws(() => contract.createCommandEnvelope(-1, []), TypeError);
   assert.throws(() => contract.createCommandEnvelope(1.5, []), TypeError);
@@ -44,14 +48,19 @@ test('query and snapshot envelopes enforce tick, hash and plain state', () => {
   assert.throws(() => contract.createQueryEnvelope(0, '  '), TypeError);
 
   const events = [{ type: 'noted' }];
+  const state = { tick: 2, nested: { n: 1 } };
   const snapshot = contract.createSnapshotEnvelope({
     tick: 2,
     stateHash: SHA,
-    state: { tick: 2 },
+    state,
     events,
   });
   events.push({ type: 'later' });
+  events[0].type = 'changed';
+  state.nested.n = 9;
   assert.strictEqual(snapshot.events.length, 1);
+  assert.strictEqual(snapshot.events[0].type, 'noted');
+  assert.strictEqual(snapshot.state.nested.n, 1);
   assert.strictEqual(snapshot.stateHash, SHA);
   assert.throws(() => contract.createSnapshotEnvelope({
     tick: 0,
@@ -65,6 +74,20 @@ test('query and snapshot envelopes enforce tick, hash and plain state', () => {
     state: [],
     events: [],
   }), TypeError);
+});
+
+test('error envelopes carry a code and do not invent state', () => {
+  const error = contract.createErrorEnvelope(4, 'invalid-command', 'rejected');
+  assert.deepStrictEqual(error, {
+    contract: 1,
+    type: 'error',
+    tick: 4,
+    code: 'invalid-command',
+    message: 'rejected',
+  });
+  assert.strictEqual(Object.hasOwn(error, 'state'), false);
+  assert.throws(() => contract.createErrorEnvelope(0, '  ', 'x'), TypeError);
+  assert.throws(() => contract.createErrorEnvelope(0, 'code', null), TypeError);
 });
 
 test('only in-process hosts are authoritative', () => {
