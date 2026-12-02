@@ -14,6 +14,8 @@
  * A tick does not choose.
  * Age changes only through the age command. Death keeps the entity.
  * A role passes only from a dead holder to a living descendant.
+ * Structures, posts, and utility links change only through their commands.
+ * A broken link does not invent another path.
  * A save is a versioned document. The kernel does not write files.
  * Scenario rules and presentation stay outside.
  *

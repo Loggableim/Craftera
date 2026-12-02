@@ -46,6 +46,26 @@ const {
   appoint,
   succeed,
 } = require('./lifecycle');
+const {
+  openStructure,
+  startStructure,
+  workStructure,
+  finishStructure,
+  openPost,
+  seat,
+  lockPost,
+  unlockPost,
+  unseat,
+  setOutput,
+  runStructure,
+  maintainStructure,
+  defineNetwork,
+  supply,
+  needUtility,
+  connect,
+  breakLink,
+  repairLink,
+} = require('./plant');
 
 /**
  * Generic commands. They carry no scenario rules. Resource, need, and health
@@ -457,11 +477,145 @@ function applySucceed(state, payload, index) {
   return succeed(state, payload.role, payload.id);
 }
 
+function applyOpenStructure(state, payload, index) {
+  assertKeys(payload, ['id', 'work', 'wear', 'condition', 'stock', 'materials'], [], index);
+  assertEntityId(payload.id, index);
+  assertEntityId(payload.stock, index, 'stock');
+  return openStructure(
+    state,
+    payload.id,
+    payload.work,
+    payload.wear,
+    payload.condition,
+    payload.stock,
+    payload.materials,
+  );
+}
+
+function applyStartStructure(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return startStructure(state, payload.id);
+}
+
+function applyWorkStructure(state, payload, index) {
+  assertKeys(payload, ['id', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  return workStructure(state, payload.id, payload.amount);
+}
+
+function applyFinishStructure(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return finishStructure(state, payload.id);
+}
+
+function applyOpenPost(state, payload, index) {
+  assertKeys(payload, ['id', 'slots'], [], index);
+  assertEntityId(payload.id, index);
+  return openPost(state, payload.id, payload.slots);
+}
+
+function applySeat(state, payload, index) {
+  assertKeys(payload, ['post', 'id'], [], index);
+  assertEntityId(payload.post, index, 'post');
+  assertEntityId(payload.id, index);
+  return seat(state, payload.post, payload.id);
+}
+
+function applyLockPost(state, payload, index) {
+  assertKeys(payload, ['post', 'id'], [], index);
+  assertEntityId(payload.post, index, 'post');
+  assertEntityId(payload.id, index);
+  return lockPost(state, payload.post, payload.id);
+}
+
+function applyUnlockPost(state, payload, index) {
+  assertKeys(payload, ['post', 'id'], [], index);
+  assertEntityId(payload.post, index, 'post');
+  assertEntityId(payload.id, index);
+  return unlockPost(state, payload.post, payload.id);
+}
+
+function applyUnseat(state, payload, index) {
+  assertKeys(payload, ['post', 'id'], [], index);
+  assertEntityId(payload.post, index, 'post');
+  assertEntityId(payload.id, index);
+  return unseat(state, payload.post, payload.id);
+}
+
+function applySetOutput(state, payload, index) {
+  assertKeys(payload, ['id', 'resource', 'amount', 'stock'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.resource, index, 'resource');
+  assertEntityId(payload.stock, index, 'stock');
+  return setOutput(state, payload.id, payload.resource, payload.amount, payload.stock);
+}
+
+function applyRunStructure(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return runStructure(state, payload.id);
+}
+
+function applyMaintainStructure(state, payload, index) {
+  assertKeys(payload, ['id', 'stock', 'resource', 'amount'], [], index);
+  assertEntityId(payload.id, index);
+  assertEntityId(payload.stock, index, 'stock');
+  assertToken(payload.resource, index, 'resource');
+  return maintainStructure(state, payload.id, payload.stock, payload.resource, payload.amount);
+}
+
+function applyDefineNetwork(state, payload, index) {
+  assertKeys(payload, ['name'], [], index);
+  assertToken(payload.name, index, 'name');
+  return defineNetwork(state, payload.name);
+}
+
+function applySupply(state, payload, index) {
+  assertKeys(payload, ['id', 'network'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.network, index, 'network');
+  return supply(state, payload.id, payload.network);
+}
+
+function applyNeedUtility(state, payload, index) {
+  assertKeys(payload, ['id', 'network'], [], index);
+  assertEntityId(payload.id, index);
+  assertToken(payload.network, index, 'network');
+  return needUtility(state, payload.id, payload.network);
+}
+
+function applyConnect(state, payload, index) {
+  assertKeys(payload, ['network', 'from', 'to'], [], index);
+  assertToken(payload.network, index, 'network');
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  return connect(state, payload.network, payload.from, payload.to);
+}
+
+function applyBreakLink(state, payload, index) {
+  assertKeys(payload, ['network', 'from', 'to'], [], index);
+  assertToken(payload.network, index, 'network');
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  return breakLink(state, payload.network, payload.from, payload.to);
+}
+
+function applyRepairLink(state, payload, index) {
+  assertKeys(payload, ['network', 'from', 'to'], [], index);
+  assertToken(payload.network, index, 'network');
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  return repairLink(state, payload.network, payload.from, payload.to);
+}
+
 const HANDLERS = {
   advance: applyAdvance,
   age: applyAge,
   appoint: applyAppoint,
   'begin-life': applyBeginLife,
+  'break-link': applyBreakLink,
   'change-health': applyChangeHealth,
   'change-need': applyChangeNeed,
   'change-relation': applyChangeRelation,
@@ -469,10 +623,12 @@ const HANDLERS = {
   'close-inventory': applyCloseInventory,
   'close-need': applyCloseNeed,
   'close-relation': applyCloseRelation,
+  connect: applyConnect,
   consume: applyConsume,
   'create-entity': applyCreateEntity,
   'create-record': applyCreateRecord,
   decide: applyDecide,
+  'define-network': applyDefineNetwork,
   'define-option': applyDefineOption,
   'define-relation': applyDefineRelation,
   'define-resource': applyDefineResource,
@@ -481,24 +637,39 @@ const HANDLERS = {
   'destroy-record': applyDestroyRecord,
   'draw-random': applyDrawRandom,
   'end-life': applyEndLife,
+  'finish-structure': applyFinishStructure,
   'forget-proficiency': applyForgetProficiency,
   'give-birth': applyGiveBirth,
   'grant-access': applyGrantAccess,
   'grant-proficiency': applyGrantProficiency,
+  'lock-post': applyLockPost,
+  'maintain-structure': applyMaintainStructure,
+  'need-utility': applyNeedUtility,
   'open-health': applyOpenHealth,
   'open-inventory': applyOpenInventory,
   'open-need': applyOpenNeed,
+  'open-post': applyOpenPost,
   'open-relation': applyOpenRelation,
+  'open-structure': applyOpenStructure,
   perform: applyPerform,
   produce: applyProduce,
   'remove-component': applyRemoveComponent,
   'remove-entity': applyRemoveEntity,
+  'repair-link': applyRepairLink,
   'revoke-access': applyRevokeAccess,
+  'run-structure': applyRunStructure,
+  seat: applySeat,
   'set-component': applySetComponent,
+  'set-output': applySetOutput,
+  'start-structure': applyStartStructure,
   'study-record': applyStudyRecord,
   succeed: applySucceed,
+  supply: applySupply,
   teach: applyTeach,
   transfer: applyTransfer,
+  'unlock-post': applyUnlockPost,
+  unseat: applyUnseat,
+  'work-structure': applyWorkStructure,
 };
 
 const COMMAND_TYPES = Object.freeze(Object.keys(HANDLERS).sort());

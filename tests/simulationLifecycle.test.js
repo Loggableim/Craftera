@@ -43,7 +43,7 @@ function sameData(actual, expected) {
 }
 
 test('life and role tables start empty and the tick does not age anyone', () => {
-  assert.strictEqual(SCHEMA_VERSION, 5);
+  assert.strictEqual(SCHEMA_VERSION, 6);
   assert.strictEqual(contract.SCHEMA_VERSION, 1);
   const kernel = world(2, [
     cmd('create-entity', {}),

@@ -178,11 +178,11 @@ function prepared() {
 }
 
 test('accounting tables start empty', () => {
-  assert.strictEqual(SCHEMA_VERSION, 5);
+  assert.strictEqual(SCHEMA_VERSION, 6);
   assert.strictEqual(contract.SCHEMA_VERSION, 1);
   const kernel = createKernel({ seed: 1 });
   const state = kernel.exportState();
-  assert.strictEqual(state.schemaVersion, 5);
+  assert.strictEqual(state.schemaVersion, 6);
   assert.deepStrictEqual(Object.keys(state).sort(), [...STATE_FIELDS].sort());
   assert.deepStrictEqual(state.resources, {});
   assert.deepStrictEqual(state.inventories, {});

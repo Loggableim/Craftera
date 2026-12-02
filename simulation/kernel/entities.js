@@ -2,6 +2,7 @@
 
 const { fail } = require('./errors');
 const { assertEntityClear } = require('./accounts');
+const { entityInPlant } = require('./plant');
 const { cloneCanonical } = require('./canonical');
 const { formatEntityId } = require('./ids');
 const { appendEvent } = require('./journal');
@@ -47,6 +48,9 @@ function removeEntity(state, id) {
   const current = requireEntity(state, id);
   if (Object.hasOwn(state.lives, id)) {
     fail('entity-has-life', `entity ${id} has a life record`);
+  }
+  if (entityInPlant(state, id)) {
+    fail('entity-in-plant', `entity ${id} is part of a structure or network`);
   }
   assertEntityClear(state, id);
   const entities = copyEntities(state.entities);

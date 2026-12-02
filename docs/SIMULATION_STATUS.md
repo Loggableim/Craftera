@@ -4,7 +4,7 @@ Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/
 
 ## Current milestone
 
-SIM-08 complete. Next package is SIM-08A: generic construction, staffing, utilities, and cascading failures. The kernel still has no scenario rules. The Slice A host lives under `games/the-last-100/host/`. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, or age a life record.
+SIM-08A complete. Next package is SIM-08B: faction economy, recruitment, risky trade, hidden intentions, admission, and trust. The kernel still has no scenario rules. The Slice A host lives under `games/the-last-100/host/` and was not changed in this package. `advance` does not consume stock, move needs or health, restore a forgotten skill, choose an option, age a life record, build a structure, seat a worker, or reroute a utility.
 
 ## Completed and verified
 
@@ -18,6 +18,7 @@ SIM-08 complete. Next package is SIM-08A: generic construction, staffing, utilit
 | SIM-06 | `simulation/kernel/lifecycle.js` (20 modules, world schema 5) and `tests/simulationLifecycle.test.js` (6 tests). Full `npm test` on 2026-12-02: 489 tests, 482 pass, 7 fail, `duration_ms` 27718.7577. The 6 life tests passed inside that run (TAP `ok 344` through `ok 349`). |
 | SIM-07 | `simulation/kernel/persistence.js` (21 modules, save format 1, world schema 5) and `tests/simulationPersistence.test.js` (4 tests). Full `npm test` on 2026-12-02: 510 tests, 503 pass, 7 fail, `duration_ms` 15160.893. The 4 persistence tests passed inside that run (TAP `ok 350` through `ok 353`). |
 | SIM-08 | `games/the-last-100/host/` and `tests/theLast100Scenario.test.js` (4 tests). Full `npm test` on 2026-12-02: 531 tests, 524 pass, 7 fail, `duration_ms` 15797.4794. The 4 scenario tests passed inside that run (TAP `ok 455` through `ok 458`). The kernel was not changed. |
+| SIM-08A | `simulation/kernel/plant.js` (22 modules, world schema 6) and `tests/simulationPlant.test.js` (4 tests). Full `npm test` on 2026-12-02: 558 tests, 551 pass, 7 fail, `duration_ms` 42934.8286. The 4 plant tests passed inside that run (TAP `ok 360` through `ok 363`). The Last 100 host was not changed. |
 
 ## Kernel
 
@@ -25,18 +26,22 @@ Host-agnostic CommonJS, same module format as `simulation/contract.js`. Kernel f
 
 `createKernel({ seed })` starts a world whose canonical state is exactly:
 
-`schemaVersion`, `seed`, `tick`, `rng`, `nextEntitySeq`, `nextRecordSeq`, `entities`, `resources`, `inventories`, `needs`, `health`, `skills`, `proficiency`, `records`, `relationKinds`, `relations`, `options`, `lives`, `roles`, `journal`
+`schemaVersion`, `seed`, `tick`, `rng`, `nextEntitySeq`, `nextRecordSeq`, `entities`, `resources`, `inventories`, `needs`, `health`, `skills`, `proficiency`, `records`, `relationKinds`, `relations`, `options`, `plant`, `lives`, `roles`, `journal`
 
-- Schema version is 5 as of SIM-06. Schema 4 was the SIM-05 shape without `lives` or `roles`. No save file exists to migrate; save/load remains SIM-07. `tick` starts at 0. `advance`, `teach`, and `study-record` move it by a positive safe-integer step. A decision does not, and neither does aging. There is no wall clock and no host callback queue.
+- Schema version is 6 as of SIM-08A. Schema 5 was the SIM-06 shape without `plant`. Older saves are rejected. There is no migration. `tick` starts at 0. `advance`, `teach`, and `study-record` move it by a positive safe-integer step. A decision does not, and neither does aging, construction, staffing, or a utility link. There is no wall clock and no host callback queue.
 - `seed` is a safe integer (default 0, and `-0` is stored as 0) or a non-empty string of at most 1024 well-formed characters. Integer `1` and string `"1"` are different seeds.
 - RNG algorithm is `xoshiro128**`. The four uint32 words are the first 16 bytes of SHA-256 over `craftera-sim-seed-v1\0` plus `n:<integer>` or `s:<string>`. Draws happen only through the `draw-random` command (count 1..32). The journal records the values. The running words stay inside `state.rng`. SHA-256 is implemented in `simulation/kernel/sha256.js` and matched Node's digest, including the empty string, `abc`, and the 56-byte FIPS vector. The xoshiro step matched an independent Python implementation: state `[1,2,3,4]` yields `11520` then `0`, and state `[0, 2147483648, 0, 0]` yields `576`. Those constants are locked in the test.
 - Entity ids are `e1`, `e2`, … from `nextEntitySeq`, which starts at 1. Removed ids are not reused. Allocation does not consume the RNG, so two seeds given the same create commands get the same ids and different hashes. The id strategy string remains `deterministic-counter-from-seed`.
-- Commands in one `apply` or `applyEnvelope` run in array order. Each call is atomic: a thrown `KernelError` leaves the previous tick, RNG, entities, accounting tables, knowledge tables, relations, options, lives, roles, and journal in place. An earlier successful `apply` stays committed. `applyEnvelope` accepts contract 1 command envelopes and requires `envelope.tick` to equal the current tick. The envelope contract stays 1; world `schemaVersion` is separate.
+- Commands in one `apply` or `applyEnvelope` run in array order. Each call is atomic: a thrown `KernelError` leaves the previous tick, RNG, entities, accounting tables, knowledge tables, relations, options, plant tables, lives, roles, and journal in place. An earlier successful `apply` stays committed. `applyEnvelope` accepts contract 1 command envelopes and requires `envelope.tick` to equal the current tick. The envelope contract stays 1; world `schemaVersion` is separate.
 - The journal is append-only. Events carry `seq` (from 1), `tick` (the tick at which the command ran), and `type`. `advance` records `tick-advanced` at the pre-advance tick, then stores `nextTick`. Snapshot `events` are a copy of the journal. `stateHash` is SHA-256 of the canonical JSON of the whole state: object keys sorted by UTF-16 code units, array order kept, no whitespace. Undefined, functions, non-finite numbers, `-0`, holes, and host objects are rejected.
 
-Command types: `advance`, `age`, `appoint`, `begin-life`, `change-health`, `change-need`, `change-relation`, `close-health`, `close-inventory`, `close-need`, `close-relation`, `consume`, `create-entity`, `create-record`, `decide`, `define-option`, `define-relation`, `define-resource`, `define-role`, `define-skill`, `destroy-record`, `draw-random`, `end-life`, `forget-proficiency`, `give-birth`, `grant-access`, `grant-proficiency`, `open-health`, `open-inventory`, `open-need`, `open-relation`, `perform`, `produce`, `remove-component`, `remove-entity`, `revoke-access`, `set-component`, `study-record`, `succeed`, `teach`, `transfer`.
+Command types: `advance`, `age`, `appoint`, `begin-life`, `break-link`, `change-health`, `change-need`, `change-relation`, `close-health`, `close-inventory`, `close-need`, `close-relation`, `connect`, `consume`, `create-entity`, `create-record`, `decide`, `define-network`, `define-option`, `define-relation`, `define-resource`, `define-role`, `define-skill`, `destroy-record`, `draw-random`, `end-life`, `finish-structure`, `forget-proficiency`, `give-birth`, `grant-access`, `grant-proficiency`, `lock-post`, `maintain-structure`, `need-utility`, `open-health`, `open-inventory`, `open-need`, `open-post`, `open-relation`, `open-structure`, `perform`, `produce`, `remove-component`, `remove-entity`, `repair-link`, `revoke-access`, `run-structure`, `seat`, `set-component`, `set-output`, `start-structure`, `study-record`, `succeed`, `supply`, `teach`, `transfer`, `unlock-post`, `unseat`, `work-structure`.
 
 Scenario rules are still outside the kernel. `save()` returns a versioned document and does not write a file. The Godot presentation shell is not attached to this kernel.
+
+## Second content pack (SIM-09 prep)
+
+`tests/dualPackIsolation.test.js` runs The Last 100 Slice A host and the Ridge Watch host sequentially through the public kernel API with the same seed. Pack ids differ (`the-last-100.slice-a` vs `demo-outpost`), resource catalogs differ (Gold vs scrap/rations), and `stateHash` values differ. Neither world imports the other pack's stocks or rooms. This is not SIM-09 complete.
 
 ## Accounting (SIM-03)
 
@@ -90,9 +95,21 @@ Generic life records in `simulation/kernel/lifecycle.js`. An entity with no life
 Documents only. `simulation/kernel/persistence.js` does not import a filesystem or network module. A host can store the canonical JSON string.
 
 - Save format is 1. The document fields are `format`, `schemaVersion`, `stateHash`, and `state`. `state` is the whole world, including tick, seed, RNG, and journal. `stateHash` is SHA-256 of that state's canonical JSON.
-- World `schemaVersion` stays 5. Format 0 and format 2 fail with `unsupported-format`. Schema 4 and schema 6 fail with `unsupported-schema`. There is no migration. A hash that does not match the state fails with `hash-mismatch`. A missing field or non-JSON text fails with `invalid-save`.
+- World `schemaVersion` is 6. Format 0 and format 2 fail with `unsupported-format`. Schema 5 and schema 7 fail with `unsupported-schema`. There is no migration. A hash that does not match the state fails with `hash-mismatch`. A missing field or non-JSON text fails with `invalid-save`. `plant` is one of the object fields a save must contain.
 - `loadKernel` restores that world. Further commands continue the tick, RNG, and journal sequence. A save taken after one batch, then loaded and given the remaining batches, matches a kernel that ran every batch.
-- `replay(seed, batches)` and `replayLog` apply each command batch in order on a fresh kernel. The same batches produce the same `stateHash`. A different batch order does not. A replay log uses format 1 and schema 5 as well.
+- `replay(seed, batches)` and `replayLog` apply each command batch in order on a fresh kernel. The same batches produce the same `stateHash`. A different batch order does not. A replay log uses format 1 and schema 6 as well.
+
+## Plant (SIM-08A)
+
+Generic structures, posts, and directed utility links in `simulation/kernel/plant.js`. Names are identifiers. Rooms, wages, and bunker networks stay in content packs. Nothing here names a room.
+
+- `plant.structures` stores one structure per entity: status `planned`, `building`, `ready`, `up`, or `down`, plus work, wear, condition, a material list, and a stock entity. `open-structure` plans it. `start-structure` consumes the materials. `work-structure` adds work and stops at the required amount. `finish-structure` sets status `up` and condition to the stored maximum.
+- `plant.posts` is optional. `open-post` is allowed only after the structure is finished. `seat` and `unseat` change holders. `lock-post` and `unlock-post` hold a seated worker in place. A locked worker cannot be unseated.
+- `set-output` names the resource, amount, and stock. `run-structure` requires status `up`, an output, and, when a post exists, at least one living holder. It produces into that stock, subtracts wear from condition, and sets status `down` at condition 0.
+- `maintain-structure` consumes a named part from a stock, raises condition up to the maximum, and sets a down structure back to `up` when condition is above 0.
+- `define-network`, `supply`, `need-utility`, `connect`, `break-link`, and `repair-link` describe directed links. A node supplies a network only while it is up, if it is a structure, and every network it needs is already live. Intact links carry that supply. A down structure does not forward. A second intact path keeps the consumer live. Breaking the last path journals the consumer as dark, and `run-structure` then fails with `utility-dark`.
+- Those graph changes, plus finish, run, and maintain, also append `utilities-resolved` with sorted live and dark rows. `advance` does not build, staff, produce, or reroute.
+- A structure, post, supply, need, or link endpoint blocks `remove-entity` with `entity-in-plant`.
 
 ## Slice A host (SIM-08)
 
@@ -114,7 +131,7 @@ One mixed-crew run, seeds 1, 2, and 7:
 
 ## Pending work packages
 
-SIM-08A through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
+SIM-08B through SIM-15 in `docs/SIMULATION_GOAL.md`. SIM-13, SIM-14, and SIM-15 stay off the critical path until the headless acceptance gate.
 
 ## Architecture decision
 
@@ -166,6 +183,7 @@ Command: `npm test` (`node --test "tests/**/*.test.js"`).
 | SIM-06 life and succession, current `main` plus these files | 489 | 482 | 7 | 27718.7577 ms |
 | SIM-07 save and replay, current `main` plus these files | 510 | 503 | 7 | 15160.893 ms |
 | SIM-08 Slice A host, current `main` plus these files | 531 | 524 | 7 | 15797.4794 ms |
+| SIM-08A plant, current `main` plus these files | 558 | 551 | 7 | 42934.8286 ms |
 
 The step from 336 to 366 is 30 tests: 8 already on `main` in `tests/theLast100Presentation.test.js` (TAP `ok 329` through `ok 336` in this run) and 22 new tests in `tests/simulationKernel.test.js`. Pass count 359 = 329 + 8 + 22. Fail count stayed 7. After that run, `dc91f0f` changed only `games/the-last-100/design/DESIGN_GRILL.md`. That file is not part of `npm test`.
 
@@ -180,6 +198,8 @@ SIM-06 measured `npm test` on Node v22.22.3: 489 tests, 482 pass, 7 fail, `durat
 SIM-07 measured `npm test` on Node v22.22.3: 510 tests, 503 pass, 7 fail, `duration_ms` 15160.893. Four new tests in `tests/simulationPersistence.test.js` passed (TAP `ok 350` through `ok 353`). The same seven test names failed. The count is higher than the SIM-06 measurement of 489 because other tests on the tree passed in this run, plus these 4 persistence tests. `node --check` on `simulation/kernel/persistence.js` exited 0 before the focused kernel tests.
 
 SIM-08 measured `npm test` on Node v22.22.3: 531 tests, 524 pass, 7 fail, `duration_ms` 15797.4794. Four new tests in `tests/theLast100Scenario.test.js` passed (TAP `ok 455` through `ok 458`). The same seven test names failed. The count is higher than the SIM-07 measurement of 510 because other tests on the tree passed in this run, plus these 4 scenario tests. `node --check` on `games/the-last-100/host/index.js` exited 0 before that suite. The kernel directory was not part of this change.
+
+SIM-08A measured `npm test` on Node v22.22.3: 558 tests, 551 pass, 7 fail, `duration_ms` 42934.8286. Four new tests in `tests/simulationPlant.test.js` passed (TAP `ok 360` through `ok 363`). The same seven test names failed. The count is higher than the SIM-08 measurement of 531 because other tests on the tree passed in this run, plus these 4 plant tests. `node --check` on `simulation/kernel/plant.js` exited 0 before the focused kernel tests. `games/the-last-100/host/` was not part of this change.
 
 Failing tests, same set as SIM-01:
 
@@ -212,8 +232,8 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 - Godot 4 executable (the adapter looks for a 4.7.1 Windows console build, then falls back to `godot` on `PATH`).
 - Android SDK, already recorded against AP-14 in `docs/SKIPPED_POINTS.md`.
 - iOS/Xcode verification needs macOS. This machine is Windows.
-- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-08A or the first playable slice.
+- No API key is required for the simulation. Gameplay must not call an LLM. Early phase authoring stays on Codex and OpenCode Go. Do not expand the BYOK provider set for SIM-08B or the first playable slice.
 
 ## Next actionable task
 
-SIM-08A. Add generic construction, room staffing, utility dependencies, maintenance, and production or logistics to the kernel, with cascading-failure tests. Keep Last 100 room ids in the content pack. Do not mark SIM-08A done until `npm test` shows those tests passing. The seven failures above are not part of that work.
+SIM-08B. Add faction economy, recruitment, risky trade, hidden intentions, admission, and trust to the kernel, with honest and dishonest deal tests. Keep Last 100 factions in the content pack. Do not mark SIM-08B done until `npm test` shows those tests passing. The seven failures above are not part of that work.

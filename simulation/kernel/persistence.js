@@ -23,6 +23,7 @@ const OBJECT_FIELDS = Object.freeze([
   'lives',
   'needs',
   'options',
+  'plant',
   'proficiency',
   'records',
   'relationKinds',
