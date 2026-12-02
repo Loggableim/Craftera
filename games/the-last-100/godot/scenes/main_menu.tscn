@@ -50,84 +50,93 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.0784314, 0.0862745, 0.0941176, 0.55)
+color = Color(0.0784314, 0.0862745, 0.0941176, 0.42)
 
-[node name="Center" type="CenterContainer" parent="Screen"]
+[node name="BottomWash" type="ColorRect" parent="Screen"]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 12
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -340.0
 grow_horizontal = 2
-grow_vertical = 2
+grow_vertical = 0
 mouse_filter = 2
+color = Color(0.0509804, 0.054902, 0.0588235, 0.88)
 
-[node name="Panel" type="PanelContainer" parent="Screen/Center"]
-custom_minimum_size = Vector2(560, 320)
-layout_mode = 2
+[node name="Brand" type="VBoxContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -300.0
+offset_right = -40.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="Column" type="VBoxContainer" parent="Screen/Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="Screen/Center/Panel/Column"]
+[node name="Title" type="Label" parent="Screen/Brand"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 56
 text = "THE LAST 100"
-horizontal_alignment = 1
+horizontal_alignment = 0
 
-[node name="Kicker" type="Label" parent="Screen/Center/Panel/Column"]
+[node name="Kicker" type="Label" parent="Screen/Brand"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 16
-text = "Slice A demo"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+text = "Sparse → loot → expand → heat."
+horizontal_alignment = 0
 
-[node name="Rule" type="ColorRect" parent="Screen/Center/Panel/Column"]
-custom_minimum_size = Vector2(0, 2)
+[node name="Rule" type="ColorRect" parent="Screen/Brand"]
+custom_minimum_size = Vector2(180, 2)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.831373, 0.686275, 0.215686, 0.55)
+size_flags_horizontal = 0
+color = Color(0.831373, 0.686275, 0.215686, 0.7)
 
-[node name="Body" type="Label" parent="Screen/Center/Panel/Column"]
-custom_minimum_size = Vector2(500, 80)
+[node name="Body" type="Label" parent="Screen/Brand"]
+custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
-horizontal_alignment = 1
-text = "Sparse → loot → expand → heat. Slice A demo, not a store 1.0. Authority stays in the JavaScript host and kernel."
+horizontal_alignment = 0
+text = "Slice A demo — hold the seal, scavenge the ash, grow the hundred. Authority stays in the JavaScript host and kernel."
 
-[node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
+[node name="Nav" type="HBoxContainer" parent="Screen/Brand"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="BackButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
-custom_minimum_size = Vector2(48, 48)
+[node name="BackButton" type="Button" parent="Screen/Brand/Nav"]
+custom_minimum_size = Vector2(140, 52)
 layout_mode = 2
-size_flags_horizontal = 3
 disabled = true
 focus_mode = 0
 text = "Back — none"
 tooltip_text = "Disabled. The main menu is the first screen. This button does not leave the scaffold."
 
-[node name="IntroButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
-custom_minimum_size = Vector2(48, 48)
+[node name="IntroButton" type="Button" parent="Screen/Brand/Nav"]
+custom_minimum_size = Vector2(140, 52)
 layout_mode = 2
-size_flags_horizontal = 3
 text = "Intro"
 tooltip_text = "Opens The Sealing intro. Skip / Continue return here."
 
-[node name="NextButton" type="Button" parent="Screen/Center/Panel/Column/Nav"]
-custom_minimum_size = Vector2(48, 48)
+[node name="NextButton" type="Button" parent="Screen/Brand/Nav"]
+custom_minimum_size = Vector2(280, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Next — Crew builder"
 tooltip_text = "Opens the unbound crew shell. Does not create residents or read founding-crew rules."
 
-[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/BackButton" to="." method="go_back"]
-[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/IntroButton" to="." method="open_intro"]
-[connection signal="pressed" from="Screen/Center/Panel/Column/Nav/NextButton" to="." method="go_next"]
+[connection signal="pressed" from="Screen/Brand/Nav/BackButton" to="." method="go_back"]
+[connection signal="pressed" from="Screen/Brand/Nav/IntroButton" to="." method="open_intro"]
+[connection signal="pressed" from="Screen/Brand/Nav/NextButton" to="." method="go_next"]

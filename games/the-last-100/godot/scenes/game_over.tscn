@@ -37,11 +37,11 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -280.0
+offset_top = -300.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-color = Color(0.02, 0.025, 0.03, 0.82)
+color = Color(0.02, 0.025, 0.03, 0.86)
 
 [node name="CaptionBar" type="PanelContainer" parent="."]
 z_index = 20
@@ -53,24 +53,26 @@ anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = -220.0
 offset_right = -16.0
-offset_bottom = -88.0
+offset_bottom = -92.0
 grow_horizontal = 2
 grow_vertical = 0
 
 [node name="VBox" type="VBoxContainer" parent="CaptionBar"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="Chapter" type="Label" parent="CaptionBar/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.74, 0.28, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+theme_override_font_sizes/font_size = 26
 text = "THE SEAL FAILS"
 
 [node name="Caption" type="Label" parent="CaptionBar/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
-text = "Cold ducts. Empty trays. Ashlight at the hatch. This screen is presentation mood — not a kernel loss."
+text = "Cold ducts. Empty trays. Ashlight at the hatch. Presentation stub — not a kernel loss."
 
 [node name="Bar" type="HBoxContainer" parent="."]
 z_index = 21
@@ -80,7 +82,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -72.0
+offset_top = -76.0
 offset_right = -16.0
 offset_bottom = -12.0
 grow_horizontal = 2
@@ -88,16 +90,18 @@ grow_vertical = 0
 theme_override_constants/separation = 12
 
 [node name="ContinueButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(240, 52)
+custom_minimum_size = Vector2(300, 56)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
 text = "Continue — Main menu"
 tooltip_text = "Returns to the main menu. Does not record a score."
 
 [node name="RetryButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(220, 52)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 16
 text = "Retry — Bunker"
 tooltip_text = "Returns to the bunker cutaway. Does not rewind a host snapshot."
 

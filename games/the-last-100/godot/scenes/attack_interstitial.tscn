@@ -37,7 +37,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_bottom = -120.0
+offset_bottom = -128.0
 grow_horizontal = 2
 grow_vertical = 2
 stream = ExtResource("4_video")
@@ -51,11 +51,11 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -220.0
+offset_top = -240.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-color = Color(0.04, 0.045, 0.05, 0.72)
+color = Color(0.04, 0.045, 0.05, 0.78)
 
 [node name="CaptionBar" type="PanelContainer" parent="."]
 z_index = 20
@@ -65,9 +65,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -168.0
+offset_top = -180.0
 offset_right = -16.0
-offset_bottom = -72.0
+offset_bottom = -80.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -77,14 +77,16 @@ theme_override_constants/separation = 6
 
 [node name="Chapter" type="Label" parent="CaptionBar/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.74, 0.28, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+theme_override_font_sizes/font_size = 18
 text = "RAID APPROACH"
 
 [node name="Caption" type="Label" parent="CaptionBar/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
-text = "Raiders at the blast door. Hold the ridge for wave choices, or Skip back. Presentation scoring — not kernel combat."
+text = "Raiders at the blast door. Hold the ridge — or Skip back. Presentation scoring — not kernel combat."
 
 [node name="Bar" type="HBoxContainer" parent="."]
 z_index = 21
@@ -94,7 +96,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -60.0
+offset_top = -68.0
 offset_right = -16.0
 offset_bottom = -8.0
 grow_horizontal = 2
@@ -102,26 +104,28 @@ grow_vertical = 0
 theme_override_constants/separation = 10
 
 [node name="BackButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(160, 48)
+custom_minimum_size = Vector2(160, 52)
 layout_mode = 2
 text = "Back — Bunker"
 tooltip_text = "Returns to the bunker cutaway. Does not resolve a raid or tick the world."
 
 [node name="RaidHoldButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(180, 48)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
+size_flags_horizontal = 3
 auto_translate_mode = 2
+theme_override_font_sizes/font_size = 17
 text = "Hold the ridge"
 tooltip_text = "Opens Raid Hold: five wave choices. Presentation scoring only — appliedToKernel false."
 
 [node name="VictoryButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(100, 48)
+custom_minimum_size = Vector2(110, 52)
 layout_mode = 2
 text = "Victory"
 tooltip_text = "Opens the victory presentation stub. Not a kernel outcome."
 
 [node name="GameOverButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(130, 52)
 layout_mode = 2
 text = "Game over"
 tooltip_text = "Opens the game-over presentation stub. Not a kernel outcome."
@@ -131,7 +135,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="SkipButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(160, 48)
+custom_minimum_size = Vector2(160, 52)
 layout_mode = 2
 text = "Skip — Bunker"
 tooltip_text = "Skips the mood clip and returns to the bunker cutaway. Does not resolve a raid."

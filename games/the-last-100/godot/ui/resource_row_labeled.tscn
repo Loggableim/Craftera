@@ -30,7 +30,7 @@ theme_override_constants/separation = 6
 alignment = 0
 
 [node name="Icon" type="TextureRect" parent="Food/Row"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -38,6 +38,7 @@ size_flags_vertical = 4
 texture = ExtResource("2_food")
 expand_mode = 1
 stretch_mode = 5
+self_modulate = Color(0.95, 0.95, 0.92, 1)
 
 [node name="Text" type="VBoxContainer" parent="Food/Row"]
 layout_mode = 2
@@ -73,7 +74,7 @@ theme_override_constants/separation = 6
 alignment = 0
 
 [node name="Icon" type="TextureRect" parent="Water/Row"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -81,6 +82,7 @@ size_flags_vertical = 4
 texture = ExtResource("3_water")
 expand_mode = 1
 stretch_mode = 5
+self_modulate = Color(0.95, 0.95, 0.92, 1)
 
 [node name="Text" type="VBoxContainer" parent="Water/Row"]
 layout_mode = 2
@@ -116,7 +118,7 @@ theme_override_constants/separation = 6
 alignment = 0
 
 [node name="Icon" type="TextureRect" parent="Air/Row"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -124,6 +126,7 @@ size_flags_vertical = 4
 texture = ExtResource("4_air")
 expand_mode = 1
 stretch_mode = 5
+self_modulate = Color(0.95, 0.95, 0.92, 1)
 
 [node name="Text" type="VBoxContainer" parent="Air/Row"]
 layout_mode = 2
@@ -159,7 +162,7 @@ theme_override_constants/separation = 6
 alignment = 0
 
 [node name="Icon" type="TextureRect" parent="Power/Row"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -167,6 +170,7 @@ size_flags_vertical = 4
 texture = ExtResource("5_power")
 expand_mode = 1
 stretch_mode = 5
+self_modulate = Color(0.95, 0.95, 0.92, 1)
 
 [node name="Text" type="VBoxContainer" parent="Power/Row"]
 layout_mode = 2
@@ -202,7 +206,7 @@ theme_override_constants/separation = 6
 alignment = 0
 
 [node name="Icon" type="TextureRect" parent="Gold/Row"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -210,6 +214,7 @@ size_flags_vertical = 4
 texture = ExtResource("6_gold")
 expand_mode = 1
 stretch_mode = 5
+self_modulate = Color(0.95, 0.95, 0.92, 1)
 
 [node name="Text" type="VBoxContainer" parent="Gold/Row"]
 layout_mode = 2

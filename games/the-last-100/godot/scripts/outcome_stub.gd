@@ -25,16 +25,18 @@ func _apply_outcome_copy() -> void:
 		if chapter:
 			chapter.text = "THE SEAL FAILS"
 		if caption:
-			caption.text = "Cold ducts. Empty trays. Ashlight at the hatch. This screen is presentation mood — not a kernel loss."
+			caption.text = "Cold ducts. Empty trays. Ashlight at the hatch. Presentation stub — not a kernel loss."
 	else:
 		if chapter:
 			chapter.text = "THE HUNDRED ENDURES"
 		if caption:
-			caption.text = "Warm lamps. Full trays. The seal held. This screen is presentation mood — not a kernel win."
+			caption.text = "Warm lamps. Full trays. The seal held. Presentation stub — not a kernel win."
 	if continue_button:
 		continue_button.text = "Continue — Main menu"
+		continue_button.custom_minimum_size = Vector2(300, 56)
 	if retry_button:
 		retry_button.text = "Retry — Bunker"
+		retry_button.custom_minimum_size = Vector2(220, 56)
 
 
 func _apply_safe_area_chrome() -> void:
@@ -49,16 +51,16 @@ func _apply_safe_area_chrome() -> void:
 	if bar:
 		bar.offset_left = inset_left
 		bar.offset_right = -inset_right
-		bar.offset_top = -72.0 - inset_bottom
+		bar.offset_top = -76.0 - inset_bottom
 		bar.offset_bottom = -12.0 - inset_bottom
 	if caption_bar:
 		caption_bar.offset_left = inset_left
 		caption_bar.offset_right = -inset_right
 		caption_bar.offset_top = -220.0 - inset_bottom
-		caption_bar.offset_bottom = -88.0 - inset_bottom
+		caption_bar.offset_bottom = -92.0 - inset_bottom
 	var vignette: Control = get_node_or_null("Vignette") as Control
 	if vignette:
-		vignette.offset_top = -280.0 - inset_bottom
+		vignette.offset_top = -300.0 - inset_bottom
 
 
 func continue_to_menu() -> void:

@@ -34,7 +34,7 @@ func _ready() -> void:
 	if chapter:
 		chapter.text = "RAID APPROACH"
 	if caption:
-		caption.text = "Raiders at the blast door. Hold the ridge for wave choices (turret / reinforce / hold fire), or Skip back. Presentation scoring — not kernel combat."
+		caption.text = "Raiders at the blast door. Hold the ridge — or Skip back. Presentation scoring — not kernel combat."
 	play_attack()
 
 
@@ -50,16 +50,16 @@ func _apply_safe_area_chrome() -> void:
 	if bar:
 		bar.offset_left = inset_left
 		bar.offset_right = -inset_right
-		bar.offset_top = -60.0 - inset_bottom
+		bar.offset_top = -68.0 - inset_bottom
 		bar.offset_bottom = -inset_bottom
 	if caption_bar:
 		caption_bar.offset_left = inset_left
 		caption_bar.offset_right = -inset_right
-		caption_bar.offset_top = -168.0 - inset_bottom
-		caption_bar.offset_bottom = -72.0 - inset_bottom
+		caption_bar.offset_top = -180.0 - inset_bottom
+		caption_bar.offset_bottom = -80.0 - inset_bottom
 	var vignette: Control = get_node_or_null("Vignette") as Control
 	if vignette:
-		vignette.offset_top = -220.0 - inset_bottom
+		vignette.offset_top = -240.0 - inset_bottom
 		vignette.offset_bottom = 0.0
 
 
