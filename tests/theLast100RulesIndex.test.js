@@ -26,6 +26,7 @@ const { createScoreRules } = require('../games/the-last-100/rules/score');
 const { createDiseaseRules } = require('../games/the-last-100/rules/disease');
 const { createWeatherRules } = require('../games/the-last-100/rules/weather');
 const { createGovernmentRules } = require('../games/the-last-100/rules/government');
+const { createEventRules } = require('../games/the-last-100/rules/events');
 
 const ROOT = path.resolve(__dirname, '..');
 const BARREL = path.join(ROOT, 'games', 'the-last-100', 'rules', 'index.js');
@@ -46,6 +47,7 @@ const FACTORIES = [
   'createDiseaseRules',
   'createWeatherRules',
   'createGovernmentRules',
+  'createEventRules',
 ];
 
 test('rules barrel exports every create*Rules factory', () => {
@@ -65,6 +67,7 @@ test('rules barrel exports every create*Rules factory', () => {
   assert.strictEqual(rules.createDiseaseRules, createDiseaseRules);
   assert.strictEqual(rules.createWeatherRules, createWeatherRules);
   assert.strictEqual(rules.createGovernmentRules, createGovernmentRules);
+  assert.strictEqual(rules.createEventRules, createEventRules);
   for (let i = 0; i < FACTORIES.length; i += 1) {
     assert.strictEqual(typeof rules[FACTORIES[i]], 'function', FACTORIES[i]);
   }

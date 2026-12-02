@@ -23,6 +23,7 @@ Host-agnostic Last 100 rules. **Not playable.** The kernel is not bound. Modules
 | `createDiseaseRules` | `disease/` (after Slice A) | `tests/theLast100Disease.test.js` |
 | `createWeatherRules` | `weather/` (after Slice A) | `tests/theLast100Weather.test.js` |
 | `createGovernmentRules` | `government/` (after Slice A) | `tests/theLast100Government.test.js` |
+| `createEventRules` | `events/` (after Slice A) | `tests/theLast100Events.test.js` |
 
 Barrel: `tests/theLast100RulesIndex.test.js`.
 
@@ -39,3 +40,4 @@ Headless smoke path (not a kernel world): `games/the-last-100/harness/` — `run
 - Disease stubs are flags only (`notInSliceA`); they do not claim a SEIR model.
 - Weather/season stubs cycle from ticks; production/needs tags are not applied to the kernel.
 - Government stubs are decrees and detain/release flags (`notInSliceA`); they are not a justice sim or politics UI.
+- Event table stubs draw from a seed or injected rng; effect tags are not applied to the kernel and are not narrative AI.
