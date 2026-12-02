@@ -24,3 +24,5 @@ Tests: `tests/theLast100Scenario.test.js`.
 Slice B smoke (not complete, not kernel-bound) lives in `slice-b/`: `runSliceBSmoke()`, `tests/theLast100SliceBSmoke.test.js`.
 
 Minigame rewards (not a playable UI) live in `minigames/`: `applyMinigameResult`, `tests/theLast100Minigames.test.js`.
+
+Tower-defense smoke (descriptor only, not playable combat) lives in `tower-defense/`: `runTdSmoke()`, `tests/theLast100TowerDefenseSmoke.test.js`.
