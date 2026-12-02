@@ -1,0 +1,252 @@
+extends Control
+## godot-presentation consequential event choice panel.
+## Display-only: loads event copy, shows choices, summarizes tags.
+## Does not call the kernel. appliedToKernel stays false.
+
+const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
+const STUB_PATH := "res://data/event_decision_stub.json"
+const CONTINUE_LABEL := "Continue — Bunker"
+const CONTINUE_TIP := "Returns to the bunker cutaway. Choice tags are presentation-only — appliedToKernel false."
+const HONESTY_TIP := "Presentation incident panel. Choice tags and delayed beats are display-only — appliedToKernel false. Not kernel authority."
+
+## Embedded demo when apply_event gets an empty dict and the stub file is missing.
+const EMBEDDED_EVENT := {
+	"eventId": "event.strangers-at-the-hatch",
+	"title": "Strangers at the hatch",
+	"prompt": "Three travelers bang on the outer hatch. They look useful — and hungry. Letting them in grows the ward; turning them away may draw attention elsewhere.",
+	"severity": "moderate",
+	"polarity": "negative",
+	"appliedToKernel": false,
+	"choices": [
+		{
+			"id": "take-in",
+			"label": "Take them in",
+			"hint": "Labor and mouths. Sabotage risk later.",
+			"immediateTags": ["population-up", "morale-mixed"],
+			"delayed": [{"afterDays": 3, "tags": ["sabotage-risk"]}],
+		},
+		{
+			"id": "trade-scrap",
+			"label": "Trade scrap, seal the hatch",
+			"hint": "Lose scrap now. Quieter attraction.",
+			"immediateTags": ["scrap-loss", "attraction-down"],
+			"delayed": [],
+		},
+		{
+			"id": "turn-away",
+			"label": "Turn them away",
+			"hint": "Save capacity. Word may travel.",
+			"immediateTags": ["morale-down"],
+			"delayed": [{"afterDays": 5, "tags": ["raid-pressure"]}],
+		},
+	],
+}
+
+@onready var title_label: Label = $Center/Panel/Margin/Column/Title
+@onready var meta_label: Label = $Center/Panel/Margin/Column/Meta
+@onready var prompt_label: Label = $Center/Panel/Margin/Column/Prompt
+@onready var choice_column: VBoxContainer = $Center/Panel/Margin/Column/Choices
+@onready var consequence_label: Label = $Center/Panel/Margin/Column/Consequence
+@onready var continue_button: Button = $Center/Panel/Margin/Column/ContinueButton
+@onready var honesty_label: Label = $Center/Panel/Margin/Column/Honesty
+
+var _event: Dictionary = {}
+var _choice_buttons: Array[Button] = []
+var _chose: bool = false
+
+
+func _ready() -> void:
+	_disable_auto_translate()
+	if continue_button:
+		continue_button.visible = false
+		continue_button.disabled = true
+		continue_button.text = CONTINUE_LABEL
+		continue_button.tooltip_text = CONTINUE_TIP
+		if not continue_button.pressed.is_connected(_on_continue_pressed):
+			continue_button.pressed.connect(_on_continue_pressed)
+	if consequence_label:
+		consequence_label.visible = false
+		consequence_label.text = ""
+	if honesty_label:
+		honesty_label.text = "appliedToKernel false — display only"
+		honesty_label.tooltip_text = HONESTY_TIP
+	apply_event({})
+
+
+func apply_event(payload: Dictionary) -> void:
+	_chose = false
+	_event = _normalize_event(payload)
+	_refresh_copy()
+	_rebuild_choices()
+	if consequence_label:
+		consequence_label.visible = false
+		consequence_label.text = ""
+	if continue_button:
+		continue_button.visible = false
+		continue_button.disabled = true
+
+
+func _normalize_event(payload: Dictionary) -> Dictionary:
+	var source: Dictionary = payload
+	if source.is_empty():
+		source = _load_stub_or_embedded()
+	var out: Dictionary = {
+		"eventId": str(source.get("eventId", source.get("id", "event.unknown"))),
+		"title": str(source.get("title", "Incident")),
+		"prompt": str(source.get("prompt", "")),
+		"severity": str(source.get("severity", "moderate")),
+		"polarity": str(source.get("polarity", "negative")),
+		"appliedToKernel": false,
+		"choices": [],
+	}
+	var raw_choices: Variant = source.get("choices", [])
+	var choices: Array = []
+	if raw_choices is Array:
+		for item in raw_choices:
+			if not (item is Dictionary):
+				continue
+			var choice: Dictionary = item as Dictionary
+			var delayed_out: Array = []
+			var raw_delayed: Variant = choice.get("delayed", [])
+			if raw_delayed is Array:
+				for beat in raw_delayed:
+					if beat is Dictionary:
+						delayed_out.append({
+							"afterDays": int((beat as Dictionary).get("afterDays", 0)),
+							"tags": _string_array((beat as Dictionary).get("tags", [])),
+						})
+			choices.append({
+				"id": str(choice.get("id", "choice")),
+				"label": str(choice.get("label", "Choose")),
+				"hint": str(choice.get("hint", "")),
+				"immediateTags": _string_array(choice.get("immediateTags", [])),
+				"delayed": delayed_out,
+			})
+	out["choices"] = choices
+	return out
+
+
+func _load_stub_or_embedded() -> Dictionary:
+	if ResourceLoader.exists(STUB_PATH) or FileAccess.file_exists(STUB_PATH):
+		var file := FileAccess.open(STUB_PATH, FileAccess.READ)
+		if file:
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			file.close()
+			if parsed is Dictionary and not (parsed as Dictionary).is_empty():
+				return parsed as Dictionary
+	return EMBEDDED_EVENT.duplicate(true)
+
+
+func _string_array(raw: Variant) -> Array:
+	var out: Array = []
+	if raw is Array:
+		for item in raw:
+			out.append(str(item))
+	return out
+
+
+func _disable_auto_translate() -> void:
+	for node in [title_label, meta_label, prompt_label, consequence_label, continue_button, honesty_label]:
+		if node:
+			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+
+
+func _refresh_copy() -> void:
+	if title_label:
+		title_label.text = str(_event.get("title", "Incident"))
+		title_label.tooltip_text = HONESTY_TIP
+	if meta_label:
+		meta_label.text = "%s · %s · %s" % [
+			str(_event.get("severity", "moderate")),
+			str(_event.get("polarity", "negative")),
+			str(_event.get("eventId", "")),
+		]
+	if prompt_label:
+		prompt_label.text = str(_event.get("prompt", ""))
+
+
+func _rebuild_choices() -> void:
+	_choice_buttons.clear()
+	if choice_column == null:
+		return
+	for child in choice_column.get_children():
+		choice_column.remove_child(child)
+		child.queue_free()
+	var choices: Array = _event.get("choices", []) as Array
+	var count: int = mini(choices.size(), 3)
+	for i in range(count):
+		var choice: Dictionary = choices[i] as Dictionary
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(48, 52)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var label: String = str(choice.get("label", "Choose"))
+		var hint: String = str(choice.get("hint", ""))
+		button.text = label if hint == "" else "%s\n%s" % [label, hint]
+		button.tooltip_text = HONESTY_TIP if hint == "" else "%s — %s" % [hint, "appliedToKernel false"]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var choice_id: String = str(choice.get("id", "choice-%s" % i))
+		button.pressed.connect(_on_choice_pressed.bind(choice_id))
+		choice_column.add_child(button)
+		_choice_buttons.append(button)
+
+
+func _on_choice_pressed(choice_id: String) -> void:
+	if _chose:
+		return
+	var choice: Dictionary = _find_choice(choice_id)
+	if choice.is_empty():
+		return
+	_chose = true
+	_set_choices_enabled(false)
+	var summary: String = _consequence_summary(choice)
+	if consequence_label:
+		consequence_label.visible = true
+		consequence_label.text = summary
+	if continue_button:
+		continue_button.visible = true
+		continue_button.disabled = false
+
+
+func _find_choice(choice_id: String) -> Dictionary:
+	var choices: Array = _event.get("choices", []) as Array
+	for item in choices:
+		if item is Dictionary and str((item as Dictionary).get("id", "")) == choice_id:
+			return item as Dictionary
+	return {}
+
+
+func _consequence_summary(choice: Dictionary) -> String:
+	var immediate: Array = _string_array(choice.get("immediateTags", []))
+	var immediate_text: String = "none" if immediate.is_empty() else ", ".join(PackedStringArray(immediate))
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("Chose: %s" % str(choice.get("label", choice.get("id", "choice"))))
+	lines.append("Immediate: %s" % immediate_text)
+	var delayed: Variant = choice.get("delayed", [])
+	if delayed is Array and not (delayed as Array).is_empty():
+		for beat in delayed:
+			if not (beat is Dictionary):
+				continue
+			var after: int = int((beat as Dictionary).get("afterDays", 0))
+			var tags: Array = _string_array((beat as Dictionary).get("tags", []))
+			var tag_text: String = "none" if tags.is_empty() else ", ".join(PackedStringArray(tags))
+			if after > 0:
+				lines.append("later: in %s day%s — %s" % [after, "s" if after != 1 else "", tag_text])
+			else:
+				lines.append("later: %s" % tag_text)
+	else:
+		lines.append("later: none")
+	lines.append("appliedToKernel false — not written to the kernel.")
+	return "\n".join(lines)
+
+
+func _set_choices_enabled(enabled: bool) -> void:
+	for button in _choice_buttons:
+		if button:
+			button.disabled = not enabled
+
+
+func _on_continue_pressed() -> void:
+	var tree := get_tree()
+	if tree:
+		tree.change_scene_to_file(BUNKER_SCENE)

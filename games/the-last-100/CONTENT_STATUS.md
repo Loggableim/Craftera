@@ -22,6 +22,10 @@ Last updated: 2026-12-02.
 | `content/hud.json` | Adaptive HUD chip ids and mini-alert strip |
 | `content/refugees.json` | Slice B preview schema only |
 | `content/tower-defense.json` | Separate-levels flag; empty `levels` |
+| `content/progression.json` | Seal → scavenge → expand → hold arc data |
+| `content/loot-missions.json` | Early loot mission catalog funding expansion |
+| `content/loot-items.json` | Conditioned loot item drop catalog |
+| `content/events.json` | Consequential choice-event catalog (flags, delayed payoffs, attraction) |
 | `content/validatePack.js` | Parses nothing; validates already-loaded objects |
 
 Loader tests: `tests/theLast100ContentPack.test.js`.
@@ -48,6 +52,7 @@ Numbers are **unplaytested balance parameters**, not commitments.
 - Skills catalog is data only. No proficiency ticks, teaching loop, or knowledge-loss simulation.
 - Pump-controller recipe is data only. No workshop production job runs.
 - Clan inventories, prices, and offer honesty tables: not authored (out of Slice A).
+- Event tags/flags are data-only; host must compose attraction and stocks (`appliedToKernel` false).
 - Refugee generation, hidden intent, and interview text: schema only.
 - Tower-defense levels: empty array. Turret-controller not authored.
 - Library, laboratory, trade reception, quarantine, defense rooms: later-slice stubs.

@@ -69,6 +69,10 @@
     "infrastructure": "infrastructure.json",
     "hud": "hud.json",
     "refugees": "refugees.json",
-    "towerDefense": "tower-defense.json"
+    "towerDefense": "tower-defense.json",
+    "progression": "progression.json",
+    "lootMissions": "loot-missions.json",
+    "lootItems": "loot-items.json",
+    "events": "events.json"
   }
 }

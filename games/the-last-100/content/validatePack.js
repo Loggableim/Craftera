@@ -105,6 +105,10 @@ function validatePack(pack) {
     'hud',
     'refugees',
     'towerDefense',
+    'progression',
+    'lootMissions',
+    'lootItems',
+    'events',
   ];
   for (const name of expectedModules) {
     if (typeof manifest.modules[name] !== 'string') {
@@ -113,6 +117,62 @@ function validatePack(pack) {
     assertPlainObject(modules[name], `modules.${name}`);
     if (modules[name].schemaVersion !== 1) {
       fail(`modules.${name}.schemaVersion must be 1`);
+    }
+  }
+
+  const eventsMod = modules.events;
+  requiredKeys(eventsMod, ['schemaVersion', 'events'], 'modules.events');
+  assertArray(eventsMod.events, 'modules.events.events');
+  if (eventsMod.events.length < 12) {
+    fail('modules.events.events must include at least 12 incidents');
+  }
+  if (eventsMod.includedInSliceA === true) {
+    fail('events module must not claim Slice A');
+  }
+  if (eventsMod.appliedToKernel === true) {
+    fail('events module must not claim kernel application');
+  }
+  if (eventsMod.narrativeAi === true) {
+    fail('events module must not claim narrative AI');
+  }
+  uniqueIds(eventsMod.events, 'modules.events.events');
+  const requiredEventIds = [
+    'event.pipe-burst',
+    'event.raid-warning',
+    'event.morale-dip',
+    'event.scrap-find',
+    'event.filter-clog',
+    'event.holiday-cheer',
+    'event.refugee-at-door',
+    'event.clan-trade-offer',
+    'event.contested-ruin',
+    'event.sick-crew',
+    'event.deserting-scout',
+    'event.military-cache',
+    'event.feast-day',
+    'event.informant-intel',
+    'event.rival-radio',
+    'event.foundling-arrival',
+  ];
+  const eventIds = new Set(eventsMod.events.map((item) => item.id));
+  for (const id of requiredEventIds) {
+    if (!eventIds.has(id)) fail(`modules.events missing required id ${id}`);
+  }
+  for (let i = 0; i < eventsMod.events.length; i += 1) {
+    const event = eventsMod.events[i];
+    requiredKeys(event, ['id', 'severity', 'polarity', 'weight', 'choices'], `events[${i}]`);
+    assertArray(event.choices, `${event.id}.choices`);
+    if (event.choices.length < 1) fail(`${event.id} must have at least one choice`);
+    uniqueIds(event.choices, `${event.id}.choices`);
+    for (let c = 0; c < event.choices.length; c += 1) {
+      const choice = event.choices[c];
+      requiredKeys(choice, ['id', 'label'], `${event.id}.choices[${c}]`);
+      if (choice.immediate !== undefined) {
+        assertPlainObject(choice.immediate, `${event.id}.choices[${c}].immediate`);
+      }
+      if (choice.delayed !== undefined) {
+        assertArray(choice.delayed, `${event.id}.choices[${c}].delayed`);
+      }
     }
   }
 

@@ -47,6 +47,10 @@ test('content pack files exist and parse as JSON', () => {
     'hud.json',
     'refugees.json',
     'tower-defense.json',
+    'progression.json',
+    'loot-missions.json',
+    'loot-items.json',
+    'events.json',
     'validatePack.js',
   ];
   for (const rel of required) {
@@ -54,7 +58,7 @@ test('content pack files exist and parse as JSON', () => {
   }
   const pack = loadPack();
   assert.strictEqual(pack.manifest.id, 'the-last-100');
-  assert.strictEqual(Object.keys(pack.modules).length, 13);
+  assert.strictEqual(Object.keys(pack.modules).length, 17);
 });
 
 test('validatePack accepts the authored pack and reports legal crew costs', () => {
