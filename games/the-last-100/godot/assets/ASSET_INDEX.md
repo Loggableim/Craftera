@@ -114,6 +114,14 @@ Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (deferr
 
 License notes live beside copies (`SOURCE.md`, Kenney `License.txt`). Materials: `industrial_tiles.tres`, `factory_steel_loot.tres`, `kaykit_crate.tres`. Engine index: `runtime/assets/LICENSE_INDEX.md`.
 
+### Shaders (presentation)
+
+| Path | Use |
+| --- | --- |
+| `shaders/cashew-universal-transition/` | CC0 Simple Fade on menu ↔ crew ↔ bunker via autoload `Last100Transition` (mirror of `runtime/assets/shaders/cashew-universal-transition/`) |
+
+Pixel Planet stays engine-only under `tools/SPACE_SPINOFF.md` (not mirrored here).
+
 ## CC0 commercial ship audit (2026-12-02)
 
 Canonical exclude-from-ship mechanism: **`SHIP_EXCLUDE.md`** (do not delete large third-party trees; index + export filter).

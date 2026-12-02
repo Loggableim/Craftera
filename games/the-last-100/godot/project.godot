@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 CrafteraAudio="*res://addons/craftera_audio/audio_manager.gd"
 Last100Audio="*res://scripts/game_audio.gd"
+Last100Transition="*res://scripts/scene_transition.gd"
 
 [audio]
 

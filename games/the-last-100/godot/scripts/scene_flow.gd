@@ -213,4 +213,9 @@ func _change(next_scene: String) -> void:
 	var tree := get_tree()
 	if tree == null:
 		return
+	# Soft fade via Cashew Universal Transition (autoload). Idle veil ignores mouse.
+	var transition := get_node_or_null("/root/Last100Transition")
+	if transition and transition.has_method("change_to"):
+		transition.call("change_to", next_scene)
+		return
 	tree.change_scene_to_file(next_scene)

@@ -17,6 +17,7 @@ Use these for any early prototypes or marketing that must stay CC0-clear:
 | `runtime/assets/models/kaykit/space-base-bits/` | KayKit Space Base Bits (curated glTF) |
 | `runtime/assets/models/kaykit-space/` | Compact KayKit space presentation mirror |
 | `runtime/assets/models/quaternius/modular-scifi-*` | Quaternius modular sci-fi walls/props (CC0 subsets) |
+| `runtime/assets/shaders/fcidade-pixel-planet/` | **Pixel Planet** procedural shader (CC0) — menus/maps chrome; **not** wired into Last 100 |
 
 Indexed in `runtime/assets/LICENSE_INDEX.md` / `runtime/assets/models/CATALOG.md`.
 
@@ -51,3 +52,4 @@ Do **not** copy restricted APOLLO meshes into `games/the-last-100/godot/assets/`
 2. If CC0-only: build with Kenney + KayKit + Quaternius only.
 3. If CC BY allowed: download APOLLO zip → vendor under `models/restricted/…` → LICENSE_INDEX RESTRICTED row → smoke scene in space sandbox.
 4. Keep Last 100 `SHIP_EXCLUDE.md` / export filters from ever packing restricted station art.
+5. Optional: hook **Pixel Planet** (`fcidade-pixel-planet/pixel_planet.gdshader`) on spin-off title / map screens — leave Last 100 bunker transitions on Cashew Universal Transition only.

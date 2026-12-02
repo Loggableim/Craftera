@@ -487,6 +487,17 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(flow, /godot-presentation/);
   assert.match(flow, /Authority stays in the JavaScript host and kernel/);
   assert.match(flow, /change_scene_to_file/);
+  assert.match(flow, /Last100Transition/);
+  assert.match(project, /Last100Transition/);
+  assert.match(status, /Last100Transition|Soft scene fade|cashew-universal-transition/);
+  assert.ok(
+    fs.existsSync(path.join(PRESENTATION, 'assets/shaders/cashew-universal-transition/transition.gdshader')),
+    'mirrored Cashew transition shader'
+  );
+  assert.ok(
+    fs.existsSync(path.join(PRESENTATION, 'scripts/scene_transition.gd')),
+    'scene_transition autoload script'
+  );
   assert.match(flow, /const SCENE_MAIN_MENU := "res:\/\/scenes\/main_menu\.tscn"/);
   assert.match(flow, /const SCENE_CREW_BUILDER := "res:\/\/scenes\/crew_builder\.tscn"/);
   assert.match(flow, /const SCENE_BUNKER_CUTAWAY := "res:\/\/scenes\/bunker_cutaway\.tscn"/);
@@ -518,6 +529,8 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(crew, /res:\/\/ui\/crew_builder_shell\.tscn/);
   assert.match(crew, /text = "Back — Main menu"/);
   assert.match(crew, /text = "Next — Bunker cutaway"/);
+  assert.match(crew, /BodyScroll/);
+  assert.match(flow, /_apply_crew_builder_layout/);
   assert.match(crew, /method="go_next"/);
   assert.match(crew, /method="go_back"/);
   assert.match(crew, /BodyScroll|pinned Nav/);
