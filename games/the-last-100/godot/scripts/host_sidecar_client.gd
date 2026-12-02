@@ -86,14 +86,17 @@ func _enqueue(job: Dictionary) -> void:
 func _pump() -> void:
 	if _busy or _queue.is_empty():
 		return
-	var job: Dictionary = _queue.pop_front()
+	var job_raw: Variant = _queue.pop_front()
+	if not (job_raw is Dictionary):
+		return
+	var job: Dictionary = job_raw as Dictionary
 	_busy = true
-	var headers := PackedStringArray()
-	var body_text := ""
+	var headers: PackedStringArray = PackedStringArray()
+	var body_text: String = ""
 	if job.get("body") != null:
 		headers = PackedStringArray(["Content-Type: application/json"])
 		body_text = JSON.stringify(job["body"])
-	var err := _http.request(
+	var err: Error = _http.request(
 		"%s%s" % [base_url, str(job.get("path", "/"))],
 		headers,
 		int(job.get("method", HTTPClient.METHOD_GET)),
@@ -102,8 +105,8 @@ func _pump() -> void:
 	if err != OK:
 		_busy = false
 		connected = false
-		var kind := str(job.get("kind", "request"))
-		var msg := "Could not reach sidecar %s (err %s). Run: node scripts/last100-sidecar.js" % [kind, str(err)]
+		var kind: String = str(job.get("kind", "request"))
+		var msg: String = "Could not reach sidecar %s (err %s). Run: node scripts/last100-sidecar.js" % [kind, str(err)]
 		if kind == "snapshot":
 			sidecar_unavailable.emit(msg)
 		else:
@@ -115,33 +118,34 @@ func _pump() -> void:
 
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	var kind := str(get_meta("_active_kind", "request"))
+	var kind: String = str(get_meta("_active_kind", "request"))
 	_busy = false
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
 		connected = false
-		var msg := "Sidecar %s failed (result %s, HTTP %s). Desktop demo needs node scripts/last100-sidecar.js on 127.0.0.1." % [kind, str(result), str(response_code)]
+		var msg: String = "Sidecar %s failed (result %s, HTTP %s). Desktop demo needs node scripts/last100-sidecar.js on 127.0.0.1." % [kind, str(result), str(response_code)]
 		if kind == "snapshot":
 			sidecar_unavailable.emit(msg)
 		else:
 			command_failed.emit(msg)
 		_pump()
 		return
-	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not (parsed is Dictionary):
 		connected = false
 		command_failed.emit("Sidecar returned non-JSON.")
 		_pump()
 		return
-	var data: Dictionary = parsed
+	var data: Dictionary = parsed as Dictionary
 	if data.get("ok", true) == false and data.has("error"):
-		var err_obj = data.get("error", {})
-		var err_msg := str(err_obj.get("message", "sidecar error")) if err_obj is Dictionary else "sidecar error"
+		var err_obj: Variant = data.get("error", {})
+		var err_msg: String = str((err_obj as Dictionary).get("message", "sidecar error")) if err_obj is Dictionary else "sidecar error"
 		# Soft-fail paused advances without dropping the connection.
-		if str(err_obj.get("code", "")) == "paused":
+		var err_code: String = str((err_obj as Dictionary).get("code", "")) if err_obj is Dictionary else ""
+		if err_code == "paused":
 			command_failed.emit(err_msg)
 			_pump()
 			return
-		connected = data.get("bridge", "") == "sidecar"
+		connected = str(data.get("bridge", "")) == "sidecar"
 		command_failed.emit(err_msg)
 		_pump()
 		return

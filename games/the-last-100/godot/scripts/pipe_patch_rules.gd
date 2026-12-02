@@ -79,9 +79,12 @@ static func apply_input(state: Dictionary, input: Dictionary) -> Dictionary:
 
 static func finish(state: Dictionary) -> Dictionary:
 	var next: Dictionary = state.duplicate(true)
-	var board: Dictionary = next.get("board", {})
-	var links: Array = board.get("links", [])
-	var connected: Array = next.get("connectedKeys", [])
+	var board_raw: Variant = next.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var links_raw: Variant = board.get("links", [])
+	var links: Array = links_raw if links_raw is Array else []
+	var connected_raw: Variant = next.get("connectedKeys", [])
+	var connected: Array = connected_raw if connected_raw is Array else []
 	var wrong: int = int(next.get("wrongAttempts", 0))
 	var success: bool = connected.size() == links.size()
 	var perfect: bool = success and wrong == 0
@@ -107,8 +110,10 @@ static func finish(state: Dictionary) -> Dictionary:
 				"edgeId": null,
 				"label": "infrastructure-fault -25",
 			})
+	var transcript_raw: Variant = next.get("transcript", [])
+	var transcript: Array = transcript_raw if transcript_raw is Array else []
 	var transcript_digest: String = Last100MinigameShared.transcript_digest(
-		GAME_ID, str(next.get("seed", "")), next.get("transcript", [])
+		GAME_ID, str(next.get("seed", "")), transcript
 	)
 	return {
 		"gameId": GAME_ID,
@@ -139,9 +144,12 @@ static func finish(state: Dictionary) -> Dictionary:
 
 
 static func candidate_links(state: Dictionary) -> Array:
-	var board: Dictionary = state.get("board", {})
-	var links: Array = board.get("links", [])
-	var decoys: Array = board.get("decoys", [])
+	var board_raw: Variant = state.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var links_raw: Variant = board.get("links", [])
+	var links: Array = links_raw if links_raw is Array else []
+	var decoys_raw: Variant = board.get("decoys", [])
+	var decoys: Array = decoys_raw if decoys_raw is Array else []
 	var out: Array = []
 	for row in links:
 		if typeof(row) == TYPE_DICTIONARY:

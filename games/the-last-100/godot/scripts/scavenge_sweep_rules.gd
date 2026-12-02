@@ -43,15 +43,15 @@ static func create_game(seed_value: Variant, options: Dictionary = {}) -> Dictio
 
 
 static func apply_input(state: Dictionary, input: Dictionary) -> Dictionary:
-	var next := state.duplicate(true)
+	var next: Dictionary = state.duplicate(true)
 	if str(next.get("gameId", "")) != GAME_ID:
 		push_error("state is not scavenge-sweep")
 		return next
-	var step := int(next.get("step", 0))
+	var step: int = int(next.get("step", 0))
 	if step >= int(next.get("timeLimit", TIME_LIMIT)):
 		push_error("scavenge step budget is spent")
 		return next
-	var type := str(input.get("type", ""))
+	var type: String = str(input.get("type", ""))
 	if type != "sweep" and type != "drag" and type != "pass":
 		push_error("input.type must be sweep, drag, or pass")
 		return next
@@ -73,7 +73,7 @@ static func apply_input(state: Dictionary, input: Dictionary) -> Dictionary:
 	var spawns: Array = spawns_raw if spawns_raw is Array else []
 	var spawn_raw: Variant = spawns[step] if step >= 0 and step < spawns.size() else {}
 	var spawn: Dictionary = spawn_raw if spawn_raw is Dictionary else {}
-	var scored := _points_for(spawn, lane)
+	var scored: Dictionary = _points_for(spawn, lane)
 	var resolutions: Array = next["resolutions"]
 	resolutions.append({
 		"step": step,
@@ -95,23 +95,30 @@ static func apply_input(state: Dictionary, input: Dictionary) -> Dictionary:
 
 
 static func finish(state: Dictionary) -> Dictionary:
-	var next := state.duplicate(true)
-	var resolutions: Array = next.get("resolutions", [])
-	var step := int(next.get("step", 0))
-	var raw := 0
+	var next: Dictionary = state.duplicate(true)
+	var resolutions_raw: Variant = next.get("resolutions", [])
+	var resolutions: Array = resolutions_raw if resolutions_raw is Array else []
+	var step: int = int(next.get("step", 0))
+	var raw: int = 0
 	for row in resolutions:
-		raw += int(row.get("points", 0))
-	var score := clampi(raw, 0, 100)
-	var resources := _resources_for_score(score)
+		if typeof(row) == TYPE_DICTIONARY:
+			raw += int((row as Dictionary).get("points", 0))
+	var score: int = clampi(raw, 0, 100)
+	var resources: Array = _resources_for_score(score)
 	var rewards: Array = []
 	for row in resources:
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var grant: Dictionary = row
 		rewards.append({
 			"kind": "resource",
-			"resource": row["resource"],
-			"amount": row["amount"],
-			"label": row["label"],
+			"resource": grant["resource"],
+			"amount": grant["amount"],
+			"label": grant["label"],
 		})
-	var transcript_digest := _transcript_digest(GAME_ID, str(next.get("seed", "")), next.get("transcript", []))
+	var transcript_raw: Variant = next.get("transcript", [])
+	var transcript: Array = transcript_raw if transcript_raw is Array else []
+	var transcript_digest: String = _transcript_digest(GAME_ID, str(next.get("seed", "")), transcript)
 	return {
 		"gameId": GAME_ID,
 		"seed": next.get("seed", ""),
@@ -137,11 +144,15 @@ static func finish(state: Dictionary) -> Dictionary:
 
 
 static func current_spawn(state: Dictionary) -> Dictionary:
-	var step := int(state.get("step", 0))
-	var spawns: Array = state.get("board", {}).get("spawns", [])
+	var step: int = int(state.get("step", 0))
+	var board_raw: Variant = state.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var spawns_raw: Variant = board.get("spawns", [])
+	var spawns: Array = spawns_raw if spawns_raw is Array else []
 	if step < 0 or step >= spawns.size():
 		return {}
-	return spawns[step]
+	var spawn_raw: Variant = spawns[step]
+	return spawn_raw if spawn_raw is Dictionary else {}
 
 
 static func _normalize_seed(seed_value: Variant) -> String:

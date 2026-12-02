@@ -1,22 +1,33 @@
-# Desktop sidecar demo
+# Desktop sidecar demo (playable tick)
 
-Incomplete **desktop-only** playable demo: Godot drives the JS host over localhost HTTP. **Android cannot run this sidecar.**
+Incomplete **desktop-only** playable demo: Godot drives the JS host over localhost HTTP. **Android cannot run this sidecar.** Phone APKs show embedded/file Slice A HUD numbers only (Food 16 / Water 16 / …).
 
-## Run (2 commands)
+## Run (playable desktop)
 
-From the repo root:
+From the **repo root** (two terminals):
 
-```bash
+```powershell
 node scripts/last100-sidecar.js
 ```
 
-Then open `games/the-last-100/godot` in Godot 4.7 (editor or desktop export) and go **Main menu → Crew → Bunker**.
+```powershell
+& "$env:USERPROFILE\craftera-tools\godot\Godot_v4.7.1-stable_win64_console.exe" --path games/the-last-100/godot
+```
 
-Optional static JSON (no live commands): `node scripts/export-last100-host.js`. That also writes `data/live/sim_accept_report.json`. `node scripts/sim-accept.js --write` writes the same kernel report. The bunker HUD loads it when the sidecar is down. `meets365DaySurvivalGate` stays false.
+Then: **Main menu → Crew → Bunker**.
+
+1. On **Crew**, press **Accept crew (sidecar)** when enabled (needs sidecar).
+2. On **Bunker**, press **Advance** (or HUD **1x**) — bridge/status show the new **tick**; chips refresh from Node.
+3. **Accept crew** on the bunker hits the same session.
+
+Without the sidecar, desktop still loads file/embedded HUD; Advance becomes a local presentation clock (not the kernel). Phone Pause/1x never talk to Node.
+
+Optional static JSON only (no live commands): `node scripts/export-last100-host.js`.
 
 ## API (127.0.0.1 only)
 
-Default: `http://127.0.0.1:8765`
+Default: `http://127.0.0.1:8765`  
+Override in Godot with env `LAST100_SIDECAR_URL`.
 
 | Method | Path | Body | Result |
 | --- | --- | --- | --- |
@@ -35,18 +46,7 @@ Default: `http://127.0.0.1:8765`
 { "type": "reset" }
 ```
 
-Override URL in Godot with env `LAST100_SIDECAR_URL`.
-
-## What the player can do
-
-1. Start the sidecar, open Godot, go **Main menu → Crew → Bunker**
-2. On **Crew**: press **Accept crew (sidecar)** when enabled (HUD/crew labels refresh)
-3. On **Bunker**: press **Advance** (or HUD **Adv**) — bridge label / status show the new **tick**; chips refresh from the host snapshot
-4. **Accept crew** on the bunker also works against the same sidecar session
-
-Without the sidecar, desktop falls back to the file bridge; Advance/Accept stay disabled. Phone APKs cannot run the sidecar.
-
 ## What they cannot do yet
 
-- Android / phone APK: no live kernel tick
+- Android / phone APK: no live kernel tick over the sidecar
 - No 2x/5x, trade, refugees, tower defense, or finished economy loop

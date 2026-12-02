@@ -57,8 +57,10 @@ static func apply_input(state: Dictionary, input: Dictionary) -> Dictionary:
 	if direction != -1 and direction != 0 and direction != 1:
 		push_error("direction must be -1, 0, or 1")
 		return next
-	var board: Dictionary = next.get("board", {})
-	var drifts: Array = board.get("drifts", [])
+	var board_raw: Variant = next.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var drifts_raw: Variant = board.get("drifts", [])
+	var drifts: Array = drifts_raw if drifts_raw is Array else []
 	var drift: int = int(drifts[step]) if step >= 0 and step < drifts.size() else 0
 	var needle: int = clampi(int(next.get("needle", 0)) + drift + (direction * NUDGE), -100, 100)
 	next["needle"] = needle
@@ -84,8 +86,10 @@ static func finish(state: Dictionary) -> Dictionary:
 			"amount": amount,
 			"label": "generator-fuel",
 		})
+	var transcript_raw: Variant = next.get("transcript", [])
+	var transcript: Array = transcript_raw if transcript_raw is Array else []
 	var transcript_digest: String = Last100MinigameShared.transcript_digest(
-		GAME_ID, str(next.get("seed", "")), next.get("transcript", [])
+		GAME_ID, str(next.get("seed", "")), transcript
 	)
 	return {
 		"gameId": GAME_ID,
@@ -115,8 +119,10 @@ static func finish(state: Dictionary) -> Dictionary:
 
 static func current_drift(state: Dictionary) -> int:
 	var step: int = int(state.get("step", 0))
-	var board: Dictionary = state.get("board", {})
-	var drifts: Array = board.get("drifts", [])
+	var board_raw: Variant = state.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var drifts_raw: Variant = board.get("drifts", [])
+	var drifts: Array = drifts_raw if drifts_raw is Array else []
 	if step < 0 or step >= drifts.size():
 		return 0
 	return int(drifts[step])

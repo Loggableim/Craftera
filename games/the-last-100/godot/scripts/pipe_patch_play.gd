@@ -74,8 +74,12 @@ func _on_connect_pressed(from_node: String, to_node: String) -> void:
 	_disable_attempted_buttons()
 	var attempts: int = int(_state.get("attempts", 0))
 	var limit: int = int(_state.get("timeLimit", 6))
-	var connected: Array = _state.get("connectedKeys", [])
-	var links: Array = _state.get("board", {}).get("links", [])
+	var connected_raw: Variant = _state.get("connectedKeys", [])
+	var connected: Array = connected_raw if connected_raw is Array else []
+	var board_raw: Variant = _state.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var links_raw: Variant = board.get("links", [])
+	var links: Array = links_raw if links_raw is Array else []
 	if attempts >= limit or connected.size() >= links.size():
 		_finish_round()
 	else:
@@ -106,7 +110,8 @@ func _finish_round() -> void:
 
 
 func _disable_attempted_buttons() -> void:
-	var attempted: Array = _state.get("attemptedKeys", [])
+	var attempted_raw: Variant = _state.get("attemptedKeys", [])
+	var attempted: Array = attempted_raw if attempted_raw is Array else []
 	for button in _link_buttons:
 		var text: String = button.text
 		# "Connect a — b"
@@ -136,8 +141,12 @@ func _refresh() -> void:
 		return
 	var attempts: int = int(_state.get("attempts", 0))
 	var limit: int = int(_state.get("timeLimit", 6))
-	var connected: Array = _state.get("connectedKeys", [])
-	var links: Array = _state.get("board", {}).get("links", [])
+	var connected_raw: Variant = _state.get("connectedKeys", [])
+	var connected: Array = connected_raw if connected_raw is Array else []
+	var board_raw: Variant = _state.get("board", {})
+	var board: Dictionary = board_raw if board_raw is Dictionary else {}
+	var links_raw: Variant = board.get("links", [])
+	var links: Array = links_raw if links_raw is Array else []
 	var wrong: int = int(_state.get("wrongAttempts", 0))
 	status_label.text = "Attempts %s/%s — connected %s/%s, wrong %s. Tap a link or Finish." % [
 		str(attempts),
