@@ -1,49 +1,56 @@
 # On-device playtest — Slice A flow
 
-Date: 2026-12-02 ~20:00 CET. Device: Nothing Phone A059P (`00166157Q000249`).
-Package: `com.craftera.thelast100` (already installed; relaunch via monkey).
-Orientation: `user_rotation=1` + `wm user-rotation lock 1` → logical `2392×1080` (`ROTATION_90`).
+Date: 2026-12-02 ~20:51 CET. Device: Nothing Phone A059P (`00166157Q000249`).
+Package: `com.craftera.thelast100`. Orientation: `user_rotation=1` locked → logical `2392×1080` (`ROTATION_90`).
 
-## Deploy
+## Deploy (swarm redeploy)
 
 | Step | Result | Notes |
 | --- | --- | --- |
 | Device online | **PASS** | `adb devices` → `device` |
-| `-SkipExport` install | **SKIP / blocked** | Expected APK `godot/build/android/the-last-100-debug.apk` was **missing** at run time (only `.apk.idsig` left from 19:06). Deploy script threw. Older copy at `godot/builds/the-last-100-debug.apk` (18:0x, ~34 MB) not used. |
-| Launch | **PASS** | Force-stop + `monkey -p com.craftera.thelast100` on existing install |
+| Full export+install | **PASS** | `tools/android-deploy.ps1` (no SkipExport) @ 20:47 — includes `52470d0` phone 2-col HUD + `7749ec1` props |
+| APK | **PASS** | `godot/build/android/the-last-100-debug.apk` · **92 539 535** bytes · SHA256 `FCCD48B409987455519A5199718F34CAAD1C8EE282639C258921EA40BD75C711` |
+| Launch | **PASS** | force-stop + monkey launcher |
 
-## Flow results
+## Flow results (calibrated swarm @ 20:51)
 
 | # | Step | Result | Capture |
 | --- | --- | --- | --- |
-| 1 | Main menu visible | **PASS** | `playtest/flow_01_main_menu.png` — Slice A demo; Intro / Next — Crew builder |
-| 2 | Next → crew | **PASS** | `playtest/flow_02_after_menu_next.png`, `flow_03_crew.png` — crew stub (size 8→9 after stray Add tap); Accept disabled on Android |
-| 2b | Intro | **SKIP** | Menu **Next** went straight to Crew; Intro not exercised this pass |
-| 3 | Next → bunker | **PASS** | `playtest/flow_04_bunker.png` (+ `flow_04b_bunker_retest.png`) — cutaway + HUD Food 16 / Water 16 / Air 1 / Power 72 / Gold 60; alert `e2 power dark` |
-| 4 | Scavenge | **PASS** | `playtest/flow_05_scavenge.png` — Scavenge Sweep step 1/8 |
-| 5 | Attack | **PASS** | `playtest/flow_06_attack.png` — Attack interstitial art + Back / Victory / Game over / Skip (retested after first pass left app via BACK) |
-| 6 | Expand | **N/A** | Scenes/scripts exist (`expand_bay.gd`); left bunker rail this pass showed Scavenge / Pipe Patch only — no known Expand tap |
-| 7 | Inventory | **N/A** | `loot_inventory.gd` present; no Inventory control visible on captured HUD |
-| 8 | Incident | **N/A** | No Incident button; `e2 power dark` alert chip is HUD-only |
+| 1 | Main menu | **PASS** | Menu → Next — Crew builder |
+| 2 | Crew builder | **PASS** | Next — Bunker cutaway |
+| 3 | Bunker HUD | **PASS** | `playtest/pass_bunker_hud.png` / `swarm_final_00_bunker.png` — **2-col** Scavenge/Pipe/Power/Ruin \| Cache/Incident/**Inventory**/**Expand** all visible |
+| 4 | Scavenge | **PASS** | Prior sibling `flow_05_scavenge_*_20261202-204852.png` (and earlier calibrated Scavenge) |
+| 5 | Inventory | **PASS** | `playtest/pass_inventory.png` — Loot inventory, 5 conditioned items; closed via **Close — Bunker cutaway** (no KEYCODE_BACK) |
+| 6 | Expand | **PASS** | `playtest/pass_expand.png` — Expand bay bag + Build rows; closed via **Continue — Bunker** (no KEYCODE_BACK) |
+| 7 | Attack | **PASS** | `playtest/pass_attack.png` — RAID APPROACH interstitial, clean (no loot overlay); Back / Hold / Victory / Game over / Skip |
+| 8 | Incident | **PASS** (visible) | Button present in right column; not deeply exercised this pass |
 
-First-pass `flow_06`–`flow_09` after system BACK were contaminated (YouTube Music / launcher / Gallery) — superseded by retest Attack capture.
+Presentation tests: `node --test tests/theLast100Presentation.test.js` → **30/30 PASS**.
 
 ## Logcat / crashes
 
-Filter summary: `playtest/flow_logcat_errors.txt` (full dump omitted from commit).
-
 | Check | Result |
 | --- | --- |
-| `FATAL EXCEPTION` / `Fatal signal` | **None** for `com.craftera.thelast100` |
-| Process stay-alive | **PASS** — pid remained; Attack stayed in-app |
-| Godot `E godot` | Theme UID warnings only (`bunker_ui.tres` invalid UIDs → text path fallback); known Slice A noise, not a crash |
+| `FATAL EXCEPTION` / `Fatal signal` | **None** observed for package during this pass |
+| Stay in-app on leave | **PASS** — always used in-UI Close/Continue/Back (never KEYCODE_BACK) |
 
-## Tap coords used (landscape 2392×1080)
+## Tap coords (landscape 2392×1080) — calibrated
 
-- Menu Next ≈ `1370,640`
-- Crew Next ≈ `1388,936`
-- Scavenge ≈ `177,288`
-- Attack ≈ `400,960`
-- Intro Skip (unused this pass) ≈ `2230,1020`
+Godot stretch `canvas_items` + `expand` → logical ≈ **1595×720**, scale **1.5** to screen.
+
+Phone 2-col (Godot layout → screen):
+
+| Control | Screen tap |
+| --- | --- |
+| Menu Next | `1800,900` |
+| Crew Next | `1388,936` |
+| Scavenge (L0) | `149,224` (alt prior `177,288` also worked) |
+| Inventory (R2) | **`413,374`** |
+| Expand (R3) | **`413,449`** |
+| Inventory Close | `1200,1000` |
+| Expand Continue | `1196,926` (not `1200,1000` — that misses below the button) |
+| Attack | `400,960` |
+
+**Do not use KEYCODE_BACK** — leaves the app (YouTube/launcher). Right-column Inventory/Expand were previously mis-hit as Pipe/Power when tapping left column.
 
 Godot `SurfaceView` — uiautomator has no button bounds.
