@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "minigame.ruin-crawl",
+  "name": "Ruin Crawl",
+  "playable": false,
+  "product": false,
+  "leaderboardSafe": true,
+  "scoreMin": 0,
+  "scoreMax": 100,
+  "tiers": [
+    {
+      "minScore": 0,
+      "maxScore": 19,
+      "resources": {}
+    },
+    {
+      "minScore": 20,
+      "maxScore": 49,
+      "resources": { "construction-material": 1 }
+    },
+    {
+      "minScore": 50,
+      "maxScore": 79,
+      "resources": {
+        "construction-material": 1,
+        "metal": 1,
+        "wood": 1
+      }
+    },
+    {
+      "minScore": 80,
+      "maxScore": 100,
+      "resources": {
+        "construction-material": 2,
+        "metal": 1,
+        "wood": 1,
+        "medicine": 1
+      }
+    }
+  ]
+}

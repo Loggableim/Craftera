@@ -9,8 +9,8 @@ Related: `../DESKTOP_SIDECAR.md`, `../PRESENTATION_STATUS.md`, `../../host/sidec
 
 | Surface | Authority today |
 | --- | --- |
-| Desktop + `node scripts/last100-sidecar.js` | Kernel-authoritative for Accept crew, Advance, Scavenge `minigame-reward`, Expand `expand-spend`, and Incident `event-choose` (`appliedToKernel: true`). Raid / other minigames still presentation-only on this path. |
-| Android debug APK (`android-deploy.ps1`) | Embedded / file Slice A HUD + presentation clock + `Last100RunState` bag. No Node process. Scavenge / expand / incident stay presentation-only. |
+| Desktop + `node scripts/last100-sidecar.js` | Kernel-authoritative for Accept crew, Advance, Scavenge / Pipe / Power / Ruin / Cache / Raid `minigame-reward`, Expand `expand-spend`, and Incident `event-choose` (`appliedToKernel: true`). Loot inventory panel stays presentation-only. |
+| Android debug APK (`android-deploy.ps1`) | Embedded / file Slice A HUD + presentation clock + `Last100RunState` bag. No Node process. All mini-game / expand / incident rewards stay presentation-only. |
 | Godot | Never embeds `simulation/kernel`. Never spawns Node. Sidecar client is desktop-only (`127.0.0.1`). |
 
 Phone presentation loop (menu → crew → bunker → loot → expand → threat) is already device-tested **PASS**. Commercial / store ship is still **FAIL** (signing, IAP, etc.).

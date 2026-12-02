@@ -759,6 +759,9 @@ test('bunker Pipe Patch and Power Balance open offline presentation mini-loops',
   assert.match(pipePlay, /Close — Bunker cutaway/);
   assert.match(pipePlay, /remaining/);
   assert.match(pipePlay, /Connected %s|was_connected/);
+  assert.match(pipePlay, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(pipePlay, /Last100HostSidecarClient/);
+  assert.match(pipePlay, /appliedToKernel true|last_applied_to_kernel/);
   assert.match(powerPlay, /Last100PowerBalanceRules/);
   assert.match(powerPlay, /Last100ScavengeDemoState\.record_finish/);
   assert.match(powerPlay, /user:\/\/power_balance_input_log\.json/);
@@ -766,6 +769,9 @@ test('bunker Pipe Patch and Power Balance open offline presentation mini-loops',
   assert.match(powerPlay, /Close — Bunker cutaway/);
   assert.match(powerPlay, /needle_bar/);
   assert.match(powerPlay, /next drift/);
+  assert.match(powerPlay, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(powerPlay, /Last100HostSidecarClient/);
+  assert.match(powerPlay, /appliedToKernel true|last_applied_to_kernel/);
   assert.match(pipeScene, /auto_translate_mode = 2/);
   assert.match(powerScene, /auto_translate_mode = 2/);
   assert.match(pipeRules, /class_name Last100PipePatchRules/);
@@ -778,6 +784,8 @@ test('bunker Pipe Patch and Power Balance open offline presentation mini-loops',
   assert.match(shared, /class_name Last100MinigameShared/);
   assert.match(status, /Pipe Patch demo/);
   assert.match(status, /Power Balance demo/);
+  assert.match(status, /minigame\.pipe-patch|minigame-reward|appliedToKernel.*true/i);
+  assert.match(status, /minigame\.power-balance|minigame-reward|appliedToKernel.*true/i);
   assert.doesNotMatch(pipePlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(powerPlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(pipeRules, /simulation\/kernel|createKernel/);
@@ -811,10 +819,16 @@ test('bunker Ruin Crawl and Cache Crack open offline loot presentation mini-loop
   assert.match(ruinPlay, /Last100ScavengeDemoState\.record_finish/);
   assert.match(ruinPlay, /user:\/\/ruin_crawl_input_log\.json/);
   assert.match(ruinPlay, /bunker_cutaway\.tscn/);
+  assert.match(ruinPlay, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(ruinPlay, /Last100HostSidecarClient/);
+  assert.match(ruinPlay, /appliedToKernel true|last_applied_to_kernel/);
   assert.match(cachePlay, /Last100CacheCrackRules/);
   assert.match(cachePlay, /Last100ScavengeDemoState\.record_finish/);
   assert.match(cachePlay, /user:\/\/cache_crack_input_log\.json/);
   assert.match(cachePlay, /bunker_cutaway\.tscn/);
+  assert.match(cachePlay, /apply_minigame_reward|_try_post_kernel_reward/);
+  assert.match(cachePlay, /Last100HostSidecarClient/);
+  assert.match(cachePlay, /appliedToKernel true|last_applied_to_kernel/);
   assert.match(ruinRules, /class_name Last100RuinCrawlRules/);
   assert.match(ruinRules, /ruin-crawl/);
   assert.match(ruinRules, /"appliedToKernel": false/);
@@ -825,6 +839,8 @@ test('bunker Ruin Crawl and Cache Crack open offline loot presentation mini-loop
   assert.match(cacheRules, /electronics/);
   assert.match(status, /Ruin Crawl demo/);
   assert.match(status, /Cache Crack demo/);
+  assert.match(status, /minigame\.ruin-crawl|minigame-reward|appliedToKernel.*true/i);
+  assert.match(status, /minigame\.cache-crack|minigame-reward|appliedToKernel.*true/i);
   assert.doesNotMatch(ruinPlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(cachePlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(ruinRules, /simulation\/kernel|createKernel/);

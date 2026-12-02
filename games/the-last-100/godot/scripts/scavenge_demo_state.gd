@@ -1,13 +1,17 @@
 class_name Last100ScavengeDemoState
 extends RefCounted
-## Presentation leftovers from bunker mini-game demos (scavenge / pipe / power).
-## Desktop Scavenge can POST minigame-reward to the Node sidecar so host tier
-## grants land in the live kernel (appliedToKernel true). Other demos and
-## Android stay presentation-only. Local bag still stocks Expand materials.
+## Presentation leftovers from bunker mini-game demos (scavenge / pipe / power /
+## ruin / cache / raid). Desktop finishes can POST minigame-reward to the Node
+## sidecar so host tier grants land in the live kernel (appliedToKernel true).
+## Android / sidecar-down stay presentation-only. Local bag still stocks Expand.
 
 ## Host table ids for desktop sidecar grants (host/minigames/*.json).
 const HOST_SCAVENGE_ID := "minigame.scavenge"
 const HOST_RAID_ID := "minigame.raid"
+const HOST_PIPE_ID := "minigame.pipe-patch"
+const HOST_POWER_ID := "minigame.power-balance"
+const HOST_RUIN_ID := "minigame.ruin-crawl"
+const HOST_CACHE_ID := "minigame.cache-crack"
 
 static var last_result: Dictionary = {}
 static var presentation_food_bonus: int = 0
@@ -34,12 +38,20 @@ static func reset() -> void:
 
 
 static func host_minigame_id_for(game_id: String) -> String:
-	## Scavenge + Raid Hold have host reward tables. Others stay presentation-only.
+	## Desktop host reward tables for bunker mini-games (host/minigames/*.json).
 	match game_id:
 		"scavenge-sweep", "scavengeSweep", "minigame.scavenge":
 			return HOST_SCAVENGE_ID
 		"raid-hold", "raidHold", "minigame.raid":
 			return HOST_RAID_ID
+		"pipe-patch", "pipePatch", "minigame.pipe-patch", "minigame.pipe":
+			return HOST_PIPE_ID
+		"power-balance", "powerBalance", "minigame.power-balance", "minigame.power":
+			return HOST_POWER_ID
+		"ruin-crawl", "ruinCrawl", "minigame.ruin-crawl", "minigame.ruin":
+			return HOST_RUIN_ID
+		"cache-crack", "cacheCrack", "minigame.cache-crack", "minigame.cache":
+			return HOST_CACHE_ID
 		_:
 			return ""
 
@@ -111,13 +123,27 @@ static func reward_preview(game_id: String) -> String:
 			return (
 				"Early repair mission that stocks the small bunker — not full 100-pop management. "
 				+ "Close the inlet→outlet chain: wear.damaged −25 materials/repair. Perfect (0 wrong) also infrastructure-fault −25. "
-				+ "Presentation only — appliedToKernel false."
+				+ "Desktop sidecar posts host minigame.pipe-patch repair tiers (spare-parts / metal) into the kernel when connected; "
+				+ "otherwise presentation bag / text only."
 			)
 		"power-balance":
 			return (
 				"Early generator mission for the small bunker — not full 100-pop management. "
 				+ "Green hits 0–3 none · 4–6 fuel 1 · 7–8 fuel 2. "
-				+ "Presentation only — appliedToKernel false."
+				+ "Desktop sidecar posts host minigame.power-balance fuel tiers into the kernel when connected; "
+				+ "otherwise presentation bag only."
+			)
+		"ruin-crawl":
+			return (
+				"Six ruin sites. Enter loot, skip hazards. Construction / metal / wood / medicine bands. "
+				+ "Desktop sidecar posts host minigame.ruin-crawl tiers into the kernel when connected; "
+				+ "otherwise presentation bag only."
+			)
+		"cache-crack":
+			return (
+				"Five dials (0–3). Match the published code for spare-parts / electronics / construction-material; top band may grant Gold. "
+				+ "Desktop sidecar posts host minigame.cache-crack tiers into the kernel when connected; "
+				+ "otherwise presentation bag only."
 			)
 		"raid-hold":
 			return (

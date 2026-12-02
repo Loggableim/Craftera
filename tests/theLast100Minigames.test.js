@@ -23,6 +23,10 @@ const {
   SCORE_INPUT_KEYS,
   SCAVENGE_TABLE,
   RAID_TABLE,
+  PIPE_PATCH_TABLE,
+  POWER_BALANCE_TABLE,
+  RUIN_CRAWL_TABLE,
+  CACHE_CRACK_TABLE,
   scoreInputsFromRun,
   applyMinigameResult,
 } = require('../games/the-last-100/host/minigames');
@@ -136,6 +140,82 @@ test('raid score credits spare-parts and ammunition', () => {
   assert.deepStrictEqual(top.rewards, { 'spare-parts': 2, ammunition: 2 });
   assert.strictEqual(top.resources['spare-parts'], 4);
   assert.strictEqual(top.resources.ammunition, 2);
+});
+
+test('pipe / power / ruin / cache host tables credit stocks', () => {
+  assert.strictEqual(PIPE_PATCH_TABLE.id, 'minigame.pipe-patch');
+  assert.strictEqual(POWER_BALANCE_TABLE.id, 'minigame.power-balance');
+  assert.strictEqual(RUIN_CRAWL_TABLE.id, 'minigame.ruin-crawl');
+  assert.strictEqual(CACHE_CRACK_TABLE.id, 'minigame.cache-crack');
+
+  const pipeFail = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: {},
+    result: { minigameId: 'minigame.pipe-patch', score: 0 },
+  });
+  assert.deepStrictEqual(pipeFail.rewards, {});
+
+  const pipeOk = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: {},
+    result: { minigameId: 'minigame.pipe-patch', score: 85 },
+  });
+  assert.deepStrictEqual(pipeOk.rewards, { 'spare-parts': 1, metal: 1 });
+
+  const pipePerfect = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: {},
+    result: { minigameId: 'minigame.pipe-patch', score: 100 },
+  });
+  assert.deepStrictEqual(pipePerfect.rewards, { 'spare-parts': 2, metal: 1 });
+
+  const powerLow = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: {},
+    result: { minigameId: 'minigame.power-balance', score: 2 },
+  });
+  assert.deepStrictEqual(powerLow.rewards, {});
+
+  const powerMid = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: {},
+    result: { minigameId: 'minigame.power-balance', score: 5 },
+  });
+  assert.deepStrictEqual(powerMid.rewards, { fuel: 1 });
+
+  const powerTop = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: { fuel: 1 },
+    result: { minigameId: 'minigame.power-balance', score: 8 },
+  });
+  assert.deepStrictEqual(powerTop.rewards, { fuel: 2 });
+  assert.strictEqual(powerTop.resources.fuel, 3);
+
+  const ruinMid = applyMinigameResult({
+    ledger: { gold: 0 },
+    resources: {},
+    result: { minigameId: 'minigame.ruin-crawl', score: 60 },
+  });
+  assert.deepStrictEqual(ruinMid.rewards, {
+    'construction-material': 1,
+    metal: 1,
+    wood: 1,
+  });
+
+  const cacheTop = applyMinigameResult({
+    ledger: { gold: 3 },
+    resources: {},
+    result: { minigameId: 'minigame.cache-crack', score: 90 },
+  });
+  assert.strictEqual(cacheTop.rewards.gold, 1);
+  assert.strictEqual(cacheTop.ledger.gold, 4);
+  assert.strictEqual(cacheTop.rewards['spare-parts'], 2);
+  assert.strictEqual(cacheTop.rewards.electronics, 2);
+  assert.strictEqual(cacheTop.rewards['construction-material'], 1);
+
+  expectCode(() => applyMinigameResult({
+    result: { minigameId: 'minigame.power-balance', score: 9 },
+  }), 'invalid-score');
 });
 
 test('leaderboard-safe rewards are excluded from scoreFromRun inputs', () => {

@@ -58,6 +58,10 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 { "type": "accept-crew", "templateId": "crew.shape.mixed" }
 { "type": "accept-crew", "templateId": "crew.shape.mixed", "residents": [{ "archetype": "expert" }, { "archetype": "generalist" }, { "archetype": "generalist" }, { "archetype": "generalist" }] }
 { "type": "minigame-reward", "result": { "minigameId": "minigame.scavenge", "score": 80 } }
+{ "type": "minigame-reward", "result": { "minigameId": "minigame.pipe-patch", "score": 85 } }
+{ "type": "minigame-reward", "result": { "minigameId": "minigame.power-balance", "score": 6 } }
+{ "type": "minigame-reward", "result": { "minigameId": "minigame.ruin-crawl", "score": 60 } }
+{ "type": "minigame-reward", "result": { "minigameId": "minigame.cache-crack", "score": 80 } }
 { "type": "minigame-reward", "result": { "minigameId": "minigame.raid", "score": 70 } }
 { "type": "expand-spend", "roomId": "room.storage" }
 { "type": "event-draw" }
@@ -72,13 +76,17 @@ Override in Godot with env `LAST100_SIDECAR_URL`.
 
 **Kernel authority (desktop):**
 - `minigame-reward` for host id `minigame.scavenge` produces stocks into the live kernel (`appliedToKernel: true`, chip deltas). Godot Scavenge Sweep posts this on finish when the sidecar is up.
+- `minigame-reward` for host id `minigame.pipe-patch` produces spare-parts / metal into the live kernel. Godot Pipe Patch posts this on finish when the sidecar is up.
+- `minigame-reward` for host id `minigame.power-balance` produces fuel into the live kernel (score 0–8 green hits). Godot Power Balance posts this on finish when the sidecar is up.
+- `minigame-reward` for host id `minigame.ruin-crawl` produces construction / metal / wood / medicine into the live kernel. Godot Ruin Crawl posts this on finish when the sidecar is up.
+- `minigame-reward` for host id `minigame.cache-crack` produces spare-parts / electronics / construction-material / Gold into the live kernel. Godot Cache Crack posts this on finish when the sidecar is up.
 - `minigame-reward` for host id `minigame.raid` produces spare-parts / ammunition into the live kernel (`appliedToKernel: true`). Godot Raid Hold posts this on finish when the sidecar is up.
 - `expand-spend` consumes bay build materials into the live kernel and appends `builtRooms` (`appliedToKernel: true`). Godot Expand posts this after a local bag spend.
 - `event-choose` resolves the incident journal and applies stock tags (gold/food/water/scrap/ammo spends) into the live kernel (`appliedToKernel: true`). Godot Incident posts this when connected.
-- `event-draw` / `event-advance-day` stay journal-only (`appliedToKernel` false). Pipe / Power / Ruin / Cache remain presentation-only.
+- `event-draw` / `event-advance-day` stay journal-only (`appliedToKernel` false). Loot inventory panel remains presentation-only.
 
 ## What they cannot do yet
 
-- Android / phone APK: no live kernel tick over the sidecar (scavenge / expand / incident / raid stay presentation bag only on device). Slice A marketing stance = scoped offline demo — see `docs/ANDROID_AUTHORITY.md`.
-- Pipe / Power / Ruin / Cache minigame rewards are not kernel-authoritative yet
+- Android / phone APK: no live kernel tick over the sidecar (all mini-game / expand / incident rewards stay presentation bag only on device). Slice A marketing stance = scoped offline demo — see `docs/ANDROID_AUTHORITY.md`.
+- Loot inventory panel is not kernel-authoritative yet
 - No 2x/5x, trade, refugees, tower defense, or finished economy loop

@@ -288,6 +288,71 @@ test('sidecar minigame-reward for raid produces spare-parts into the kernel', ()
   assert.match(demoState, /raid-hold.*HOST_RAID_ID|HOST_RAID_ID|minigame\.raid/);
 });
 
+test('sidecar minigame-reward for pipe/power/ruin/cache produces into the kernel', () => {
+  const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
+
+  const pipe = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.pipe-patch', score: 100 },
+  });
+  assert.strictEqual(pipe.command.detail.minigameId, 'minigame.pipe-patch');
+  assert.strictEqual(pipe.appliedToKernel, true);
+  assert.strictEqual(pipe.command.detail.rewards['spare-parts'], 2);
+  assert.strictEqual(pipe.command.detail.rewards.metal, 1);
+
+  const power = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.power-balance', score: 7 },
+  });
+  assert.strictEqual(power.command.detail.minigameId, 'minigame.power-balance');
+  assert.strictEqual(power.appliedToKernel, true);
+  assert.strictEqual(power.command.detail.rewards.fuel, 2);
+
+  const ruin = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.ruin-crawl', score: 55 },
+  });
+  assert.strictEqual(ruin.command.detail.minigameId, 'minigame.ruin-crawl');
+  assert.strictEqual(ruin.appliedToKernel, true);
+  assert.strictEqual(ruin.command.detail.rewards['construction-material'], 1);
+  assert.strictEqual(ruin.command.detail.rewards.metal, 1);
+  assert.strictEqual(ruin.command.detail.rewards.wood, 1);
+
+  const cache = session.command({
+    type: 'minigame-reward',
+    result: { minigameId: 'minigame.cache-crack', score: 80 },
+  });
+  assert.strictEqual(cache.command.detail.minigameId, 'minigame.cache-crack');
+  assert.strictEqual(cache.appliedToKernel, true);
+  assert.strictEqual(cache.command.detail.rewards['spare-parts'], 2);
+  assert.strictEqual(cache.command.detail.rewards.electronics, 2);
+  assert.strictEqual(cache.command.detail.rewards.gold, 1);
+
+  const demoState = fs.readFileSync(
+    path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'scavenge_demo_state.gd'),
+    'utf8',
+  );
+  assert.match(demoState, /HOST_PIPE_ID|minigame\.pipe-patch/);
+  assert.match(demoState, /HOST_POWER_ID|minigame\.power-balance/);
+  assert.match(demoState, /HOST_RUIN_ID|minigame\.ruin-crawl/);
+  assert.match(demoState, /HOST_CACHE_ID|minigame\.cache-crack/);
+
+  for (const name of [
+    'pipe_patch_play.gd',
+    'power_balance_play.gd',
+    'ruin_crawl_play.gd',
+    'cache_crack_play.gd',
+  ]) {
+    const play = fs.readFileSync(
+      path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', name),
+      'utf8',
+    );
+    assert.match(play, /apply_minigame_reward|_try_post_kernel_reward/);
+    assert.match(play, /Last100HostSidecarClient/);
+    assert.match(play, /mark_kernel_applied|last_applied_to_kernel/);
+  }
+});
+
 test('sidecar expand-spend consumes materials and marks builtRooms', () => {
   const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
   const before = session.snapshot();
