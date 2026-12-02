@@ -32,9 +32,22 @@ func _ready() -> void:
 		win.mode = Window.MODE_FULLSCREEN
 	_apply_compact_authority_label()
 	_apply_main_menu_brand_layout()
+	_apply_crew_builder_layout()
 	_wire_press_scale_buttons()
+	_enter_screen_audio()
 	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
+
+
+func _enter_screen_audio() -> void:
+	## Slice A beds: quiet menu hum / bunker factory loop. Respects Last100Audio mute.
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio == null:
+		return
+	if flow_screen == "main_menu" and audio.has_method("enter_main_menu"):
+		audio.call("enter_main_menu")
+	elif flow_screen == "bunker_cutaway" and audio.has_method("enter_bunker"):
+		audio.call("enter_bunker")
 
 
 func _wire_press_scale_buttons() -> void:
@@ -43,6 +56,8 @@ func _wire_press_scale_buttons() -> void:
 		"Screen/Brand/Nav/BackButton",
 		"Screen/Brand/Nav/IntroButton",
 		"Screen/Brand/Nav/NextButton",
+		"Screen/Center/Panel/Outer/Nav/BackButton",
+		"Screen/Center/Panel/Outer/Nav/NextButton",
 		"Bar/BackButton",
 		"Bar/NextButton",
 		"Bar/AttackButton",
@@ -61,6 +76,46 @@ func _wire_press_scale_buttons() -> void:
 func _on_viewport_size_changed() -> void:
 	_apply_compact_authority_label()
 	_apply_main_menu_brand_layout()
+	_apply_crew_builder_layout()
+
+
+func _apply_crew_builder_layout() -> void:
+	## Phone landscape: fit panel to viewport and keep Nav (Next — Bunker) pinned on-screen.
+	## Bewohner + Accept live in BodyScroll; Nav stays a sibling so it cannot scroll away.
+	if flow_screen != "crew_builder":
+		return
+	var panel := get_node_or_null("Screen/Center/Panel") as Control
+	var nav := get_node_or_null("Screen/Center/Panel/Outer/Nav") as Control
+	var scroll := get_node_or_null("Screen/Center/Panel/Outer/BodyScroll") as ScrollContainer
+	if panel == null:
+		return
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	if size.x <= 0.0 or size.y <= 0.0:
+		size = Vector2(1280.0, 720.0)
+	var phone := (
+		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+	)
+	if phone:
+		# Leave headroom so CenterContainer cannot clip Nav off the bottom edge.
+		panel.custom_minimum_size = Vector2(minf(760.0, size.x - 32.0), maxf(360.0, size.y - 88.0))
+		if scroll:
+			scroll.custom_minimum_size = Vector2(0, 160)
+		if nav:
+			nav.custom_minimum_size = Vector2(0, 64)
+			nav.visible = true
+			nav.z_index = maxi(nav.z_index, 4)
+			for child in nav.get_children():
+				if child is BaseButton:
+					(child as BaseButton).visible = true
+					(child as BaseButton).custom_minimum_size = Vector2(48, 64)
+	else:
+		panel.custom_minimum_size = Vector2(600.0, 480.0)
+		if scroll:
+			scroll.custom_minimum_size = Vector2(0, 220)
+		if nav:
+			nav.custom_minimum_size = Vector2.ZERO
 
 
 func _apply_compact_authority_label() -> void:
@@ -152,6 +207,9 @@ func go_back() -> void:
 
 
 func _change(next_scene: String) -> void:
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("ui_click"):
+		audio.call("ui_click")
 	var tree := get_tree()
 	if tree == null:
 		return

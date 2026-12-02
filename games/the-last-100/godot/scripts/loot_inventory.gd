@@ -45,6 +45,9 @@ func _ready() -> void:
 	_disable_auto_translate()
 	Last100RunState.ensure_loaded()
 	Last100RunState.ensure_sample_inventory()
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "inventory.open")
 	if title_label:
 		title_label.text = "Loot inventory"
 	if honesty_label:
@@ -52,7 +55,7 @@ func _ready() -> void:
 	if close_button:
 		close_button.text = CLOSE_LABEL
 		close_button.tooltip_text = CLOSE_TIP
-		close_button.custom_minimum_size = Last100ThemeTokens.TOUCH_MIN_SIZE
+		close_button.custom_minimum_size = Last100ThemeTokens.TOUCH_ACTION_SIZE
 		if not close_button.pressed.is_connected(_on_close_pressed):
 			close_button.pressed.connect(_on_close_pressed)
 		Last100PresentationJuice.attach_press_scale(close_button)
@@ -77,13 +80,20 @@ func _on_viewport_resized() -> void:
 	var viewport := get_viewport()
 	if viewport == null:
 		return
-	var width: float = viewport.get_visible_rect().size.x
-	if width >= 1100.0:
-		item_grid.columns = 3
-	elif width >= 720.0:
-		item_grid.columns = 2
+	var size: Vector2 = viewport.get_visible_rect().size
+	var width: float = size.x
+	var phone := (
+		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+	)
+	if phone or width < 1100.0:
+		item_grid.columns = 2 if width >= 720.0 else 1
 	else:
-		item_grid.columns = 1
+		item_grid.columns = 3
+	if close_button:
+		## Tall Close bar so calibrated ~1196,926 taps do not miss on landscape phones.
+		close_button.custom_minimum_size = Vector2(48, 64) if phone else Last100ThemeTokens.TOUCH_ACTION_SIZE
 
 
 func _build_filter_chips() -> void:
@@ -285,6 +295,10 @@ func _load_sprite(conditioned: String, base: String) -> Texture2D:
 
 
 func _on_close_pressed() -> void:
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "inventory.close")
+
 	var tree := get_tree()
 	if tree == null:
 		return

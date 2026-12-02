@@ -36,7 +36,12 @@ func _apply_room_fire_fx() -> void:
 	## Smoke/flame juice when Last100RunState reports a burning device bay.
 	Last100RunState.ensure_loaded()
 	Last100RunState.ensure_room_devices()
-	Last100BunkerProps.attach_room_fire(self, Last100RunState.burning_room_ids())
+	var burning: Array = Last100RunState.burning_room_ids()
+	Last100BunkerProps.attach_room_fire(self, burning)
+	## Fire-maintenance hook: loop alarm while any bay burns (stub-silent if asset missing).
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("set_fire_alarm"):
+		audio.call("set_fire_alarm", not burning.is_empty())
 
 
 ## Called on bunker _ready and after Expand / Inventory / Raid / Incident returns (full reload).
@@ -46,6 +51,12 @@ func refresh_from_run_state() -> void:
 	# HostReportStub children finish _ready first; defer so merge lands on the live HUD.
 	call_deferred("_merge_run_state_hud_summary")
 	call_deferred("_apply_room_fire_fx")
+	call_deferred("_apply_sealed_inhabitants")
+
+
+func _apply_sealed_inhabitants() -> void:
+	## ColorRect strip + dormitory stand-ins from sealed Last100RunState.crewRoster.
+	Last100BunkerInhabitants.apply(self)
 
 
 func _apply_run_state_bay_progress() -> void:

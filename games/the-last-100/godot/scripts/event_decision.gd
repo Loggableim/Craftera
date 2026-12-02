@@ -99,6 +99,15 @@ func apply_event(payload: Dictionary) -> void:
 	_event = _normalize_event(payload)
 	_refresh_copy()
 	_rebuild_choices()
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		var event_id: String = str(_event.get("eventId", _event.get("id", "")))
+		if event_id.find("fire") >= 0 or bool(_event.get("isFire", false)):
+			audio.call("play", "incident.alert")
+			if audio.has_method("set_fire_alarm"):
+				audio.call("set_fire_alarm", true)
+		else:
+			audio.call("play", "incident.alert")
 	if consequence_label:
 		consequence_label.visible = false
 		consequence_label.text = ""

@@ -410,6 +410,9 @@ func _on_build_pressed(room_id: String) -> void:
 		Last100PresentationJuice.play_reward_sting(self, status_label, {
 			"rewards": [{"kind": "resource", "resource": "construction-material", "amount": 1}],
 		})
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "expand.build")
 	_refresh()
 	_try_post_expand_spend(room_id)
 

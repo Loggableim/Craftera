@@ -42,6 +42,7 @@ static func _on_press_down(button: BaseButton, press_scale: float) -> void:
 	if button == null:
 		return
 	button.pivot_offset = button.size * 0.5
+	_audio_ui_click()
 	var tween: Tween = button.create_tween()
 	tween.tween_property(button, "scale", Vector2(press_scale, press_scale), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -79,6 +80,7 @@ const LOOT_ICON_CANDIDATES := [
 static func play_reward_sting(host: Node, reward_label: CanvasItem = null, result: Dictionary = {}) -> void:
 	if host == null:
 		return
+	_audio_reward()
 	var mats_line: String = _mats_label(result)
 	var streak: int = Last100PresentationGoals.streak()
 	var target: CanvasItem = reward_label if reward_label != null else (host as CanvasItem)
@@ -252,6 +254,7 @@ static func play_feedback_flash(host: Node, flash_rect: ColorRect, kind: String)
 	var peak: float = tint.a
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash_rect.color = Color(tint.r, tint.g, tint.b, 0.0)
+	_audio_feedback(kind)
 	var prior: Variant = flash_rect.get_meta("last100_flash_tween", null)
 	if prior is Tween and (prior as Tween).is_valid():
 		(prior as Tween).kill()
@@ -308,6 +311,33 @@ static func clear_suggested_buttons(buttons: Array) -> void:
 	for item in buttons:
 		if item is BaseButton:
 			mark_suggested_button(item as BaseButton, false, false)
+
+
+static func _audio_ui_click() -> void:
+	var audio: Node = _audio_node()
+	if audio and audio.has_method("ui_click"):
+		audio.call("ui_click")
+
+
+static func _audio_reward() -> void:
+	var audio: Node = _audio_node()
+	if audio and audio.has_method("reward"):
+		audio.call("reward")
+	elif audio and audio.has_method("play"):
+		audio.call("play", "loot.reward")
+
+
+static func _audio_feedback(kind: String) -> void:
+	var audio: Node = _audio_node()
+	if audio and audio.has_method("feedback"):
+		audio.call("feedback", kind)
+
+
+static func _audio_node() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return null
+	return tree.root.get_node_or_null("Last100Audio")
 
 
 static func _mats_label(result: Dictionary) -> String:

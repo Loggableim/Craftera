@@ -10,3 +10,9 @@ build/
 device-captures/*.png
 device-captures/*.jpg
 device-captures/*.import
+# Audio download/extract scratch (curated ship files live under assets/audio/*).
+assets/audio/_extract/
+assets/_audio_tmp/
+# Audio loot scratch (full packs); ship only curated files under assets/audio/
+assets/_audio_tmp/
+assets/audio/_extract/

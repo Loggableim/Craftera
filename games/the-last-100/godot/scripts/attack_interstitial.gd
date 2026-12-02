@@ -111,3 +111,8 @@ func play_attack() -> void:
 		video.visible = false
 	if still:
 		still.visible = true
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "attack.stinger")
+	if audio and audio.has_method("set_fire_alarm"):
+		audio.call("set_fire_alarm", false)

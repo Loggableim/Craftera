@@ -35,12 +35,20 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `sprites/characters/rgsdev-square` | CC0 1.0 | No (welcome) | https://opengameart.org/content/hand-drawn-square-characters-animated-8-directions-top-down-free-cc0 | Yes | Author: rgsdev. Hero + Base Character (128×128, 8 directions) |
 | `sprites/characters/tbbk-hero-swordsman` | CC0 1.0 Universal (public domain dedication) | No (welcome) | https://opengameart.org/content/hero-swordsman | Yes | Author: tbbk. Full free zip (idle, run, jump, attack, slide, hurt/die sheets), filenames normalized to `hero_swordsman_*.png` |
 | `sprites/effects/cs5475-free-pixel-effects` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/cs5475/free-pixel-effects/ | Yes | Author: cs5475. 30 one-shot pixel VFX sheets (PNG+JSON+SpriteFrames). Presentation mirrors hit/gold subset under `games/the-last-100/godot/assets/effects/cs5475/`. Paid itch packs are NOT CC0 — not vendored. |
+| `sprites/effects/cs5475-free-pixel-loops` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/cs5475/free-pixel-loops/ | Yes | Author: cs5475. 20 looping flame/smoke/aura sheets (PNG+JSON+SpriteFrames). Store AI flag = procedural code assist only. Paid battle packs NOT CC0. |
+| `shaders/cashew-universal-transition` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/cashew-olddew/universal-transition-shader/ | Yes | Author: Cashew OldDew. Single CanvasItem `transition.gdshader` (Godot 4.4+). |
+| `shaders/fcidade-pixel-planet` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/fcidade/pixel-planet-godot-shader/ | Yes | Author: Francisco Cidade. Procedural pixel planet shader only (+ LICENSE/README); demo scenes omitted. Godot 4.6+. |
 | `sprites/effects/kenney-particles` | CC0 1.0 | No (welcome) | https://opengameart.org/content/particle-pack-80-sprites | Yes | Author: Kenney (www.kenney.nl). Curated smoke / spark / fire / flame / star / circle / slash / trace subset (full pack ~9.5 MB not vendored) |
 | `sprites/effects/kenney-particles-last100` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney. Curated spark/smoke/flash subset for The Last 100 presentation juice (Particle Pack / Smoke Particle Assets OGA mirrors). |
 | `sprites/effects/kenney-smoke-flash` | CC0 1.0 | No (welcome) | (see SOURCE.md) | Yes | Author: Kenney (www.kenney.nl). Sparse blackSmoke + flash frames + a few top-down tank smoke colors (full smoke pack ~13 MB not vendored) |
 | `sprites/kenney/impact-sounds` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/impact-sounds | Yes | Author: Kenney (www.kenney.nl). Metadata only — audio omitted to keep the shared library small. Fetch from kenney.nl if needed. |
+| `audio/kenney-interface-sounds` | CC0 1.0 | No (welcome) | https://opengameart.org/content/interface-sounds | Yes | Author: Kenney. Index row for The Last 100 curated UI/loot/expand OGGs under `games/the-last-100/godot/assets/audio/` (not fully vendored here). |
+| `audio/oga-yd-factory-ambiance` | CC0 1.0 | No (welcome) | https://opengameart.org/content/factory-ambiance | Yes | Author: yd. Bunker bed `bunker_factory.ogg` in Last 100 presentation audio. |
+| `audio/oga-rubberduck-sfx-loops` | CC0 1.0 | No (welcome) | https://opengameart.org/content/30-cc0-sfx-loops | Yes | Author: rubberduck. Curated machine hum + fire alarm loops for Last 100. |
+| `audio/oga-starninjas-impacts` | CC0 1.0 | No (welcome) | https://opengameart.org/content/10-impactshield-blocks | Yes | Author: StarNinjas. Curated combat hit OGGs for Last 100 attack/raid feedback. |
+| `audio/oga-bonzille-alarm` | CC0 1.0 | No (welcome) | https://opengameart.org/content/alarm-sound-effect | Yes | Author: bonzille. Incident/fire oneshot WAV for Last 100. |
 | `audio/kenney-ui-audio` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/ui-audio (AssetLib https://godotengine.org/asset-library/asset/796) | Yes | Author: Kenney. Curated 15 WAV UI clicks/rollovers/switches for `runtime/audio` / `CrafteraAudio.play_ui`. Full 50-file pack not vendored. |
-| `../audio/samples` (Kenney UI Audio deferred) | CC0 1.0 (when vendored) | No (welcome) | https://kenney.nl/assets/ui-audio | Yes (when vendored) | **Scaffold only** — no WAV/OGG this pass (download failed). Engine facade: `runtime/audio/`. Game audio sibling owns title SFX packs. |
+| `../audio/samples` (Kenney UI Audio / engine facade) | CC0 1.0 | No (welcome) | https://kenney.nl/assets/ui-audio | Yes | Engine facade under `runtime/audio/` (`CrafteraAudio`). Last 100 ships curated CC0 under `games/the-last-100/godot/assets/audio/` and redirects to facade when present. |
 | `sprites/kenney/input-prompts` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/input-prompts | Yes | Author: Kenney (www.kenney.nl). Curated PNG subset: Keyboard & Mouse, Xbox Series, Generic, Touch, Flairs (Default+Double). OGA mirror excludes PlayStation g... |
 | `sprites/kenney/prototype-textures` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/prototype-textures | Yes | Author: Kenney (www.kenney.nl). All PNG prototype textures (81 files). Vector sources omitted. |
 | `sprites/kenney/ui-pack` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/ui-pack | Yes | Author: Kenney (www.kenney.nl). PNG sprites only (871 files). Vector/Font/Sounds omitted. |
@@ -109,6 +117,9 @@ Non-CC0 packs (mandatory attribution, no-redistribute, NC, ND, etc.) must live u
 | `sprites/ui/dumivid-mechanized-magic/` | Mechanized HUD frames/icons (GAS CC0) |
 | `sprites/ui/softwave-spaceworm/` | Retro terminal-style Godot GUI theme (GAS CC0) |
 | `sprites/effects/cs5475-free-pixel-effects/` | Pixel explosion / spark VFX sheets (GAS CC0); presentation mirrors a tiny hit/gold subset under `games/the-last-100/godot/assets/effects/cs5475/` |
+| `sprites/effects/cs5475-free-pixel-loops/` | Looping fire / smoke / aura sheets (GAS CC0) for bunker device juice |
+| `shaders/cashew-universal-transition/` | CC0 scene transition shader (engine) |
+| `shaders/fcidade-pixel-planet/` | CC0 procedural planet shader (space spin-off / menus) |
 
 Atomic Realm FREE stays under `sprites/restricted/` only — **not** for shipping The Last 100.
 
@@ -126,4 +137,5 @@ Presentation exclude-from-ship list + export notes: `games/the-last-100/godot/as
 - UAL / GAS CC0 packs: ship-safe when curated into the game tree.
 - FrameGauge / CrabbyConsole / Phantom Console: **not vendored** — see `tools/*-NOTE.md` (MIT / skip / adopt-dev-only).
 - AI cinematic videos + unclear mood plates: **exclude** (on disk; Slice A **unhooked** to solid panels / CC0 materials — see SHIP_EXCLUDE).
+- Slice A presentation audio (`games/the-last-100/godot/assets/audio/`): **CC0 curated** — see `audio/*` rows above + game `assets/audio/SOURCE.md`.
 
