@@ -20,3 +20,5 @@ What one mixed-crew run proves:
 `crew.shape.expert-heavy` and `crew.shape.generalist-heavy` are accepted by the crew rules. The full lesson path needs an expert teacher and a non-expert learner, so those two templates are not forced through teaching.
 
 Tests: `tests/theLast100Scenario.test.js`.
+
+Slice B smoke (not complete, not kernel-bound) lives in `slice-b/`: `runSliceBSmoke()`, `tests/theLast100SliceBSmoke.test.js`.
