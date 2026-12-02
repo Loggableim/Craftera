@@ -31,6 +31,7 @@ func _ready() -> void:
 	if win:
 		win.mode = Window.MODE_FULLSCREEN
 	_apply_compact_authority_label()
+	_apply_main_menu_brand_layout()
 	_wire_press_scale_buttons()
 	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -59,6 +60,7 @@ func _wire_press_scale_buttons() -> void:
 
 func _on_viewport_size_changed() -> void:
 	_apply_compact_authority_label()
+	_apply_main_menu_brand_layout()
 
 
 func _apply_compact_authority_label() -> void:
@@ -75,6 +77,39 @@ func _apply_compact_authority_label() -> void:
 	else:
 		authority.text = AUTHORITY_FULL
 		authority.tooltip_text = AUTHORITY_FULL
+
+
+func _apply_main_menu_brand_layout() -> void:
+	# Keep the brand logo hero-sized on tablet/desktop; tighten for phone landscape.
+	if flow_screen != "main_menu":
+		return
+	var brand := get_node_or_null("Screen/Brand") as Control
+	var logo := get_node_or_null("Screen/Brand/Logo") as TextureRect
+	var wash := get_node_or_null("Screen/BottomWash") as Control
+	var body := get_node_or_null("Screen/Brand/Body") as Label
+	if brand == null or logo == null:
+		return
+	var profile := Last100ThemeTokens.layout_profile(get_viewport().get_visible_rect().size)
+	if profile == "phone_landscape" or profile == "portrait_unsupported":
+		brand.offset_left = 24.0
+		brand.offset_right = -24.0
+		brand.offset_top = -250.0
+		brand.offset_bottom = -16.0
+		logo.custom_minimum_size = Vector2(340, 74)
+		if wash:
+			wash.offset_top = -280.0
+		if body:
+			body.visible = false
+	else:
+		brand.offset_left = 40.0
+		brand.offset_right = -40.0
+		brand.offset_top = -320.0
+		brand.offset_bottom = -24.0
+		logo.custom_minimum_size = Vector2(560, 122)
+		if wash:
+			wash.offset_top = -360.0
+		if body:
+			body.visible = true
 
 
 func go_next() -> void:

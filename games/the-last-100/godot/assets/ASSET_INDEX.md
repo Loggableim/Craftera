@@ -42,6 +42,12 @@ Content insets: panel 12/8/12/8, buttons 16/12/16/12, chips 8 on each side, aler
 
 A NinePatchRect can use the same textures. Set `patch_margin_*` to the margins above.
 
+## Brand
+
+| File | Use |
+| --- | --- |
+| `ui/brand/logo_the_last_100.png` | Main menu hero wordmark + hatch seal (`scenes/main_menu.tscn` `Screen/Brand/Logo`). Original / CC0 — see `ui/brand/SOURCE.md`. |
+
 ## Icons
 
 24×24 SVG unless noted. Theme keys are `Last100/icons/<name>`. Token paths live in `Last100ThemeTokens.ICONS`.
