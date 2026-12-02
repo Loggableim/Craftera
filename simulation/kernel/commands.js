@@ -66,6 +66,25 @@ const {
   breakLink,
   repairLink,
 } = require('./plant');
+const {
+  foundFaction,
+  enlist,
+  dismiss,
+  collect,
+  disburse,
+  defineTrust,
+  openTrust,
+  changeTrust,
+  closeTrust,
+  proposeDeal,
+  settleDeal,
+  withdrawDeal,
+  revealDeal,
+  recordArrival,
+  admitArrival,
+  denyArrival,
+  revealArrival,
+} = require('./exchange');
 
 /**
  * Generic commands. They carry no scenario rules. Resource, need, and health
@@ -610,8 +629,178 @@ function applyRepairLink(state, payload, index) {
   return repairLink(state, payload.network, payload.from, payload.to);
 }
 
+function trustSpec(payload, index) {
+  const names = ['trustName', 'trustFrom', 'trustTo', 'deliverStep', 'withholdStep'];
+  let count = 0;
+  for (let i = 0; i < names.length; i += 1) {
+    if (Object.hasOwn(payload, names[i])) count += 1;
+  }
+  if (count === 0) return null;
+  if (count !== names.length) {
+    fail('invalid-payload', `commands[${index}].payload trust fields must be set together`);
+  }
+  assertToken(payload.trustName, index, 'trustName');
+  assertEntityId(payload.trustFrom, index, 'trustFrom');
+  assertEntityId(payload.trustTo, index, 'trustTo');
+  return {
+    name: payload.trustName,
+    from: payload.trustFrom,
+    to: payload.trustTo,
+    deliverStep: payload.deliverStep,
+    withholdStep: payload.withholdStep,
+  };
+}
+
+function feeArgs(payload, index) {
+  const hasResource = Object.hasOwn(payload, 'resource');
+  const hasAmount = Object.hasOwn(payload, 'amount');
+  if (hasResource !== hasAmount) {
+    fail('invalid-payload', `commands[${index}].payload resource and amount must be set together`);
+  }
+  if (!hasResource) return { resource: null, amount: null };
+  assertToken(payload.resource, index, 'resource');
+  return { resource: payload.resource, amount: payload.amount };
+}
+
+function applyFoundFaction(state, payload, index) {
+  assertKeys(payload, ['id', 'treasury', 'capacity'], [], index);
+  assertEntityId(payload.id, index);
+  assertEntityId(payload.treasury, index, 'treasury');
+  return foundFaction(state, payload.id, payload.treasury, payload.capacity);
+}
+
+function applyEnlist(state, payload, index) {
+  assertKeys(payload, ['faction', 'id'], ['resource', 'amount'], index);
+  assertEntityId(payload.faction, index, 'faction');
+  assertEntityId(payload.id, index);
+  const fee = feeArgs(payload, index);
+  return enlist(state, payload.faction, payload.id, fee.resource, fee.amount);
+}
+
+function applyDismiss(state, payload, index) {
+  assertKeys(payload, ['faction', 'id'], [], index);
+  assertEntityId(payload.faction, index, 'faction');
+  assertEntityId(payload.id, index);
+  return dismiss(state, payload.faction, payload.id);
+}
+
+function applyCollect(state, payload, index) {
+  assertKeys(payload, ['faction', 'id', 'resource', 'amount'], [], index);
+  assertEntityId(payload.faction, index, 'faction');
+  assertEntityId(payload.id, index);
+  assertToken(payload.resource, index, 'resource');
+  return collect(state, payload.faction, payload.id, payload.resource, payload.amount);
+}
+
+function applyDisburse(state, payload, index) {
+  assertKeys(payload, ['faction', 'id', 'resource', 'amount'], [], index);
+  assertEntityId(payload.faction, index, 'faction');
+  assertEntityId(payload.id, index);
+  assertToken(payload.resource, index, 'resource');
+  return disburse(state, payload.faction, payload.id, payload.resource, payload.amount);
+}
+
+function applyDefineTrust(state, payload, index) {
+  assertKeys(payload, ['name', 'min', 'max'], [], index);
+  assertToken(payload.name, index, 'name');
+  return defineTrust(state, payload.name, payload.min, payload.max);
+}
+
+function applyOpenTrust(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'name', 'value'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.name, index, 'name');
+  return openTrust(state, payload.from, payload.to, payload.name, payload.value);
+}
+
+function applyChangeTrust(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'name', 'delta'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.name, index, 'name');
+  return changeTrust(state, payload.from, payload.to, payload.name, payload.delta);
+}
+
+function applyCloseTrust(state, payload, index) {
+  assertKeys(payload, ['from', 'to', 'name'], [], index);
+  assertEntityId(payload.from, index, 'from');
+  assertEntityId(payload.to, index, 'to');
+  assertToken(payload.name, index, 'name');
+  return closeTrust(state, payload.from, payload.to, payload.name);
+}
+
+function applyProposeDeal(state, payload, index) {
+  assertKeys(payload, [
+    'payer', 'seller', 'payStock', 'deliverStock', 'pay', 'deliver', 'intention', 'delivers',
+  ], ['trustName', 'trustFrom', 'trustTo', 'deliverStep', 'withholdStep'], index);
+  assertEntityId(payload.payer, index, 'payer');
+  assertEntityId(payload.seller, index, 'seller');
+  assertEntityId(payload.payStock, index, 'payStock');
+  assertEntityId(payload.deliverStock, index, 'deliverStock');
+  assertToken(payload.intention, index, 'intention');
+  return proposeDeal(
+    state,
+    payload.payer,
+    payload.seller,
+    payload.payStock,
+    payload.deliverStock,
+    payload.pay,
+    payload.deliver,
+    payload.intention,
+    payload.delivers,
+    trustSpec(payload, index),
+  );
+}
+
+function applySettleDeal(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return settleDeal(state, payload.id);
+}
+
+function applyWithdrawDeal(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return withdrawDeal(state, payload.id);
+}
+
+function applyRevealDeal(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return revealDeal(state, payload.id);
+}
+
+function applyRecordArrival(state, payload, index) {
+  assertKeys(payload, ['id', 'gate', 'face', 'intention'], [], index);
+  assertEntityId(payload.id, index);
+  assertEntityId(payload.gate, index, 'gate');
+  assertToken(payload.face, index, 'face');
+  assertToken(payload.intention, index, 'intention');
+  return recordArrival(state, payload.id, payload.gate, payload.face, payload.intention);
+}
+
+function applyAdmit(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return admitArrival(state, payload.id);
+}
+
+function applyDeny(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return denyArrival(state, payload.id);
+}
+
+function applyRevealArrival(state, payload, index) {
+  assertKeys(payload, ['id'], [], index);
+  assertEntityId(payload.id, index);
+  return revealArrival(state, payload.id);
+}
+
 const HANDLERS = {
   advance: applyAdvance,
+  admit: applyAdmit,
   age: applyAge,
   appoint: applyAppoint,
   'begin-life': applyBeginLife,
@@ -619,10 +808,13 @@ const HANDLERS = {
   'change-health': applyChangeHealth,
   'change-need': applyChangeNeed,
   'change-relation': applyChangeRelation,
+  'change-trust': applyChangeTrust,
   'close-health': applyCloseHealth,
   'close-inventory': applyCloseInventory,
   'close-need': applyCloseNeed,
   'close-relation': applyCloseRelation,
+  'close-trust': applyCloseTrust,
+  collect: applyCollect,
   connect: applyConnect,
   consume: applyConsume,
   'create-entity': applyCreateEntity,
@@ -634,11 +826,17 @@ const HANDLERS = {
   'define-resource': applyDefineResource,
   'define-role': applyDefineRole,
   'define-skill': applyDefineSkill,
+  'define-trust': applyDefineTrust,
+  deny: applyDeny,
+  disburse: applyDisburse,
+  dismiss: applyDismiss,
   'destroy-record': applyDestroyRecord,
   'draw-random': applyDrawRandom,
   'end-life': applyEndLife,
+  enlist: applyEnlist,
   'finish-structure': applyFinishStructure,
   'forget-proficiency': applyForgetProficiency,
+  'found-faction': applyFoundFaction,
   'give-birth': applyGiveBirth,
   'grant-access': applyGrantAccess,
   'grant-proficiency': applyGrantProficiency,
@@ -651,16 +849,22 @@ const HANDLERS = {
   'open-post': applyOpenPost,
   'open-relation': applyOpenRelation,
   'open-structure': applyOpenStructure,
+  'open-trust': applyOpenTrust,
   perform: applyPerform,
   produce: applyProduce,
+  'propose-deal': applyProposeDeal,
+  'record-arrival': applyRecordArrival,
   'remove-component': applyRemoveComponent,
   'remove-entity': applyRemoveEntity,
   'repair-link': applyRepairLink,
+  'reveal-arrival': applyRevealArrival,
+  'reveal-deal': applyRevealDeal,
   'revoke-access': applyRevokeAccess,
   'run-structure': applyRunStructure,
   seat: applySeat,
   'set-component': applySetComponent,
   'set-output': applySetOutput,
+  'settle-deal': applySettleDeal,
   'start-structure': applyStartStructure,
   'study-record': applyStudyRecord,
   succeed: applySucceed,
@@ -669,6 +873,7 @@ const HANDLERS = {
   transfer: applyTransfer,
   'unlock-post': applyUnlockPost,
   unseat: applyUnseat,
+  'withdraw-deal': applyWithdrawDeal,
   'work-structure': applyWorkStructure,
 };
 

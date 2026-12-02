@@ -16,6 +16,8 @@
  * A role passes only from a dead holder to a living descendant.
  * Structures, posts, and utility links change only through their commands.
  * A broken link does not invent another path.
+ * Factions, trust, deals, and arrivals change only through their commands.
+ * A hidden intention stays out of the journal until a reveal command.
  * A save is a versioned document. The kernel does not write files.
  * Scenario rules and presentation stay outside.
  *

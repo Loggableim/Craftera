@@ -3,6 +3,7 @@
 const { fail } = require('./errors');
 const { assertEntityClear } = require('./accounts');
 const { entityInPlant } = require('./plant');
+const { entityInExchange } = require('./exchange');
 const { cloneCanonical } = require('./canonical');
 const { formatEntityId } = require('./ids');
 const { appendEvent } = require('./journal');
@@ -51,6 +52,9 @@ function removeEntity(state, id) {
   }
   if (entityInPlant(state, id)) {
     fail('entity-in-plant', `entity ${id} is part of a structure or network`);
+  }
+  if (entityInExchange(state, id)) {
+    fail('entity-in-exchange', `entity ${id} is part of a faction, deal, or arrival`);
   }
   assertEntityClear(state, id);
   const entities = copyEntities(state.entities);

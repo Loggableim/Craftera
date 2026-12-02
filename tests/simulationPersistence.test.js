@@ -37,14 +37,14 @@ const SECOND = [
 
 test('a save document is versioned canonical JSON and does not alias the kernel', () => {
   assert.strictEqual(SAVE_FORMAT, 1);
-  assert.strictEqual(SCHEMA_VERSION, 6);
+  assert.strictEqual(SCHEMA_VERSION, 7);
   const kernel = createKernel({ seed: 'alpha' });
   kernel.apply(FIRST);
   const saved = kernel.save();
   assert.deepStrictEqual(Object.keys(saved).sort(), ['format', 'schemaVersion', 'state', 'stateHash']);
   assert.strictEqual(saved.format, 1);
-  assert.strictEqual(saved.schemaVersion, 6);
-  assert.strictEqual(saved.state.schemaVersion, 6);
+  assert.strictEqual(saved.schemaVersion, 7);
+  assert.strictEqual(saved.state.schemaVersion, 7);
   assert.strictEqual(saved.stateHash, kernel.stateHash());
   assert.strictEqual(saved.state.tick, 0);
   assert.strictEqual(saved.state.journal.length, 2);
@@ -107,7 +107,7 @@ test('save and replay reject other formats and schemas', () => {
   expectCode(() => loadKernel(older), 'unsupported-schema');
 
   const newer = kernel.save();
-  newer.schemaVersion = 7;
+  newer.schemaVersion = 8;
   expectCode(() => loadKernel(newer), 'unsupported-schema');
 
   const oldFormat = kernel.save();

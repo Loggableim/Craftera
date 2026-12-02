@@ -18,6 +18,7 @@ const SAVE_FIELDS = Object.freeze(['format', 'schemaVersion', 'state', 'stateHas
 const REPLAY_FIELDS = Object.freeze(['batches', 'format', 'schemaVersion', 'seed']);
 const OBJECT_FIELDS = Object.freeze([
   'entities',
+  'exchange',
   'health',
   'inventories',
   'lives',
