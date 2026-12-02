@@ -4,10 +4,9 @@
  * Maps a Slice A host run report onto presentation dictionaries.
  * Not a playable game and not a Godot session.
  *
- * The Slice A host exports gold, crew member lines, and infrastructure.graph.
- * Food, water, oxygen, and power are not simulated, so those stocks stay
- * absent unless report.resources carries them. A graph or founding evaluate
- * is projected only when the report actually carries one.
+ * The Slice A host exports gold, crew member lines, infrastructure.graph, and
+ * food, water, oxygen, and power when those stocks were produced and consumed.
+ * Stocks stay absent, and the HUD keeps a dash, when report.resources omits them.
  */
 
 const { projectCrewSnapshot } = require('./crewSnapshot');

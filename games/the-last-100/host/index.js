@@ -40,6 +40,9 @@ const KERNEL_SKILL = 'electrical';
 const FOUNDER_AGE = 25;
 const FOUNDER_LIFESPAN = 90;
 const LESSON_TICKS = 1;
+// DESIGN_GRILL: a few days of food and water at tick 0. Needs resolve once
+// per day (24 ticks). Not a tuned balance figure.
+const TICK0_SUPPLY_DAYS = 3;
 const EXPERT_LEVEL = 85;
 const NOVICE_LEVEL = 10;
 
@@ -107,6 +110,32 @@ function overlayGraph(graph) {
   };
 }
 
+function scaleSupply(base, multiplier) {
+  const scaled = Math.floor(base * multiplier);
+  if (!Number.isSafeInteger(scaled) || scaled < 1) {
+    fail('supply-scale', 'scaled supply must be a positive integer');
+  }
+  return scaled;
+}
+
+function startingSupplies(crewSize, pressure) {
+  const stock = pressure.resourceStockMultiplier;
+  return {
+    food: scaleSupply(TICK0_SUPPLY_DAYS * crewSize, stock),
+    water: scaleSupply(TICK0_SUPPLY_DAYS * crewSize, stock),
+    oxygen: scaleSupply(TICK0_SUPPLY_DAYS * crewSize, stock),
+    power: scaleSupply(TICK0_SUPPLY_DAYS * time.ticksPerDay, stock),
+  };
+}
+
+function dailyDrain(elapsedTicks, crewSize, drainMultiplier) {
+  const days = Math.floor(elapsedTicks / time.ticksPerDay);
+  if (days < 1) return 0;
+  const scaled = Math.floor(days * crewSize * drainMultiplier);
+  if (!Number.isSafeInteger(scaled) || scaled < 1) return 0;
+  return scaled;
+}
+
 function applyBatch(kernel, batches, commands) {
   kernel.apply(commands);
   batches.push(commands.map((command) => ({
@@ -172,6 +201,9 @@ function runSliceAScenario(options) {
   run = progressionRules.setDifficulty(run, difficultyId);
   const { unlockedRoomIds, unlockedSystems } = splitUnlocks(run.unlockedIds);
 
+  const pressure = progressionRules.startingPressure(run);
+  const suppliesAtTick0 = startingSupplies(crew.size, pressure);
+
   const goldRules = createGoldRules({ resources, recipes });
   let ledger = goldRules.createLedger();
   const startingGold = goldRules.balance(ledger);
@@ -189,7 +221,13 @@ function runSliceAScenario(options) {
   const kernel = createKernel({ seed });
   const batches = [];
 
-  const defineResources = [{ type: 'define-resource', payload: { name: 'gold', unit: 'count' } }];
+  const defineResources = [
+    { type: 'define-resource', payload: { name: 'gold', unit: 'count' } },
+    { type: 'define-resource', payload: { name: 'food', unit: 'count' } },
+    { type: 'define-resource', payload: { name: 'water', unit: 'count' } },
+    { type: 'define-resource', payload: { name: 'oxygen', unit: 'count' } },
+    { type: 'define-resource', payload: { name: 'power', unit: 'count' } },
+  ];
   for (let i = 0; i < materialIds.length; i += 1) {
     defineResources.push({
       type: 'define-resource',
@@ -202,6 +240,10 @@ function runSliceAScenario(options) {
     { type: 'open-inventory', payload: { id: 'e1' } },
     { type: 'set-component', payload: { id: 'e1', name: 'role', value: 'stock' } },
     { type: 'produce', payload: { id: 'e1', resource: 'gold', amount: startingGold } },
+    { type: 'produce', payload: { id: 'e1', resource: 'food', amount: suppliesAtTick0.food } },
+    { type: 'produce', payload: { id: 'e1', resource: 'water', amount: suppliesAtTick0.water } },
+    { type: 'produce', payload: { id: 'e1', resource: 'oxygen', amount: suppliesAtTick0.oxygen } },
+    { type: 'produce', payload: { id: 'e1', resource: 'power', amount: suppliesAtTick0.power } },
   ]);
   const stockId = 'e1';
 
@@ -376,6 +418,33 @@ function runSliceAScenario(options) {
   const downstreamDark = infra.isPowered(graph, 'room.ventilation', 'power') === false;
   const pauseRequested = graph.pauseRequested === true;
   graph = infra.acknowledgePause(graph);
+  const generatorLive = infra.isPowered(graph, 'room.generator', 'power') === true;
+  const foodDrain = Math.min(
+    suppliesAtTick0.food,
+    dailyDrain(kernel.tick, crew.size, pressure.needDrainMultiplier),
+  );
+  const waterDrain = Math.min(
+    suppliesAtTick0.water,
+    dailyDrain(kernel.tick, crew.size, pressure.needDrainMultiplier),
+  );
+  const oxygenDrain = downstreamDark
+    ? suppliesAtTick0.oxygen
+    : Math.min(suppliesAtTick0.oxygen, dailyDrain(kernel.tick, crew.size, pressure.needDrainMultiplier));
+  const powerDrain = generatorLive ? 0 : suppliesAtTick0.power;
+  const supplyConsumes = [];
+  if (foodDrain > 0) {
+    supplyConsumes.push({ type: 'consume', payload: { id: stockId, resource: 'food', amount: foodDrain } });
+  }
+  if (waterDrain > 0) {
+    supplyConsumes.push({ type: 'consume', payload: { id: stockId, resource: 'water', amount: waterDrain } });
+  }
+  if (oxygenDrain > 0) {
+    supplyConsumes.push({ type: 'consume', payload: { id: stockId, resource: 'oxygen', amount: oxygenDrain } });
+  }
+  if (powerDrain > 0) {
+    supplyConsumes.push({ type: 'consume', payload: { id: stockId, resource: 'power', amount: powerDrain } });
+  }
+  if (supplyConsumes.length > 0) applyBatch(kernel, batches, supplyConsumes);
   applyBatch(kernel, batches, [
     {
       type: 'set-component',
@@ -388,6 +457,16 @@ function runSliceAScenario(options) {
   ]);
 
   const state = kernel.exportState();
+  const supplyRemaining = {
+    food: stockOf(state, stockId, 'food'),
+    water: stockOf(state, stockId, 'water'),
+    oxygen: stockOf(state, stockId, 'oxygen'),
+    power: stockOf(state, stockId, 'power'),
+  };
+  const supplyStocksSimulated = supplyRemaining.food !== suppliesAtTick0.food
+    || supplyRemaining.water !== suppliesAtTick0.water
+    || supplyRemaining.oxygen !== suppliesAtTick0.oxygen
+    || supplyRemaining.power !== suppliesAtTick0.power;
   return {
     playable: false,
     godot: false,
@@ -442,12 +521,16 @@ function runSliceAScenario(options) {
       downstreamDark,
       pauseRequested,
       pauseAcknowledged: graph.pauseRequested === false,
+      generatorLive,
       graph: overlayGraph(graph),
     },
-    // Food, water, oxygen, and power are not simulated in Slice A.
-    // The empty bag is explicit so a projector does not invent stocks.
-    resources: {},
-    supplyStocksSimulated: false,
+    resources: supplyRemaining,
+    supplyStocksSimulated,
+    supplies: {
+      tick0Days: TICK0_SUPPLY_DAYS,
+      starting: suppliesAtTick0,
+      remaining: supplyRemaining,
+    },
     difficultyId: run.difficultyId,
     checkpoint,
     batches,

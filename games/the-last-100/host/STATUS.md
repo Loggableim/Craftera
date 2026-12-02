@@ -13,7 +13,7 @@ What one mixed-crew run proves:
 - Teaching rules raise the learner one band. The kernel records one `teach` step.
 - Breaking the generator-to-ventilation power edge makes ventilation dark and requests a pause. The host acknowledges that pause and exports that rules graph for an overlay.
 - The crew summary includes founding member lines (`archetype`, `count`). Creation points are not Gold.
-- Food, water, oxygen, and power are not simulated. The report's `resources` bag is empty and `supplyStocksSimulated` is false.
+- Food and water start at a few days of rations (3 days per resident, scaled by the difficulty stock multiplier) and drop by each full day the scenario already advances. Oxygen is spent entirely when ventilation power is dark. Power stays while the generator is live. `supplyStocksSimulated` is true only after a stock actually changes.
 - The same seed and command batches reload and replay to the same `stateHash`. Another seed keeps the same outcomes and a different hash.
 - Trade, refugees, and tower defense are not called.
 

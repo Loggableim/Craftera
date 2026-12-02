@@ -127,14 +127,16 @@ test('runSliceAScenario report projects the broken edge and crew lines', () => {
   const projected = projectHostReport(report);
 
   assert.strictEqual(report.playable, false);
-  assert.strictEqual(report.supplyStocksSimulated, false);
-  assert.deepStrictEqual(report.resources, {});
   assert.strictEqual(projected.playable, false);
   assert.strictEqual(projected.godot, false);
   assert.strictEqual(projected.hud.snapshot.chips[HUD_CHIP_IDS.gold], report.gold.remaining);
-  assert.strictEqual(projected.hud.snapshot.resources.gold, report.gold.kernel);
-  assert.strictEqual(Object.hasOwn(projected.hud.snapshot.chips, HUD_CHIP_IDS.food), false);
-  assert.strictEqual(Object.hasOwn(projected.hud.snapshot.chips, HUD_CHIP_IDS.air), false);
+  assert.strictEqual(projected.hud.snapshot.chips[HUD_CHIP_IDS.food], report.resources.food);
+  assert.strictEqual(projected.hud.snapshot.chips[HUD_CHIP_IDS.water], report.resources.water);
+  assert.strictEqual(projected.hud.snapshot.chips[HUD_CHIP_IDS.air], report.resources.oxygen);
+  assert.strictEqual(projected.hud.snapshot.chips[HUD_CHIP_IDS.power], report.resources.power);
+  assert.ok(report.resources.food < report.supplies.starting.food);
+  assert.strictEqual(report.resources.oxygen, 0);
+  assert.strictEqual(report.supplyStocksSimulated, true);
   assert.strictEqual(projected.crew.snapshot.pointsRemaining, report.crew.remainingPoints);
   assert.strictEqual(projected.crew.snapshot.crewSize, report.crew.size);
   assert.ok(projected.crew.snapshot.members.length >= 1);
@@ -148,7 +150,8 @@ test('runSliceAScenario report projects the broken edge and crew lines', () => {
   });
   assert.strictEqual(projected.gaps.includes('host report has no infrastructure graph'), false);
   assert.strictEqual(projected.gaps.includes('host report has no founding member lines'), false);
-  assert.ok(projected.gaps.includes('host report has no food stock'));
+  assert.strictEqual(projected.gaps.includes('host report has no food stock'), false);
+  assert.strictEqual(projected.gaps.includes('host report has no oxygen stock'), false);
   assert.deepStrictEqual(projected.hud.snapshot.alerts, [{
     text: 'room.ventilation power dark',
     severity: 'critical',

@@ -72,8 +72,13 @@ test('mixed crew scenario binds Slice A to the kernel', () => {
     }],
     brokenEdgeIds: ['cable.gen-vent'],
   });
-  assert.deepStrictEqual(result.resources, {});
-  assert.strictEqual(result.supplyStocksSimulated, false);
+  assert.strictEqual(result.supplyStocksSimulated, true);
+  assert.ok(result.resources.food < result.supplies.starting.food);
+  assert.ok(result.resources.water < result.supplies.starting.water);
+  assert.strictEqual(result.resources.oxygen, 0);
+  assert.strictEqual(result.resources.power, result.supplies.starting.power);
+  assert.strictEqual(result.infrastructure.generatorLive, true);
+  assert.strictEqual(result.supplies.tick0Days, 3);
   const memberCount = result.crew.members.reduce((sum, line) => sum + line.count, 0);
   assert.strictEqual(memberCount, result.crew.size);
   assert.ok(result.crew.members.length >= 1);
