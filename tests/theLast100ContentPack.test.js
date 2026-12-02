@@ -39,6 +39,7 @@ test('content pack files exist and parse as JSON', () => {
     'resources.json',
     'founding-crew.json',
     'skills.json',
+    'recipes.json',
     'difficulty.json',
     'tutorial.json',
     'labor.json',
@@ -53,7 +54,7 @@ test('content pack files exist and parse as JSON', () => {
   }
   const pack = loadPack();
   assert.strictEqual(pack.manifest.id, 'the-last-100');
-  assert.strictEqual(Object.keys(pack.modules).length, 12);
+  assert.strictEqual(Object.keys(pack.modules).length, 13);
 });
 
 test('validatePack accepts the authored pack and reports legal crew costs', () => {
@@ -125,7 +126,9 @@ test('pack does not claim gameplay and CONTENT_STATUS lists stubs', () => {
   const { manifest, modules } = loadPack();
   assert.strictEqual(manifest.playable, false);
   assert.strictEqual(manifest.kernelLoadsPack, false);
-  assert.strictEqual(modules.skills.status, 'stub');
+  assert.strictEqual(modules.skills.status, 'data-only');
+  assert.strictEqual(modules.skills.implemented, false);
+  assert.strictEqual(modules.recipes.implemented, false);
   assert.deepStrictEqual(modules.towerDefense.levels, []);
   const status = fs.readFileSync(
     path.join(ROOT, 'games', 'the-last-100', 'CONTENT_STATUS.md'),
@@ -134,7 +137,57 @@ test('pack does not claim gameplay and CONTENT_STATUS lists stubs', () => {
   assert.match(status, /Playable: no/i);
   assert.match(status, /stubs remaining/i);
   assert.match(status, /kernel does not load/i);
+  assert.match(status, /no live teaching/i);
   assert.doesNotMatch(status, /playable vertical slice is done/i);
+});
+
+test('Slice A skills catalog has bands, teaching tags, and labor flags', () => {
+  const { manifest, modules } = loadPack();
+  const { skills, talents, jobs, proficiencyBands } = modules.skills;
+  assert.deepStrictEqual(
+    proficiencyBands.map((band) => band.id),
+    manifest.stableIds.proficiencyBands,
+  );
+  assert.ok(skills.length >= 11);
+  assert.ok(talents.length >= 11);
+  assert.ok(jobs.length >= 12);
+  for (const skill of skills) {
+    assert.strictEqual(skill.slice, 'A', skill.id);
+    assert.strictEqual(skill.teaching.teachable, true, skill.id);
+    assert.ok(skill.teaching.tag.startsWith('teach.'), skill.id);
+    assert.strictEqual(skill.teaching.facilityRoomId, 'room.classroom');
+    assert.strictEqual(skill.autoFillPreferred, true);
+  }
+  const talentSkills = new Set(talents.map((talent) => talent.relatedSkillId));
+  for (const skill of skills) {
+    assert.ok(talentSkills.has(skill.id), skill.id);
+  }
+  for (const job of jobs) {
+    assert.strictEqual(job.autoFill, true, job.id);
+    assert.strictEqual(job.manualAssign, true, job.id);
+    assert.strictEqual(job.jobLock, true, job.id);
+  }
+  assert.ok(jobs.some((job) => job.id === 'job.craft-electronics'));
+  assert.ok(jobs.some((job) => job.id === 'job.teach'));
+});
+
+test('pump-controller electronics recipe costs half a clan purchase', () => {
+  const { manifest, modules } = loadPack();
+  const recipe = modules.recipes.recipes[0];
+  const relative = modules.resources.relativeCosts;
+  assert.strictEqual(recipe.id, 'recipe.pump-controller');
+  assert.strictEqual(manifest.stableIds.electronicsRecipe, recipe.id);
+  assert.strictEqual(recipe.goldCost, 20);
+  assert.strictEqual(relative.typicalClanPurchaseGold, 40);
+  assert.strictEqual(recipe.goldCost * 2, relative.typicalClanPurchaseGold);
+  assert.strictEqual(recipe.towerDefense, false);
+  assert.strictEqual(recipe.includedInSliceA, true);
+  assert.strictEqual(modules.recipes.includedInSliceATowerDefense, false);
+  const turret = modules.recipes.deferred.find((item) => item.id === 'recipe.turret-controller');
+  assert.ok(turret);
+  assert.strictEqual(turret.includedInSliceA, false);
+  assert.strictEqual(turret.towerDefense, true);
+  assert.strictEqual(modules.towerDefense.includedInSliceA, false);
 });
 
 test('validatePack rejects missing keys and illegal crew or gold ratios', () => {
@@ -161,6 +214,23 @@ test('validatePack rejects missing keys and illegal crew or gold ratios', () => 
   const playable = loadPack();
   playable.manifest.playable = true;
   assert.throws(() => validatePack(playable), /playable/);
+
+  const recipePack = loadPack();
+  recipePack.modules.recipes.recipes[0].goldCost = 40;
+  recipePack.modules.recipes.recipes[0].inputs.gold = 40;
+  assert.throws(() => validatePack(recipePack), /half/);
+
+  const jobPack = loadPack();
+  jobPack.modules.skills.jobs[0].jobLock = false;
+  assert.throws(() => validatePack(jobPack), /job-lock/);
+
+  const bandPack = loadPack();
+  delete bandPack.modules.skills.skills[0].teaching;
+  assert.throws(() => validatePack(bandPack), /teaching/);
+
+  const tdPack = loadPack();
+  tdPack.modules.recipes.recipes[0].towerDefense = true;
+  assert.throws(() => validatePack(tdPack), /tower-defense/);
 });
 
 test('content pack does not live in the kernel or Godot presentation', () => {

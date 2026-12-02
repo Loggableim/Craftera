@@ -97,6 +97,7 @@ function validatePack(pack) {
     'resources',
     'foundingCrew',
     'skills',
+    'recipes',
     'difficulty',
     'tutorial',
     'labor',
@@ -184,6 +185,9 @@ function validatePack(pack) {
     fail('electronicsCraftRelativeToClanPurchase must be 0.5');
   }
   uniqueIds(resources.resources, 'resources');
+  if (resources.electronicsRecipeId !== 'recipe.pump-controller') {
+    fail('electronicsRecipeId must be recipe.pump-controller');
+  }
 
   const crew = modules.foundingCrew;
   requiredKeys(crew, [
@@ -232,13 +236,194 @@ function validatePack(pack) {
   }
 
   const skills = modules.skills;
-  requiredKeys(skills, ['status', 'model', 'skills', 'talents'], 'skills');
-  if (skills.status !== 'stub') fail('skills catalog must be marked stub');
+  requiredKeys(skills, [
+    'status',
+    'implemented',
+    'model',
+    'proficiencyBands',
+    'skills',
+    'talents',
+    'jobs',
+  ], 'skills');
+  if (skills.status !== 'data-only') fail('skills catalog is data-only');
+  if (skills.implemented !== false) fail('skills catalog must not claim implementation');
   requiredKeys(skills.model, ['aptitude', 'learnedSkill', 'experience', 'expertsCanTeach'], 'skills.model');
+  requiredKeys(skills.model.labor, ['autoFill', 'manualAssign', 'jobLock'], 'skills.model.labor');
+  if (
+    skills.model.labor.autoFill !== true
+    || skills.model.labor.manualAssign !== true
+    || skills.model.labor.jobLock !== true
+  ) {
+    fail('skills labor tags must match auto-fill, assign, and job-lock');
+  }
+  assertArray(skills.proficiencyBands, 'proficiencyBands');
+  uniqueIds(skills.proficiencyBands, 'proficiency bands');
+  const bandIds = skills.proficiencyBands.map((item) => item.id);
+  for (const id of manifest.stableIds.proficiencyBands) {
+    if (!bandIds.includes(id)) fail(`missing proficiency band ${id}`);
+  }
+  for (const band of skills.proficiencyBands) {
+    requiredKeys(band, [
+      'id',
+      'rank',
+      'min',
+      'max',
+      'canAutoFill',
+      'advancedTasks',
+      'canTeach',
+    ], `band ${band.id}`);
+    if (band.canAutoFill !== true) fail(`${band.id} must remain auto-fill eligible`);
+  }
+  const expertBand = skills.proficiencyBands.find((item) => item.id === 'expert');
+  if (!expertBand || expertBand.canTeach !== true) fail('expert band must be able to teach');
+
   assertArray(skills.skills, 'skills.skills');
   assertArray(skills.talents, 'skills.talents');
+  assertArray(skills.jobs, 'skills.jobs');
   uniqueIds(skills.skills, 'skills');
   uniqueIds(skills.talents, 'talents');
+  uniqueIds(skills.jobs, 'jobs');
+  const skillIds = new Set(skills.skills.map((item) => item.id));
+  const sliceARoomIds = new Set(
+    rooms.rooms.filter((room) => room.slice === 'A').map((room) => room.id),
+  );
+  for (const skill of skills.skills) {
+    requiredKeys(skill, [
+      'id',
+      'name',
+      'slice',
+      'domain',
+      'jobRoomIds',
+      'autoFillPreferred',
+      'teaching',
+    ], `skill ${skill.id}`);
+    if (skill.slice !== 'A') fail(`${skill.id} must be Slice A`);
+    assertArray(skill.jobRoomIds, `${skill.id}.jobRoomIds`);
+    if (skill.jobRoomIds.length < 1) fail(`${skill.id} needs a job room`);
+    for (const roomId of skill.jobRoomIds) {
+      if (!sliceARoomIds.has(roomId)) fail(`${skill.id} room ${roomId} is not Slice A`);
+    }
+    requiredKeys(skill.teaching, [
+      'teachable',
+      'tag',
+      'teacherMinBand',
+      'facilityRoomId',
+      'consumesTicks',
+      'competesWithProduction',
+      'recordRecoverable',
+    ], `${skill.id}.teaching`);
+    if (skill.teaching.teachable !== true) fail(`${skill.id} must be teachable`);
+    if (!bandIds.includes(skill.teaching.teacherMinBand)) {
+      fail(`${skill.id} teacherMinBand is unknown`);
+    }
+    if (skill.teaching.facilityRoomId !== 'room.classroom') {
+      fail(`${skill.id} teaching facility must be classroom`);
+    }
+  }
+  for (const talent of skills.talents) {
+    requiredKeys(talent, [
+      'id',
+      'name',
+      'slice',
+      'relatedSkillId',
+      'learningSpeedMultiplier',
+      'teaching',
+    ], `talent ${talent.id}`);
+    if (talent.slice !== 'A') fail(`${talent.id} must be Slice A`);
+    if (!skillIds.has(talent.relatedSkillId)) {
+      fail(`${talent.id} relatedSkillId is unknown`);
+    }
+    requiredKeys(talent.teaching, ['bonusAsTeacher', 'bonusAsLearner'], `${talent.id}.teaching`);
+  }
+  const jobSkillIds = new Set();
+  for (const job of skills.jobs) {
+    requiredKeys(job, [
+      'id',
+      'name',
+      'slice',
+      'roomId',
+      'primarySkillId',
+      'autoFill',
+      'manualAssign',
+      'jobLock',
+      'minimumBandForEfficiency',
+      'minimumBandForAdvanced',
+    ], `job ${job.id}`);
+    if (job.slice !== 'A') fail(`${job.id} must be Slice A`);
+    if (job.autoFill !== true || job.manualAssign !== true || job.jobLock !== true) {
+      fail(`${job.id} must encode auto-fill, manual assign, and job-lock`);
+    }
+    if (!skillIds.has(job.primarySkillId)) fail(`${job.id} primarySkillId is unknown`);
+    if (!sliceARoomIds.has(job.roomId)) fail(`${job.id} room is not Slice A`);
+    if (!bandIds.includes(job.minimumBandForEfficiency) || !bandIds.includes(job.minimumBandForAdvanced)) {
+      fail(`${job.id} proficiency bands are unknown`);
+    }
+    jobSkillIds.add(job.primarySkillId);
+  }
+  for (const skill of skills.skills) {
+    if (!jobSkillIds.has(skill.id)) fail(`${skill.id} has no Slice A job`);
+  }
+
+  const recipes = modules.recipes;
+  requiredKeys(recipes, [
+    'implemented',
+    'includedInSliceATowerDefense',
+    'items',
+    'recipes',
+    'deferred',
+  ], 'recipes');
+  if (recipes.implemented !== false) fail('recipes must not claim implementation');
+  if (recipes.includedInSliceATowerDefense !== false) fail('TD recipes must stay out of Slice A');
+  assertArray(recipes.items, 'recipes.items');
+  assertArray(recipes.recipes, 'recipes.recipes');
+  assertArray(recipes.deferred, 'recipes.deferred');
+  uniqueIds(recipes.items, 'recipe items');
+  uniqueIds(recipes.recipes, 'recipes');
+  if (recipes.recipes.length !== 1) fail('Slice A authors exactly one electronics recipe');
+  const pump = recipes.recipes[0];
+  requiredKeys(pump, [
+    'id',
+    'name',
+    'slice',
+    'includedInSliceA',
+    'towerDefense',
+    'stationRoomId',
+    'jobId',
+    'requiredSkillId',
+    'minimumProficiencyBand',
+    'outputItemId',
+    'inputs',
+    'goldCost',
+    'goldCostRelativeToClanPurchase',
+  ], 'pump-controller recipe');
+  if (pump.id !== 'recipe.pump-controller') fail('the Slice A electronics recipe must be pump-controller');
+  if (pump.slice !== 'A' || pump.includedInSliceA !== true) fail('pump-controller must be Slice A');
+  if (pump.towerDefense !== false) fail('pump-controller is not a tower-defense recipe');
+  if (pump.goldCost * 2 !== relative.typicalClanPurchaseGold) {
+    fail('pump-controller goldCost must be half a typical clan purchase');
+  }
+  if (pump.goldCost !== relative.electronicsCraftGold) {
+    fail('pump-controller goldCost must match electronicsCraftGold');
+  }
+  if (pump.goldCostRelativeToClanPurchase !== 0.5) {
+    fail('pump-controller relative cost must be 0.5');
+  }
+  if (pump.inputs.gold !== pump.goldCost) fail('pump-controller gold input must equal goldCost');
+  if (!skillIds.has(pump.requiredSkillId)) fail('pump-controller requiredSkillId is unknown');
+  if (!bandIds.includes(pump.minimumProficiencyBand)) fail('pump-controller band is unknown');
+  const craftJob = skills.jobs.find((item) => item.id === pump.jobId);
+  if (!craftJob) fail('pump-controller jobId is unknown');
+  const pumpItem = recipes.items.find((item) => item.id === pump.outputItemId);
+  if (!pumpItem) fail('pump-controller output item is missing');
+  if (pumpItem.towerDefense !== false) fail('pump-controller item must not be TD');
+  const turret = recipes.deferred.find((item) => item.id === 'recipe.turret-controller');
+  if (!turret) fail('turret-controller must remain deferred');
+  if (turret.includedInSliceA !== false || turret.towerDefense !== true) {
+    fail('turret-controller must stay out of Slice A as TD');
+  }
+  if (manifest.stableIds.electronicsRecipe !== pump.id) {
+    fail('manifest stableIds.electronicsRecipe must match pump-controller');
+  }
 
   const difficulty = modules.difficulty;
   requiredKeys(difficulty, ['playerChosen', 'appliesAfterTutorial', 'tutorialAlwaysRequired', 'profiles'], 'difficulty');
@@ -282,6 +467,15 @@ function validatePack(pack) {
   }
   for (const flag of ['autoFill', 'manualAssign', 'jobLock']) {
     if (!labor.flags.includes(flag)) fail(`labor.flags must include ${flag}`);
+  }
+  if (labor.autoFillPrefersMatchingSkill !== true) {
+    fail('auto-fill must prefer matching skills');
+  }
+  if (labor.manualAssignIgnoresProfession !== true) {
+    fail('manual assign must ignore profession');
+  }
+  if (labor.jobLockUsesSkillCatalogJobIds !== true) {
+    fail('job-lock must use skill catalog job ids');
   }
 
   const infrastructure = modules.infrastructure;

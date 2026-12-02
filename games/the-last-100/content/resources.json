@@ -50,10 +50,5 @@
     { "id": "research-materials", "group": "economy", "hudChipId": null }
   ],
   "notResources": ["textiles", "literature"],
-  "electronicsRecipeStub": {
-    "status": "stub",
-    "outputs": { "electronics": 1 },
-    "inputs": { "gold": 20, "silver": 4, "metal": 2 },
-    "goldCostEqualsElectronicsCraftGold": true
-  }
+  "electronicsRecipeId": "recipe.pump-controller"
 }

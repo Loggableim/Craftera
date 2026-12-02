@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "the-last-100",
   "name": "The Last 100",
-  "packVersion": "0.1.0",
+  "packVersion": "0.2.0",
   "playable": false,
   "status": "data-only",
   "kernelLoadsPack": false,
@@ -46,6 +46,8 @@
       "teach-novice"
     ],
     "laborFlags": ["autoFill", "manualAssign", "jobLock"],
+    "proficiencyBands": ["untrained", "novice", "competent", "proficient", "expert"],
+    "electronicsRecipe": "recipe.pump-controller",
     "hudChips": [
       "hud.chip.food",
       "hud.chip.water",
@@ -60,6 +62,7 @@
     "resources": "resources.json",
     "foundingCrew": "founding-crew.json",
     "skills": "skills.json",
+    "recipes": "recipes.json",
     "difficulty": "difficulty.json",
     "tutorial": "tutorial.json",
     "labor": "labor.json",

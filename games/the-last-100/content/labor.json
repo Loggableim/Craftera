@@ -8,5 +8,9 @@
   "playerMayAssignAnyRoomRegardlessOfProfession": true,
   "lockedJobPreventsAutonomousLeave": true,
   "npcsPerformTasksAutonomouslyWhenUnassigned": true,
+  "autoFillPrefersMatchingSkill": true,
+  "manualAssignIgnoresProfession": true,
+  "jobLockUsesSkillCatalogJobIds": true,
+  "skillCatalog": "skills.json",
   "flags": ["autoFill", "manualAssign", "jobLock"]
 }
