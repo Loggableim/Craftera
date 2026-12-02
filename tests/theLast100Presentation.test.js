@@ -61,7 +61,8 @@ test('project.godot is Godot 4.7 and does not boot the intro cinematic', () => {
   const project = read('project.godot');
   assert.match(project, /config_version=5/);
   assert.match(project, /PackedStringArray\("4\.7"/);
-  assert.match(project, /run\/main_scene="res:\/\/scenes\/(bunker_cutaway|main_menu)\.tscn"/);
+  // Intentional loop entry is main_menu.tscn (presentation scene flow).
+  assert.match(project, /run\/main_scene="res:\/\/scenes\/main_menu\.tscn"/);
   assert.doesNotMatch(project, /run\/main_scene="res:\/\/scenes\/intro\.tscn"/);
   assert.match(project, /window\/size\/viewport_width=1280/);
   assert.match(project, /window\/size\/viewport_height=720/);
@@ -309,6 +310,78 @@ test('cinematic catalog stills exist and shot list does not claim unauthored cli
   assert.strictEqual(fs.existsSync(path.join(design, 'cinematics', 'ASSET_CINEMATIC_TRADE.mp4')), false);
   assert.strictEqual(fs.existsSync(path.join(design, 'cinematics', 'ASSET_CINEMATIC_TEACHING.mp4')), false);
   assert.strictEqual(fs.existsSync(path.join(design, 'cinematics', 'ASSET_CINEMATIC_EPIDEMIC.mp4')), false);
+});
+
+test('scene flow is menu, unbound crew shell, then cutaway', () => {
+  const flow = read('scripts/scene_flow.gd');
+  const menu = read('scenes/main_menu.tscn');
+  const crew = read('scenes/crew_builder.tscn');
+  const chrome = read('scenes/flow_chrome.tscn');
+  const cutaway = read('scenes/bunker_cutaway.tscn');
+  const root = read('scripts/presentation_root.gd');
+  const status = read('PRESENTATION_STATUS.md');
+  const project = read('project.godot');
+  const nextFn = flow.slice(flow.indexOf('func go_next'), flow.indexOf('func go_back'));
+  const backFn = flow.slice(flow.indexOf('func go_back'), flow.indexOf('func _change'));
+
+  assert.match(project, /run\/main_scene="res:\/\/scenes\/main_menu\.tscn"/);
+  assert.match(flow, /godot-presentation/);
+  assert.match(flow, /Authority stays in the JavaScript host and kernel/);
+  assert.match(flow, /change_scene_to_file/);
+  assert.match(flow, /const SCENE_MAIN_MENU := "res:\/\/scenes\/main_menu\.tscn"/);
+  assert.match(flow, /const SCENE_CREW_BUILDER := "res:\/\/scenes\/crew_builder\.tscn"/);
+  assert.match(flow, /const SCENE_BUNKER_CUTAWAY := "res:\/\/scenes\/bunker_cutaway\.tscn"/);
+  assert.match(nextFn, /flow_screen == "main_menu"/);
+  assert.match(nextFn, /SCENE_CREW_BUILDER/);
+  assert.match(nextFn, /flow_screen == "crew_builder"/);
+  assert.match(nextFn, /SCENE_BUNKER_CUTAWAY/);
+  assert.doesNotMatch(nextFn, /flow_screen == "bunker_cutaway"/);
+  assert.match(backFn, /flow_screen == "crew_builder"/);
+  assert.match(backFn, /SCENE_MAIN_MENU/);
+  assert.match(backFn, /flow_screen == "bunker_cutaway"/);
+  assert.match(backFn, /SCENE_CREW_BUILDER/);
+  assert.doesNotMatch(backFn, /flow_screen == "main_menu"/);
+  assert.doesNotMatch(flow, /func tick\s*\(|simulation\/kernel|gold_balance|disabled = false|createFoundingCrewRules|founding-crew\.json/);
+
+  assert.match(menu, /flow_screen = "main_menu"/);
+  assert.match(menu, /text = "Next — Crew builder"/);
+  assert.match(menu, /text = "Back — none"/);
+  assert.match(menu, /disabled = true/);
+  assert.match(menu, /method="go_next"/);
+  assert.match(menu, /method="go_back"/);
+  assert.match(menu, /Authority stays in the JavaScript host and kernel/);
+  assert.match(menu, /Not a playable game/);
+  assert.doesNotMatch(menu, /crew_builder_shell|disabled = false|scenes\/intro\.tscn/);
+
+  assert.match(crew, /flow_screen = "crew_builder"/);
+  assert.match(crew, /res:\/\/ui\/crew_builder_shell\.tscn/);
+  assert.match(crew, /text = "Back — Main menu"/);
+  assert.match(crew, /text = "Next — Bunker cutaway"/);
+  assert.match(crew, /method="go_next"/);
+  assert.match(crew, /method="go_back"/);
+  assert.match(crew, /Add generalist and Add expert stay disabled/);
+  assert.match(crew, /does not call founding-crew rules/);
+  assert.doesNotMatch(crew, /disabled = false|createFoundingCrewRules|founding-crew\.json|apply_crew_snapshot|scenes\/intro\.tscn/);
+
+  assert.match(chrome, /flow_screen = "bunker_cutaway"/);
+  assert.match(chrome, /text = "Back — Crew builder"/);
+  assert.match(chrome, /text = "Next — unbound"/);
+  assert.match(chrome, /disabled = true/);
+  assert.match(chrome, /method="go_back"/);
+  assert.match(chrome, /method="go_next"/);
+  assert.match(chrome, /Authority stays in the JavaScript host and kernel/);
+  assert.doesNotMatch(chrome, /disabled = false|crew_builder_shell|2x|5x|scenes\/intro\.tscn/);
+
+  assert.match(cutaway, /res:\/\/scenes\/flow_chrome\.tscn/);
+  assert.doesNotMatch(cutaway, /crew_builder_shell|apply_crew_snapshot|scenes\/intro\.tscn/);
+  assert.match(root, /func go_next\(\)/);
+  assert.match(root, /func go_back\(\)/);
+  assert.match(root, /get_node_or_null\("FlowChrome"\)/);
+  assert.match(status, /main_menu\.tscn/);
+  assert.match(status, /Authority stays in the JavaScript host and kernel/);
+  assert.match(status, /go_next\(\)/);
+  assert.match(status, /go_back\(\)/);
+  assert.match(status, /not a playable vertical slice/i);
 });
 
 test('presentation tree does not implement the simulation kernel', () => {
