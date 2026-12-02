@@ -11,6 +11,8 @@ const DECK_PULSE_SECONDS := 3.6
 
 func _ready() -> void:
 	_start_deck_warm_pulse()
+	# Sparse starter core vs expandable empty bays (content startingPresent).
+	Last100BunkerBayState.apply_starter_bays(self)
 
 
 func _start_deck_warm_pulse() -> void:
@@ -35,6 +37,15 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var hud := get_node_or_null("HUD")
 	if hud and hud.has_method("apply_snapshot"):
 		hud.apply_snapshot(snapshot)
+	# Optional host field: builtRoomIds / built_room_ids lights completed expansions.
+	var built: Variant = snapshot.get("builtRoomIds", snapshot.get("built_room_ids", null))
+	if built is Array:
+		apply_bay_progress(built)
+
+
+func apply_bay_progress(built_room_ids: Array) -> void:
+	# Presentation-only: light expandable bays the host reports as built.
+	Last100BunkerBayState.apply_bay_progress(self, built_room_ids)
 
 
 func apply_network_overlay(graph: Dictionary) -> void:

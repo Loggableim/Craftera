@@ -99,7 +99,7 @@ theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 horizontal_alignment = 1
-text = "Bunker demo build. Play intro, found a crew, explore the cutaway and mini-games. Authority stays in the JavaScript host and kernel."
+text = "Seal a sparse starter bunker, loot missions for materials, expand empty bays and grow toward 100 — size attracts threats. Slice A demo, not a store 1.0. Authority stays in the JavaScript host and kernel."
 
 [node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
 layout_mode = 2

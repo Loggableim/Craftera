@@ -37,6 +37,8 @@ Headless import is optional. Opening the project in the editor generates `.godot
 | `scenes/intro.tscn`, `scripts/intro_story.gd` | Hand-animated intro (The Sealing). Skip / Continue → menu |
 | `scenes/attack_interstitial.tscn` | Attack mood clip from bunker **Attack**; **Hold the ridge** → Raid Hold demo |
 | `scenes/raid_hold.tscn` | Offline Raid Hold presentation combat stub (GDScript). Not kernel authority |
+| `scenes/event_decision.tscn` | Consequential event choice panel (display-only). Bunker **Incident** entry |
+| `data/event_decision_stub.json` | Display-only event payload stub for the choice panel |
 | `scenes/victory.tscn`, `scenes/game_over.tscn` | Outcome stubs. Continue → menu, Retry → bunker |
 | `scenes/hud.tscn`, `scripts/hud.gd` | Host calls `layout_profile` and instances the compact or comfortable shell |
 | `ui/adaptive_hud_shell_*.tscn` | Slice A chrome: five resources, Pause, 1x, permanent alert strip |

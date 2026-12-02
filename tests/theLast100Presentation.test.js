@@ -259,7 +259,7 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.match(scene, /text = "Power"/);
   assert.match(scene, /text = "Water"/);
   assert.match(scene, /text = "Air"/);
-  assert.match(scene, /offset_top = 436\.0/);
+  assert.match(scene, /offset_top = 492\.0/);
   assert.match(read('scenes/bunker_cutaway.tscn'), /network_overlay\.tscn/);
   assert.match(root, /func apply_network_overlay\(graph: Dictionary\)/);
   assert.match(readme, /apply_network_overlay\(graph: Dictionary\)/);
@@ -741,6 +741,41 @@ test('bunker Ruin Crawl and Cache Crack open offline loot presentation mini-loop
   assert.doesNotMatch(cachePlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(ruinRules, /simulation\/kernel|createKernel/);
   assert.doesNotMatch(cacheRules, /simulation\/kernel|createKernel/);
+});
+
+test('bunker Incident opens consequential event decision presentation panel', () => {
+  const cutaway = read('scenes/bunker_cutaway.tscn');
+  const launch = read('scripts/scavenge_demo_launch.gd');
+  const scene = read('scenes/event_decision.tscn');
+  const script = read('scripts/event_decision.gd');
+  const stub = fs.readFileSync(
+    path.join(PRESENTATION, 'data', 'event_decision_stub.json'),
+    'utf8',
+  );
+  const status = read('PRESENTATION_STATUS.md');
+  assert.match(cutaway, /text = "Incident"/);
+  assert.match(cutaway, /IncidentButton/);
+  assert.match(launch, /scenes\/event_decision\.tscn/);
+  assert.match(launch, /INCIDENT_LABEL := "Incident"/);
+  assert.match(launch, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(scene, /event_decision\.gd/);
+  assert.match(scene, /Continue — Bunker/);
+  assert.match(scene, /auto_translate_mode = 2/);
+  assert.match(script, /func apply_event\(payload: Dictionary\)/);
+  assert.match(script, /immediateTags/);
+  assert.match(script, /later:/);
+  assert.match(script, /appliedToKernel/);
+  assert.match(script, /bunker_cutaway\.tscn/);
+  assert.match(script, /event_decision_stub\.json/);
+  assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
+  assert.match(stub, /"eventId"/);
+  assert.match(stub, /"choices"/);
+  assert.match(stub, /"immediateTags"/);
+  assert.match(stub, /"afterDays"/);
+  assert.match(stub, /"appliedToKernel": false/);
+  assert.match(status, /Event decision/);
+  assert.match(status, /appliedToKernel/);
+  assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
 });
 
 test('Attack Hold the ridge opens Raid Hold presentation combat mini-loop', () => {
