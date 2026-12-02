@@ -1,16 +1,16 @@
 'use strict';
 
 /**
- * Catalog of Last 100 game-rules factories (23).
+ * Catalog of Last 100 game-rules factories (24).
  *
  * Slice A (7, host-integrated): founding-crew, labor, infrastructure,
  * gold, teaching, progression, construction.
  * Slice B (2, stub): refugees, trade.
- * Later / B+ (14, stub): tower-defense, speed, score, disease, weather,
+ * Later / B+ (15, stub): tower-defense, speed, score, disease, weather,
  * government, events, dynamic-difficulty, sabotage, maintenance,
- * families, recruitment, morale, logistics.
+ * families, recruitment, morale, logistics, minigames.
  *
- * Every factory is tested. appliedToKernel is false for all 23: this
+ * Every factory is tested. appliedToKernel is false for all 24: this
  * barrel does not import the simulation kernel, tick a world, or claim
  * playability. Hosts pass already-parsed content tables.
  * Slice B / later factories stay out of the Slice A harness. SIM-08's
@@ -40,6 +40,7 @@ const { createFamilyRules } = require('./families');
 const { createRecruitmentRules } = require('./recruitment');
 const { createMoraleRules } = require('./morale');
 const { createLogisticsRules } = require('./logistics');
+const { createMinigameRules } = require('./minigames');
 
 module.exports = {
   createFoundingCrewRules,
@@ -65,4 +66,5 @@ module.exports = {
   createRecruitmentRules,
   createMoraleRules,
   createLogisticsRules,
+  createMinigameRules,
 };

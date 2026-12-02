@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * Host minigame rewards. Stocks change. Survival score does not.
+ * Host minigame rewards, plus optional scoring stubs.
+ * Stocks change only when the host applies a plan. Survival score does not.
  * Not a playable UI. No kernel.
  */
 
@@ -10,7 +11,13 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const resources = require('../games/the-last-100/content/resources.json');
+const recipes = require('../games/the-last-100/content/recipes.json');
+const infraTable = require('../games/the-last-100/content/infrastructure.json');
 const { createScoreRules } = require('../games/the-last-100/rules/score');
+const { createGoldRules } = require('../games/the-last-100/rules/gold');
+const { createInfrastructureRules } = require('../games/the-last-100/rules/infrastructure');
+const { createMaintenanceRules } = require('../games/the-last-100/rules/maintenance');
 const {
   MinigameHostError,
   SCORE_INPUT_KEYS,
@@ -18,9 +25,24 @@ const {
   scoreInputsFromRun,
   applyMinigameResult,
 } = require('../games/the-last-100/host/minigames');
+const {
+  ERROR_CODES: RULE_ERRORS,
+  MinigameRulesError,
+  createMinigameRules,
+} = require('../games/the-last-100/rules/minigames');
+const {
+  ERROR_CODES: GAME_ERRORS,
+  MinigameError,
+  createGame,
+  applyInput,
+  finish,
+} = require('../games/the-last-100/minigames');
 
 const ROOT = path.resolve(__dirname, '..');
 const HOST_DIR = path.join(ROOT, 'games', 'the-last-100', 'host', 'minigames');
+const RULES_DIR = path.join(ROOT, 'games', 'the-last-100', 'rules', 'minigames');
+const GAMES_DIR = path.join(ROOT, 'games', 'the-last-100', 'minigames');
+const GODOT_DIR = path.join(GAMES_DIR, 'godot');
 
 function walk(dir, visit) {
   if (!fs.existsSync(dir)) return;
@@ -147,6 +169,442 @@ test('unknown games and bad scores fail; sources stay off the kernel', () => {
   }
   const status = fs.readFileSync(path.join(HOST_DIR, 'STATUS.md'), 'utf8');
   assert.match(status, /Not a playable UI/i);
+  const loadedKernel = Object.keys(require.cache).some((id) => /simulation[\\/]+kernel/.test(id));
+  assert.strictEqual(loadedKernel, false);
+});
+
+function expectGame(fn, code) {
+  assert.throws(fn, (err) => {
+    assert.ok(err instanceof MinigameError);
+    assert.strictEqual(err.code, code);
+    return true;
+  });
+}
+
+function expectRules(fn, code) {
+  assert.throws(fn, (err) => {
+    assert.ok(err instanceof MinigameRulesError);
+    assert.strictEqual(err.code, code);
+    return true;
+  });
+}
+
+function laneBoard(kind) {
+  const spawns = [];
+  for (let step = 0; step < 8; step += 1) spawns.push({ step, lane: 0, kind });
+  return spawns;
+}
+
+function playLanes(kind, count, type) {
+  let state = createGame('scavenge-sweep', 5, { spawns: laneBoard(kind) });
+  for (let step = 0; step < count; step += 1) {
+    state = applyInput(state, { type, lane: 0, step });
+  }
+  return { state, result: finish(state) };
+}
+
+test('mini-games are optional offline bonuses and stay out of Slice A', () => {
+  const mini = createMinigameRules();
+  assert.strictEqual(mini.notInSliceA, true);
+  assert.strictEqual(mini.includedInSliceA, false);
+  assert.strictEqual(mini.optional, true);
+  assert.strictEqual(mini.optionalSlice, true);
+  assert.strictEqual(mini.mandatoryForSurvival, false);
+  assert.strictEqual(mini.appliedToKernel, false);
+  assert.strictEqual(mini.playable, false);
+  assert.strictEqual(mini.leaderboardPolicy, 'offline-bonus-only');
+  assert.deepStrictEqual(mini.gameIds, ['scavenge-sweep', 'pipe-patch', 'power-balance']);
+  expectRules(
+    () => createMinigameRules({ includedInSliceA: true }),
+    RULE_ERRORS.SLICE_A_FORBIDDEN,
+  );
+  expectRules(
+    () => createMinigameRules({ mandatoryForSurvival: true }),
+    RULE_ERRORS.MANDATORY_FORBIDDEN,
+  );
+  expectGame(() => createGame('chess', 1), GAME_ERRORS.UNKNOWN_GAME);
+  expectGame(() => createGame('scavenge-sweep', ''), GAME_ERRORS.INVALID_SEED);
+});
+
+test('scavenge sweep scores lanes into a scrap and food table', () => {
+  const opened = createGame('scavenge-sweep', 11);
+  assert.deepStrictEqual(opened.board, createGame('scavenge-sweep', 11).board);
+  assert.notDeepStrictEqual(opened.board, createGame('scavenge-sweep', 12).board);
+  assert.strictEqual(opened.step, 0);
+
+  const topA = playLanes('spare-parts', 8, 'sweep');
+  const topB = playLanes('spare-parts', 8, 'sweep');
+  assert.deepStrictEqual(topA.result, topB.result);
+  assert.strictEqual(topA.result.score, 100);
+  assert.strictEqual(topA.result.scoreScale, 'points-0-100');
+  assert.strictEqual(topA.result.leaderboardSafe, false);
+  assert.strictEqual(topA.result.playable, false);
+  assert.strictEqual(topA.result.mandatoryForSurvival, false);
+  assert.strictEqual(topA.result.appliedToKernel, false);
+  assert.match(topA.result.rationale, /Offline bonus only/);
+  assert.deepStrictEqual(topA.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 2, label: 'scrap' },
+    { kind: 'resource', resource: 'food', amount: 2, label: 'food' },
+  ]);
+
+  const dragged = playLanes('spare-parts', 8, 'drag');
+  assert.strictEqual(dragged.result.score, topA.result.score);
+  assert.deepStrictEqual(dragged.result.rewards, topA.result.rewards);
+  assert.notStrictEqual(dragged.result.transcriptDigest, topA.result.transcriptDigest);
+
+  const mid = playLanes('spare-parts', 4, 'sweep');
+  assert.strictEqual(mid.result.score, 60);
+  assert.deepStrictEqual(mid.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 1, label: 'scrap' },
+    { kind: 'resource', resource: 'food', amount: 1, label: 'food' },
+  ]);
+
+  const low = playLanes('food', 2, 'sweep');
+  assert.strictEqual(low.result.score, 20);
+  assert.deepStrictEqual(low.result.rewards, [
+    { kind: 'resource', resource: 'spare-parts', amount: 1, label: 'scrap' },
+  ]);
+
+  const none = finish(createGame('scavenge-sweep', 5, { spawns: laneBoard('food') }));
+  assert.strictEqual(none.score, 0);
+  assert.deepStrictEqual(none.rewards, []);
+
+  let hazard = createGame('scavenge-sweep', 5, {
+    spawns: [
+      { step: 0, lane: 0, kind: 'hazard' },
+      { step: 1, lane: 1, kind: 'spare-parts' },
+      { step: 2, lane: 0, kind: 'food' },
+      { step: 3, lane: 0, kind: 'food' },
+      { step: 4, lane: 0, kind: 'food' },
+      { step: 5, lane: 0, kind: 'food' },
+      { step: 6, lane: 0, kind: 'food' },
+      { step: 7, lane: 0, kind: 'food' },
+    ],
+  });
+  const start = hazard;
+  hazard = applyInput(hazard, { type: 'sweep', lane: 0, step: 0 });
+  hazard = applyInput(hazard, { type: 'sweep', lane: 1, step: 1 });
+  assert.strictEqual(start.step, 0);
+  assert.strictEqual(finish(hazard).score, 10);
+  assert.deepStrictEqual(finish(hazard).rewards, []);
+
+  let skipped = createGame('scavenge-sweep', 5, { spawns: laneBoard('spare-parts') });
+  skipped = applyInput(skipped, { type: 'pass', step: 0 });
+  assert.strictEqual(finish(skipped).score, 0);
+
+  const spent = topA.state;
+  expectGame(
+    () => applyInput(spent, { type: 'sweep', lane: 0, step: 8 }),
+    GAME_ERRORS.TIME_EXPIRED,
+  );
+  expectGame(
+    () => applyInput(createGame('scavenge-sweep', 5, { spawns: laneBoard('food') }), {
+      type: 'sweep',
+      lane: 0,
+      step: 1,
+    }),
+    GAME_ERRORS.STEP_OUT_OF_ORDER,
+  );
+  expectGame(
+    () => applyInput(createGame('scavenge-sweep', 5, { spawns: laneBoard('food') }), {
+      type: 'sweep',
+      lane: 0,
+      step: 0,
+      speed: 2,
+    }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+
+  const plan = createMinigameRules().planHostRewards(topA.result);
+  assert.strictEqual(plan.appliedToKernel, false);
+  assert.strictEqual(plan.leaderboardSafe, false);
+  assert.strictEqual(plan.excludeFromLeaderboardScore, true);
+  assert.strictEqual(plan.rankedUse, 'do-not-submit');
+  assert.deepStrictEqual(plan.calls.map((call) => call.api), [
+    'host-resource-grant',
+    'host-resource-grant',
+  ]);
+  assert.strictEqual(plan.calls.some((call) => call.api === 'gold.credit'), false);
+  expectCode(() => applyMinigameResult({
+    result: { minigameId: 'scavenge-sweep', score: topA.result.score },
+  }), 'unknown-minigame');
+});
+
+test('pipe patch success reduces damage tags only through host calls', () => {
+  const mini = createMinigameRules();
+  const first = mini.createGame('pipe-patch', 4, {
+    assetId: 'eq.pump',
+    edgeId: 'cable.gen-vent',
+  });
+  assert.deepStrictEqual(first.board, mini.createGame('pipe-patch', 4, {
+    assetId: 'eq.pump',
+    edgeId: 'cable.gen-vent',
+  }).board);
+
+  let state = first;
+  for (let i = 0; i < state.board.links.length; i += 1) {
+    const link = state.board.links[i];
+    state = mini.applyInput(state, { type: 'connect', from: link.to, to: link.from });
+  }
+  assert.strictEqual(first.attempts, 0);
+  const perfect = mini.finish(state);
+  assert.deepStrictEqual(mini.finish(state), perfect);
+  assert.strictEqual(perfect.success, true);
+  assert.strictEqual(perfect.perfect, true);
+  assert.strictEqual(perfect.score, 100);
+  assert.strictEqual(perfect.leaderboardSafe, false);
+  assert.strictEqual(perfect.appliedToKernel, false);
+  assert.match(perfect.rationale, /Offline bonus only/);
+  assert.strictEqual(perfect.rewards[0].tag, 'wear.damaged');
+  assert.strictEqual(perfect.rewards[0].reduction, 25);
+  assert.strictEqual(perfect.rewards[0].assetId, 'eq.pump');
+  assert.strictEqual(perfect.rewards[0].edgeId, 'cable.gen-vent');
+  assert.strictEqual(perfect.rewards[1].tag, 'infrastructure-fault');
+  assert.strictEqual(perfect.rewards[1].edgeId, null);
+
+  const plan = mini.planHostRewards(perfect);
+  const repairs = plan.calls.filter((call) => call.api === 'maintenance.repair');
+  const edgeCall = plan.calls.find((call) => call.api === 'infrastructure.repairEdge');
+  assert.strictEqual(repairs.length, 2);
+  assert.strictEqual(edgeCall.edgeId, 'cable.gen-vent');
+  assert.match(edgeCall.when, /still broken/);
+
+  const maintenance = createMaintenanceRules();
+  let bay = maintenance.registerAsset(maintenance.createBay(), {
+    id: 'eq.pump',
+    kind: 'equipment',
+    edgeId: 'cable.gen-vent',
+  });
+  bay = maintenance.damage(bay, { assetId: 'eq.pump', amount: 50 });
+  bay = maintenance.repair(bay, { assetId: repairs[0].assetId, amount: repairs[0].amount });
+  assert.strictEqual(maintenance.inspect(bay, 'eq.pump').wear, 25);
+  assert.strictEqual(maintenance.inspect(bay, 'eq.pump').bandId, 'worn');
+  assert.strictEqual(bay.events[0].appliedToKernel, false);
+
+  const infra = createInfrastructureRules(infraTable);
+  let graph = infra.createGraph();
+  graph = infra.addNode(graph, { id: 'room.generator', provides: ['power'] });
+  graph = infra.addNode(graph, { id: 'room.ventilation', needs: ['power'], provides: ['air'] });
+  graph = infra.addEdge(graph, {
+    id: 'cable.gen-vent',
+    from: 'room.generator',
+    to: 'room.ventilation',
+    network: 'power',
+  });
+  graph = infra.breakEdge(graph, 'cable.gen-vent');
+  graph = infra.repairEdge(graph, edgeCall.edgeId);
+  assert.strictEqual(graph.events[0].type, 'edge-repaired');
+  assert.strictEqual(graph.events[0].edgeId, 'cable.gen-vent');
+
+  let flawed = mini.createGame('pipe-patch', 4, {
+    assetId: 'eq.pump',
+    edgeId: 'cable.gen-vent',
+  });
+  const decoy = flawed.board.decoys[0];
+  flawed = mini.applyInput(flawed, { type: 'connect', from: decoy.from, to: decoy.to });
+  for (let i = 0; i < flawed.board.links.length; i += 1) {
+    const link = flawed.board.links[i];
+    flawed = mini.applyInput(flawed, { type: 'connect', from: link.from, to: link.to });
+  }
+  const patched = mini.finish(flawed);
+  assert.strictEqual(patched.success, true);
+  assert.strictEqual(patched.perfect, false);
+  assert.strictEqual(patched.score, 85);
+  assert.strictEqual(patched.rewards.length, 1);
+  assert.strictEqual(patched.rewards[0].tag, 'wear.damaged');
+
+  let missed = mini.createGame('pipe-patch', 4);
+  const miss = missed.board.decoys[0];
+  missed = mini.applyInput(missed, { type: 'connect', from: miss.from, to: miss.to });
+  const failed = mini.finish(missed);
+  assert.strictEqual(failed.score, 0);
+  assert.deepStrictEqual(failed.rewards, []);
+  assert.deepStrictEqual(mini.planHostRewards(failed).calls, []);
+
+  const held = missed;
+  expectGame(
+    () => mini.applyInput(held, { type: 'connect', from: miss.from, to: miss.to }),
+    GAME_ERRORS.DUPLICATE_LINK,
+  );
+  assert.strictEqual(held.attempts, 1);
+  expectGame(
+    () => mini.applyInput(held, { type: 'connect', from: 'nope', to: 'inlet' }),
+    GAME_ERRORS.UNKNOWN_NODE,
+  );
+
+  const links = [
+    { from: 'inlet', to: 'n0' },
+    { from: 'n0', to: 'n1' },
+    { from: 'n1', to: 'n2' },
+    { from: 'n2', to: 'outlet' },
+  ];
+  const wrongs = [
+    { from: 'n0', to: 'n2' },
+    { from: 'n0', to: 'outlet' },
+    { from: 'n1', to: 'inlet' },
+    { from: 'n1', to: 'outlet' },
+    { from: 'n2', to: 'inlet' },
+    { from: 'inlet', to: 'outlet' },
+  ];
+  let rushed = mini.createGame('pipe-patch', 1, { links });
+  for (let i = 0; i < wrongs.length; i += 1) {
+    rushed = mini.applyInput(rushed, { type: 'connect', from: wrongs[i].from, to: wrongs[i].to });
+  }
+  expectGame(
+    () => mini.applyInput(rushed, { type: 'connect', from: 'n2', to: 'n0' }),
+    GAME_ERRORS.TIME_EXPIRED,
+  );
+  assert.strictEqual(mini.finish(rushed).score, 0);
+});
+
+test('power balance scores green steps into fuel and keeps rewards off the kernel', () => {
+  function hold(drifts) {
+    let state = createGame('power-balance', 3, { drifts });
+    for (let step = 0; step < 8; step += 1) {
+      state = applyInput(state, { type: 'nudge', direction: 0 });
+    }
+    return finish(state);
+  }
+
+  const calm = hold([0, 0, 0, 0, 0, 0, 0, 0]);
+  const calmAgain = hold([0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepStrictEqual(calm, calmAgain);
+  assert.strictEqual(calm.score, 8);
+  assert.strictEqual(calm.scoreScale, 'green-steps-0-8');
+  assert.strictEqual(calm.leaderboardSafe, false);
+  assert.strictEqual(calm.mandatoryForSurvival, false);
+  assert.match(calm.rationale, /Offline bonus only/);
+  assert.deepStrictEqual(calm.rewards, [
+    { kind: 'resource', resource: 'fuel', amount: 2, label: 'generator-fuel' },
+  ]);
+
+  const partial = hold([0, 0, 0, 0, 20, 20, 20, 20]);
+  assert.strictEqual(partial.score, 4);
+  assert.strictEqual(partial.rewards[0].amount, 1);
+
+  const rough = hold([0, 0, 0, 20, 20, 20, 20, 20]);
+  assert.strictEqual(rough.score, 3);
+  assert.deepStrictEqual(rough.rewards, []);
+
+  let shoved = createGame('power-balance', 3, { drifts: [0, 0, 0, 0, 0, 0, 0, 0] });
+  for (let step = 0; step < 8; step += 1) {
+    shoved = applyInput(shoved, { type: 'nudge', direction: 1 });
+  }
+  assert.strictEqual(finish(shoved).score, 1);
+
+  const seeded = createGame('power-balance', 9);
+  assert.deepStrictEqual(seeded.board, createGame('power-balance', 9).board);
+  expectGame(
+    () => applyInput(seeded, { type: 'nudge', direction: 0, wallClockFactor: 5 }),
+    GAME_ERRORS.INVALID_INPUT,
+  );
+
+  const plan = createMinigameRules().planHostRewards(calm);
+  assert.strictEqual(plan.calls[0].api, 'host-resource-grant');
+  assert.strictEqual(plan.calls[0].resource, 'fuel');
+  assert.strictEqual(plan.calls[0].amount, 2);
+  assert.strictEqual(plan.excludeFromLeaderboardScore, true);
+  assert.strictEqual(plan.appliedToKernel, false);
+});
+
+test('host applies a gold find with gold.credit and rejects salaries', () => {
+  const mini = createMinigameRules();
+  const plan = mini.planHostRewards({
+    gameId: 'scavenge-sweep',
+    score: 1,
+    leaderboardSafe: false,
+    rationale: 'One-time gold find on the same stock.',
+    deterministic: true,
+    rewards: [{ kind: 'resource', resource: 'gold', amount: 2 }],
+  });
+  assert.strictEqual(plan.calls.length, 1);
+  assert.strictEqual(plan.calls[0].api, 'gold.credit');
+  assert.strictEqual(plan.calls[0].amount, 2);
+  assert.match(plan.calls[0].note, /Do not pay salaries/);
+
+  const gold = createGoldRules({ resources, recipes });
+  const ledger = gold.credit(gold.createLedger(), plan.calls[0].amount);
+  assert.strictEqual(ledger.gold, 82);
+  assert.strictEqual(ledger.events[0].type, 'gold-credited');
+  assert.strictEqual(ledger.events[0].amount, 2);
+
+  expectRules(() => mini.planHostRewards({
+    gameId: 'scavenge-sweep',
+    score: 1,
+    leaderboardSafe: false,
+    rationale: 'wages are not a reward',
+    rewards: [{ kind: 'salary', amount: 1 }],
+  }), RULE_ERRORS.REWARD_FORBIDDEN);
+  expectRules(() => mini.planHostRewards({
+    gameId: 'scavenge-sweep',
+    score: 1,
+    leaderboardSafe: false,
+    rationale: 'credits are not gold',
+    rewards: [{ kind: 'resource', resource: 'credits', amount: 1 }],
+  }), RULE_ERRORS.REWARD_FORBIDDEN);
+  expectRules(() => mini.planHostRewards({
+    gameId: 'scavenge-sweep',
+    score: 1,
+    leaderboardSafe: false,
+    rationale: 'no store',
+    rewards: [{ kind: 'iap', sku: 'gold.pack' }],
+  }), RULE_ERRORS.REWARD_FORBIDDEN);
+  expectRules(() => mini.planHostRewards({
+    gameId: 'power-balance',
+    score: 8,
+    leaderboardSafe: true,
+    deterministic: false,
+    rationale: 'missing determinism',
+    rewards: [],
+  }), RULE_ERRORS.REWARD_FORBIDDEN);
+});
+
+test('scoring sources stay off the kernel and Godot shells stay unbound', () => {
+  const files = [];
+  walk(RULES_DIR, (file) => {
+    if (file.endsWith('.js')) files.push(file);
+  });
+  walk(GAMES_DIR, (file) => {
+    if (file.endsWith('.js')) files.push(file);
+  });
+  assert.ok(files.length >= 4);
+  for (let i = 0; i < files.length; i += 1) {
+    const source = fs.readFileSync(files[i], 'utf8');
+    const label = path.relative(ROOT, files[i]);
+    assert.strictEqual(source.includes('simulation/kernel'), false, label);
+    assert.strictEqual(source.includes('createKernel'), false, label);
+    assert.strictEqual(source.includes('Math.random'), false, label);
+    assert.strictEqual(source.includes('Date.now'), false, label);
+    assert.strictEqual(source.includes("require('../gold'"), false, label);
+    assert.strictEqual(source.includes("require('../infrastructure'"), false, label);
+    assert.strictEqual(source.includes("require('../maintenance'"), false, label);
+    assert.strictEqual(source.includes('host/minigames'), false, label);
+    for (const builtin of ['fs', 'path', 'child_process', 'http', 'net', 'crypto']) {
+      assert.strictEqual(source.includes(`require('node:${builtin}')`), false, label);
+      assert.strictEqual(source.includes(`require('${builtin}')`), false, label);
+    }
+  }
+
+  const scenes = ['scavenge_sweep.tscn', 'pipe_patch.tscn', 'power_balance.tscn'];
+  for (let i = 0; i < scenes.length; i += 1) {
+    const text = fs.readFileSync(path.join(GODOT_DIR, scenes[i]), 'utf8');
+    assert.match(text, /type="Control"/);
+    assert.match(text, /disabled = true/);
+    assert.match(text, /text = "TEMPORARY"/);
+    assert.ok(text.split('type="Button"').length - 1 >= 2, scenes[i]);
+    assert.strictEqual(text.includes('simulation/kernel'), false);
+  }
+  const readme = fs.readFileSync(path.join(GODOT_DIR, 'README.md'), 'utf8');
+  assert.match(readme, /Not a playable Godot runtime/);
+  assert.match(readme, /may be missing/);
+  const design = fs.readFileSync(path.join(GAMES_DIR, 'MINIGAMES.md'), 'utf8');
+  assert.match(design, /leaderboardSafe/);
+  assert.match(design, /gold\.credit/);
+  assert.match(design, /not required to survive/i);
+  const project = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'godot', 'project.godot'), 'utf8');
+  assert.strictEqual(project.includes('scavenge_sweep'), false);
+  assert.strictEqual(project.includes('pipe_patch'), false);
+  assert.strictEqual(project.includes('power_balance'), false);
   const loadedKernel = Object.keys(require.cache).some((id) => /simulation[\\/]+kernel/.test(id));
   assert.strictEqual(loadedKernel, false);
 });

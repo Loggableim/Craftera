@@ -2,7 +2,7 @@
 
 /**
  * Last 100 rules barrel. Asserts every on-disk create*Rules factory is exported.
- * Catalog of 23: Slice A host-integrated, Slice B / later stubs.
+ * Catalog of 24: Slice A host-integrated, Slice B / later stubs.
  * appliedToKernel is false. Not playable. Does not import the simulation kernel.
  */
 
@@ -35,6 +35,7 @@ const { createFamilyRules } = require('../games/the-last-100/rules/families');
 const { createRecruitmentRules } = require('../games/the-last-100/rules/recruitment');
 const { createMoraleRules } = require('../games/the-last-100/rules/morale');
 const { createLogisticsRules } = require('../games/the-last-100/rules/logistics');
+const { createMinigameRules } = require('../games/the-last-100/rules/minigames');
 
 const ROOT = path.resolve(__dirname, '..');
 const RULES_ROOT = path.join(ROOT, 'games', 'the-last-100', 'rules');
@@ -64,6 +65,7 @@ const CATALOG = [
   { factory: 'createRecruitmentRules', module: 'recruitment', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createRecruitmentRules },
   { factory: 'createMoraleRules', module: 'morale', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createMoraleRules },
   { factory: 'createLogisticsRules', module: 'logistics', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createLogisticsRules },
+  { factory: 'createMinigameRules', module: 'minigames', slice: 'later', tested: true, host: 'stub', appliedToKernel: false, fn: createMinigameRules },
 ];
 
 function onDiskModules() {
@@ -85,10 +87,10 @@ function barrelRequires(source) {
 }
 
 test('rules barrel exports every create*Rules factory', () => {
-  assert.strictEqual(CATALOG.length, 23);
+  assert.strictEqual(CATALOG.length, 24);
   const modules = CATALOG.map((entry) => entry.module).sort();
   const factories = CATALOG.map((entry) => entry.factory);
-  assert.strictEqual(modules.length, 23);
+  assert.strictEqual(modules.length, 24);
   assert.deepStrictEqual(onDiskModules(), modules);
   assert.deepStrictEqual(Object.keys(rules).sort(), factories.slice().sort());
 
@@ -97,7 +99,7 @@ test('rules barrel exports every create*Rules factory', () => {
   const later = CATALOG.filter((entry) => entry.slice === 'later' || entry.slice === 'B+');
   assert.strictEqual(sliceA.length, 7);
   assert.strictEqual(sliceB.length, 2);
-  assert.strictEqual(later.length, 14);
+  assert.strictEqual(later.length, 15);
   assert.ok(sliceA.every((entry) => entry.host === 'host-integrated'));
   assert.ok(sliceB.every((entry) => entry.host === 'stub'));
   assert.ok(later.every((entry) => entry.host === 'stub'));
@@ -115,8 +117,8 @@ test('barrel require paths match on-disk directories; appliedToKernel is false',
   const source = fs.readFileSync(BARREL, 'utf8');
   const required = barrelRequires(source).slice().sort();
   assert.deepStrictEqual(required, onDiskModules());
-  assert.strictEqual(required.length, 23);
-  assert.ok(source.includes('appliedToKernel is false for all 23'));
+  assert.strictEqual(required.length, 24);
+  assert.ok(source.includes('appliedToKernel is false for all 24'));
   assert.strictEqual(source.includes('simulation/kernel'), false);
   assert.strictEqual(source.includes('createKernel'), false);
   assert.strictEqual(source.includes('godot'), false);
@@ -144,6 +146,7 @@ test('barrel require paths match on-disk directories; appliedToKernel is false',
     createRecruitmentRules,
     createMoraleRules,
     createLogisticsRules,
+    createMinigameRules,
   ];
   for (let i = 0; i < stubFactories.length; i += 1) {
     const instance = stubFactories[i]();
