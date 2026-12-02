@@ -1,14 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=3 format=3]
 
-; The Sealing intro. Default: AI still plates + Tween. Optional review video behind USE_REVIEW_VIDEO.
+; The Sealing intro. Default: solid-color beat panels + Tween (AI stills unhooked for CC0 ship).
+; Optional review video stays gated by USE_REVIEW_VIDEO := false.
 ; Skip/Continue → main menu. Does not tick the kernel.
 
 [ext_resource type="Script" path="res://scripts/intro_story.gd" id="1_intro"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/intro/ashfall_skyline.jpg" id="3_sky"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/intro/compact_runners.jpg" id="4_run"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/intro/hatch_seal.jpg" id="5_hatch"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/intro/shaft_descent.jpg" id="6_shaft"]
 
 [node name="Intro" type="Control"]
 layout_mode = 3
@@ -81,7 +78,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Art" type="TextureRect" parent="Stage/Skyline"]
+[node name="Art" type="ColorRect" parent="Stage/Skyline"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -89,9 +86,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_sky")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.18, 0.16, 0.14, 1)
 
 [node name="Hatch" type="Control" parent="Stage"]
 modulate = Color(1, 1, 1, 0)
@@ -103,7 +98,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Art" type="TextureRect" parent="Stage/Hatch"]
+[node name="Art" type="ColorRect" parent="Stage/Hatch"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -111,9 +106,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("5_hatch")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.14, 0.13, 0.12, 1)
 
 [node name="Shaft" type="Control" parent="Stage"]
 modulate = Color(1, 1, 1, 0)
@@ -125,7 +118,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Art" type="TextureRect" parent="Stage/Shaft"]
+[node name="Art" type="ColorRect" parent="Stage/Shaft"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -133,9 +126,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("6_shaft")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.08, 0.09, 0.1, 1)
 
 [node name="Runners" type="Control" parent="Stage"]
 modulate = Color(1, 1, 1, 0)
@@ -146,7 +137,7 @@ offset_right = 1280.0
 offset_bottom = 560.0
 mouse_filter = 2
 
-[node name="Art" type="TextureRect" parent="Stage/Runners"]
+[node name="Art" type="ColorRect" parent="Stage/Runners"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -154,9 +145,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("4_run")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.22, 0.18, 0.12, 1)
 
 [node name="SealPlate" type="Label" parent="Stage"]
 modulate = Color(1, 1, 1, 0)

@@ -5,19 +5,19 @@ Also searched: `3D props`, `industrial props`, `sci-fi props`, `crates`, `furnit
 
 Downloaded via official GAS API release URLs (`/api/v1/releases/{publisher}/{slug}/`).
 
-## Vendored (CC0)
+## Vendored (CC0) — DONE
 
-| Pack | Path | Meshes |
-| --- | --- | --- |
-| Fire-Extinguisher (ArishDev) | `arishdev/fire-extinguisher/` | 1 GLB |
-| Old-fashioned Desk (VVaytoyek) | `vvaytoyek/old-fashioned-desk/` | 1 FBX |
-| Low Poly Bedroom Asset Pack (Kyle Fuji) | `kyle-fuji/low-poly-bedroom/` | 14 FBX |
-| Modern Interior Pack curated (devsbutpersian1) | `devsbutpersian1/modern-interior/` | 14 GLB |
+| Pack | Path | License | Files / meshes |
+| --- | --- | --- | --- |
+| Fire-Extinguisher (ArishDev) | `models/arishdev/fire-extinguisher/` (+ game mirror `props/3d/arishdev/fire-extinguisher.glb`) | CC0 1.0 | 1 GLB |
+| Old-fashioned Desk (VVaytoyek) | `models/vvaytoyek/old-fashioned-desk/` | CC0 1.0 | 1 FBX + texture/UVs |
+| Low Poly Bedroom Asset Pack (Kyle Fuji) | `models/kyle-fuji/low-poly-bedroom/` | CC0 1.0 | 14 FBX + 6 PNG |
+| Modern Interior Pack curated (devsbutpersian1) | `models/devsbutpersian1/modern-interior/` | CC0 1.0 | 14 small GLB |
 
-## Skipped this pass
+## Skipped
 
 | Candidate | Reason |
-| --- | --- | --- |
+| --- | --- |
 | Modular Sci-Fi MegaKit (Quaternius) | Already vendored under `quaternius/modular-scifi-*` |
 | Universal Animation Library / Stylized Nature MegaKit | Already vendored |
 | Fantasy Props MegaKit / Medieval Village MegaKit | Medieval fantasy style mismatch for bunker |
@@ -31,9 +31,10 @@ Downloaded via official GAS API release URLs (`/api/v1/releases/{publisher}/{slu
 | Noduo Free Sample | Custom no-redistribution |
 | Alstra Infinite FAL packs | Free Asset License (not CC0) |
 | Modern Interior sofa/floor/tv_stand/coffee_table/curve_chair | Oversized GLBs (13–104 MB each) |
+| Kenney factory/space, KayKit space/furniture | Already vendored |
 
-## Last 100 bunker wire candidates (not wired)
+## Last 100 bunker wire notes
 
-1. `arishdev/fire-extinguisher/glb/fire_extinguisher.glb` — corridor / workshop safety prop
-2. `vvaytoyek/old-fashioned-desk/fbx/Old-fashioned desk.fbx` — ops / command desk
-3. `kyle-fuji/low-poly-bedroom/fbx/b
+1. **Wired:** `props/3d/arishdev/fire-extinguisher.glb` → `bunker_props.EXTINGUISHER_MESH_CANDIDATES` (first candidate)
+2. **Candidates (not wired):** `vvaytoyek/old-fashioned-desk` desk FBX — ops/command desk
+3. **Candidates (not wired):** `kyle-fuji/low-poly-bedroom` bed/dressers — dorm bunks

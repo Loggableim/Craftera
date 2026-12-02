@@ -9,18 +9,22 @@ Engine index: `runtime/assets/LICENSE_INDEX.md`. Presentation catalog: `ASSET_IN
 Debug preset may still pack everything for on-device playtests. Before a commercial / store export, set `exclude_filter` on the release preset (or tighten the Android preset) to at least:
 
 ```text
-assets/cinematics/intro-bunker.*,assets/cinematics/intro-sealing*,assets/cinematics/*.mp4
+assets/cinematics/*,assets/bunker/rooms/room_*_panel.jpg,assets/bunker/rooms/tex_*.jpg
 ```
 
-Then also drop any path marked **EXCLUDE** below that is still referenced by a scene (replace the hook with CC0 / original art first, or the export will miss a dependency).
+Narrower legacy filter (archives only) remains on the Android debug preset; prefer the full filter above for store builds once debug playtests no longer need on-disk review masters.
 
-Current Android debug preset (`export_presets.cfg`) already excludes unused AI archive globs listed under **Confirmed AI / unused**.
+Current Android debug preset (`export_presets.cfg`) excludes unused AI archive globs **and** unhooked cinematic / unclear room JPG globs so Slice A no longer packs them by default:
+
+```text
+assets/cinematics/*,assets/bunker/rooms/room_*_panel.jpg,assets/bunker/rooms/tex_*.jpg
+```
 
 ## Ship-safe (CC0 / project-original)
 
 | Path | License | Notes |
 | --- | --- | --- |
-| `props/3d/{kaykit,kaykit-furniture,kenney-factory,quaternius-scifi}/` | CC0 | Curated mirrors of runtime models |
+| `props/3d/{kaykit,kaykit-furniture,kenney-factory,quaternius-scifi,arishdev}/` | CC0 | Curated mirrors of runtime models |
 | `bunker/rooms/industrial/` | CC0 | Kenney / 0x72 / tebruno / rubberduck — verified 2026-12-02 |
 | `bunker/textures/tex_industrial_tiles.png` | CC0 | Byte-identical to tebruno `Industrial-TileSheet.png` |
 | `bunker/textures/tex_factory_tileset.png` | CC0 | Byte-identical to rubberduck `factory_tileset.png` |
@@ -34,23 +38,31 @@ Current Android debug preset (`export_presets.cfg`) already excludes unused AI a
 
 ## EXCLUDE — confirmed AI / unused (do not ship)
 
-| Path | Why |
-| --- | --- |
-| `cinematics/intro-bunker.mp4` / `.ogv` | Archived AI intro masters; unused (`USE_REVIEW_VIDEO=false`) |
-| `cinematics/intro-sealing-review.mp4` | AI image-to-video review candidate |
-| `cinematics/intro-sealing.ogv` | Theora of AI review clip; gated off |
-| `cinematics/*.mp4` (all MP4 masters under assets) | Design copies / AI clips — Godot playback uses Theora or stills |
-
-## EXCLUDE — wired AI / unclear provenance (replace before commercial ship)
-
-| Path | Why | Wired? |
+| Path | Why | Runtime? |
 | --- | --- | --- |
-| `cinematics/ASSET_CINEMATIC_ATTACK.ogv` (+ `.mp4`) | Documented image-to-video from attack still | Yes — `attack_interstitial` |
-| `cinematics/attack-approach.jpg` / `ASSET_CINEMATIC_*`.jpg / `intro/*.jpg` | Mood plates; AI provenance not cleared for commercial CC0-only policy | Yes — main menu, intro, victory, game over, attack |
-| `bunker/rooms/room_*_panel.jpg` + albedo JPGs | Style-matched mood art; provenance not CC0-pack-backed | Materials / optional panels |
-| `design/mockups/` (outside this folder) | Direction plates only — never pack into APK | No (not under `godot/`) |
+| `cinematics/intro-bunker.mp4` / `.ogv` | Archived AI intro masters | **Unhooked** — unused (`USE_REVIEW_VIDEO=false`) |
+| `cinematics/intro-sealing-review.mp4` | AI image-to-video review candidate | **Unhooked** — gated off |
+| `cinematics/intro-sealing.ogv` | Theora of AI review clip | **Unhooked** — gated off; path string only |
+| `cinematics/*.mp4` (all MP4 masters under assets) | Design copies / AI clips | **Unhooked** — not scene-loaded |
 
-Until replaced with hand-authored / CC0 art: treat the **wired** rows as **commercial-ship blockers**. Presentation debug APK may still include them.
+## EXCLUDE — on disk, presentation-unhooked (2026-12-02)
+
+Kept for adopt-dev / review; **not** referenced by Slice A scenes or materials. Safe to export-exclude.
+
+| Path | Why | Was wired | Slice A now |
+| --- | --- | --- | --- |
+| `cinematics/ASSET_CINEMATIC_ATTACK.ogv` (+ `.mp4`) | Image-to-video from attack still | `attack_interstitial` Theora | **Unhooked** — solid ColorRect; no video play |
+| `cinematics/attack-approach.jpg` / `ASSET_CINEMATIC_ATTACK_STILL.jpg` | Attack mood still | Attack interstitial | **Unhooked** — solid panel |
+| `cinematics/ASSET_CINEMATIC_MAIN_MENU_HERO.jpg` | Main-menu hero still | `main_menu` | **Unhooked** — solid charcoal + CC0 logo |
+| `cinematics/ASSET_CINEMATIC_VICTORY.jpg` | Victory mood | `victory` | **Unhooked** — solid panel |
+| `cinematics/ASSET_CINEMATIC_GAME_OVER.jpg` | Game-over mood | `game_over` | **Unhooked** — solid panel |
+| `cinematics/intro/*.jpg` | Intro still plates | `intro` Tween plates | **Unhooked** — solid ColorRect beats |
+| `cinematics/ASSET_CINEMATIC_REFUGEE_AT_DOOR.jpg` / `HYDROPONICS.jpg` | Mood plates; never scene-wired | No | Still on disk only |
+| `bunker/rooms/room_*_panel.jpg` | Style-matched mood art | Never scene-wired (targets only) | On disk / export-excluded |
+| `bunker/rooms/tex_*.jpg` (concrete / steel / rock / hydro) | Unclear albedo JPGs | Materials | **Replaced** — materials use CC0 `bunker/textures/*` or solid albedo |
+| `design/mockups/` (outside this folder) | Direction plates only — never pack into APK | No (not under `godot/`) | Unchanged |
+
+**Commercial-ship blocker status:** Slice A presentation runtime no longer depends on the rows above. Residual risk is re-wiring them, enabling `USE_REVIEW_VIDEO`, or packing them by mistake without the export filter.
 
 ## EXCLUDE — restricted / non-CC0 (not under this Godot tree)
 

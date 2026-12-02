@@ -1,9 +1,7 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://assets/bunker/rooms/tex_hydroponics_green.jpg" id="1_green"]
+[gd_resource type="StandardMaterial3D" format=3]
 
 [resource]
 resource_name = "hydroponics_green"
-albedo_texture = ExtResource("1_green")
+albedo_color = Color(0.22, 0.48, 0.2, 1)
 metallic = 0.0
 roughness = 0.85

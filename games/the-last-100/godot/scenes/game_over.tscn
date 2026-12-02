@@ -1,11 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=3 format=3]
 
 ; Game-over presentation stub. Not a kernel outcome and not a playable game.
-; Full-bleed still. Continue opens the main menu. Retry opens the bunker cutaway.
+; Solid-color panel (AI game-over still unhooked for CC0 ship). Continue → main menu. Retry → bunker.
 
 [ext_resource type="Script" path="res://scripts/outcome_stub.gd" id="1_outcome"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/ASSET_CINEMATIC_GAME_OVER.jpg" id="3_still"]
 
 [node name="GameOver" type="Control"]
 layout_mode = 3
@@ -19,7 +18,7 @@ theme = ExtResource("2_theme")
 script = ExtResource("1_outcome")
 outcome_kind = "game_over"
 
-[node name="Still" type="TextureRect" parent="."]
+[node name="Still" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -27,9 +26,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_still")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.06, 0.05, 0.055, 1)
 
 [node name="Vignette" type="ColorRect" parent="."]
 layout_mode = 1

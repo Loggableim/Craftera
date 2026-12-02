@@ -8,7 +8,7 @@ Godot writes `.import` sidecars when the editor opens this project. Those sideca
 
 | Kind | Pattern | Intended use |
 | --- | --- | --- |
-| Room panel | `room_*_panel.jpg` | Visual target / optional Sprite3D or UI study for each Slice A room id |
+| Room panel | `room_*_panel.jpg` | Visual target only — **not** scene-wired; export-excluded (`SHIP_EXCLUDE.md`) |
 | Albedo | `tex_concrete_dark.jpg`, `tex_steel.jpg`, `tex_rock_dark.jpg`, `tex_hydroponics_green.jpg` | `StandardMaterial3D` albedo under `res://materials/` |
 
 These assets do not change simulation values. Binding them into `scenes/bunker_cutaway.tscn` is owned by the geometry pass.

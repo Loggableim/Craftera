@@ -1,18 +1,17 @@
 extends Control
 ## godot-presentation attack interstitial + Raid Hold entry.
-## Opens from the bunker flow chrome Attack button. Mood clip plus a
-## presentation combat demo (raid_hold.tscn). Does not import the
-## JavaScript kernel and does not run tower-defense rules as authority.
+## Opens from the bunker flow chrome Attack button. Solid-panel mood beat
+## (AI Theora / attack still unhooked for CC0 ship). Presentation combat demo
+## (raid_hold.tscn). Does not import the JavaScript kernel and does not run
+## tower-defense rules as authority.
 
-const ATTACK_STREAM_PATH := "res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv"
-const ATTACK_STILL_PATH := "res://assets/cinematics/attack-approach.jpg"
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const RAID_HOLD_SCENE := "res://scenes/raid_hold.tscn"
 const VICTORY_SCENE := "res://scenes/victory.tscn"
 const GAME_OVER_SCENE := "res://scenes/game_over.tscn"
 
 @onready var video: VideoStreamPlayer = $Video
-@onready var still: TextureRect = $Still
+@onready var still: ColorRect = $Still
 @onready var skip_button: Button = $Bar/SkipButton
 @onready var back_button: Button = $Bar/BackButton
 @onready var raid_button: Button = $Bar/RaidHoldButton
@@ -105,11 +104,10 @@ func _change(next_scene: String) -> void:
 
 
 func play_attack() -> void:
-	# Mood clip. Skip returns to the bunker; Hold the ridge opens Raid Hold.
-	if still and still.texture == null and ResourceLoader.exists(ATTACK_STILL_PATH):
-		still.texture = load(ATTACK_STILL_PATH)
+	# CC0 ship: no Theora / AI still. Solid panel only; Skip / Hold the ridge stay live.
 	if video:
-		if video.stream == null and ResourceLoader.exists(ATTACK_STREAM_PATH):
-			video.stream = load(ATTACK_STREAM_PATH)
-		if video.stream:
-			video.play()
+		video.stream = null
+		video.stop()
+		video.visible = false
+	if still:
+		still.visible = true

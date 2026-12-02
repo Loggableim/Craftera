@@ -1,13 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
-; Attack interstitial + Raid Hold entry. Mood clip; Hold the ridge opens raid_hold.
+; Attack interstitial + Raid Hold entry. Solid-panel mood beat (AI Theora/still unhooked).
 ; Reachable from the bunker flow chrome Attack button.
 ; Presentation scoring only (appliedToKernel false). Not kernel combat.
 
 [ext_resource type="Script" path="res://scripts/attack_interstitial.gd" id="1_attack"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/attack-approach.jpg" id="3_still"]
-[ext_resource type="VideoStreamTheora" path="res://assets/cinematics/ASSET_CINEMATIC_ATTACK.ogv" id="4_video"]
 
 [node name="AttackInterstitial" type="Control"]
 layout_mode = 3
@@ -20,7 +18,7 @@ mouse_filter = 0
 theme = ExtResource("2_theme")
 script = ExtResource("1_attack")
 
-[node name="Still" type="TextureRect" parent="."]
+[node name="Still" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,11 +26,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_still")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.09, 0.08, 0.07, 1)
 
 [node name="Video" type="VideoStreamPlayer" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,7 +37,6 @@ anchor_bottom = 1.0
 offset_bottom = -128.0
 grow_horizontal = 2
 grow_vertical = 2
-stream = ExtResource("4_video")
 autoplay = false
 expand = true
 loop = false
@@ -138,9 +134,8 @@ size_flags_horizontal = 3
 custom_minimum_size = Vector2(160, 52)
 layout_mode = 2
 text = "Skip — Bunker"
-tooltip_text = "Skips the mood clip and returns to the bunker cutaway. Does not resolve a raid."
+tooltip_text = "Skips the mood beat and returns to the bunker cutaway. Does not resolve a raid."
 
-[connection signal="finished" from="Video" to="." method="return_to_bunker"]
 [connection signal="pressed" from="Bar/BackButton" to="." method="return_to_bunker"]
 [connection signal="pressed" from="Bar/RaidHoldButton" to="." method="open_raid_hold"]
 [connection signal="pressed" from="Bar/VictoryButton" to="." method="open_victory"]

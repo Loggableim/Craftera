@@ -1,11 +1,7 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://assets/bunker/rooms/tex_concrete_dark.jpg" id="1_albedo"]
+[gd_resource type="StandardMaterial3D" format=3]
 
 [resource]
 resource_name = "crate_timber"
-albedo_color = Color(0.55, 0.4, 0.26, 1)
-albedo_texture = ExtResource("1_albedo")
+albedo_color = Color(0.45, 0.32, 0.2, 1)
 metallic = 0.0
 roughness = 0.88
-uv1_scale = Vector3(0.7, 0.7, 0.7)

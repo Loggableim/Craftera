@@ -102,10 +102,11 @@ Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (deferr
 | `props/3d/kaykit-furniture/` | KayKit furniture bits subset (CC0) | Canteen / clinic / dorm cabinets, shelves, chairs, beds |
 | `props/3d/kenney-factory/` | Kenney factory boxes, machines, pipes, hoppers, cogs, levers, floor buttons (CC0) | Generator, storage, workshop, clinic, security, vent, water |
 | `props/3d/quaternius-scifi/` | Quaternius modular sci-fi props (crates, barrels, vents, fan, lights, access point, clamp, computer) (CC0) | All dressed rooms via `bunker_props.MESH_PLACEMENTS` |
+| `props/3d/arishdev/` | ArishDev fire-extinguisher.glb (CC0, GAS) | Wall extinguishers via `bunker_props.EXTINGUISHER_MESH_CANDIDATES` |
 | `bunker/textures/` + `bunker/rooms/industrial/` | Industrial tile sheets (Kenney + curated OGA CC0) | Storage / workshop floors via `industrial_tiles.tres`; generator `FloorDetail` pad |
 | `ui/loot-icons/` + `ui/hud-icons/` | Idylwild + Kenney game-icon PNGs; HUD scrap/food/water/power | Reward juice bursts; compact/comfortable chip icons |
 | `effects/` | Kenney smoke / spark / flash / fire PNGs | `presentation_juice` loot burst + bunker AmbientSpark / AmbientVentHaze / RoomFireFx |
-| (procedural) | Red cylinder fire-extinguisher stand-ins in `bunker_props.gd` (optional mesh swap under `props/3d/.../fire-extinguisher*`) | Device bays; Incident extinguish loop |
+| `props/3d/arishdev/fire-extinguisher.glb` (+ CSG stand-in fallback) | Real CC0 mesh when imported; red cylinder stand-in if missing | Device bays; Incident extinguish loop |
 | `effects/cs5475/` | Curated cs5475 hit-spark + gold explosion sheets (CC0) | Juice burst fallbacks + AmbientSpark texture fallback |
 
 `bunker_props.gd` dresses generator / storage / workshop / canteen / clinic / security **plus** dormitory / ventilation / water-treatment / hydroponics (CSG albedo retints + mesh placements + stand-ins). Vent haze uses `smokeGrey0`. Phone action HUD layout unchanged (2-col tap targets).

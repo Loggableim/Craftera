@@ -1,11 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 ; Slice A demo main menu. Next opens the crew shell. Authority stays in the JS host/kernel.
 ; Brand hero is the logo TextureRect (not the plain title Label).
+; AI main-menu hero still unhooked — solid charcoal panel for CC0 ship.
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/cinematics/ASSET_CINEMATIC_MAIN_MENU_HERO.jpg" id="3_hero"]
 [ext_resource type="Texture2D" path="res://assets/ui/brand/logo_the_last_100.png" id="4_logo"]
 
 [node name="MainMenu" type="CanvasLayer"]
@@ -32,7 +32,7 @@ grow_vertical = 2
 mouse_filter = 0
 color = Color(0.0784314, 0.0862745, 0.0941176, 1)
 
-[node name="Hero" type="TextureRect" parent="Screen"]
+[node name="Hero" type="ColorRect" parent="Screen"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,9 +40,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_hero")
-expand_mode = 1
-stretch_mode = 6
+color = Color(0.1, 0.095, 0.09, 1)
 
 [node name="HeroDim" type="ColorRect" parent="Screen"]
 layout_mode = 1
@@ -52,7 +50,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.0784314, 0.0862745, 0.0941176, 0.42)
+color = Color(0.0784314, 0.0862745, 0.0941176, 0.28)
 
 [node name="BottomWash" type="ColorRect" parent="Screen"]
 layout_mode = 1

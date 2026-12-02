@@ -1,11 +1,12 @@
 extends Control
 ## The Sealing intro — reviewable cinematic path + hand-animated fallback.
 ## If `intro-sealing.ogv` exists and USE_REVIEW_VIDEO is true, plays AI video (Skip always on).
-## Otherwise: authored still plates + Tween beats. Does not tick the kernel.
+## Otherwise: solid-color beat panels + Tween (AI intro stills unhooked for CC0 ship).
+## Does not tick the kernel.
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 ## Flip to true after you approve `assets/cinematics/intro-sealing-review.mp4` / `.ogv`.
-## Default stays plates; do not enable without reviewing INTRO_REVIEW.md.
+## Default stays solid panels; do not enable without reviewing INTRO_REVIEW.md + CC0 clearance.
 const USE_REVIEW_VIDEO := false
 const REVIEW_VIDEO_PATH := "res://assets/cinematics/intro-sealing.ogv"
 
@@ -13,13 +14,13 @@ const REVIEW_VIDEO_PATH := "res://assets/cinematics/intro-sealing.ogv"
 @onready var chapter: Label = $CaptionBar/VBox/Chapter
 @onready var ash: CPUParticles2D = $Stage/Ash
 @onready var skyline: Control = $Stage/Skyline
-@onready var skyline_art: TextureRect = $Stage/Skyline/Art
+@onready var skyline_art: ColorRect = $Stage/Skyline/Art
 @onready var hatch: Control = $Stage/Hatch
 @onready var shaft: Control = $Stage/Shaft
 @onready var seal_plate: Label = $Stage/SealPlate
 @onready var title_card: Label = $Stage/TitleCard
 @onready var runners: Control = $Stage/Runners
-@onready var runners_art: TextureRect = $Stage/Runners/Art
+@onready var runners_art: ColorRect = $Stage/Runners/Art
 @onready var skip_button: Button = $SkipButton
 @onready var continue_button: Button = $ContinueButton
 @onready var review_video: VideoStreamPlayer = $ReviewVideo

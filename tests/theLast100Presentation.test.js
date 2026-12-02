@@ -267,23 +267,27 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|place_cable|route_edge/);
 });
 
-test('bunker materials sample authored tex_* albedos', () => {
-  const mats = {
-    'materials/concrete_dark.tres': 'tex_concrete_dark.jpg',
-    'materials/steel.tres': 'tex_steel.jpg',
-    'materials/rock_dark.tres': 'tex_rock_dark.jpg',
-    'materials/plant_grow.tres': 'tex_hydroponics_green.jpg',
+test('bunker materials use CC0 textures or solid albedo (unclear room tex_* unhooked)', () => {
+  const cc0Mats = {
+    'materials/concrete_dark.tres': 'tex_industrial_tiles.png',
+    'materials/steel.tres': 'kenney_factory_variation-a.png',
+    'materials/rock_dark.tres': 'tex_factory_tileset.png',
   };
-  for (const [rel, tex] of Object.entries(mats)) {
+  for (const [rel, tex] of Object.entries(cc0Mats)) {
     assert.ok(fs.existsSync(path.join(PRESENTATION, rel)), rel);
     assert.ok(
-      fs.existsSync(path.join(PRESENTATION, 'assets/bunker/rooms', tex)),
-      `assets/bunker/rooms/${tex}`,
+      fs.existsSync(path.join(PRESENTATION, 'assets/bunker/textures', tex)),
+      `assets/bunker/textures/${tex}`,
     );
     const body = read(rel);
     assert.match(body, /albedo_texture/);
     assert.match(body, new RegExp(tex.replace('.', '\\.')));
-    assert.doesNotMatch(rel, /_placeholder/);
+    assert.doesNotMatch(body, /tex_concrete_dark|tex_steel\.jpg|tex_rock_dark|tex_hydroponics/);
+  }
+  for (const rel of ['materials/plant_grow.tres', 'materials/crate_timber.tres', 'materials/hydroponics_green.tres']) {
+    const body = read(rel);
+    assert.match(body, /albedo_color/);
+    assert.doesNotMatch(body, /albedo_texture|tex_hydroponics|tex_concrete/);
   }
   assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/concrete_placeholder.tres')));
   assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/steel_placeholder.tres')));
@@ -381,8 +385,8 @@ test('intro cinematic hook stays unbound and is not the main scene', () => {
   assert.match(scene, /Continue — Main menu/);
   assert.match(scene, /\[node name="SkipButton"/);
   assert.match(scene, /\[node name="ContinueButton"/);
-  assert.match(scene, /ashfall_skyline\.jpg/);
-  assert.match(scene, /compact_runners\.jpg/);
+  assert.match(scene, /\[node name="Art" type="ColorRect"/);
+  assert.doesNotMatch(scene, /ashfall_skyline\.jpg|compact_runners\.jpg|hatch_seal\.jpg|shaft_descent\.jpg/);
   assert.match(scene, /\[node name="ReviewVideo"/);
   assert.doesNotMatch(scene, /intro-bunker\.ogv/);
   assert.doesNotMatch(scene, /intro-bunker\.mp4/);
@@ -525,9 +529,8 @@ test('attack interstitial is a presentation beat from the bunker chrome', () => 
   const chrome = read('scenes/flow_chrome.tscn');
   const status = read('PRESENTATION_STATUS.md');
   assert.match(scene, /VideoStreamPlayer/);
-  assert.match(scene, /VideoStreamTheora/);
-  assert.match(scene, /ASSET_CINEMATIC_ATTACK\.ogv/);
-  assert.match(scene, /attack-approach\.jpg/);
+  assert.match(scene, /\[node name="Still" type="ColorRect"/);
+  assert.doesNotMatch(scene, /VideoStreamTheora|ASSET_CINEMATIC_ATTACK\.ogv|attack-approach\.jpg/);
   assert.match(scene, /autoplay = false/);
   assert.match(scene, /text = "Skip — Bunker"/);
   assert.match(scene, /text = "Back — Bunker"/);
@@ -539,6 +542,8 @@ test('attack interstitial is a presentation beat from the bunker chrome', () => 
   assert.match(script, /raid_hold\.tscn/);
   assert.match(script, /skip_button\.disabled = false/);
   assert.match(script, /bunker_cutaway\.tscn/);
+  assert.match(script, /video\.stream = null|no-video|Solid panel/i);
+  assert.doesNotMatch(script, /ASSET_CINEMATIC_ATTACK\.ogv|attack-approach\.jpg/);
   assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(/);
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /scenes\/attack_interstitial\.tscn/);
   assert.match(flow, /SCENE_ATTACK/);
@@ -547,6 +552,7 @@ test('attack interstitial is a presentation beat from the bunker chrome', () => 
   assert.match(status, /attack_interstitial\.tscn/);
   assert.match(status, /Raid Hold demo|Hold the ridge/i);
   assert.match(status, /appliedToKernel|not kernel combat/i);
+  assert.match(status, /unhooked|solid/i);
 });
 
 test('victory and game-over scenes are presentation stubs', () => {
@@ -560,13 +566,15 @@ test('victory and game-over scenes are presentation stubs', () => {
   const status = read('PRESENTATION_STATUS.md');
   const catalog = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'design', 'CINEMATICS.md'), 'utf8');
 
-  assert.match(victory, /ASSET_CINEMATIC_VICTORY\.jpg/);
+  assert.match(victory, /\[node name="Still" type="ColorRect"/);
+  assert.doesNotMatch(victory, /ASSET_CINEMATIC_VICTORY\.jpg/);
   assert.match(victory, /text = "Continue — Main menu"/);
   assert.match(victory, /text = "Retry — Bunker"/);
   assert.match(victory, /presentation stub/i);
   assert.match(victory, /method="continue_to_menu"/);
   assert.match(victory, /method="retry_bunker"/);
-  assert.match(gameOver, /ASSET_CINEMATIC_GAME_OVER\.jpg/);
+  assert.match(gameOver, /\[node name="Still" type="ColorRect"/);
+  assert.doesNotMatch(gameOver, /ASSET_CINEMATIC_GAME_OVER\.jpg/);
   assert.match(gameOver, /text = "Continue — Main menu"/);
   assert.match(gameOver, /text = "Retry — Bunker"/);
   assert.match(gameOver, /presentation stub/i);
@@ -609,11 +617,21 @@ test('presentation tree does not implement the simulation kernel', () => {
   assert.strictEqual(fs.existsSync(path.join(PRESENTATION, 'kernel')), false);
   const scripts = [];
   walk(path.join(PRESENTATION, 'scripts'), (file) => {
-    if (file.endsWith('.gd')) scripts.push(fs.readFileSync(file, 'utf8'));
+    if (file.endsWith('.gd')) {
+      scripts.push({ file, body: fs.readFileSync(file, 'utf8') });
+    }
   });
-  const joined = scripts.join('\n');
-  assert.doesNotMatch(joined, /func tick\s*\(/);
+  const joined = scripts.map((row) => row.body).join('\n');
   assert.doesNotMatch(joined, /simulation\/kernel/);
+  for (const { file, body } of scripts) {
+    // Presentation maintenance helper — not the JS sim kernel. Keep scavenge
+    // kernel markers asserted separately on scavenge_sweep_play.gd.
+    if (path.basename(file) === 'room_devices.gd') {
+      assert.match(body, /static func tick\(/);
+      continue;
+    }
+    assert.doesNotMatch(body, /func tick\s*\(/, path.basename(file));
+  }
 });
 
 test('bunker Scavenge button opens an offline presentation mini-loop', () => {

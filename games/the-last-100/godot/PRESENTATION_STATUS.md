@@ -1,24 +1,26 @@
 # The Last 100 — presentation status
 
-Status date: 2026-12-02 (kernel authority slice — desktop scavenge).
+Status date: 2026-12-02 (kernel authority slice — desktop scavenge; Android offline-demo stance).
 
 ## RELEASE_READY: no
 
 **On-device Slice A presentation loop: tested PASS** (bunker → loot → expand → threat + brand logo). **Commercial / store ship: not ready.**
+
+**Android product stance:** Slice A phone APKs are a **scoped offline demo** (presentation clock + embedded HUD) — not live kernel. Decision + phases: [`docs/ANDROID_AUTHORITY.md`](docs/ANDROID_AUTHORITY.md).
 
 | Gate | Verdict | Evidence |
 | --- | --- | --- |
 | Slice A playable loop (presentation) | **PASS** on device | `device-captures/ON_DEVICE_PLAYTEST.md` — menu→crew→bunker→scavenge→inventory→expand→incident→attack; logo redeploy `687d3cd` / stamp `23743b6` |
 | Branding logo | **PASS** | `playtest/logo_pass_main_menu_20261202-205624.png`; brand `assets/ui/brand/` (original / CC0) |
 | Kernel authority in Godot / APK | **PARTIAL** | Desktop Scavenge → sidecar `minigame-reward` → live kernel (`appliedToKernel: true`). Expand / incident / raid / other minigames still false; APK has no Node host |
-| Android live sidecar / host | **FAIL** | Desktop-only `last100-sidecar.js`; phone APK = embedded stub + presentation clock (`host/sidecar/STATUS.md`) |
+| Android live sidecar / host | **FAIL** (accepted for Slice A marketing) | Desktop-only `last100-sidecar.js`; phone = offline demo per `docs/ANDROID_AUTHORITY.md` (`host/sidecar/STATUS.md`) |
 | CC0-only commercial ship hygiene | **PARTIAL** | Industrial tiles **CC0 verified**. Attack Theora + mood/intro stills + unclear room albedos **unhooked** from Slice A (solid panels / CC0 textures; still on disk — `assets/SHIP_EXCLUDE.md`). Export filter drops `assets/cinematics/*` + room panel/tex JPGs. Residual: replace with authored CC0 art when polish allows; keep Atomic Realm out; MIT tools = NOTE-only. |
 | Store packaging | **FAIL** | Debug APK + debug keystore only (`android/KEYSTORE.md`); no release signing / store listing / IAP |
 
 ### Blockers (ordered)
 
-1. **Kernel authority** — Desktop scavenge loot grants are kernel-authoritative via sidecar; still need expand / incident / raid (and remaining minigames) on the same path. Phone stays presentation-only.
-2. **Android packaging / sidecar** — no on-device Node host; phone cannot Accept crew or live-tick; need Android-capable authority path (or honest “offline demo” product scope).
+1. **Kernel authority** — Desktop scavenge loot grants are kernel-authoritative via sidecar; still need expand / incident / raid (and remaining minigames) on the same path. Phone stays presentation-only (offline-demo stance).
+2. **Android live authority** — deferred by design for Slice A marketing (`docs/ANDROID_AUTHORITY.md`). Phone cannot Accept crew or live-tick; Phase 2 remote spike / Phase 3 bundled host are post-desktop-parity.
 3. **Release signing + store checklist** — debug keystore only; no production keystore, Play listing, privacy policy, IAP (SIM-13+).
 4. **CC0 ship polish** — Slice A no longer loads AI/unclear cinematics; optional authored CC0 replacements for solid panels; keep `SHIP_EXCLUDE` export filter + restricted/MIT tools out of release.
 5. **Scope beyond Slice A demo** — SIM-10 vertical slice, iOS (SIM-11), monetization/leaderboard (SIM-13–15) open per `../RELEASE.md`.
@@ -26,7 +28,7 @@ Status date: 2026-12-02 (kernel authority slice — desktop scavenge).
 ### Recommended next work
 
 1. Wire desktop expand spend + incident resolution into sidecar/kernel (same pattern as scavenge `minigame-reward`).
-2. Design Android authority path (bundled WASM/host, remote, or scoped offline demo) — do not claim live kernel on phone until it exists.
+2. Keep Android marketing builds on the offline-demo stance; follow `docs/ANDROID_AUTHORITY.md` phases before claiming live kernel on phone.
 3. Optional CC0 cinematic art pass (solid panels are ship-safe); keep `SHIP_EXCLUDE.md` export filter + LICENSE_INDEX current.
 
 ### Kernel-authoritative vs stub (desktop)
@@ -54,7 +56,7 @@ Boot scene is `scenes/main_menu.tscn`. `go_next()` and `go_back()` only change p
 | --- | --- |
 | Main menu | Next opens the crew builder. Intro opens `scenes/intro.tscn` through `open_intro()`. Back stays disabled. |
 | Intro | Hand-animated **The Sealing** (`intro_story.gd`): Fast hook — sparse bunker stakes, Ashfall, Compact (loot/grow → threats), shaft descent, capacity plate, title. Solid ColorRect beat panels (AI intro JPGs **unhooked**, still on disk). Opening calls `play_intro()`. Skip / Continue return to the main menu and inset to the display safe area. Continue stays hidden until the beats finish. `USE_REVIEW_VIDEO := false`. No AI video. Lore in `design/LORE.md`. Not the main scene. `play_attack()` is unused here (attack interstitial owns that). |
-| Crew builder | Prefers `data/live/intro_flow.json` when the Node helper has written it. Otherwise the checked-in / embedded intro-flow stub (mixed template, 8 people, 2 creation points left). **Add generalist** / **Add expert** are presentation-only counters (honest labels). **Bewohner look** panel (`ui/bewohner_builder_panel.tscn`) edits a procedural ColorRect inhabitant (name, archetype, role, skin/hair/eye tones) into `Last100RunState.crewRoster` — presentation only, no third-party character art (see `tools/character-creator-NOTE.md`). **Accept crew** enables only while the desktop sidecar is connected and disables again if that link drops. It does not call founding-crew rules unless the sidecar is up. The shell is **not** instanced by the cutaway. |
+| Crew builder | **Founding crew composer** on menu→crew→bunker. Creation-point budget **100** (not gold): hire **generalist 8** / **expert 25**, min **4**, spent/remaining shown; scavenger (32) and mixed (98) presets; Remove last refunds; **Seal roster (local)** writes `Last100RunState.crewRoster`. Roster list has procedural ColorRect portraits; **Bewohner look** edits selected hire (name/role/tones; archetype locked). Prefer live intro-flow when present, else seed scavenger team. **Add generalist** / **Add expert** stay presentation-only counters (honest labels). **Accept crew** (sidecar) optional on desktop. No third-party character art (`tools/character-creator-NOTE.md`). Shell **not** instanced by the cutaway. |
 | Bunker cutaway | Orthographic cutaway with modular open-front rooms under `scenes/rooms/` (charcoal concrete shells, steel lips, soft warm room lights). **Sparse starter:** generator, water-treatment, ventilation, and dormitory stay warm/alive; storage / workshop / canteen / hydroponics / clinic / security read as colder dim expandable bays (darker shell overlay, steel rim, cold low OmniLight, props hidden, permanent `BayFixtures` conduit/pipe stubs) until `apply_bay_progress` (or a host snapshot / presentation `builtRoomIds`) lights them. Desktop prefers the localhost sidecar when `last100-sidecar.js` is up (Pause / 1x / Advance). Otherwise a presentation clock enables Pause / 1x / Advance against `data/live/sim_accept_report.json` when that file is present, then the Slice A host file, then embedded JSON. That report is not a 365-day survival pass. Android never gets the sidecar. **Attack** opens `scenes/attack_interstitial.tscn`. **Scavenge** / **Pipe Patch** / **Power Balance** / **Ruin Crawl** / **Cache Crack** / **Incident** / **Inventory** / **Expand** open presentation mini-loops, the event panel, loot inventory, and bay expand (`auto_translate` off for literal labels). Authority stays in the JS host/kernel. |
 | Attack interstitial | `scenes/attack_interstitial.tscn`. Solid ColorRect mood panel (attack Theora + still **unhooked**), caption bar, Skip / Back → bunker. **Hold the ridge** opens `scenes/raid_hold.tscn` (presentation combat choices). Opening calls `play_attack()` (no-video). **Victory** / **Game over** open presentation stubs. Not kernel combat (`appliedToKernel` false). |
 | Victory | `scenes/victory.tscn` solid panel + caption (AI victory still unhooked). Continue → main menu. Retry → bunker. Not a kernel outcome. |
