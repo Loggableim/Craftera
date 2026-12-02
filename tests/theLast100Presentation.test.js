@@ -375,6 +375,7 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(crew, /method="go_back"/);
   assert.match(crew, /Add generalist and Add expert stay disabled/);
   assert.match(crew, /does not call founding-crew rules/);
+  assert.match(crew, /AcceptCrewButton/);
   assert.doesNotMatch(crew, /disabled = false|createFoundingCrewRules|founding-crew\.json|apply_crew_snapshot|scenes\/intro\.tscn/);
 
   assert.match(chrome, /flow_screen = "bunker_cutaway"/);

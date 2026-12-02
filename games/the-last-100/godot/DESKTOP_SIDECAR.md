@@ -39,11 +39,14 @@ Override URL in Godot with env `LAST100_SIDECAR_URL`.
 
 ## What the player can do
 
-- See live HUD chips / alert / overlay from the Node host
-- **Pause / Resume** and **Adv** (1x button) to step the kernel tick
-- Without the sidecar, desktop falls back to the file bridge / checked-in stub (controls stay disabled)
+1. Start the sidecar, open Godot, go **Main menu → Crew → Bunker**
+2. On **Crew**: press **Accept crew (sidecar)** when enabled (HUD/crew labels refresh)
+3. On **Bunker**: press **Advance** (or HUD **Adv**) — bridge label / status show the new **tick**; chips refresh from the host snapshot
+4. **Accept crew** on the bunker also works against the same sidecar session
+
+Without the sidecar, desktop falls back to the file bridge; Advance/Accept stay disabled. Phone APKs cannot run the sidecar.
 
 ## What they cannot do yet
 
-- Android / phone APK: no sidecar, Pause/1x stay disabled
-- No 2x/5x, trade, refugees, tower defense, full crew builder accept from the shell buttons, or finished economy loop
+- Android / phone APK: no live kernel tick
+- No 2x/5x, trade, refugees, tower defense, or finished economy loop

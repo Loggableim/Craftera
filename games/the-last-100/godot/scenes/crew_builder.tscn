@@ -61,7 +61,7 @@ custom_minimum_size = Vector2(460, 72)
 layout_mode = 2
 mouse_filter = 2
 autowrap_mode = 3
-text = "Unbound shell. Not a playable game. Add generalist and Add expert stay disabled. This screen does not call founding-crew rules or create residents."
+text = "Desktop: start node scripts/last100-sidecar.js, then Accept crew. Add generalist and Add expert stay disabled. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
 
 [node name="BridgeLabel" type="Label" parent="Screen/Center/Panel/Column"]
 custom_minimum_size = Vector2(460, 48)
@@ -73,6 +73,13 @@ text = "JS bridge missing. Checked-in intro-flow stub only. Not a live accept."
 [node name="CrewBuilderShell" parent="Screen/Center/Panel/Column" instance=ExtResource("3_shell")]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="AcceptCrewButton" type="Button" parent="Screen/Center/Panel/Column"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+disabled = true
+text = "Accept crew (sidecar)"
+tooltip_text = "Desktop sidecar: accept founding crew via Node. Android cannot run the sidecar."
 
 [node name="Nav" type="HBoxContainer" parent="Screen/Center/Panel/Column"]
 layout_mode = 2

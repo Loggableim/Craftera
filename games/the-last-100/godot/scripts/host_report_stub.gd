@@ -1,13 +1,15 @@
 extends CanvasLayer
 ## godot-presentation Slice A shell.
 ## Prefers the desktop localhost sidecar when available, else the file bridge.
-## Android cannot run the sidecar. Incomplete demo — not a finished bunker.
+## Advance / Accept crew hit Node on 127.0.0.1. Android cannot run the sidecar.
 
 const FILE_FALLBACK := "File bridge only. Desktop sidecar not connected. Android cannot run the sidecar."
 const NODE_STUB := "JS bridge missing. Node was not called. Showing the checked-in report only."
 const SCAVENGE_STATE := "res://scripts/scavenge_demo_state.gd"
 
 @onready var bridge_label: Label = $BridgeLabel
+@onready var advance_button: Button = $DesktopDemoRow/AdvanceButton
+@onready var accept_button: Button = $DesktopDemoRow/AcceptCrewButton
 
 var _sidecar: Last100HostSidecarClient
 var _hud: Node
@@ -21,11 +23,16 @@ func _ready() -> void:
 	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
 	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
 	_sidecar.command_failed.connect(_on_command_failed)
+	if advance_button and not advance_button.pressed.is_connected(_on_advance_pressed):
+		advance_button.pressed.connect(_on_advance_pressed)
+	if accept_button and not accept_button.pressed.is_connected(_on_accept_pressed):
+		accept_button.pressed.connect(_on_accept_pressed)
 	if _hud:
 		if _hud.has_signal("pause_pressed") and not _hud.pause_pressed.is_connected(_on_pause_pressed):
 			_hud.pause_pressed.connect(_on_pause_pressed)
 		if _hud.has_signal("advance_pressed") and not _hud.advance_pressed.is_connected(_on_advance_pressed):
 			_hud.advance_pressed.connect(_on_advance_pressed)
+	_set_demo_buttons(false)
 	_apply_file_bridge(false)
 
 
@@ -35,6 +42,13 @@ func call_node_stub() -> void:
 		_sidecar.refresh_snapshot()
 	else:
 		_apply_file_bridge(true)
+
+
+func _set_demo_buttons(enabled: bool) -> void:
+	if advance_button:
+		advance_button.disabled = not enabled
+	if accept_button:
+		accept_button.disabled = not enabled
 
 
 func _scavenge_script():
@@ -88,6 +102,7 @@ func _apply_file_bridge(from_stub_button: bool) -> void:
 			root.apply_network_overlay(overlay_raw as Dictionary)
 	if _hud and _hud.has_method("set_sidecar_controls"):
 		_hud.set_sidecar_controls(false, true)
+	_set_demo_buttons(false)
 	if bridge_label:
 		var label: String = ""
 		if from_stub_button and not bool(loaded.get("live", false)):
@@ -106,19 +121,25 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 	if root and root.has_method("apply_network_overlay") and snapshot.get("overlay") is Dictionary:
 		root.apply_network_overlay(snapshot["overlay"] as Dictionary)
 	var paused := bool(snapshot.get("paused", true))
+	var tick = snapshot.get("tick", null)
 	if _hud and _hud.has_method("set_sidecar_controls"):
-		_hud.set_sidecar_controls(true, paused)
+		_hud.set_sidecar_controls(true, paused, tick)
+	_set_demo_buttons(true)
 	if bridge_label:
-		var tick := snapshot.get("tick", "—")
 		var scope := snapshot.get("playableScope", "desktop-sidecar")
+		var cmd := snapshot.get("command", {})
+		var detail := ""
+		if cmd is Dictionary and cmd.get("type", "") != "":
+			detail = " last=%s" % str(cmd.get("type"))
 		bridge_label.text = _decorate_label(
-			"Desktop sidecar connected (%s). tick %s. Incomplete demo — not a finished bunker. Android cannot run this." % [str(scope), str(tick)]
+			"Desktop sidecar (%s). tick %s%s. Use Advance or Accept crew. Incomplete — Android cannot run this." % [str(scope), str(tick), detail]
 		)
 
 
 func _on_sidecar_unavailable(message: String) -> void:
 	if _hud and _hud.has_method("set_sidecar_controls"):
 		_hud.set_sidecar_controls(false, true)
+	_set_demo_buttons(false)
 	_apply_file_bridge(false)
 	if bridge_label and message != "":
 		bridge_label.text = "%s | %s" % [bridge_label.text, message]
@@ -141,3 +162,9 @@ func _on_advance_pressed() -> void:
 	if _sidecar.paused:
 		_sidecar.set_paused(false)
 	_sidecar.advance_tick(1)
+
+
+func _on_accept_pressed() -> void:
+	if _sidecar == null or not _sidecar.connected:
+		return
+	_sidecar.accept_crew("crew.shape.mixed")

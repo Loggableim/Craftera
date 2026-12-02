@@ -19,6 +19,7 @@ var _snapshot: Dictionary = {}
 var _has_snapshot := false
 var _controls_live := false
 var _paused := true
+var _sidecar_tick = null
 
 
 func _ready() -> void:
@@ -75,9 +76,13 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_paint()
 
 
-func set_sidecar_controls(enabled: bool, paused: bool = true) -> void:
+func set_sidecar_controls(enabled: bool, paused: bool = true, tick = null) -> void:
 	_controls_live = enabled
 	_paused = paused
+	if tick != null:
+		_sidecar_tick = tick
+	elif not enabled:
+		_sidecar_tick = null
 	_wire_time_controls()
 	_paint()
 
@@ -96,7 +101,10 @@ func _paint() -> void:
 		Last100HudBinder.apply_snapshot(shell, _snapshot)
 		if status_label:
 			if _controls_live:
-				status_label.text = "Desktop sidecar HUD — incomplete demo, not a finished bunker"
+				if _sidecar_tick != null:
+					status_label.text = "Desktop sidecar — tick %s. Press Advance or Accept crew." % str(_sidecar_tick)
+				else:
+					status_label.text = "Desktop sidecar HUD — incomplete demo, not a finished bunker"
 			else:
 				status_label.text = "Presentation shell — snapshot dictionary applied, not a live simulation"
 	else:

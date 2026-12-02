@@ -122,12 +122,18 @@ test('sidecar HTTP binds localhost and serves snapshot plus commands', async () 
 test('godot desktop client is honest about android and localhost', () => {
   const source = fs.readFileSync(CLIENT, 'utf8');
   const report = fs.readFileSync(REPORT, 'utf8');
+  const bunker = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'godot', 'scenes', 'bunker_cutaway.tscn'), 'utf8');
+  const crew = fs.readFileSync(path.join(ROOT, 'games', 'the-last-100', 'godot', 'scenes', 'crew_builder.tscn'), 'utf8');
   assert.match(source, /127\.0\.0\.1:8765/);
   assert.match(source, /Android cannot run the desktop sidecar/);
   assert.match(source, /advance_tick/);
+  assert.match(source, /accept_crew/);
   assert.match(source, /LAST100_SIDECAR_URL/);
   assert.doesNotMatch(source, /simulation\/kernel/);
   assert.match(report, /Desktop sidecar/);
   assert.match(report, /Android cannot run the sidecar/);
-  assert.match(report, /advance_pressed|pause_pressed/);
+  assert.match(report, /_on_advance_pressed|_on_accept_pressed/);
+  assert.match(bunker, /AdvanceButton/);
+  assert.match(bunker, /AcceptCrewButton/);
+  assert.match(crew, /AcceptCrewButton/);
 });
