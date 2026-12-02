@@ -96,6 +96,11 @@ func _mounted_shell() -> Node:
 	return slot.get_child(0)
 
 
+func _is_phone_landscape() -> bool:
+	var size: Vector2 = _viewport_size()
+	return Last100ThemeTokens.layout_profile(size) == "phone_landscape" or OS.has_feature("mobile") or OS.has_feature("android")
+
+
 func _paint() -> void:
 	var shell := _mounted_shell()
 	if shell == null:
@@ -103,18 +108,19 @@ func _paint() -> void:
 	if _has_snapshot:
 		Last100HudBinder.apply_snapshot(shell, _snapshot)
 		if status_label:
+			var phone: bool = _is_phone_landscape()
 			if _controls_live and _control_source == "sidecar":
 				if _control_tick != null:
-					status_label.text = "Desktop sidecar — tick %s. Press Advance or Accept crew." % str(_control_tick)
+					status_label.text = ("Sidecar · tick %s" % str(_control_tick)) if phone else ("Desktop sidecar — tick %s. Press Advance or Accept crew." % str(_control_tick))
 				else:
-					status_label.text = "Desktop sidecar HUD — incomplete demo, not a finished bunker"
+					status_label.text = "Sidecar HUD" if phone else "Desktop sidecar HUD — incomplete demo, not a finished bunker"
 			elif _controls_live and _control_source == "presentation":
 				if _control_tick != null:
-					status_label.text = "Presentation clock — tick %s (file/embedded reload, not kernel)." % str(_control_tick)
+					status_label.text = ("File · tick %s" % str(_control_tick)) if phone else ("Presentation clock — tick %s (file/embedded reload, not kernel)." % str(_control_tick))
 				else:
-					status_label.text = "Presentation clock — Pause/1x local only, not a live kernel"
+					status_label.text = "File clock" if phone else "Presentation clock — Pause/1x local only, not a live kernel"
 			else:
-				status_label.text = "Presentation shell — snapshot dictionary applied, not a live simulation"
+				status_label.text = "Snapshot applied" if phone else "Presentation shell — snapshot dictionary applied, not a live simulation"
 	else:
 		Last100HudBinder.keep_time_controls_disabled(shell)
 	if _controls_live:

@@ -106,6 +106,7 @@ func _rebuild(lines: MeshInstance3D, network: String, edges: Array, broken_ids: 
 	var immediate: ImmediateMesh = ImmediateMesh.new()
 	var drew: bool = false
 	var saw_broken: bool = false
+	var width: float = _width_for(network)
 	for entry in edges:
 		if not entry is Dictionary:
 			continue
@@ -118,12 +119,12 @@ func _rebuild(lines: MeshInstance3D, network: String, edges: Array, broken_ids: 
 		var broken: bool = _is_broken(entry as Dictionary, broken_ids)
 		saw_broken = saw_broken or broken
 		var material: StandardMaterial3D = _line_material(_color_for(network, broken))
-		immediate.surface_begin(Mesh.PRIMITIVE_LINES, material)
-		_add_line(immediate, _present(from_point as Vector3, network), _present(to_point as Vector3, network), broken)
+		immediate.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
+		_add_ribbon(immediate, _present(from_point as Vector3, network), _present(to_point as Vector3, network), width, broken)
 		immediate.surface_end()
 		drew = true
 	lines.mesh = immediate if drew else null
-	# MeshInstance material keeps alpha lines readable if ImmediateMesh surface mats drop.
+	# MeshInstance material keeps alpha ribbons readable if ImmediateMesh surface mats drop.
 	if drew:
 		lines.material_override = _line_material(_color_for(network, saw_broken))
 	else:
@@ -171,13 +172,31 @@ func _network_shift(network: String) -> float:
 			return 0.0
 
 
+func _width_for(network: String) -> float:
+	match network:
+		"power":
+			return 0.14
+		"water":
+			return 0.11
+		"air":
+			return 0.09
+		_:
+			return 0.1
+
+
 func _color_for(network: String, broken: bool) -> Color:
-	var color := Last100ThemeTokens.UTILITY_POWER
+	var color := Color(1.0, 0.78, 0.28, 0.92)
 	if network == "water":
-		color = Last100ThemeTokens.UTILITY_WATER
+		color = Color(0.32, 0.78, 0.95, 0.9)
 	elif network == "air":
-		color = Last100ThemeTokens.UTILITY_AIR
-	color.a = 0.4 if broken else 0.82
+		color = Color(0.62, 0.88, 1.0, 0.88)
+	if broken:
+		if network == "power":
+			color = Color(0.95, 0.42, 0.28, 0.72)
+		elif network == "water":
+			color = Color(0.35, 0.55, 0.72, 0.55)
+		else:
+			color = Color(0.55, 0.62, 0.72, 0.5)
 	return color
 
 
@@ -187,18 +206,26 @@ func _line_material(color: Color) -> StandardMaterial3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.albedo_color = color
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.render_priority = 1
 	return material
 
 
-func _add_line(immediate: ImmediateMesh, start: Vector3, finish: Vector3, broken: bool) -> void:
-	if not broken:
-		immediate.surface_add_vertex(start)
-		immediate.surface_add_vertex(finish)
-		return
+func _add_ribbon(immediate: ImmediateMesh, start: Vector3, finish: Vector3, width: float, broken: bool) -> void:
 	var length := start.distance_to(finish)
 	if length <= 0.001:
 		return
 	var direction := (finish - start) / length
+	# Cutaway ribbons face the camera (+Z) so width stays readable in ortho.
+	var side := Vector3(-direction.y, direction.x, 0.0)
+	if side.length_squared() < 0.0001:
+		side = Vector3(0.0, 1.0, 0.0)
+	else:
+		side = side.normalized()
+	var half := side * (width * 0.5)
+	if not broken:
+		_quad(immediate, start, finish, half)
+		return
 	var cursor := 0.0
 	var dash := 0.55
 	var gap := 0.35
@@ -207,7 +234,19 @@ func _add_line(immediate: ImmediateMesh, start: Vector3, finish: Vector3, broken
 		var step := dash if drawing else gap
 		var next := minf(cursor + step, length)
 		if drawing:
-			immediate.surface_add_vertex(start + direction * cursor)
-			immediate.surface_add_vertex(start + direction * next)
+			_quad(immediate, start + direction * cursor, start + direction * next, half)
 		drawing = not drawing
 		cursor = next
+
+
+func _quad(immediate: ImmediateMesh, start: Vector3, finish: Vector3, half: Vector3) -> void:
+	var a := start - half
+	var b := start + half
+	var c := finish + half
+	var d := finish - half
+	immediate.surface_add_vertex(a)
+	immediate.surface_add_vertex(b)
+	immediate.surface_add_vertex(c)
+	immediate.surface_add_vertex(a)
+	immediate.surface_add_vertex(c)
+	immediate.surface_add_vertex(d)

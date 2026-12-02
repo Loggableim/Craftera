@@ -4,6 +4,32 @@ extends Node3D
 ## Renders snapshots from the JavaScript kernel. Never ticks the world,
 ## never stores inventories, residents, or other authoritative state.
 
+const DECK_PULSE_LOW := 0.88
+const DECK_PULSE_HIGH := 1.08
+const DECK_PULSE_SECONDS := 3.6
+
+
+func _ready() -> void:
+	_start_deck_warm_pulse()
+
+
+func _start_deck_warm_pulse() -> void:
+	# Cheap ambient motion only — no simulation. Soft energy sway on deck key lights.
+	var lights: Array[OmniLight3D] = []
+	for node_name in ["DeckWarmLower", "DeckWarmUpper"]:
+		var light := get_node_or_null(node_name) as OmniLight3D
+		if light:
+			lights.append(light)
+	if lights.is_empty():
+		return
+	for light in lights:
+		var base: float = light.light_energy
+		var tween := create_tween()
+		tween.set_loops()
+		tween.tween_property(light, "light_energy", base * DECK_PULSE_HIGH, DECK_PULSE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(light, "light_energy", base * DECK_PULSE_LOW, DECK_PULSE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 func apply_snapshot(snapshot: Dictionary) -> void:
 	# Forwards a host Dictionary to the HUD binder. Does not invent bunker state.
 	var hud := get_node_or_null("HUD")
