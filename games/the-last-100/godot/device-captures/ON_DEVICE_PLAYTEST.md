@@ -16,6 +16,15 @@ Local gap pass after Slice A PASS stamps. **No KEYCODE_BACK** (leaves to launche
 
 Retest smoke target: menu → crew (Next visible) → bunker → Inventory → Close → Expand → Continue. Never system BACK. Calibrated bunker taps still Inventory `413,374` / Expand `413,449` / Close Continue `~1196,926`.
 
+### Retest log (gap-fix APK)
+
+| Build | Device | Result |
+| --- | --- | --- |
+| Expand/Inventory/props APK (~77 MB) via `android-deploy.ps1` @ ~21:18 | Nothing `00166157Q000249` | **Install PASS**; launch OK. Menu→crew OK. **Crew Next clipped** (Bewohner panel) — bunker Inventory/Expand taps not reached this pass |
+| Crew Nav pin + prior fixes APK (~68 MB) | Nothing offline; Redmi `1b456e9b` | **APK built**; install on Redmi `INSTALL_FAILED_USER_RESTRICTED`. Re-smoke pending when Nothing returns |
+
+Never KEYCODE_BACK.
+
 **RELEASE_READY: no** — this doc records **on-device presentation PASS** only (Slice A loop + logo). Not commercial ship-ready: kernel authority, Android sidecar, release signing, and full CC0 ship audit remain open. See `../PRESENTATION_STATUS.md` § RELEASE_READY. Stamp commit: `23743b6` (logo PASS); logo content: `687d3cd`.
 
 ## Deploy
