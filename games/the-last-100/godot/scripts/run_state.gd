@@ -495,8 +495,11 @@ static func try_build_room(room_id: String, cost: Dictionary) -> bool:
 	var id := str(room_id).strip_edges()
 	if id == "" or has_built_room(id):
 		return false
+	last_chip_deltas = {}
 	if not spend_materials(cost):
 		return false
+	## New bay online — small Power bump so Expand always moves a survival chip.
+	bump_survival_chip("power", 1)
 	built_room_ids.append(id)
 	ensure_room_devices()
 	bump_attraction(BUILD_ATTRACTION_BUMP)
@@ -580,8 +583,11 @@ static func use_item_instance(instance_id: String) -> Dictionary:
 	var food_gain: int = maxi(1, int(round(nutrition / 10.0)))
 	item_instances.remove_at(index)
 	last_mats_gained = {}
+	last_chip_deltas = {}
 	last_mats_gained["food"] = food_gain
 	add_material("food", food_gain)
+	## Presentation survival chips own HUD Food when not prefer_host.
+	_apply_material_to_survival_chip("food", food_gain)
 	if morale_boost > 0.0:
 		bump_morale(morale_boost)
 	save()
@@ -595,6 +601,7 @@ static func use_item_instance(instance_id: String) -> Dictionary:
 		"category": category,
 		"foodGained": food_gain,
 		"moraleGained": morale_boost,
+		"chipDeltas": last_chip_deltas.duplicate(true),
 		"line": "Used %s · Food +%s · Close for HUD Food chip" % [name, str(food_gain)],
 		"appliedToKernel": false,
 	}
@@ -610,6 +617,8 @@ static func apply_minigame_result(result: Dictionary) -> void:
 	if digest != "" and digest == _last_result_digest:
 		return
 	last_mats_gained = {}
+	last_chip_deltas = {}
+	ensure_survival_chips()
 	var rewards_raw: Variant = result.get("rewards", [])
 	var rewards: Array = rewards_raw if rewards_raw is Array else []
 	for reward_item in rewards:
@@ -623,6 +632,8 @@ static func apply_minigame_result(result: Dictionary) -> void:
 		if amount > 0 and MATERIAL_KEYS.has(resource):
 			last_mats_gained[resource] = int(last_mats_gained.get(resource, 0)) + amount
 			add_material(resource, amount)
+			## food/gold → matching chips; scrap/fuel → Power so scavenges move survival HUD.
+			_apply_material_to_survival_chip(resource, amount)
 	var drops_raw: Variant = result.get("itemDrops", result.get("item_drops", []))
 	if drops_raw is Array:
 		for drop_item in drops_raw:
@@ -693,16 +704,21 @@ static func bump_streak(success: bool) -> int:
 static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> void:
 	ensure_loaded()
 	ensure_room_devices()
+	ensure_survival_chips()
+	last_chip_deltas = {}
 	var device_id := str(room_devices.get("lastIncidentDeviceId", ""))
 	for raw in immediate_tags:
 		var tag := str(raw)
 		match tag:
 			"scrap-loss":
 				add_material("spare-parts", -1)
+				_apply_material_to_survival_chip("spare-parts", -1)
 			"scrap-gain":
 				add_material("spare-parts", 1)
+				_apply_material_to_survival_chip("spare-parts", 1)
 			"spare-parts-spend":
 				add_material("spare-parts", -1)
+				_apply_material_to_survival_chip("spare-parts", -1)
 			"extinguisher-spend":
 				_consume_extinguisher_item()
 			"fire-extinguished":
@@ -716,6 +732,8 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 				attraction = maxf(0.0, attraction + 0.05)
 				morale = clampf(morale - 6.0, 0.0, 100.0)
 				flags["flag.room-fire-ignored"] = true
+				bump_survival_chip("air", -FIRE_IGNORED_AIR_DRAIN)
+				bump_survival_chip("power", -FIRE_IGNORED_POWER_DRAIN)
 			"attraction-down":
 				attraction = maxf(0.0, attraction - 0.02)
 			"attraction-up", "raid-pressure":
@@ -727,6 +745,10 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 			"population-up":
 				flags["flag.refugees-taken"] = true
 				attraction = maxf(0.0, attraction + 0.03)
+			"gold-spend":
+				bump_survival_chip("gold", -1)
+			"food-spend":
+				bump_survival_chip("food", -1)
 			_:
 				if tag.begins_with("flag."):
 					flags[tag] = true
@@ -736,12 +758,17 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 
 
 ## Ages the presentation day + roomDevices. Returns ignited device ids this step.
-static func advance_day(days: int = 1) -> Array:
+## opts.consume_chips: false when desktop sidecar owns kernel chip drain.
+static func advance_day(days: int = 1, opts: Dictionary = {}) -> Array:
 	ensure_loaded()
 	var steps: int = maxi(0, days)
 	day = maxi(1, day + steps)
 	var ignited: Array = []
 	if steps > 0:
+		if bool(opts.get("consume_chips", true)):
+			_apply_presentation_day_consume(steps)
+		else:
+			last_chip_deltas = {}
 		ignited = tick_room_devices(steps)
 		if not ignited.is_empty():
 			ensure_fire_response_kit()
@@ -918,9 +945,11 @@ static func auto_hint() -> String:
 
 
 ## Prefix presentation HUD alerts with run summary + optional hint.
-static func merge_into_hud(hud: Dictionary) -> Dictionary:
+## opts.prefer_host_chips: true when desktop sidecar owns live kernel chips.
+static func merge_into_hud(hud: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	ensure_loaded()
 	var next: Dictionary = hud.duplicate(true)
+	var prefer_host: bool = bool(opts.get("prefer_host_chips", false))
 	var alerts: Array = []
 	var summary := {"text": hud_summary(), "severity": "info"}
 	alerts.append(summary)
@@ -943,14 +972,13 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 	var existing: Variant = next.get("alerts", [])
 	if existing is Array:
 		alerts.append_array(existing as Array)
-	next["alerts"] = alerts
 	# Preserve host chips. Never replace a missing/corrupt chips value with {} —
 	# that would wipe water/power/air when apply_snapshot replaces the HUD.
 	var chips: Dictionary = {}
 	var had_chips: bool = false
 	var chips_raw: Variant = next.get("chips", null)
 	if chips_raw is Dictionary:
-		chips = chips_raw as Dictionary
+		chips = (chips_raw as Dictionary).duplicate(true)
 		had_chips = true
 	elif next.has("chips"):
 		next.erase("chips")
@@ -958,37 +986,32 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 	var had_resources: bool = false
 	var resources_raw: Variant = next.get("resources", null)
 	if resources_raw is Dictionary:
-		resources = resources_raw as Dictionary
+		resources = (resources_raw as Dictionary).duplicate(true)
 		had_resources = true
 	elif next.has("resources"):
 		next.erase("resources")
-	# Presentation bag → HUD chips (not kernel). Food/gold direct; scrap/fuel stock Power.
-	var bag_food: int = material_amount("food")
-	var bag_gold: int = material_amount("gold")
-	var bag_scrap: int = material_amount("spare-parts")
-	var bag_fuel: int = material_amount("fuel")
-	var bag_power_boost: int = bag_scrap + bag_fuel
-	if bag_food > 0 or bag_gold > 0 or bag_power_boost > 0:
-		if not had_chips:
-			next["chips"] = chips
-			had_chips = true
-		if not had_resources:
-			next["resources"] = resources
-			had_resources = true
-	if bag_food > 0:
-		var food: int = _coerce_nonneg_int(chips.get("hud.chip.food", resources.get("food", 0))) + bag_food
-		chips["hud.chip.food"] = food
-		resources["food"] = food
-	if bag_gold > 0:
-		var gold_chip: int = _coerce_nonneg_int(chips.get("hud.chip.gold", resources.get("gold", 0))) + bag_gold
-		chips["hud.chip.gold"] = gold_chip
-		resources["gold"] = gold_chip
-	if bag_power_boost > 0:
-		var power_chip: int = (
-			_coerce_nonneg_int(chips.get("hud.chip.power", resources.get("power", 0))) + bag_power_boost
-		)
-		chips["hud.chip.power"] = power_chip
-		resources["power"] = power_chip
+	# Seed presentation survival chips from the host snapshot once, then own them
+	# so Advance / loot rewrite numbers instead of reloading the frozen embedded HUD.
+	ensure_survival_chips(next if had_chips or had_resources else {})
+	if not prefer_host:
+		var delta_line := chip_deltas_line()
+		if delta_line != "":
+			alerts.insert(1, {"text": "chips %s" % delta_line, "severity": "info"})
+		var live: Dictionary = get_survival_chips()
+		for key in SURVIVAL_CHIP_KEYS:
+			var chip_id: String = str(SURVIVAL_CHIP_IDS.get(key, ""))
+			var value: int = int(live.get(key, 0))
+			chips[chip_id] = value
+			if key == "air":
+				resources["oxygen"] = value
+				resources["air"] = value
+			else:
+				resources[key] = value
+		had_chips = true
+		had_resources = true
+		if not last_chip_deltas.is_empty():
+			next["chipDeltas"] = last_chip_deltas.duplicate(true)
+	next["alerts"] = alerts
 	if had_chips:
 		next["chips"] = chips
 	if had_resources:
@@ -997,6 +1020,137 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 	# Host HUD reapply goes through apply_snapshot — without this, empty host builtRoomIds wipe progress.
 	next["builtRoomIds"] = built_room_ids.duplicate(true)
 	return next
+
+
+## --- Presentation survival chip helpers (Android / sidecar-down feel) ---
+
+static func get_survival_chips() -> Dictionary:
+	ensure_loaded()
+	ensure_survival_chips()
+	var out := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		out[key] = int(survival_chips.get(key, int(DEFAULT_SURVIVAL_CHIPS.get(key, 0))))
+	return out
+
+
+static func ensure_survival_chips(seed_from: Dictionary = {}) -> void:
+	ensure_loaded()
+	if survival_chips.is_empty():
+		survival_chips = DEFAULT_SURVIVAL_CHIPS.duplicate(true)
+	if survival_chips_seeded:
+		return
+	var seeded := _read_chip_seed(seed_from)
+	if seeded.is_empty():
+		return
+	for key in SURVIVAL_CHIP_KEYS:
+		if seeded.has(key):
+			survival_chips[key] = maxi(0, int(seeded[key]))
+	survival_chips_seeded = true
+
+
+static func bump_survival_chip(chip_key: String, amount: int) -> int:
+	ensure_loaded()
+	ensure_survival_chips()
+	var key := str(chip_key).strip_edges().to_lower()
+	if amount == 0 or not SURVIVAL_CHIP_KEYS.has(key):
+		return int(survival_chips.get(key, 0))
+	var before: int = int(survival_chips.get(key, 0))
+	var after: int = maxi(0, before + amount)
+	survival_chips[key] = after
+	var applied: int = after - before
+	if applied != 0:
+		last_chip_deltas[key] = int(last_chip_deltas.get(key, 0)) + applied
+	return after
+
+
+static func consume_last_chip_deltas() -> Dictionary:
+	ensure_loaded()
+	var out: Dictionary = last_chip_deltas.duplicate(true)
+	last_chip_deltas = {}
+	return out
+
+
+static func chip_deltas_line() -> String:
+	ensure_loaded()
+	if last_chip_deltas.is_empty():
+		return ""
+	var parts: PackedStringArray = PackedStringArray()
+	for key in SURVIVAL_CHIP_KEYS:
+		if not last_chip_deltas.has(key):
+			continue
+		var n: int = int(last_chip_deltas[key])
+		if n == 0:
+			continue
+		var signed: String = ("+%s" % str(n)) if n > 0 else str(n)
+		parts.append("%s %s" % [key, signed])
+	return ", ".join(parts)
+
+
+static func presentation_mouths() -> int:
+	ensure_loaded()
+	var mouths: int = crew_roster.size()
+	if mouths <= 0:
+		mouths = FOUNDING_MIN_SIZE
+	return maxi(1, mouths)
+
+
+static func _apply_presentation_day_consume(days: int) -> void:
+	ensure_survival_chips()
+	last_chip_deltas = {}
+	var mouths: int = presentation_mouths()
+	var steps: int = maxi(0, days)
+	if steps <= 0:
+		return
+	bump_survival_chip("food", -(ADVANCE_FOOD_PER_MOUTH * mouths * steps))
+	bump_survival_chip("water", -(ADVANCE_WATER_PER_MOUTH * mouths * steps))
+	bump_survival_chip("power", -(ADVANCE_POWER_DRAIN * steps))
+
+
+static func _apply_material_to_survival_chip(resource: String, amount: int) -> void:
+	if amount == 0:
+		return
+	var chip_key := _material_to_survival_chip(resource)
+	if chip_key == "":
+		return
+	bump_survival_chip(chip_key, amount)
+
+
+static func _material_to_survival_chip(resource: String) -> String:
+	match str(resource):
+		"food":
+			return "food"
+		"water":
+			return "water"
+		"gold":
+			return "gold"
+		"fuel", "spare-parts", "construction-material":
+			## Scrap/fuel/mats feed the Power chip so loot visibly moves survival HUD.
+			return "power"
+		_:
+			return ""
+
+
+static func _read_chip_seed(seed_from: Dictionary) -> Dictionary:
+	if seed_from.is_empty():
+		return {}
+	var chips_raw: Variant = seed_from.get("chips", seed_from)
+	var chips: Dictionary = chips_raw if chips_raw is Dictionary else {}
+	var resources_raw: Variant = seed_from.get("resources", {})
+	var resources: Dictionary = resources_raw if resources_raw is Dictionary else {}
+	var out := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		var chip_id: String = str(SURVIVAL_CHIP_IDS.get(key, ""))
+		var value: Variant = null
+		if chips.has(chip_id):
+			value = chips[chip_id]
+		elif resources.has(key):
+			value = resources[key]
+		elif key == "air" and resources.has("oxygen"):
+			value = resources["oxygen"]
+		if value == null:
+			continue
+		out[key] = _coerce_nonneg_int(value)
+	return out
 
 
 ## Presentation Bewohner tone tables (procedural Color only — CC0 / project-original).
@@ -1281,6 +1435,16 @@ static func _apply_payload(data: Dictionary) -> void:
 	var goals_raw: Variant = data.get("goalsCompleted", data.get("goals_completed", {}))
 	if goals_raw is Dictionary:
 		goals_completed = (goals_raw as Dictionary).duplicate(true)
+	survival_chips = DEFAULT_SURVIVAL_CHIPS.duplicate(true)
+	survival_chips_seeded = bool(data.get("survivalChipsSeeded", data.get("survival_chips_seeded", false)))
+	last_chip_deltas = {}
+	var survival_raw: Variant = data.get("survivalChips", data.get("survival_chips", {}))
+	if survival_raw is Dictionary and not (survival_raw as Dictionary).is_empty():
+		for key in SURVIVAL_CHIP_KEYS:
+			survival_chips[key] = _coerce_nonneg_int(
+				(survival_raw as Dictionary).get(key, DEFAULT_SURVIVAL_CHIPS.get(key, 0))
+			)
+		survival_chips_seeded = true
 
 
 static func _material_total() -> int:

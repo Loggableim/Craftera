@@ -2,6 +2,8 @@ extends Control
 ## godot-presentation loot inventory panel.
 ## Shows conditioned item cards from Last100RunState.itemInstances
 ## (or stub sample rolls) plus a materials bag line.
+## Food cards expose Use — stock Food: consumes the item into the presentation
+## bag and sets last_mats_gained so bunker return pulses the Food HUD chip.
 ## Desktop: GET /snapshot and sync materials from kernel stocks (appliedToKernel true
 ## for the bag read — no second bag authority). Conditioned cards stay presentation.
 ## Android / sidecar-down stay presentation-only.
@@ -47,6 +49,7 @@ var _applied_to_kernel: bool = false
 var _sync_pending: bool = false
 var _host_materials: Dictionary = {}
 var _last_grant_line: String = ""
+var _last_use_line: String = ""
 
 
 func _ready() -> void:
@@ -86,6 +89,13 @@ func _ready() -> void:
 	if viewport and not viewport.size_changed.is_connected(_on_viewport_resized):
 		viewport.size_changed.connect(_on_viewport_resized)
 	_on_viewport_resized()
+	var margin := get_node_or_null("Margin") as Control
+	if margin:
+		call_deferred("_open_panel_juice", margin)
+
+
+func _open_panel_juice(panel: Control) -> void:
+	Last100PresentationJuice.play_panel_open(panel)
 
 
 func _disable_auto_translate() -> void:
@@ -264,12 +274,17 @@ func _refresh_grid() -> void:
 			if _applied_to_kernel
 			else ("syncing…" if _sync_pending else "appliedToKernel false")
 		)
+		var extras: PackedStringArray = []
+		if _last_use_line != "":
+			extras.append(_last_use_line)
 		if _last_grant_line != "":
-			status_label.text = "Bag %s · %s · %s · %s" % [
-				bag_line, item_line, authority, _last_grant_line,
-			]
-		else:
+			extras.append(_last_grant_line)
+		if extras.is_empty():
 			status_label.text = "Bag %s · %s · %s" % [bag_line, item_line, authority]
+		else:
+			status_label.text = "Bag %s · %s · %s · %s" % [
+				bag_line, item_line, authority, " · ".join(extras),
+			]
 
 
 func _format_host_bag(bag: Dictionary) -> String:
@@ -393,7 +408,40 @@ func _make_card(item: Dictionary) -> Control:
 	trade_label.add_theme_font_size_override("font_size", 13)
 	col.add_child(trade_label)
 
+	## Slice A: one real use path — food stocks the Food HUD chip via the bag.
+	if str(item.get("category", "")) == "food":
+		var use_button := Button.new()
+		use_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		use_button.text = "Use — stock Food"
+		use_button.tooltip_text = (
+			"Consume this ration into the presentation food bag. "
+			+ "Close inventory to see the Food HUD chip bump (appliedToKernel false)."
+		)
+		use_button.custom_minimum_size = Vector2(48, 44)
+		use_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var instance_id: String = str(item.get("instanceId", item.get("instance_id", "")))
+		use_button.pressed.connect(_on_use_item_pressed.bind(instance_id))
+		col.add_child(use_button)
+		Last100PresentationJuice.attach_press_scale(use_button)
+
 	return panel
+
+
+func _on_use_item_pressed(instance_id: String) -> void:
+	var result: Dictionary = Last100RunState.use_item_instance(instance_id)
+	if not bool(result.get("ok", false)):
+		_last_use_line = "Use failed · %s" % str(result.get("reason", "blocked"))
+		if status_label:
+			status_label.text = _last_use_line
+		var audio_err := get_node_or_null("/root/Last100Audio")
+		if audio_err and audio_err.has_method("play"):
+			audio_err.call("play", "ui.error")
+		return
+	_last_use_line = str(result.get("line", "Used item · Food stocked"))
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "loot.pickup")
+	_refresh_grid()
 
 
 func _format_stats(stats_raw: Variant) -> String:
@@ -424,8 +472,4 @@ func _on_close_pressed() -> void:
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio and audio.has_method("play"):
 		audio.call("play", "inventory.close")
-
-	var tree := get_tree()
-	if tree == null:
-		return
-	tree.change_scene_to_file(BUNKER_SCENE)
+	Last100PresentationJuice.change_scene(BUNKER_SCENE)

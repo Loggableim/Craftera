@@ -70,7 +70,7 @@ func _refresh_device_status_ui() -> void:
 
 
 func _apply_sealed_inhabitants() -> void:
-	## ColorRect strip + dormitory stand-ins from sealed Last100RunState.crewRoster.
+	## Kenney CC0 strip + Sprite3D dormitory stand-ins (idle + post-Seal job beat).
 	Last100BunkerInhabitants.apply(self)
 
 

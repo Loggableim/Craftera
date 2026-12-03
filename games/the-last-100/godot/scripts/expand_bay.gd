@@ -93,6 +93,13 @@ func _ready() -> void:
 	if viewport and not viewport.size_changed.is_connected(_layout_for_viewport):
 		viewport.size_changed.connect(_layout_for_viewport)
 	_layout_for_viewport()
+	if panel:
+		call_deferred("_open_panel_juice")
+
+
+func _open_panel_juice() -> void:
+	if panel:
+		Last100PresentationJuice.play_panel_open(panel)
 
 
 func _layout_for_viewport() -> void:
@@ -403,6 +410,7 @@ func _on_build_pressed(room_id: String) -> void:
 		_refresh()
 		return
 	Last100PresentationGoals.note_bay_expanded(room_id)
+	Last100RunState.note_bay_fanfare(room_id)
 	_last_built_room_id = room_id
 	_last_applied_to_kernel = false
 	if status_label:
@@ -412,7 +420,8 @@ func _on_build_pressed(room_id: String) -> void:
 		})
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio and audio.has_method("play"):
-		audio.call("play", "expand.build")
+		## Louder build cue — bunker return also replays with camera punch + light ramp.
+		audio.call("play", "expand.build", -4.0)
 	_refresh()
 	_try_post_expand_spend(room_id)
 
@@ -457,6 +466,9 @@ func _local_build(room_id: String, cost: Dictionary) -> bool:
 		return false
 	file.store_string(JSON.stringify(payload))
 	file.close()
+	## Session fanfare even when ClassDB run-state path was skipped.
+	if _run_state_available():
+		Last100RunState.note_bay_fanfare(room_id)
 	return true
 
 
@@ -526,6 +538,5 @@ func _on_sidecar_command_failed(message: String) -> void:
 
 
 func _on_continue_pressed() -> void:
-	var tree := get_tree()
-	if tree:
-		tree.change_scene_to_file(BUNKER_SCENE)
+	## Soft fade back so bay fanfare (punch + warm ramp) reads on cutaway load.
+	Last100PresentationJuice.change_scene(BUNKER_SCENE)

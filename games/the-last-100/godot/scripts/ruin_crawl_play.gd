@@ -80,9 +80,7 @@ func _on_skip_pressed() -> void:
 
 
 func _on_close_pressed() -> void:
-	var tree := get_tree()
-	if tree:
-		tree.change_scene_to_file(SCENE_BUNKER)
+	Last100PresentationJuice.change_scene(SCENE_BUNKER)
 
 
 func _submit(input: Dictionary) -> void:

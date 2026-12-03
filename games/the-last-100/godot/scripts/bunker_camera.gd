@@ -49,6 +49,28 @@ func zoom_by(delta: float) -> void:
 	_zoom_target = clampf(_zoom_target + delta, min_size, max_size)
 
 
+## Brief ortho punch (zoom in then settle) — Expand / loot return juice.
+func punch(amount: float = 2.2) -> void:
+	if camera == null:
+		return
+	var peak: float = clampf(camera.size - amount, min_size, max_size)
+	_zoom_target = peak
+	camera.size = peak
+	var settle: float = clampf(peak + amount * 0.55, min_size, max_size)
+	var tween: Tween = create_tween()
+	tween.tween_interval(0.08)
+	tween.tween_callback(func() -> void:
+		_zoom_target = settle
+	)
+
+
+## Pan toward a world XY cutaway point, then punch. Used after Expand builds a bay.
+func focus_world_xy(world_xy: Vector2, punch_amount: float = 2.4) -> void:
+	_pan_target = Vector3(world_xy.x, world_xy.y, _pan_target.z)
+	_clamp_pan_target()
+	punch(punch_amount)
+
+
 func _clamp_pan_target() -> void:
 	_pan_target.x = clampf(_pan_target.x, pan_min.x, pan_max.x)
 	_pan_target.y = clampf(_pan_target.y, pan_min.y, pan_max.y)

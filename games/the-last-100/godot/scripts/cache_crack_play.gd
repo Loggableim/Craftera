@@ -107,9 +107,7 @@ func _on_confirm_pressed() -> void:
 
 
 func _on_close_pressed() -> void:
-	var tree := get_tree()
-	if tree:
-		tree.change_scene_to_file(SCENE_BUNKER)
+	Last100PresentationJuice.change_scene(SCENE_BUNKER)
 
 
 func _submit_set(value: int) -> void:
