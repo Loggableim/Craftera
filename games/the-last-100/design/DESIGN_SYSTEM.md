@@ -76,3 +76,16 @@ Shipped mood plates: main-menu hero, victory, game over, refugee-at-door, hydrop
 These directions are approved and are not slice A chrome. They do not have files in `design/mockups/` yet: build placement, crew builder, resident profile, infrastructure overlay, government and decrees, defense, clan trading, leaderboard, tutorial, and site selection. Main menu and game over have cinematic stills in `design/cinematics/`, not HUD mockups.
 
 Crew builder uses a flexible creation-point budget and a variable crew size. Gold is the only currency. Trade, when it exists, shows uncertainty and inspection. Infrastructure overlays show manually routed power, water, and air, plus damage and repair.
+
+
+## Persistent gameplay experience and commercial quality gate
+
+The approved mockups represent the persistent visual quality target, not optional inspiration. The final game must feel like a professionally developed commercial game, not a technical demonstration or an AI-generated prototype.
+
+Continuously evaluate and improve engaging and rewarding gameplay loops, meaningful progression and long-term replayability, emergent stories and memorable characters, strategic depth and meaningful player decisions, dynamic challenges and unexpected events, visual consistency with approved mockups, high-quality 3D environments, characters and animations, atmospheric lighting, sound effects and music, intuitive mobile controls, responsive interfaces, tutorials, accessibility, performance, stability and overall polish.
+
+Regularly play the actual game, capture screenshots, inspect visual results and compare them against the approved design direction. Create and integrate original assets whenever possible. If external creative tools are required, provide project owners with precise production-ready prompts and technical asset specifications for image generation, 3D models, animations, cinematic videos, music or voice acting. Never allow temporary assets to become permanent through neglect.
+
+Passing automated tests alone does not establish commercial readiness. Gameplay quality, visual presentation and player experience are mandatory acceptance criteria. Record actual playtest and visual review evidence, unresolved quality gaps and external blockers; never claim verification without evidence.
+
+The objective is not merely to build a working game. The objective is to build a game that people genuinely enjoy, recommend and repeatedly return to.
