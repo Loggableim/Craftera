@@ -40,14 +40,52 @@ func _ready() -> void:
 
 
 func _enter_screen_audio() -> void:
-	## Slice A beds: quiet menu hum / bunker factory loop. Respects Last100Audio mute.
+	## Slice A beds: menu hum / bunker factory. Boot force-unmutes (diagnose #8).
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio == null:
 		return
 	if flow_screen == "main_menu" and audio.has_method("enter_main_menu"):
 		audio.call("enter_main_menu")
+		_ensure_mute_toggle()
 	elif flow_screen == "bunker_cutaway" and audio.has_method("enter_bunker"):
 		audio.call("enter_bunker")
+
+
+func _ensure_mute_toggle() -> void:
+	## Minimal sanity mute on main menu Nav (Audio / Mute).
+	var nav := get_node_or_null("Screen/Brand/Nav") as HBoxContainer
+	if nav == null:
+		return
+	var existing := nav.get_node_or_null("MuteButton") as Button
+	if existing:
+		_refresh_mute_button(existing)
+		return
+	var button := Button.new()
+	button.name = "MuteButton"
+	button.custom_minimum_size = Vector2(100, 52)
+	button.focus_mode = Control.FOCUS_NONE
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.tooltip_text = "Toggle Slice A audio mute. Boot always starts unmuted."
+	button.pressed.connect(_on_mute_pressed)
+	nav.add_child(button)
+	PresentationJuice.attach_press_scale(button)
+	_refresh_mute_button(button)
+
+
+func _on_mute_pressed() -> void:
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("toggle_mute"):
+		audio.call("toggle_mute")
+	var button := get_node_or_null("Screen/Brand/Nav/MuteButton") as Button
+	_refresh_mute_button(button)
+
+
+func _refresh_mute_button(button: Button) -> void:
+	if button == null:
+		return
+	var audio := get_node_or_null("/root/Last100Audio")
+	var is_muted: bool = audio != null and audio.has_method("is_muted") and bool(audio.call("is_muted"))
+	button.text = "Mute" if not is_muted else "Audio"
 
 
 func _wire_press_scale_buttons() -> void:
@@ -208,8 +246,15 @@ func go_back() -> void:
 
 func _change(next_scene: String) -> void:
 	var audio := get_node_or_null("/root/Last100Audio")
-	if audio and audio.has_method("ui_click"):
-		audio.call("ui_click")
+	if audio:
+		## Confirm for forward flow; click for back / other chrome.
+		if next_scene == SCENE_CREW_BUILDER or next_scene == SCENE_BUNKER_CUTAWAY or next_scene == SCENE_ATTACK:
+			if audio.has_method("ui_confirm"):
+				audio.call("ui_confirm")
+			elif audio.has_method("play"):
+				audio.call("play", "ui.confirm")
+		elif audio.has_method("ui_click"):
+			audio.call("ui_click")
 	var tree := get_tree()
 	if tree == null:
 		return

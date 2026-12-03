@@ -2,7 +2,8 @@ extends Node
 ## THE LAST 100 Slice A cue map → CrafteraAudio (engine facade).
 ## Owns event→asset paths under assets/audio/ (CC0). Playback goes through
 ## Autoload CrafteraAudio when present; local AudioStreamPlayers are fallback only.
-## Mute: user://last100_audio_mute.json + Master/SFX/UI/Ambience bus mute.
+## Mute: boot force-unmutes Master+children (diagnose #8); menu Mute toggles
+## mid-session via user://last100_audio_mute.json (next launch starts unmuted).
 
 
 const MUTE_PATH := "user://last100_audio_mute.json"
@@ -60,15 +61,21 @@ const CUE_PATHS := {
 	],
 }
 
-const SFX_VOLUME_DB := -8.0
-const AMBIENCE_VOLUME_DB := -22.0
-const FIRE_VOLUME_DB := -16.0
-const MENU_AMBIENCE_VOLUME_DB := -28.0
+## Diagnose #8: Redmi smoke heard AudioTrack [mute] with beds at −22/−28 dB.
+## Phone-audible levels (still under 0 dB peak); Master force-unmuted on boot.
+const SFX_VOLUME_DB := -3.0
+const AMBIENCE_VOLUME_DB := -12.0
+const FIRE_VOLUME_DB := -10.0
+const MENU_AMBIENCE_VOLUME_DB := -16.0
+const UI_CLICK_VOLUME_DB := -4.0
+const REWARD_VOLUME_DB := -2.0
+const BUILD_VOLUME_DB := -2.0
 const FALLBACK_POOL := 4
 
 var muted: bool = false
 var _stream_cache: Dictionary = {}
 var _current_music_cue: String = ""
+var _saved_bed_cue: String = ""
 var _fire_active: bool = false
 ## Fallback players only when CrafteraAudio is not autoloaded.
 var _fallback_sfx: Array[AudioStreamPlayer] = []
@@ -79,8 +86,27 @@ var _fallback_fire: AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_load_mute()
-	_apply_mute()
+	## Boot always starts audible — ignore stuck user:// mute from prior smokes.
+	muted = false
+	_save_mute()
+	_force_unmute_buses()
+	call_deferred("_force_unmute_buses")
+	print(
+		"Last100Audio: boot unmuted beds=%.1f/%.1f click=%.1f reward=%.1f build=%.1f"
+		% [
+			MENU_AMBIENCE_VOLUME_DB,
+			AMBIENCE_VOLUME_DB,
+			UI_CLICK_VOLUME_DB,
+			REWARD_VOLUME_DB,
+			BUILD_VOLUME_DB,
+		]
+	)
+
+
+func _notification(what: int) -> void:
+	## Android can leave AudioTrack muted after focus loss; clear on resume.
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and not muted:
+		_force_unmute_buses()
 
 
 func play(cue: String, volume_db: float = SFX_VOLUME_DB) -> void:
@@ -89,15 +115,20 @@ func play(cue: String, volume_db: float = SFX_VOLUME_DB) -> void:
 	var stream: AudioStream = _stream_for(cue)
 	if stream == null:
 		return
+	var db: float = volume_db
+	if cue == "expand.build" and is_equal_approx(volume_db, SFX_VOLUME_DB):
+		db = BUILD_VOLUME_DB
+	elif cue == "ui.confirm" and is_equal_approx(volume_db, SFX_VOLUME_DB):
+		db = UI_CLICK_VOLUME_DB
 	var facade: Node = _craftera()
 	if facade:
-		var opts := {"volume_db": volume_db}
+		var opts := {"volume_db": db}
 		if _is_ui_cue(cue) and facade.has_method("play_ui"):
 			facade.call("play_ui", stream, opts)
 		elif facade.has_method("play_sfx"):
 			facade.call("play_sfx", stream, opts)
 		return
-	_play_fallback_oneshot(stream, volume_db)
+	_play_fallback_oneshot(stream, db)
 
 
 func play_music(cue: String, volume_db: float = AMBIENCE_VOLUME_DB) -> void:
@@ -169,12 +200,20 @@ func set_muted(value: bool) -> void:
 	_save_mute()
 	_apply_mute()
 	if muted:
+		_saved_bed_cue = _current_music_cue
 		stop_music()
 		_stop_fire()
+	else:
+		_force_unmute_buses()
+		if _saved_bed_cue != "":
+			var cue: String = _saved_bed_cue
+			_saved_bed_cue = ""
+			play_music(cue)
 
 
 func toggle_mute() -> bool:
 	set_muted(not muted)
+	print("Last100Audio: mute=%s" % str(muted))
 	return muted
 
 
@@ -183,30 +222,38 @@ func is_muted() -> bool:
 
 
 func enter_main_menu() -> void:
+	if not muted:
+		_force_unmute_buses()
 	_stop_fire()
 	play_music("menu.ambience", MENU_AMBIENCE_VOLUME_DB)
 
 
 func enter_bunker() -> void:
+	if not muted:
+		_force_unmute_buses()
 	play_music("bunker.ambience", AMBIENCE_VOLUME_DB)
 
 
 func ui_click() -> void:
-	play("ui.click", -10.0)
+	play("ui.click", UI_CLICK_VOLUME_DB)
+
+
+func ui_confirm() -> void:
+	play("ui.confirm", UI_CLICK_VOLUME_DB)
 
 
 func reward() -> void:
-	play("loot.reward", -6.0)
+	play("loot.reward", REWARD_VOLUME_DB)
 
 
 func feedback(kind: String) -> void:
 	match kind:
 		"ok", "success", "hit":
-			play("scavenge.hit", -9.0)
+			play("scavenge.hit", -5.0)
 		"hazard", "warn":
-			play("scavenge.hazard", -7.0)
+			play("scavenge.hazard", -4.0)
 		"bad", "miss", "fail":
-			play("scavenge.miss", -8.0)
+			play("scavenge.miss", -5.0)
 		_:
 			pass
 
@@ -249,13 +296,27 @@ func _stop_fire() -> void:
 		facade.call("stop_bus", &"Ambience")
 
 
-func _apply_mute() -> void:
+func _force_unmute_buses() -> void:
+	## Clear Master + child mute flags (Redmi AudioTrack [mute] recovery).
+	for bus_name in ["Master", "Music", "SFX", "UI", "Ambience"]:
+		var idx: int = AudioServer.get_bus_index(bus_name)
+		if idx >= 0:
+			AudioServer.set_bus_mute(idx, false)
 	var facade: Node = _craftera()
 	if facade and facade.has_method("set_bus_mute"):
-		facade.call("set_bus_mute", &"Master", muted)
+		facade.call("set_bus_mute", &"Master", false)
+
+
+func _apply_mute() -> void:
+	if not muted:
+		_force_unmute_buses()
+		return
+	var facade: Node = _craftera()
+	if facade and facade.has_method("set_bus_mute"):
+		facade.call("set_bus_mute", &"Master", true)
 		return
 	var idx: int = AudioServer.get_bus_index("Master")
-	if idx >= 0 and muted:
+	if idx >= 0:
 		AudioServer.set_bus_mute(idx, true)
 
 
@@ -304,19 +365,6 @@ func _ensure_fallback_fire() -> AudioStreamPlayer:
 		_fallback_fire.name = "FallbackFire"
 		add_child(_fallback_fire)
 	return _fallback_fire
-
-
-func _load_mute() -> void:
-	muted = false
-	if not FileAccess.file_exists(MUTE_PATH):
-		return
-	var file := FileAccess.open(MUTE_PATH, FileAccess.READ)
-	if file == null:
-		return
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if parsed is Dictionary:
-		muted = bool((parsed as Dictionary).get("muted", false))
 
 
 func _save_mute() -> void:
