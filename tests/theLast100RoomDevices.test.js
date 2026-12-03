@@ -24,6 +24,7 @@ const {
   listBurning,
   recordDeviceUse,
   serviceDevice,
+  statusLine,
   tickDevices,
 } = require('../games/the-last-100/presentation/roomDevices');
 
@@ -45,14 +46,19 @@ test('roomDevices catalog covers generator cooker and stays presentation-only', 
 
 test('wear raises fire risk and can ignite; extinguish and service clear it', () => {
   let state = createRoomDevicesState({});
-  // Force wear on generator until fire risk is high, then deterministic ignite.
-  for (let i = 0; i < 20; i += 1) {
+  // Fast wear: caution by tick 2, force-ignite by tick 3–4 (maint ≤ 20).
+  let failingSeen = false;
+  let ignited = false;
+  for (let i = 0; i < 6; i += 1) {
     const stepped = tickDevices(state, { days: 1, day: 10 + i, builtRoomIds: [] });
     state = stepped.state;
+    if (state.devices['device.generator'].maintenance < 55) failingSeen = true;
+    if (stepped.ignited && stepped.ignited.length) ignited = true;
   }
   const gen = state.devices['device.generator'];
-  assert.ok(gen.maintenance < 40);
-  assert.ok(gen.fireRisk >= 70 || gen.onFire);
+  assert.ok(failingSeen, 'wear caution should surface within a few Advance ticks');
+  assert.ok(ignited || gen.onFire, 'generator should ignite within a few Advance ticks');
+  assert.ok(gen.maintenance <= 20 || gen.onFire);
 
   // Isolate generator for the extinguish path (other devices may also have ignited).
   for (const id of Object.keys(state.devices)) {
@@ -97,6 +103,7 @@ test('extinguisher item consume + fire incident choices', () => {
 
   const alerts = alertLines(burning);
   assert.ok(alerts.some((a) => a.severity === 'critical' && /FIRE/.test(a.text)));
+  assert.match(statusLine(burning), /FIRE/);
 });
 
 test('Godot presentation wires roomDevices extinguisher props and incident', () => {
@@ -104,15 +111,19 @@ test('Godot presentation wires roomDevices extinguisher props and incident', () 
   const bunkerProps = fs.readFileSync(path.join(PRESENTATION, 'scripts', 'bunker_props.gd'), 'utf8');
   const event = fs.readFileSync(path.join(PRESENTATION, 'scripts', 'event_decision.gd'), 'utf8');
   const root = fs.readFileSync(path.join(PRESENTATION, 'scripts', 'presentation_root.gd'), 'utf8');
+  const host = fs.readFileSync(path.join(PRESENTATION, 'scripts', 'host_report_stub.gd'), 'utf8');
+  const demo = fs.readFileSync(path.join(PRESENTATION, 'scripts', 'scavenge_demo_launch.gd'), 'utf8');
   const status = fs.readFileSync(path.join(PRESENTATION, 'PRESENTATION_STATUS.md'), 'utf8');
 
   assert.match(runState, /room_devices|roomDevices/);
   assert.match(runState, /fire-extinguisher|EXTINGUISHER/);
   assert.match(runState, /fire-extinguished|device-serviced/);
-  assert.match(runState, /tick_room_devices|ensure_room_devices/);
+  assert.match(runState, /tick_room_devices|ensure_room_devices|ensure_fire_response_kit/);
   assert.match(bunkerProps, /Extinguisher|extinguisher/);
   assert.match(bunkerProps, /attach_room_fire|RoomFire|onFire|on_fire/);
-  assert.match(event, /event\.room-fire|build_fire_incident|pending_fire|roomDevices/);
-  assert.match(root, /attach_room_fire|room_devices|RoomFire/);
-  assert.match(status, /maintenance|fire risk|extinguish/i);
+  assert.match(event, /event\.room-fire|build_fire_incident|pending_fire|roomDevices|FIRE OUT/);
+  assert.match(root, /attach_room_fire|room_devices|RoomFire|refresh_device_status/);
+  assert.match(host, /_refresh_fire_presentation|advance_day/);
+  assert.match(demo, /refresh_device_status|Incident · FIRE|DeviceStatusLabel/);
+  assert.match(status, /maintenance|fire risk|extinguish|Advance/i);
 });

@@ -44,10 +44,13 @@ const ACTION_GRID_NAME := "ActionGrid"
 
 var _action_scroll: ScrollContainer
 var _action_grid: GridContainer
+var _device_status_label: Label
+var _incident_pulse: Tween
 
 
 func _ready() -> void:
 	_ensure_goal_label()
+	_ensure_device_status_label()
 	_wire_button(scavenge_button, BUTTON_LABEL, _on_scavenge_pressed)
 	_wire_button(pipe_button, PIPE_LABEL, _on_pipe_pressed)
 	_wire_button(power_button, POWER_LABEL, _on_power_pressed)
@@ -57,12 +60,13 @@ func _ready() -> void:
 	_wire_button(loot_button, LOOT_LABEL, _on_loot_pressed)
 	_wire_button(expand_button, EXPAND_LABEL, _on_expand_pressed)
 	if incident_button:
-		incident_button.tooltip_text = "Opens the consequential event choice panel. Desktop posts event-choose (appliedToKernel true when sidecar is up)."
+		incident_button.tooltip_text = "Opens fire/wear Incident when gear fails. Desktop posts event-choose (appliedToKernel true when sidecar is up)."
 	if loot_button:
 		loot_button.tooltip_text = "Opens the loot inventory panel. Desktop syncs kernel stocks from sidecar (appliedToKernel true); conditioned cards stay presentation. Android / sidecar-down stay local."
 	if expand_button:
 		expand_button.tooltip_text = "Spend looted materials to expand dim bays. Desktop posts expand-spend (appliedToKernel true when sidecar is up)."
 	_refresh_goal_label()
+	refresh_device_status(false)
 	_layout_column()
 	var viewport := get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_layout_column):
@@ -81,6 +85,72 @@ func _ensure_goal_label() -> void:
 	goal_label.add_theme_font_size_override("font_size", 13)
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(goal_label)
+
+
+func _ensure_device_status_label() -> void:
+	if _device_status_label != null and is_instance_valid(_device_status_label):
+		return
+	_device_status_label = get_node_or_null("DeviceStatusLabel") as Label
+	if _device_status_label != null:
+		return
+	_device_status_label = Label.new()
+	_device_status_label.name = "DeviceStatusLabel"
+	_device_status_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_device_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_device_status_label.add_theme_color_override("font_color", Last100ThemeTokens.INK)
+	_device_status_label.add_theme_font_size_override("font_size", 14)
+	_device_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_device_status_label.tooltip_text = "Room gear wear / fire (presentation). Advance ages maintenance; Incident extinguishes."
+	add_child(_device_status_label)
+
+
+## Called after Advance and bunker refresh so wear/fire stays readable on phone + desktop.
+func refresh_device_status(just_ignited: bool = false) -> void:
+	_ensure_device_status_label()
+	Last100RunState.ensure_loaded()
+	var line := Last100RunState.device_status_line()
+	if _device_status_label:
+		_device_status_label.text = line if line != "" else "Gear: Gen 100% · Pumps 100% · Vent 100%"
+		if Last100RunState.has_room_fire():
+			_device_status_label.add_theme_color_override("font_color", Last100ThemeTokens.ALERT_CRITICAL)
+		elif Last100RunState.has_failing_devices():
+			_device_status_label.add_theme_color_override("font_color", Last100ThemeTokens.ALERT_CAUTION)
+		else:
+			_device_status_label.add_theme_color_override("font_color", Last100ThemeTokens.INK)
+	_paint_incident_button(just_ignited)
+
+
+func _paint_incident_button(just_ignited: bool = false) -> void:
+	if incident_button == null:
+		return
+	var on_fire := Last100RunState.has_room_fire()
+	var failing := Last100RunState.has_failing_devices()
+	if on_fire:
+		incident_button.text = "Incident · FIRE"
+		incident_button.modulate = Color(1.15, 0.55, 0.45, 1.0)
+		incident_button.tooltip_text = "Room on fire — extinguish here."
+	elif failing:
+		incident_button.text = "Incident · Wear"
+		incident_button.modulate = Color(1.1, 0.95, 0.55, 1.0)
+		incident_button.tooltip_text = "Equipment wearing out — service or run hot."
+	else:
+		incident_button.text = INCIDENT_LABEL
+		incident_button.modulate = Color(1, 1, 1, 1)
+		incident_button.tooltip_text = "Opens fire/wear Incident when gear fails. Desktop posts event-choose when sidecar is up."
+	if just_ignited or on_fire:
+		_pulse_incident_button()
+
+
+func _pulse_incident_button() -> void:
+	if incident_button == null:
+		return
+	if _incident_pulse and is_instance_valid(_incident_pulse):
+		_incident_pulse.kill()
+	incident_button.pivot_offset = incident_button.size * 0.5
+	_incident_pulse = create_tween()
+	_incident_pulse.set_loops(4)
+	_incident_pulse.tween_property(incident_button, "scale", Vector2(1.06, 1.06), 0.18).set_trans(Tween.TRANS_SINE)
+	_incident_pulse.tween_property(incident_button, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_SINE)
 
 
 func _viewport_size() -> Vector2:
@@ -132,6 +202,18 @@ func _layout_column() -> void:
 			goal_label.offset_top = top - 40.0
 			goal_label.offset_right = 380.0
 			goal_label.offset_bottom = top - 4.0
+	if _device_status_label:
+		if phone:
+			var grid_right2: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
+			_device_status_label.offset_left = grid_right2 + 12.0
+			_device_status_label.offset_top = 148.0
+			_device_status_label.offset_right = minf(size.x - 16.0, grid_right2 + 520.0)
+			_device_status_label.offset_bottom = 188.0
+		else:
+			_device_status_label.offset_left = 240.0
+			_device_status_label.offset_top = top - 4.0
+			_device_status_label.offset_right = minf(size.x - 220.0, 760.0)
+			_device_status_label.offset_bottom = top + 28.0
 	var buttons: Array[Button] = _buttons()
 	if phone:
 		_layout_phone_columns(buttons, top, safe_bottom)
@@ -328,7 +410,5 @@ func _on_expand_pressed() -> void:
 
 
 func _open(scene_path: String) -> void:
-	var tree := get_tree()
-	if tree == null:
-		return
-	tree.change_scene_to_file(scene_path)
+	## Soft fade + press-scale already on the button — feels like the bunker reacted.
+	Last100PresentationJuice.change_scene(scene_path)

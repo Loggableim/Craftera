@@ -72,6 +72,7 @@ func _ready() -> void:
 		continue_button.tooltip_text = CONTINUE_TIP
 		if not continue_button.pressed.is_connected(_on_continue_pressed):
 			continue_button.pressed.connect(_on_continue_pressed)
+		Last100PresentationJuice.attach_press_scale(continue_button)
 	if consequence_label:
 		consequence_label.visible = false
 		consequence_label.text = ""
@@ -88,6 +89,13 @@ func _ready() -> void:
 	apply_event({})
 	if _sidecar.is_desktop():
 		_sidecar.fetch_pending_event()
+	var panel := get_node_or_null("Center/Panel") as Control
+	if panel:
+		call_deferred("_open_panel_juice", panel)
+
+
+func _open_panel_juice(panel: Control) -> void:
+	Last100PresentationJuice.play_panel_open(panel)
 
 
 func apply_event(payload: Dictionary) -> void:
@@ -239,6 +247,7 @@ func _rebuild_choices() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var choice_id: String = str(choice.get("id", "choice-%s" % i))
 		button.pressed.connect(_on_choice_pressed.bind(choice_id))
+		Last100PresentationJuice.attach_press_scale(button)
 		choice_column.add_child(button)
 		_choice_buttons.append(button)
 
@@ -268,6 +277,7 @@ func _on_choice_pressed(choice_id: String) -> void:
 			str(_event.get("eventId", "")),
 		)
 	var summary: String = _consequence_summary(choice)
+	_play_choice_feedback(choice)
 	if consequence_label:
 		consequence_label.visible = true
 		consequence_label.text = summary
@@ -287,10 +297,41 @@ func _find_choice(choice_id: String) -> Dictionary:
 	return {}
 
 
+func _play_choice_feedback(choice: Dictionary) -> void:
+	var tags: Array = _string_array(choice.get("immediateTags", []))
+	var audio := get_node_or_null("/root/Last100Audio")
+	if tags.has("fire-extinguished"):
+		if audio and audio.has_method("set_fire_alarm"):
+			audio.call("set_fire_alarm", false)
+		if audio and audio.has_method("play"):
+			audio.call("play", "ui.confirm")
+		Last100PresentationJuice.spawn_floating_label(self, "FIRE OUT", Last100ThemeTokens.FEEDBACK_OK)
+	elif tags.has("device-serviced"):
+		if audio and audio.has_method("play"):
+			audio.call("play", "expand.build")
+		Last100PresentationJuice.spawn_floating_label(self, "SERVICED", Last100ThemeTokens.FEEDBACK_OK)
+	elif tags.has("fire-ignored") or tags.has("device-run-hot"):
+		if audio and audio.has_method("play"):
+			audio.call("play", "ui.error")
+		Last100PresentationJuice.spawn_floating_label(
+			self,
+			"STILL HOT" if tags.has("device-run-hot") else "STILL BURNING",
+			Last100ThemeTokens.FEEDBACK_BAD
+		)
+
+
 func _consequence_summary(choice: Dictionary) -> String:
 	var immediate: Array = _string_array(choice.get("immediateTags", []))
 	var immediate_text: String = "none" if immediate.is_empty() else ", ".join(PackedStringArray(immediate))
 	var lines: PackedStringArray = PackedStringArray()
+	if immediate.has("fire-extinguished"):
+		lines.append("FIRE OUT — bay cleared. Smoke clears when you return to the bunker.")
+	elif immediate.has("device-serviced"):
+		lines.append("Serviced — maintenance restored to 100.")
+	elif immediate.has("fire-ignored"):
+		lines.append("Bay sealed — fire still burns. Attraction up.")
+	elif immediate.has("device-run-hot"):
+		lines.append("Running hot — wear climbed. Fire risk rising.")
 	lines.append("Chose: %s" % str(choice.get("label", choice.get("id", "choice"))))
 	lines.append("Immediate: %s" % immediate_text)
 	var delayed: Variant = choice.get("delayed", [])
@@ -312,7 +353,7 @@ func _consequence_summary(choice: Dictionary) -> String:
 	elif _sidecar_choice_posted or _kernel_post_pending:
 		lines.append("Posted to sidecar journal — awaiting appliedToKernel.")
 	else:
-		lines.append("appliedToKernel false — not written to the kernel.")
+		lines.append("appliedToKernel false — presentation roomDevices only (not kernel).")
 	return "\n".join(lines)
 
 
@@ -371,6 +412,4 @@ func _on_command_failed(message: String) -> void:
 
 
 func _on_continue_pressed() -> void:
-	var tree := get_tree()
-	if tree:
-		tree.change_scene_to_file(BUNKER_SCENE)
+	Last100PresentationJuice.change_scene(BUNKER_SCENE)

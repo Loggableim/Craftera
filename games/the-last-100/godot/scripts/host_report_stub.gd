@@ -397,6 +397,8 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 	var overlay_raw: Variant = snapshot.get("overlay", null)
 	if root != null and root.has_method("apply_network_overlay") and overlay_raw is Dictionary:
 		root.apply_network_overlay(overlay_raw as Dictionary)
+	## Keep presentation fire FX + gear strip in sync after kernel Advance snapshots.
+	_refresh_fire_presentation(false)
 	var paused: bool = bool(snapshot.get("paused", true))
 	var tick: Variant = snapshot.get("tick", null)
 	if _hud and _hud.has_method("set_sidecar_controls"):
@@ -454,21 +456,38 @@ func _on_pause_pressed() -> void:
 
 
 func _on_advance_pressed() -> void:
+	## Presentation roomDevices always age locally (appliedToKernel false), even when
+	## desktop sidecar owns the kernel clock — otherwise fire never surfaces after Advance.
+	var ignited: Array = Last100RunState.advance_day(1)
 	if _using_sidecar and _sidecar != null and _sidecar.connected:
 		if _sidecar.paused:
 			_sidecar.set_paused(false)
 		_sidecar.advance_tick(1)
+		_refresh_fire_presentation(not ignited.is_empty())
 		return
 	if _presentation_paused:
 		_presentation_paused = false
 	_presentation_tick += 1
-	## Presentation clock also ages roomDevices wear / fire risk (not kernel).
-	Last100RunState.advance_day(1)
 	_reload_presentation_snapshot()
+	_refresh_fire_presentation(not ignited.is_empty())
+	reapply_run_state_hud()
+
+
+## Smoke/flame + alarm + gear strip after Advance (and sidecar snapshot).
+func _refresh_fire_presentation(just_ignited: bool = false) -> void:
 	var root := get_parent()
 	if root and root.has_method("_apply_room_fire_fx"):
 		root.call("_apply_room_fire_fx")
-	reapply_run_state_hud()
+	var demo := root.get_node_or_null("ScavengeDemo") if root else null
+	if demo and demo.has_method("refresh_device_status"):
+		demo.call("refresh_device_status", just_ignited)
+	if just_ignited or Last100RunState.has_room_fire():
+		var hud_node := root.get_node_or_null("HUD") if root else null
+		if hud_node:
+			Last100PresentationJuice.pulse_alert_strip(hud_node)
+		var audio := get_node_or_null("/root/Last100Audio")
+		if just_ignited and audio and audio.has_method("play"):
+			audio.call("play", "incident.alert")
 
 
 func _on_accept_pressed() -> void:

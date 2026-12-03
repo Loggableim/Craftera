@@ -7,14 +7,15 @@ const APPLIED_TO_KERNEL := false
 const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
 
 ## Warm starters + expandable bays with fire-prone gear.
+## Wear rates tuned so Advance shows wear in ~2 ticks and fire by ~3–4 (<2 min loop).
 const DEVICE_CATALOG := [
 	{
 		"id": "device.generator",
 		"roomId": "room.generator",
 		"label": "Generator",
 		"startingPresent": true,
-		"wearPerDay": 6,
-		"useWear": 8,
+		"wearPerDay": 32,
+		"useWear": 28,
 		"fireBias": 1.2,
 	},
 	{
@@ -22,8 +23,8 @@ const DEVICE_CATALOG := [
 		"roomId": "room.water-treatment",
 		"label": "Water pumps",
 		"startingPresent": true,
-		"wearPerDay": 4,
-		"useWear": 5,
+		"wearPerDay": 22,
+		"useWear": 18,
 		"fireBias": 0.7,
 	},
 	{
@@ -31,8 +32,8 @@ const DEVICE_CATALOG := [
 		"roomId": "room.ventilation",
 		"label": "Vent heater",
 		"startingPresent": true,
-		"wearPerDay": 5,
-		"useWear": 6,
+		"wearPerDay": 26,
+		"useWear": 20,
 		"fireBias": 1.0,
 	},
 	{
@@ -40,8 +41,8 @@ const DEVICE_CATALOG := [
 		"roomId": "room.workshop",
 		"label": "Workshop bench",
 		"startingPresent": false,
-		"wearPerDay": 5,
-		"useWear": 7,
+		"wearPerDay": 24,
+		"useWear": 22,
 		"fireBias": 0.9,
 	},
 	{
@@ -49,8 +50,8 @@ const DEVICE_CATALOG := [
 		"roomId": "room.canteen",
 		"label": "Canteen cooker",
 		"startingPresent": false,
-		"wearPerDay": 6,
-		"useWear": 8,
+		"wearPerDay": 30,
+		"useWear": 26,
 		"fireBias": 1.3,
 	},
 	{
@@ -58,8 +59,8 @@ const DEVICE_CATALOG := [
 		"roomId": "room.clinic",
 		"label": "Clinic sterilizer",
 		"startingPresent": false,
-		"wearPerDay": 4,
-		"useWear": 5,
+		"wearPerDay": 20,
+		"useWear": 16,
 		"fireBias": 0.8,
 	},
 	{
@@ -67,11 +68,16 @@ const DEVICE_CATALOG := [
 		"roomId": "room.security",
 		"label": "Security terminal",
 		"startingPresent": false,
-		"wearPerDay": 3,
-		"useWear": 4,
+		"wearPerDay": 16,
+		"useWear": 14,
 		"fireBias": 0.6,
 	},
 ]
+
+## Maintenance below this reads as failing (HUD caution + Incident wear).
+const FAILING_MAINTENANCE := 55.0
+## At or below this, ignition is forced so the fire loop is playable without RNG stalls.
+const FORCE_IGNITE_MAINTENANCE := 20.0
 
 const USE_TAGS_BY_GAME := {
 	"power-balance": ["device.generator"],
@@ -197,7 +203,7 @@ static func list_failing(state: Dictionary) -> Array:
 		var row: Dictionary = devices[device_id]
 		if bool(row.get("onFire", false)):
 			continue
-		if float(row.get("maintenance", 100)) < 40.0:
+		if float(row.get("maintenance", 100)) < FAILING_MAINTENANCE:
 			out.append(row)
 	return out
 
@@ -206,16 +212,38 @@ static func alert_lines(state: Dictionary) -> Array:
 	var alerts: Array = []
 	for row in list_burning(state):
 		alerts.append({
-			"text": "FIRE — %s in %s" % [str(row.get("label", "device")), _short_room(str(row.get("roomId", "")))],
+			"text": "FIRE — %s in %s · open Incident" % [str(row.get("label", "device")), _short_room(str(row.get("roomId", "")))],
 			"severity": "critical",
 		})
 	for row in list_failing(state):
-		var wear: int = int(round(100.0 - float(row.get("maintenance", 100))))
+		var maint: int = int(round(float(row.get("maintenance", 100))))
+		var wear: int = 100 - maint
 		alerts.append({
-			"text": "Maintain %s (wear %s%%)" % [str(row.get("label", "device")), str(wear)],
+			"text": "Wear %s%% — %s (maint %s)" % [str(wear), str(row.get("label", "device")), str(maint)],
 			"severity": "caution",
 		})
 	return alerts
+
+
+## Compact bunker readout: "FIRE Gen" or "Gen 68% · Pumps 88% · Vent 74%".
+static func status_line(state: Dictionary) -> String:
+	var burning := list_burning(state)
+	if not burning.is_empty():
+		var bits: PackedStringArray = PackedStringArray()
+		for row in burning:
+			bits.append("FIRE %s" % _short_label(str(row.get("label", "device"))))
+		return " · ".join(bits)
+	var devices: Dictionary = state.get("devices", {}) if state.get("devices", {}) is Dictionary else {}
+	var bits2: PackedStringArray = PackedStringArray()
+	for device_id in ["device.generator", "device.water-pumps", "device.vent-heater"]:
+		if not devices.has(device_id):
+			continue
+		var row: Dictionary = devices[device_id]
+		var maint: int = int(round(float(row.get("maintenance", 100))))
+		bits2.append("%s %s%%" % [_short_label(str(row.get("label", device_id))), str(maint)])
+	if bits2.is_empty():
+		return ""
+	return "Gear: " + " · ".join(bits2)
 
 
 static func extinguish(state: Dictionary, room_id: String = "", device_id: String = "", built_room_ids: Array = []) -> Dictionary:
@@ -408,6 +436,11 @@ static func _recompute_fire_risk(device: Dictionary, entry: Dictionary) -> void:
 static func _maybe_ignite(device: Dictionary, entry: Dictionary, day_seed: String) -> bool:
 	if bool(device.get("onFire", false)):
 		return false
+	## Deterministic: critically worn gear ignites so Advance → fire is playable.
+	if float(device.get("maintenance", 100)) <= FORCE_IGNITE_MAINTENANCE:
+		device["onFire"] = true
+		device["fireRisk"] = 100.0
+		return true
 	if float(device.get("fireRisk", 0)) < 70.0:
 		return false
 	var seed := "%s:%s" % [day_seed, str(entry.get("id", ""))]
@@ -415,7 +448,7 @@ static func _maybe_ignite(device: Dictionary, entry: Dictionary, day_seed: Strin
 	for i in range(seed.length()):
 		hash = (hash * 31 + seed.unicode_at(i)) % 2147483647
 	var roll: int = absi(hash) % 100
-	var chance: int = mini(85, 15 + int(float(device.get("fireRisk", 0)) - 70.0) * 2)
+	var chance: int = mini(90, 35 + int(float(device.get("fireRisk", 0)) - 70.0) * 3)
 	if roll < chance:
 		device["onFire"] = true
 		device["fireRisk"] = 100.0
@@ -427,3 +460,23 @@ static func _short_room(room_id: String) -> String:
 	if room_id.begins_with("room."):
 		return room_id.substr(5)
 	return room_id
+
+
+static func _short_label(label: String) -> String:
+	match label:
+		"Generator":
+			return "Gen"
+		"Water pumps":
+			return "Pumps"
+		"Vent heater":
+			return "Vent"
+		"Workshop bench":
+			return "Shop"
+		"Canteen cooker":
+			return "Cooker"
+		"Clinic sterilizer":
+			return "Clinic"
+		"Security terminal":
+			return "Sec"
+		_:
+			return label

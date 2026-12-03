@@ -9,6 +9,10 @@ const APPLIED_TO_KERNEL = false;
 
 const EXTINGUISHER_ITEM_ID = 'item.tool.fire-extinguisher';
 
+/** Wear rates tuned so Advance shows wear in ~2 ticks and fire by ~3–4 (<2 min loop). */
+const FAILING_MAINTENANCE = 55;
+const FORCE_IGNITE_MAINTENANCE = 20;
+
 /** Warm starter + expandable bays that host fire-prone equipment. */
 const DEVICE_CATALOG = Object.freeze([
   Object.freeze({
@@ -16,8 +20,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.generator',
     label: 'Generator',
     startingPresent: true,
-    wearPerDay: 6,
-    useWear: 8,
+    wearPerDay: 32,
+    useWear: 28,
     fireBias: 1.2,
   }),
   Object.freeze({
@@ -25,8 +29,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.water-treatment',
     label: 'Water pumps',
     startingPresent: true,
-    wearPerDay: 4,
-    useWear: 5,
+    wearPerDay: 22,
+    useWear: 18,
     fireBias: 0.7,
   }),
   Object.freeze({
@@ -34,8 +38,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.ventilation',
     label: 'Vent heater',
     startingPresent: true,
-    wearPerDay: 5,
-    useWear: 6,
+    wearPerDay: 26,
+    useWear: 20,
     fireBias: 1.0,
   }),
   Object.freeze({
@@ -43,8 +47,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.workshop',
     label: 'Workshop bench',
     startingPresent: false,
-    wearPerDay: 5,
-    useWear: 7,
+    wearPerDay: 24,
+    useWear: 22,
     fireBias: 0.9,
   }),
   Object.freeze({
@@ -52,8 +56,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.canteen',
     label: 'Canteen cooker',
     startingPresent: false,
-    wearPerDay: 6,
-    useWear: 8,
+    wearPerDay: 30,
+    useWear: 26,
     fireBias: 1.3,
   }),
   Object.freeze({
@@ -61,8 +65,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.clinic',
     label: 'Clinic sterilizer',
     startingPresent: false,
-    wearPerDay: 4,
-    useWear: 5,
+    wearPerDay: 20,
+    useWear: 16,
     fireBias: 0.8,
   }),
   Object.freeze({
@@ -70,8 +74,8 @@ const DEVICE_CATALOG = Object.freeze([
     roomId: 'room.security',
     label: 'Security terminal',
     startingPresent: false,
-    wearPerDay: 3,
-    useWear: 4,
+    wearPerDay: 16,
+    useWear: 14,
     fireBias: 0.6,
   }),
 ]);
@@ -178,6 +182,11 @@ function recomputeFireRisk(device, entry) {
 
 function maybeIgnite(device, entry, daySeed) {
   if (device.onFire) return false;
+  if (device.maintenance <= FORCE_IGNITE_MAINTENANCE) {
+    device.onFire = true;
+    device.fireRisk = 100;
+    return true;
+  }
   if (device.fireRisk < 70) return false;
   const seed = String(daySeed || '0');
   let hash = 0;
@@ -185,7 +194,7 @@ function maybeIgnite(device, entry, daySeed) {
     hash = (hash * 31 + seed.charCodeAt(i) + entry.id.charCodeAt(i % entry.id.length)) | 0;
   }
   const roll = Math.abs(hash) % 100;
-  const chance = Math.min(85, 15 + (device.fireRisk - 70) * 2);
+  const chance = Math.min(90, 35 + (device.fireRisk - 70) * 3);
   if (roll < chance) {
     device.onFire = true;
     device.fireRisk = 100;
@@ -256,7 +265,44 @@ function listFailing(state) {
   const devices = (state && state.devices) || {};
   return Object.keys(devices)
     .map((id) => devices[id])
-    .filter((row) => row && !row.onFire && row.maintenance < 40);
+    .filter((row) => row && !row.onFire && row.maintenance < FAILING_MAINTENANCE);
+}
+
+function shortLabel(label) {
+  switch (String(label || '')) {
+    case 'Generator':
+      return 'Gen';
+    case 'Water pumps':
+      return 'Pumps';
+    case 'Vent heater':
+      return 'Vent';
+    case 'Workshop bench':
+      return 'Shop';
+    case 'Canteen cooker':
+      return 'Cooker';
+    case 'Clinic sterilizer':
+      return 'Clinic';
+    case 'Security terminal':
+      return 'Sec';
+    default:
+      return String(label || 'device');
+  }
+}
+
+function statusLine(state) {
+  const burning = listBurning(state);
+  if (burning.length > 0) {
+    return burning.map((row) => `FIRE ${shortLabel(row.label)}`).join(' · ');
+  }
+  const devices = (state && state.devices) || {};
+  const bits = [];
+  ['device.generator', 'device.water-pumps', 'device.vent-heater'].forEach((id) => {
+    const row = devices[id];
+    if (!row) return;
+    bits.push(`${shortLabel(row.label)} ${Math.round(row.maintenance)}%`);
+  });
+  if (bits.length === 0) return '';
+  return `Gear: ${bits.join(' · ')}`;
 }
 
 function hasExtinguisher(itemInstances) {
@@ -322,14 +368,15 @@ function alertLines(state) {
   for (let i = 0; i < burning.length; i += 1) {
     const row = burning[i];
     alerts.push({
-      text: `FIRE — ${row.label} in ${row.roomId.replace(/^room\./, '')}`,
+      text: `FIRE — ${row.label} in ${row.roomId.replace(/^room\./, '')} · open Incident`,
       severity: 'critical',
     });
   }
   for (let i = 0; i < failing.length; i += 1) {
     const row = failing[i];
+    const maint = Math.round(row.maintenance);
     alerts.push({
-      text: `Maintain ${row.label} (wear ${Math.round(100 - row.maintenance)}%)`,
+      text: `Wear ${100 - maint}% — ${row.label} (maint ${maint})`,
       severity: 'caution',
     });
   }
@@ -410,6 +457,8 @@ function buildFireIncident(state) {
 module.exports = {
   APPLIED_TO_KERNEL,
   EXTINGUISHER_ITEM_ID,
+  FAILING_MAINTENANCE,
+  FORCE_IGNITE_MAINTENANCE,
   DEVICE_CATALOG,
   USE_TAGS_BY_GAME,
   alertLines,
@@ -423,5 +472,6 @@ module.exports = {
   listFailing,
   recordDeviceUse,
   serviceDevice,
+  statusLine,
   tickDevices,
 };

@@ -36,6 +36,15 @@ const STORAGE_BAY_COST := {
 const ATTRACTION_ATTACK_HINT := 0.25
 const RAID_ATTRACTION_BUMP := 0.05
 const BUILD_ATTRACTION_BUMP := 0.03
+## Skip abandon / breach / held ridge presentation stakes (not kernel).
+const SKIP_ATTRACTION_BUMP := 0.12
+const SKIP_MORALE_HIT := 25.0
+const SKIP_SCAR_LEVEL := 2
+const BREACH_ATTRACTION_BUMP := 0.08
+const BREACH_MORALE_HIT := 20.0
+const HELD_MORALE_HIT := 8.0
+const HELD_STRONG_MORALE_GAIN := 2.0
+const SCAR_MAX := 3
 
 static var materials: Dictionary = {}
 static var item_instances: Array = []
@@ -76,8 +85,16 @@ static var streak: int = 0
 static var best_streak: int = 0
 static var goals_rotation: int = 0
 static var goals_completed: Dictionary = {}
+## Cutaway scar intensity 0..3 from Attack Skip / Raid Hold (persisted).
+static var bunker_scar_level: int = 0
 ## Session-only delta from the latest mini-game finish (not persisted).
 static var last_mats_gained: Dictionary = {}
+## Session-only: Expand just built this bay — bunker plays punch + warm light ramp.
+static var pending_bay_fanfare_id: String = ""
+## Session-only: Attack Skip / Raid return toast for bunker HUD juice.
+static var pending_attack_toast: String = ""
+## Session-only: punch camera at security/surface scar on next bunker load.
+static var pending_attack_scar_focus: bool = false
 ## Session-only guard so the same finish cannot double-apply bag rewards.
 static var _last_result_digest: String = ""
 static var _loaded: bool = false
@@ -85,6 +102,36 @@ static var _loaded: bool = false
 static var kernel_materials_synced: bool = false
 ## Fire extinguisher loot id (also Last100RoomDevices.EXTINGUISHER_ITEM_ID).
 const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
+
+## Presentation survival HUD chips (Food/Water/Air/Power/Gold). Owned locally on
+## Android / sidecar-down so Advance + loot rewrite numbers in one session.
+## Desktop sidecar path prefers live kernel chips instead (prefer_host_chips).
+const SURVIVAL_CHIP_KEYS := ["food", "water", "air", "power", "gold"]
+const SURVIVAL_CHIP_IDS := {
+	"food": "hud.chip.food",
+	"water": "hud.chip.water",
+	"air": "hud.chip.air",
+	"power": "hud.chip.power",
+	"gold": "hud.chip.gold",
+}
+## Matches embedded Slice A host report seed 1.
+const DEFAULT_SURVIVAL_CHIPS := {
+	"food": 16,
+	"water": 16,
+	"air": 0,
+	"power": 72,
+	"gold": 60,
+}
+const ADVANCE_FOOD_PER_MOUTH := 1
+const ADVANCE_WATER_PER_MOUTH := 1
+const ADVANCE_POWER_DRAIN := 2
+const FIRE_IGNORED_AIR_DRAIN := 1
+const FIRE_IGNORED_POWER_DRAIN := 2
+
+static var survival_chips: Dictionary = {}
+static var survival_chips_seeded: bool = false
+## Session-only ± deltas for floating bunker HUD feedback (not persisted).
+static var last_chip_deltas: Dictionary = {}
 
 
 static func applied_to_kernel() -> bool:
@@ -123,9 +170,16 @@ static func reset() -> void:
 	best_streak = 0
 	goals_rotation = 0
 	goals_completed = {}
+	bunker_scar_level = 0
 	last_mats_gained = {}
+	pending_bay_fanfare_id = ""
+	pending_attack_toast = ""
+	pending_attack_scar_focus = false
 	_last_result_digest = ""
 	kernel_materials_synced = false
+	survival_chips = DEFAULT_SURVIVAL_CHIPS.duplicate(true)
+	survival_chips_seeded = false
+	last_chip_deltas = {}
 	_loaded = true
 
 
@@ -192,6 +246,9 @@ static func save() -> bool:
 		"bestStreak": best_streak,
 		"goalsRotation": goals_rotation,
 		"goalsCompleted": goals_completed.duplicate(true),
+		"bunkerScarLevel": bunker_scar_level,
+		"survivalChips": get_survival_chips(),
+		"survivalChipsSeeded": survival_chips_seeded,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -267,6 +324,105 @@ static func bump_attraction(delta: float) -> void:
 	attraction = maxf(0.0, attraction + delta)
 
 
+static func bump_morale(delta: float) -> void:
+	ensure_loaded()
+	morale = clampf(morale + delta, 0.0, 100.0)
+
+
+static func raise_bunker_scar(level: int) -> int:
+	## Scar only rises (or stays). 0 clean · 1 light · 2 medium · 3 heavy.
+	ensure_loaded()
+	bunker_scar_level = clampi(maxi(bunker_scar_level, level), 0, SCAR_MAX)
+	return bunker_scar_level
+
+
+## Attack Skip abandon: raiders hit the door — attraction/morale/scar + scrap loss.
+static func apply_attack_skip() -> Dictionary:
+	ensure_loaded()
+	bump_attraction(SKIP_ATTRACTION_BUMP)
+	bump_morale(-SKIP_MORALE_HIT)
+	raise_bunker_scar(SKIP_SCAR_LEVEL)
+	flags["flag.raid-skipped"] = true
+	flags["flag.raid-scare"] = true
+	var scrap_lost: int = 0
+	var have_scrap: int = material_amount("spare-parts")
+	if have_scrap > 0:
+		scrap_lost = mini(2, have_scrap)
+		add_material("spare-parts", -scrap_lost)
+	pending_attack_scar_focus = true
+	var toast := "SKIPPED RAID · morale −%s · attract +%.2f · scar %s" % [
+		str(int(SKIP_MORALE_HIT)),
+		SKIP_ATTRACTION_BUMP,
+		str(bunker_scar_level),
+	]
+	if scrap_lost > 0:
+		toast += " · −scrap %s" % str(scrap_lost)
+	pending_attack_toast = toast
+	save()
+	return {
+		"attraction": attraction,
+		"morale": morale,
+		"bunkerScarLevel": bunker_scar_level,
+		"scrapLost": scrap_lost,
+		"toast": toast,
+	}
+
+
+## Raid Hold finish stakes beyond bag rewards: scar the cutaway + morale swing.
+static func apply_raid_outcome(score: int, held: bool) -> Dictionary:
+	ensure_loaded()
+	flags["flag.raid-fought"] = true
+	flags["flag.raid-scare"] = true
+	var scar_target: int = 1
+	var morale_delta: float = -HELD_MORALE_HIT
+	if not held:
+		scar_target = SCAR_MAX
+		morale_delta = -BREACH_MORALE_HIT
+		bump_attraction(BREACH_ATTRACTION_BUMP)
+		flags["flag.raid-breached"] = true
+	elif score >= 70:
+		scar_target = 1
+		morale_delta = HELD_STRONG_MORALE_GAIN
+		flags["flag.raid-held"] = true
+	else:
+		scar_target = 2
+		flags["flag.raid-held"] = true
+	raise_bunker_scar(scar_target)
+	bump_morale(morale_delta)
+	pending_attack_scar_focus = true
+	var gate := "HELD" if held else "BREACHED"
+	var toast := "%s · morale %s%s · scar %s · attract %.2f" % [
+		gate,
+		"+" if morale_delta >= 0.0 else "−",
+		str(int(absf(morale_delta))),
+		str(bunker_scar_level),
+		attraction,
+	]
+	pending_attack_toast = toast
+	save()
+	return {
+		"held": held,
+		"score": score,
+		"morale": morale,
+		"bunkerScarLevel": bunker_scar_level,
+		"toast": toast,
+	}
+
+
+static func consume_pending_attack_toast() -> String:
+	ensure_loaded()
+	var text := pending_attack_toast
+	pending_attack_toast = ""
+	return text
+
+
+static func consume_pending_attack_scar_focus() -> bool:
+	ensure_loaded()
+	var focus := pending_attack_scar_focus
+	pending_attack_scar_focus = false
+	return focus
+
+
 static func material_amount(resource: String) -> int:
 	ensure_loaded()
 	return _coerce_nonneg_int(materials.get(resource, 0))
@@ -291,6 +447,8 @@ static func spend_materials(cost: Dictionary) -> bool:
 		if need <= 0:
 			continue
 		add_material(resource, -need)
+		## Expand spends that map to survival chips (food/fuel/gold) move HUD numbers.
+		_apply_material_to_survival_chip(resource, -need)
 	return true
 
 
@@ -342,8 +500,32 @@ static func try_build_room(room_id: String, cost: Dictionary) -> bool:
 	built_room_ids.append(id)
 	ensure_room_devices()
 	bump_attraction(BUILD_ATTRACTION_BUMP)
+	note_bay_fanfare(id)
 	save()
 	return true
+
+
+## Queue cutaway fanfare (camera punch + warm light) for the next bunker load.
+static func note_bay_fanfare(room_id: String) -> void:
+	ensure_loaded()
+	var id := str(room_id).strip_edges()
+	if id != "":
+		pending_bay_fanfare_id = id
+
+
+static func consume_pending_bay_fanfare() -> String:
+	ensure_loaded()
+	var id := pending_bay_fanfare_id
+	pending_bay_fanfare_id = ""
+	return id
+
+
+## One-shot session loot deltas for bunker-entry toast/burst (clears after read).
+static func consume_last_mats_gained() -> Dictionary:
+	ensure_loaded()
+	var out: Dictionary = last_mats_gained.duplicate(true)
+	last_mats_gained = {}
+	return out
 
 
 static func add_item_instance(drop: Dictionary) -> void:
@@ -354,6 +536,68 @@ static func add_item_instance(drop: Dictionary) -> void:
 	if str(instance.get("itemId", "")) == "":
 		return
 	item_instances.append(instance)
+
+
+## Slice A inventory use: consume one food card into the presentation food bag.
+## Sets last_mats_gained so bunker return juice pulses the Food HUD chip.
+## Presentation-only (appliedToKernel false) — never posts the sidecar.
+static func use_item_instance(instance_id: String) -> Dictionary:
+	ensure_loaded()
+	var id := str(instance_id)
+	if id == "":
+		return {"ok": false, "reason": "missing-id", "appliedToKernel": false}
+	var index: int = -1
+	var item: Dictionary = {}
+	for i in range(item_instances.size()):
+		var row: Variant = item_instances[i]
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = row as Dictionary
+		if str(entry.get("instanceId", entry.get("instance_id", ""))) != id:
+			continue
+		index = i
+		item = entry
+		break
+	if index < 0:
+		return {"ok": false, "reason": "not-found", "appliedToKernel": false}
+	var category := str(item.get("category", ""))
+	if category != "food":
+		return {
+			"ok": false,
+			"reason": "not-usable",
+			"category": category,
+			"name": str(item.get("name", "")),
+			"appliedToKernel": false,
+		}
+	var stats_raw: Variant = item.get("stats", {})
+	var nutrition: float = 10.0
+	var morale_boost: float = 0.0
+	if stats_raw is Dictionary:
+		var stats: Dictionary = stats_raw as Dictionary
+		nutrition = _coerce_nonneg_float(stats.get("nutrition", 10.0), 10.0)
+		morale_boost = _coerce_nonneg_float(stats.get("morale", 0.0), 0.0)
+	## ~1 food per 10 nutrition; Mint ration brick (18.9) stocks Food +2.
+	var food_gain: int = maxi(1, int(round(nutrition / 10.0)))
+	item_instances.remove_at(index)
+	last_mats_gained = {}
+	last_mats_gained["food"] = food_gain
+	add_material("food", food_gain)
+	if morale_boost > 0.0:
+		bump_morale(morale_boost)
+	save()
+	var name := str(item.get("name", "Ration"))
+	return {
+		"ok": true,
+		"action": "consume-food",
+		"instanceId": id,
+		"itemId": str(item.get("itemId", "")),
+		"name": name,
+		"category": category,
+		"foodGained": food_gain,
+		"moraleGained": morale_boost,
+		"line": "Used %s · Food +%s · Close for HUD Food chip" % [name, str(food_gain)],
+		"appliedToKernel": false,
+	}
 
 
 ## Apply a finished mini-game result into the presentation bag (not the kernel).
@@ -386,9 +630,10 @@ static func apply_minigame_result(result: Dictionary) -> void:
 				add_item_instance(drop_item as Dictionary)
 	var game_id: String = str(result.get("gameId", result.get("game_id", "")))
 	if game_id == "raid-hold":
-		## Raid always raises presentation attraction (threat telegraph).
+		## Raid raises attraction, then scar/morale from hold vs breach.
 		bump_attraction(RAID_ATTRACTION_BUMP)
-		flags["flag.raid-fought"] = true
+		var score: int = _coerce_nonneg_int(result.get("score", 0))
+		apply_raid_outcome(score, score >= 50)
 	## Mini-games that stress bunker gear add wear (presentation fire-risk loop).
 	record_device_use(game_id)
 	bump_streak(_coerce_nonneg_int(result.get("score", 0)) > 0)
@@ -490,13 +735,32 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 	save()
 
 
-static func advance_day(days: int = 1) -> void:
+## Ages the presentation day + roomDevices. Returns ignited device ids this step.
+static func advance_day(days: int = 1) -> Array:
 	ensure_loaded()
 	var steps: int = maxi(0, days)
 	day = maxi(1, day + steps)
+	var ignited: Array = []
 	if steps > 0:
-		tick_room_devices(steps)
+		ignited = tick_room_devices(steps)
+		if not ignited.is_empty():
+			ensure_fire_response_kit()
 	save()
+	return ignited
+
+
+## Guarantee extinguisher + spare-parts so Incident extinguish choices are actionable.
+static func ensure_fire_response_kit() -> void:
+	ensure_loaded()
+	var dirty := false
+	if int(materials.get("spare-parts", 0)) < 1:
+		add_material("spare-parts", 1)
+		dirty = true
+	if not has_extinguisher_item():
+		item_instances.append(Last100RoomDevices.extinguisher_item_stub())
+		dirty = true
+	if dirty:
+		save()
 
 
 static func ensure_room_devices() -> void:
@@ -589,6 +853,8 @@ static func pending_fire_or_wear_incident() -> Dictionary:
 	if incident.is_empty():
 		return {}
 	room_devices["lastIncidentDeviceId"] = str(incident.get("deviceId", ""))
+	if str(incident.get("eventId", "")) == "event.room-fire":
+		ensure_fire_response_kit()
 	return incident
 
 
@@ -603,6 +869,22 @@ static func burning_room_ids() -> Array:
 	return out
 
 
+static func device_status_line() -> String:
+	ensure_loaded()
+	ensure_room_devices()
+	return Last100RoomDevices.status_line(room_devices)
+
+
+static func has_room_fire() -> bool:
+	return not burning_room_ids().is_empty()
+
+
+static func has_failing_devices() -> bool:
+	ensure_loaded()
+	ensure_room_devices()
+	return not Last100RoomDevices.list_failing(room_devices).is_empty()
+
+
 static func hud_summary() -> String:
 	ensure_loaded()
 	var mats: int = _material_total()
@@ -614,7 +896,9 @@ static func hud_summary() -> String:
 	if rooms > 0:
 		mats_bit += " · bays %s" % str(rooms)
 	var streak_bit := " · streak %s" % str(streak) if streak > 0 else ""
-	return "Day %s · %s · attract %.2f%s" % [str(day), mats_bit, attraction, streak_bit]
+	var morale_bit := " · morale %s" % str(int(round(morale)))
+	var scar_bit := " · scar %s" % str(bunker_scar_level) if bunker_scar_level > 0 else ""
+	return "Day %s · %s · attract %.2f%s%s%s" % [str(day), mats_bit, attraction, morale_bit, scar_bit, streak_bit]
 
 
 static func auto_hint() -> String:
@@ -624,6 +908,8 @@ static func auto_hint() -> String:
 		return "Room on fire — open Incident to extinguish."
 	if not Last100RoomDevices.list_failing(room_devices).is_empty():
 		return "Equipment wearing out — Incident can service it."
+	if bunker_scar_level >= 2:
+		return "Bunker scarred — Hold the ridge next raid or Skip will hurt worse."
 	if attraction >= ATTRACTION_ATTACK_HINT:
 		return "Threat rising — try Attack / Hold the ridge."
 	if can_afford_storage_bay():
@@ -676,10 +962,13 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 		had_resources = true
 	elif next.has("resources"):
 		next.erase("resources")
-	# Optional chip hints from the presentation bag (food/gold only; not kernel).
+	# Presentation bag → HUD chips (not kernel). Food/gold direct; scrap/fuel stock Power.
 	var bag_food: int = material_amount("food")
 	var bag_gold: int = material_amount("gold")
-	if bag_food > 0 or bag_gold > 0:
+	var bag_scrap: int = material_amount("spare-parts")
+	var bag_fuel: int = material_amount("fuel")
+	var bag_power_boost: int = bag_scrap + bag_fuel
+	if bag_food > 0 or bag_gold > 0 or bag_power_boost > 0:
 		if not had_chips:
 			next["chips"] = chips
 			had_chips = true
@@ -694,6 +983,12 @@ static func merge_into_hud(hud: Dictionary) -> Dictionary:
 		var gold_chip: int = _coerce_nonneg_int(chips.get("hud.chip.gold", resources.get("gold", 0))) + bag_gold
 		chips["hud.chip.gold"] = gold_chip
 		resources["gold"] = gold_chip
+	if bag_power_boost > 0:
+		var power_chip: int = (
+			_coerce_nonneg_int(chips.get("hud.chip.power", resources.get("power", 0))) + bag_power_boost
+		)
+		chips["hud.chip.power"] = power_chip
+		resources["power"] = power_chip
 	if had_chips:
 		next["chips"] = chips
 	if had_resources:
@@ -972,6 +1267,11 @@ static func _apply_payload(data: Dictionary) -> void:
 	attraction = maxf(0.0, _coerce_nonneg_float(data.get("attraction", 0.0)))
 	morale = clampf(_coerce_nonneg_float(data.get("morale", 50.0), 50.0), 0.0, 100.0)
 	day = maxi(1, _coerce_nonneg_int(data.get("day", 1), 1))
+	bunker_scar_level = clampi(
+		_coerce_nonneg_int(data.get("bunkerScarLevel", data.get("bunker_scar_level", 0))),
+		0,
+		SCAR_MAX
+	)
 	var flags_raw: Variant = data.get("flags", {})
 	flags = (flags_raw as Dictionary).duplicate(true) if flags_raw is Dictionary else {}
 	streak = _coerce_nonneg_int(data.get("streak", 0))

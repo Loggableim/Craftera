@@ -30,6 +30,7 @@ func _apply_looted_props() -> void:
 	# unbuilt expandable bays stay prop-dark and built bays show looted dressing.
 	_apply_run_state_bay_progress()
 	_apply_room_fire_fx()
+	_apply_raid_scar_fx()
 
 
 func _apply_room_fire_fx() -> void:
@@ -44,6 +45,12 @@ func _apply_room_fire_fx() -> void:
 		audio.call("set_fire_alarm", not burning.is_empty())
 
 
+func _apply_raid_scar_fx() -> void:
+	## Persistent cutaway scars from Attack Skip / Raid Hold.
+	Last100RunState.ensure_loaded()
+	Last100BunkerProps.attach_raid_scars(self, Last100RunState.bunker_scar_level)
+
+
 ## Called on bunker _ready and after Expand / Inventory / Raid / Incident returns (full reload).
 ## Loads Last100RunState, lights builtRoomIds, merges Day/mats/attraction into the HUD.
 func refresh_from_run_state() -> void:
@@ -51,12 +58,83 @@ func refresh_from_run_state() -> void:
 	# HostReportStub children finish _ready first; defer so merge lands on the live HUD.
 	call_deferred("_merge_run_state_hud_summary")
 	call_deferred("_apply_room_fire_fx")
+	call_deferred("_apply_raid_scar_fx")
+	call_deferred("_refresh_device_status_ui")
 	call_deferred("_apply_sealed_inhabitants")
+
+
+func _refresh_device_status_ui() -> void:
+	var demo := get_node_or_null("ScavengeDemo")
+	if demo and demo.has_method("refresh_device_status"):
+		demo.call("refresh_device_status", false)
 
 
 func _apply_sealed_inhabitants() -> void:
 	## ColorRect strip + dormitory stand-ins from sealed Last100RunState.crewRoster.
 	Last100BunkerInhabitants.apply(self)
+
+
+## Scavenge/loot return: floating +mats toast, loot burst, Food/Power chip pulse.
+## Expand return: camera punch to new bay + warm light ramp + build SFX.
+## Attack Skip / Raid return: scar toast + camera punch at the blast lip.
+func _play_return_juice() -> void:
+	Last100RunState.ensure_loaded()
+	var hud := get_node_or_null("HUD")
+	var mats: Dictionary = Last100RunState.consume_last_mats_gained()
+	if not mats.is_empty():
+		Last100PresentationJuice.play_bunker_return_loot(hud, mats)
+	var bay_id: String = Last100RunState.consume_pending_bay_fanfare()
+	if bay_id != "":
+		_play_bay_expand_fanfare(bay_id)
+	var attack_toast: String = Last100RunState.consume_pending_attack_toast()
+	var scar_focus: bool = Last100RunState.consume_pending_attack_scar_focus()
+	if attack_toast != "" or scar_focus:
+		_play_attack_return_juice(attack_toast, scar_focus)
+
+
+func _play_attack_return_juice(toast: String, scar_focus: bool) -> void:
+	var hud := get_node_or_null("HUD")
+	Last100PresentationJuice.play_bunker_return_attack(
+		hud,
+		toast,
+		Last100RunState.bunker_scar_level
+	)
+	if not scar_focus:
+		return
+	var cam := get_node_or_null("CameraRig")
+	if cam == null or not cam.has_method("focus_world_xy"):
+		return
+	var focus := Vector2(0.0, 3.6)
+	var security := get_node_or_null("BunkerShell/Rooms/room.security") as Node3D
+	if security:
+		focus = Vector2(security.global_position.x, security.global_position.y + 0.8)
+	else:
+		var surface := get_node_or_null("BunkerShell/SurfaceLandscape") as Node3D
+		if surface:
+			focus = Vector2(surface.global_position.x, surface.global_position.y)
+	cam.call("focus_world_xy", focus, 2.2)
+
+
+func _play_bay_expand_fanfare(room_id: String) -> void:
+	var room := get_node_or_null("BunkerShell/Rooms/%s" % room_id) as Node3D
+	if room == null:
+		return
+	var cam := get_node_or_null("CameraRig")
+	if cam and cam.has_method("focus_world_xy"):
+		var world := Vector2(room.global_position.x, room.global_position.y)
+		cam.call("focus_world_xy", world, 2.6)
+	Last100PresentationJuice.ramp_bay_warm_lights(room)
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "expand.build", -4.0)
+	var hud := get_node_or_null("HUD")
+	if hud:
+		Last100PresentationJuice.pulse_alert_strip(hud)
+		Last100PresentationJuice.spawn_floating_label(
+			hud,
+			"Bay online — %s" % room_id.trim_prefix("room."),
+			Last100ThemeTokens.GOLD_TEXT
+		)
 
 
 func _apply_run_state_bay_progress() -> void:
@@ -87,14 +165,16 @@ func _merge_run_state_hud_summary() -> void:
 	var host := get_node_or_null("HostReportStub")
 	if host and host.has_method("reapply_run_state_hud"):
 		host.call("reapply_run_state_hud")
-		return
-	## Preserve any chips already painted — merge_into_hud({}) would wipe them.
-	Last100RunState.ensure_loaded()
-	var base: Dictionary = {}
-	var hud := get_node_or_null("HUD")
-	if hud and hud.has_method("get_snapshot"):
-		base = hud.call("get_snapshot") as Dictionary
-	apply_snapshot(Last100RunState.merge_into_hud(base))
+	else:
+		## Preserve any chips already painted — merge_into_hud({}) would wipe them.
+		Last100RunState.ensure_loaded()
+		var base: Dictionary = {}
+		var hud := get_node_or_null("HUD")
+		if hud and hud.has_method("get_snapshot"):
+			base = hud.call("get_snapshot") as Dictionary
+		apply_snapshot(Last100RunState.merge_into_hud(base))
+	## After chips reflect bag scrap/food: toast/burst + Expand bay fanfare.
+	call_deferred("_play_return_juice")
 
 
 func _start_deck_warm_pulse() -> void:
