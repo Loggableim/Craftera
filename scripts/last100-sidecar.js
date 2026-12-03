@@ -21,13 +21,17 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--help' || arg === '-h') out.help = true;
-    else if (arg === '--seed') out.seed = Number(takeValue(argv, i, arg));
+    if (arg === '--help' || arg === '-h') {
+      out.help = true;
+      continue;
+    }
+    if (arg === '--seed') out.seed = Number(takeValue(argv, i, arg));
     else if (arg === '--port') out.port = Number(takeValue(argv, i, arg));
     else if (arg === '--host') out.host = takeValue(argv, i, arg);
     else if (arg === '--template') out.templateId = takeValue(argv, i, arg);
     else if (arg === '--difficulty') out.difficultyId = takeValue(argv, i, arg);
     else throw new Error(`unknown argument ${arg}`);
+    i += 1;
   }
   return out;
 }

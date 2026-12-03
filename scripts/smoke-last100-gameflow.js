@@ -147,7 +147,7 @@ async function main() {
   ok('export-last100-host');
 
   // 3) Sidecar lifecycle
-  const sidecar = spawn(process.execPath, [path.join(ROOT, 'scripts', 'last100-sidecar.js')], {
+  const sidecar = spawn(process.execPath, [path.join(ROOT, 'scripts', 'last100-sidecar.js'), '--port', String(PORT)], {
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, LAST100_SIDECAR_PORT: String(PORT) },
@@ -193,9 +193,15 @@ async function main() {
       console.log(`NOTE: accept-crew ${err.message}`);
     }
 
-    const adv = await request('POST', '/command', { type: 'advance', payload: { ticks: 1 } });
-    if (adv.status >= 400) fail(`advance failed ${adv.status} ${adv.raw}`);
-    ok('advance tick');
+    const resumed = await request('POST', '/command', { type: 'resume' });
+    if (resumed.status !== 200 || !Number.isInteger(resumed.json?.tick)) {
+      throw new Error(`resume failed ${resumed.status} ${resumed.raw}`);
+    }
+    const adv = await request('POST', '/command', { type: 'advance', ticks: 1 });
+    if (adv.status !== 200 || adv.json?.tick !== resumed.json.tick + 1) {
+      throw new Error(`advance failed to move one tick ${adv.status} ${adv.raw}`);
+    }
+    ok(`advance tick ${resumed.json.tick} → ${adv.json.tick}`);
 
     const draw = await request('POST', '/command', { type: 'event-draw', payload: {} });
     if (draw.status >= 400) fail(`event-draw failed ${draw.status} ${draw.raw}`);
@@ -275,19 +281,19 @@ async function main() {
       'minigames',
       'index.js'
     ));
-    const games = ['scavengeSweep', 'ruinCrawl', 'cacheCrack', 'raidHold'];
-    for (const gameId of games) {
-      let state = createGame(gameId, { seed: `smoke-${gameId}` });
-      let guard = 0;
-      while (!state.done && guard < 40) {
-        const opts = state.options || state.actions || [];
-        const pick = opts[0] && (opts[0].id || opts[0]);
-        if (!pick) break;
-        state = applyInput(state, { actionId: typeof pick === 'string' ? pick : pick.id || pick });
-        guard += 1;
+    const inputBuilders = {
+      'scavenge-sweep': ({ spawns }) => spawns.map(({ lane }, step) => ({ type: 'sweep', lane, step })),
+      'ruin-crawl': ({ sites }) => sites.map(({ site }, step) => ({ type: 'enter', site, step })),
+      'cache-crack': ({ code }) => code.map((value, step) => ({ type: 'set', dial: step, value, step })),
+      'raid-hold': ({ waves }) => waves.map(({ wave }, step) => ({ type: 'reinforce', wave, step })),
+    };
+    for (const [gameId, buildInputs] of Object.entries(inputBuilders)) {
+      const state = createGame(gameId, `smoke-${gameId}`);
+      const inputs = buildInputs(state.board);
+      const result = finish(inputs.reduce(applyInput, state));
+      if (result.gameId !== gameId || result.inputCount !== state.timeLimit || !result.resultDigest) {
+        throw new Error(`incomplete result for ${gameId}`);
       }
-      const result = finish(state);
-      if (!result || result.gameId !== gameId) fail(`finish ${gameId}`);
       ok(`minigame finish ${gameId} score=${result.score}`);
     }
 
