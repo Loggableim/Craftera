@@ -258,6 +258,10 @@ function Invoke-DeviceInstall {
   & $AdbPath -s $Serial install -r $ApkOut
   if ($LASTEXITCODE -ne 0) { throw "adb install failed with exit $LASTEXITCODE" }
 
+  ## Redmi feel smoke: STREAM_MUSIC=0 makes AudioTrack stay [mute] even after Godot bus unmute.
+  Write-Step "Ensuring STREAM_MUSIC volume (diagnose #9 OS mute)"
+  & $AdbPath -s $Serial shell cmd media_session volume --stream 3 --set 10 | Out-Null
+
   Write-Step "Launching $PackageName (GodotAppLauncher via monkey; GodotApp is not exported)"
   & $AdbPath -s $Serial shell monkey -p $PackageName -c android.intent.category.LAUNCHER 1
   if ($LASTEXITCODE -ne 0) {

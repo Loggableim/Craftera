@@ -96,6 +96,6 @@ Device `1b456e9b`. Fresh Godot 4.7.1 export **PASS**. Never KEYCODE_BACK.
 | Bunker | **PASS** | HUD + crew strip (`feel_delta_00_pre.png`) |
 | Advance 1–2× chip deltas | **PASS** | Food/Water **16→0**, Power **72→68**, gear wear Gen **100%→36%** (`feel_delta_02_adv2.png`). Advance tap **`2020,183`** |
 | Inventory Use — stock Food | **PASS** | `Used Ration brick · Food +2 · Bag food 2` (`feel_delta_04_use.png` / `feel_final_06_inv.png`) |
-| Audio unmute | **PARTIAL** | `AudioTrack` session present; logcat still `[mute]`; no `Last100Audio` lines |
+| Audio unmute | **PASS** (reverify 09:34) | Root cause was **STREAM_MUSIC=0** on Redmi (not stale APK; `e993d64` was packed @ 08:40). With volume 10 + boot unmute: `Last100Audio: boot unmuted master_mute=false` and AudioTrack `[mute]`→`[fine]` by 5s. Capture `feel_logcat_unmute_verify.txt`. |
 
-**Still gaps:** no live kernel on phone; MIUI `pm`/USB install remains restricted (Files-tap required).
+**Still gaps:** no live kernel on phone; MIUI `adb install` can still hit `USER_RESTRICTED` — `/data/local/tmp` + `pm install` (Install via USB=1) or Files PackageInstaller.

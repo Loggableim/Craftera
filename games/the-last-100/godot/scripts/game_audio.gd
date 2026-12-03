@@ -61,15 +61,16 @@ const CUE_PATHS := {
 	],
 }
 
-## Diagnose #8: Redmi smoke heard AudioTrack [mute] with beds at −22/−28 dB.
-## Phone-audible levels (still under 0 dB peak); Master force-unmuted on boot.
-const SFX_VOLUME_DB := -3.0
-const AMBIENCE_VOLUME_DB := -12.0
-const FIRE_VOLUME_DB := -10.0
-const MENU_AMBIENCE_VOLUME_DB := -16.0
-const UI_CLICK_VOLUME_DB := -4.0
-const REWARD_VOLUME_DB := -2.0
-const BUILD_VOLUME_DB := -2.0
+## Diagnose #8/#9: Redmi AudioTrack [mute] was mostly STREAM_MUSIC=0 + quiet beds.
+## Phone-audible levels (under 0 dB peak); Master force-unmuted on boot; boot chirp.
+const SFX_VOLUME_DB := -2.0
+const AMBIENCE_VOLUME_DB := -8.0
+const FIRE_VOLUME_DB := -8.0
+const MENU_AMBIENCE_VOLUME_DB := -10.0
+const UI_CLICK_VOLUME_DB := -2.0
+const REWARD_VOLUME_DB := -1.0
+const BUILD_VOLUME_DB := -1.0
+const BOOT_CHIRP_VOLUME_DB := -1.0
 const FALLBACK_POOL := 4
 
 var muted: bool = false
@@ -77,6 +78,7 @@ var _stream_cache: Dictionary = {}
 var _current_music_cue: String = ""
 var _saved_bed_cue: String = ""
 var _fire_active: bool = false
+var _boot_chirp_done: bool = false
 ## Fallback players only when CrafteraAudio is not autoloaded.
 var _fallback_sfx: Array[AudioStreamPlayer] = []
 var _fallback_sfx_i: int = 0
@@ -90,23 +92,39 @@ func _ready() -> void:
 	muted = false
 	_save_mute()
 	_force_unmute_buses()
-	call_deferred("_force_unmute_buses")
-	print(
-		"Last100Audio: boot unmuted beds=%.1f/%.1f click=%.1f reward=%.1f build=%.1f"
-		% [
-			MENU_AMBIENCE_VOLUME_DB,
-			AMBIENCE_VOLUME_DB,
-			UI_CLICK_VOLUME_DB,
-			REWARD_VOLUME_DB,
-			BUILD_VOLUME_DB,
-		]
-	)
+	call_deferred("_boot_unmute_pass")
+	## Second pass after scene beds attach (Android AudioTrack often silent for ~1s).
+	var tree := get_tree()
+	if tree:
+		tree.create_timer(0.6).timeout.connect(_boot_unmute_pass)
+		tree.create_timer(1.5).timeout.connect(_boot_unmute_pass)
 
 
 func _notification(what: int) -> void:
 	## Android can leave AudioTrack muted after focus loss; clear on resume.
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and not muted:
-		_force_unmute_buses()
+		_boot_unmute_pass()
+
+
+func _boot_unmute_pass() -> void:
+	if muted:
+		return
+	_force_unmute_buses()
+	## Raise Master to unity if a prior session left it ducked.
+	var master_idx: int = AudioServer.get_bus_index("Master")
+	if master_idx >= 0 and AudioServer.get_bus_volume_db(master_idx) < -6.0:
+		AudioServer.set_bus_volume_db(master_idx, 0.0)
+	var master_muted: bool = master_idx >= 0 and AudioServer.is_bus_mute(master_idx)
+	## Audible probe so MIUI AudioTrack leaves [mute] even before menu bed attaches.
+	if not _boot_chirp_done:
+		_boot_chirp_done = true
+		var msg := (
+			"Last100Audio: boot unmuted master_mute=%s beds=%.1f/%.1f click=%.1f"
+			% [str(master_muted), MENU_AMBIENCE_VOLUME_DB, AMBIENCE_VOLUME_DB, UI_CLICK_VOLUME_DB]
+		)
+		print(msg)
+		push_warning(msg)
+		play("ui.confirm", BOOT_CHIRP_VOLUME_DB)
 
 
 func play(cue: String, volume_db: float = SFX_VOLUME_DB) -> void:

@@ -24,7 +24,7 @@ Retest smoke target: menu → crew (Next visible) → bunker → Inventory → C
 | Crew Nav pin + prior fixes APK (~68 MB) | Nothing offline; Redmi `1b456e9b` | **APK built**; first `pm install` `INSTALL_FAILED_USER_RESTRICTED`; Files-tap install **PASS** @ 22:07 (`0.1.0-slice-a`) |
 | Same APK (~67.9 MB) Redmi re-smoke @ ~22:10–22:30 CET | Redmi `1b456e9b` `2201117TY` | **Slice A smoke PASS** — menu → crew (Nav pin) → bunker → Inventory open/close → Expand open/close. Captures `playtest/redmi_final_*.png`. Never KEYCODE_BACK |
 | Morning confirm 2026-12-03 ~07:25–07:30 CET | Redmi `1b456e9b` | **PASS** reconfirmed Inventory/Expand open/close after overnight gap; taps below |
-| Feel-swarm fresh APK @ ~08:37–09:25 CET | Redmi `1b456e9b` | Export **PASS** (68 064 898 B). `pm` **USER_RESTRICTED**; Files `AAA-tl100feel` → Paketinstallation **INSTALL PASS** @ **09:19:36**. Feel smoke: portraits **PASS**; Advance deltas **PASS** (Food/Water 16→0, Power 72→68 @ `2020,183`); Inventory Use Food **PASS** (`Used Ration brick`); audio unmute **PARTIAL** (`[mute]`). Captures `playtest/feel_delta_*.png`. See `playtest/GAPS.md` |
+| Feel-swarm fresh APK @ ~08:37–09:25 CET | Redmi `1b456e9b` | Export **PASS** (68 064 898 B). `pm` **USER_RESTRICTED**; Files `AAA-tl100feel` → Paketinstallation **INSTALL PASS** @ **09:19:36**. Feel smoke: portraits **PASS**; Advance deltas **PASS** (Food/Water 16→0, Power 72→68 @ `2020,183`); Inventory Use Food **PASS** (`Used Ration brick`); audio unmute **PARTIAL** then (**09:34 reverify**) **PASS** — root cause OS `STREAM_MUSIC=0`, not missing `e993d64`. See `playtest/GAPS.md` / `feel_logcat_unmute_verify.txt` |
 
 ### Redmi smoke (2026-12-02 ~22:10 + 2026-12-03 ~07:25 CET) — PASS
 
