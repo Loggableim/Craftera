@@ -82,7 +82,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
-text = "Raiders at the blast door. Hold the ridge — or Skip back. Presentation scoring — not kernel combat."
+text = "Raiders at the blast door. Hold the ridge to fight — Skip abandons and hurts morale / attraction / bunker scar. Presentation stakes — not kernel combat."
 
 [node name="Bar" type="HBoxContainer" parent="."]
 z_index = 21
@@ -103,7 +103,7 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(160, 52)
 layout_mode = 2
 text = "Back — Bunker"
-tooltip_text = "Returns to the bunker cutaway. Does not resolve a raid or tick the world."
+tooltip_text = "Returns to the bunker without resolving the raid (no Skip penalty)."
 
 [node name="RaidHoldButton" type="Button" parent="Bar"]
 custom_minimum_size = Vector2(220, 56)
@@ -112,7 +112,7 @@ size_flags_horizontal = 3
 auto_translate_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Hold the ridge"
-tooltip_text = "Opens Raid Hold: five wave choices. Presentation scoring only — appliedToKernel false."
+tooltip_text = "Opens Raid Hold: five wave choices. Finish scars the cutaway and swings morale."
 
 [node name="VictoryButton" type="Button" parent="Bar"]
 custom_minimum_size = Vector2(110, 52)
@@ -131,10 +131,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="SkipButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(160, 52)
+custom_minimum_size = Vector2(180, 52)
 layout_mode = 2
-text = "Skip — Bunker"
-tooltip_text = "Skips the mood beat and returns to the bunker cutaway. Does not resolve a raid."
+text = "Skip — abandon"
+tooltip_text = "Abandon the ridge. Hurts morale, raises attraction, scars the bunker. Not a free exit."
 
 [connection signal="pressed" from="Bar/BackButton" to="." method="return_to_bunker"]
 [connection signal="pressed" from="Bar/RaidHoldButton" to="." method="open_raid_hold"]

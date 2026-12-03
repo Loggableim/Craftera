@@ -571,13 +571,15 @@ test('attack interstitial is a presentation beat from the bunker chrome', () => 
   assert.match(scene, /\[node name="Still" type="ColorRect"/);
   assert.doesNotMatch(scene, /VideoStreamTheora|ASSET_CINEMATIC_ATTACK\.ogv|attack-approach\.jpg/);
   assert.match(scene, /autoplay = false/);
-  assert.match(scene, /text = "Skip — Bunker"/);
+  assert.match(scene, /text = "Skip — abandon"/);
   assert.match(scene, /text = "Back — Bunker"/);
   assert.match(scene, /text = "Hold the ridge"/);
-  assert.match(scene, /not kernel combat/i);
+  assert.match(scene, /not kernel combat|Presentation stakes/i);
   assert.match(script, /func play_attack\(\)/);
   assert.match(script, /func return_to_bunker\(\)/);
   assert.match(script, /func open_raid_hold\(\)/);
+  assert.match(script, /func skip_to_bunker\(\)/);
+  assert.match(script, /apply_attack_skip/);
   assert.match(script, /raid_hold\.tscn/);
   assert.match(script, /skip_button\.disabled = false/);
   assert.match(script, /bunker_cutaway\.tscn/);
@@ -590,6 +592,7 @@ test('attack interstitial is a presentation beat from the bunker chrome', () => 
   assert.ok(fs.existsSync(path.join(PRESENTATION, 'assets', 'cinematics', 'ASSET_CINEMATIC_ATTACK.ogv')));
   assert.match(status, /attack_interstitial\.tscn/);
   assert.match(status, /Raid Hold demo|Hold the ridge/i);
+  assert.match(status, /Skip — abandon|bunker scar|apply_attack_skip/i);
   assert.match(status, /appliedToKernel|not kernel combat/i);
   assert.match(status, /unhooked|solid/i);
 });
@@ -938,6 +941,12 @@ test('presentation run state persists loot bag across mini-games', () => {
   // HUD merge must preserve chips (no empty {} wipe).
   assert.match(runState, /Preserve host chips|wipe water\/power\/air/);
   assert.match(runState, /next\.erase\("chips"\)/);
+  // Presentation survival chips move on Advance / loot (not frozen embedded snapshot).
+  assert.match(runState, /survival_chips|survivalChips/);
+  assert.match(runState, /last_chip_deltas/);
+  assert.match(runState, /_apply_presentation_day_consume|bump_survival_chip/);
+  assert.match(runState, /prefer_host_chips/);
+  assert.match(host, /prefer_host_chips|spawn_chip_delta_floats|consume_last_chip_deltas/);
   assert.match(root, /get_snapshot/);
   assert.match(hud, /func get_snapshot\(/);
   // Demo food note must not re-bump chips already merged from the bag.
@@ -995,6 +1004,9 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   assert.match(script, /bunker_cutaway\.tscn/);
   assert.match(script, /AUTO_TRANSLATE_MODE_DISABLED/);
   assert.match(script, /ffe08a|ultrarare/);
+  assert.match(script, /Use — stock Food/);
+  assert.match(script, /_on_use_item_pressed/);
+  assert.match(script, /use_item_instance/);
   assert.doesNotMatch(script, /b388ff/);
   assert.match(runState, /ensure_sample_inventory/);
   assert.match(runState, /itemInstances/);
@@ -1002,7 +1014,12 @@ test('bunker Loot opens conditioned item inventory panel', () => {
   assert.match(runState, /sync_materials_from_host/);
   assert.match(runState, /kernel_materials_synced/);
   assert.match(runState, /"medicine"/);
+  assert.match(runState, /func use_item_instance/);
+  assert.match(runState, /consume-food|foodGained/);
+  assert.match(runState, /last_mats_gained\["food"\]/);
+  assert.match(runState, /_apply_material_to_survival_chip\("food"/);
   assert.match(status, /Loot inventory/);
+  assert.match(status, /Use — stock Food|use_item_instance/);
   assert.match(status, /snapshot.*materials|materials.*appliedToKernel.*true/i);
   assert.match(desktop, /materials/);
   assert.doesNotMatch(script, /simulation\/kernel|createKernel|OS\.execute/);
@@ -1158,6 +1175,9 @@ test('Attack Hold the ridge opens Raid Hold presentation combat mini-loop', () =
   const raidScene = read('scenes/raid_hold.tscn');
   const raidPlay = read('scripts/raid_hold_play.gd');
   const raidRules = read('scripts/raid_hold_rules.gd');
+  const runState = read('scripts/run_state.gd');
+  const props = read('scripts/bunker_props.gd');
+  const root = read('scripts/presentation_root.gd');
   const status = read('PRESENTATION_STATUS.md');
   assert.match(attack, /text = "Hold the ridge"/);
   assert.match(attack, /method="open_raid_hold"/);
@@ -1182,8 +1202,15 @@ test('Attack Hold the ridge opens Raid Hold presentation combat mini-loop', () =
   assert.match(raidRules, /"appliedToKernel": false/);
   assert.match(raidRules, /ammunition/);
   assert.match(raidRules, /spare-parts/);
+  assert.match(runState, /func apply_raid_outcome/);
+  assert.match(runState, /bunker_scar_level|bunkerScarLevel/);
+  assert.match(runState, /apply_raid_outcome\(score,/);
+  assert.match(props, /func attach_raid_scars/);
+  assert.match(root, /_apply_raid_scar_fx|attach_raid_scars/);
+  assert.match(root, /_play_attack_return_juice|play_bunker_return_attack/);
   assert.match(status, /Raid Hold demo/);
   assert.match(status, /minigame\.raid|minigame-reward|appliedToKernel.*true/i);
+  assert.match(status, /bunkerScarLevel|attach_raid_scars|apply_raid_outcome/i);
   assert.doesNotMatch(raidPlay, /simulation\/kernel|createKernel|OS\.execute/);
   assert.doesNotMatch(raidRules, /simulation\/kernel|createKernel/);
 });

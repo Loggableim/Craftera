@@ -19,21 +19,36 @@ const GAME_OVER_SCENE := "res://scenes/game_over.tscn"
 @onready var chapter: Label = $CaptionBar/VBox/Chapter
 @onready var caption: Label = $CaptionBar/VBox/Caption
 
+var flash_rect: ColorRect
+var _leaving: bool = false
+
 
 func _ready() -> void:
 	_apply_safe_area_chrome()
+	flash_rect = Last100PresentationJuice.ensure_feedback_flash(self)
 	if skip_button:
 		skip_button.disabled = false
 		skip_button.focus_mode = Control.FOCUS_ALL
+		skip_button.text = "Skip — abandon"
+		skip_button.tooltip_text = (
+			"Abandon the ridge. Hurts morale, raises attraction, scars the bunker. Not a free exit."
+		)
 	if raid_button:
 		raid_button.disabled = false
 		raid_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		raid_button.text = "Hold the ridge"
-		raid_button.tooltip_text = "Opens Raid Hold: five wave choices. Presentation scoring only — appliedToKernel false."
+		raid_button.tooltip_text = (
+			"Opens Raid Hold: five wave choices. Finish scars the cutaway and swings morale."
+		)
+	if back_button:
+		back_button.tooltip_text = "Returns to the bunker without resolving the raid (no Skip penalty)."
 	if chapter:
 		chapter.text = "RAID APPROACH"
 	if caption:
-		caption.text = "Raiders at the blast door. Hold the ridge — or Skip back. Presentation scoring — not kernel combat."
+		caption.text = (
+			"Raiders at the blast door. Hold the ridge to fight — Skip abandons and hurts "
+			+ "morale / attraction / bunker scar. Presentation stakes — not kernel combat."
+		)
 	play_attack()
 
 
@@ -63,30 +78,61 @@ func _apply_safe_area_chrome() -> void:
 
 
 func return_to_bunker() -> void:
+	## Soft cancel — no Skip penalty (player opened Attack by mistake).
+	if _leaving:
+		return
+	_leaving = true
 	_stop_video()
 	_change(BUNKER_SCENE)
 
 
 func skip_to_bunker() -> void:
-	# Same destination as Back / finished. Does not resolve a raid.
+	## Abandon defense: attraction / morale / scar + damage FX, then bunker.
+	if _leaving:
+		return
+	_leaving = true
 	_stop_video()
+	var result: Dictionary = Last100RunState.apply_attack_skip()
+	if caption:
+		caption.text = str(result.get("toast", "SKIPPED RAID — bunker scarred."))
+		caption.add_theme_color_override("font_color", Last100ThemeTokens.FEEDBACK_BAD)
+	if chapter:
+		chapter.text = "RAID ABANDONED"
+		chapter.add_theme_color_override("font_color", Last100ThemeTokens.FEEDBACK_BAD)
+	if still:
+		still.color = Color(0.22, 0.06, 0.05, 1)
+	Last100PresentationJuice.play_feedback_flash(self, flash_rect, "bad")
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "combat.hit", -2.0)
+	## Brief hit beat so the player feels Skip before the cutaway loads scars.
+	await get_tree().create_timer(0.45).timeout
 	_change(BUNKER_SCENE)
 
 
 func open_raid_hold() -> void:
-	# Presentation combat demo. Scores offline; appliedToKernel false.
+	# Presentation combat demo. Scores offline; desktop may post kernel grants.
+	if _leaving:
+		return
+	_leaving = true
 	_stop_video()
 	_change(RAID_HOLD_SCENE)
 
 
 func open_victory() -> void:
 	# Presentation stub. Does not resolve a raid.
+	if _leaving:
+		return
+	_leaving = true
 	_stop_video()
 	_change(VICTORY_SCENE)
 
 
 func open_game_over() -> void:
 	# Presentation stub. Does not resolve a raid.
+	if _leaving:
+		return
+	_leaving = true
 	_stop_video()
 	_change(GAME_OVER_SCENE)
 
@@ -97,10 +143,7 @@ func _stop_video() -> void:
 
 
 func _change(next_scene: String) -> void:
-	var tree := get_tree()
-	if tree == null:
-		return
-	tree.change_scene_to_file(next_scene)
+	Last100PresentationJuice.change_scene(next_scene)
 
 
 func play_attack() -> void:

@@ -631,6 +631,101 @@ static func attach_ambient_vent_haze(root: Node) -> void:
 	host.add_child(particles)
 
 
+## Raid / Skip scars on the cutaway (smoke, debris, security bay darkening).
+## scar_level 0 = clean, 1 = light, 2 = medium, 3 = heavy breach.
+static func attach_raid_scars(root: Node, scar_level: int = 0) -> void:
+	if root == null:
+		return
+	var existing := root.get_node_or_null("RaidScarFx")
+	if existing:
+		existing.queue_free()
+	var level: int = clampi(scar_level, 0, 3)
+	if level <= 0:
+		return
+	var holder := Node3D.new()
+	holder.name = "RaidScarFx"
+	root.add_child(holder)
+	## Surface / steel frame take the blast first.
+	var surface := root.get_node_or_null("BunkerShell/SurfaceLandscape") as Node3D
+	var steel := root.get_node_or_null("BunkerShell/SteelFrame") as Node3D
+	var anchor: Vector3 = Vector3(0.0, 4.2, 1.2)
+	if surface:
+		anchor = surface.global_position + Vector3(0.0, 0.6, 1.4)
+	elif steel:
+		anchor = steel.global_position + Vector3(0.0, 0.4, 1.2)
+	var plume := Node3D.new()
+	plume.name = "ScarPlume"
+	holder.add_child(plume)
+	plume.global_position = anchor
+	_add_smoke_particles(plume)
+	if level >= 2:
+		_add_fire_particles(plume)
+	## Charcoal debris chunks near the blast lip.
+	var debris_count: int = 2 + level
+	for i in range(debris_count):
+		var chunk := MeshInstance3D.new()
+		chunk.name = "ScarDebris_%s" % str(i)
+		var box := BoxMesh.new()
+		box.size = Vector3(0.35 + 0.08 * float(i % 3), 0.12 + 0.04 * float(i % 2), 0.22)
+		chunk.mesh = box
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.18, 0.16, 0.14, 1.0)
+		mat.roughness = 0.92
+		chunk.material_override = mat
+		holder.add_child(chunk)
+		chunk.global_position = anchor + Vector3(
+			-1.4 + float(i) * 0.55,
+			-0.35 - 0.08 * float(i % 3),
+			0.6 + 0.15 * float(i % 2)
+		)
+		chunk.rotation_degrees = Vector3(8.0 * float(i), 22.0 * float(i), -12.0)
+	## Security bay smokes and dims when scarred.
+	var rooms: Node = root.get_node_or_null("BunkerShell/Rooms")
+	if rooms == null:
+		rooms = root.find_child("Rooms", true, false)
+	if rooms:
+		var security: Node3D = rooms.get_node_or_null("room.security") as Node3D
+		if security and security.visible:
+			var sec_fx := Node3D.new()
+			sec_fx.name = "Scar_security"
+			holder.add_child(sec_fx)
+			sec_fx.global_position = security.global_position + Vector3(0.0, 0.4, 0.35)
+			_add_smoke_particles(sec_fx)
+			if level >= 3:
+				_add_fire_particles(sec_fx)
+			_darken_scarred_room(security, level)
+		if level >= 2:
+			var dorm: Node3D = rooms.get_node_or_null("room.dormitory") as Node3D
+			if dorm and dorm.visible:
+				var dorm_fx := Node3D.new()
+				dorm_fx.name = "Scar_dormitory"
+				holder.add_child(dorm_fx)
+				dorm_fx.global_position = dorm.global_position + Vector3(0.6, 0.25, 0.2)
+				_add_smoke_particles(dorm_fx)
+
+
+static func _darken_scarred_room(room: Node3D, level: int) -> void:
+	if room == null:
+		return
+	var shell := room.get_node_or_null("Shell")
+	if shell == null:
+		return
+	var overlay := StandardMaterial3D.new()
+	overlay.albedo_color = Color(0.08, 0.07, 0.06, clampf(0.28 + 0.12 * float(level), 0.28, 0.62))
+	overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for child in shell.get_children():
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).material_overlay = overlay
+		elif child is CSGShape3D:
+			(child as CSGShape3D).material_overlay = overlay
+	for node in room.get_children():
+		if node is OmniLight3D:
+			var light := node as OmniLight3D
+			light.light_energy = maxf(0.12, light.light_energy * (0.72 - 0.1 * float(level)))
+			light.light_color = light.light_color.lerp(Color(0.55, 0.42, 0.32, 1.0), 0.35)
+
+
 ## Fire / smoke juice on rooms reported burning by Last100RunState.
 static func attach_room_fire(root: Node, burning_room_ids: Array = []) -> void:
 	if root == null:

@@ -97,9 +97,7 @@ static func play_reward_sting(host: Node, reward_label: CanvasItem = null, resul
 static func spawn_loot_burst(host: Node, result: Dictionary = {}) -> void:
 	if host == null:
 		return
-	var parent: Control = host as Control
-	if parent == null:
-		parent = host.get_node_or_null("Margin") as Control
+	var parent: Control = _canvas_host(host)
 	if parent == null:
 		return
 	var textures: Array = _loot_burst_textures(result)
@@ -198,9 +196,7 @@ static func _sting_modulate_and_scale(host: Node, target: CanvasItem) -> void:
 static func spawn_floating_label(host: Node, text: String, color: Color = GOLD_TEXT, offset: Vector2 = Vector2.ZERO) -> void:
 	if host == null or text.strip_edges() == "":
 		return
-	var parent: Control = host as Control
-	if parent == null:
-		parent = host.get_node_or_null("Margin") as Control
+	var parent: Control = _canvas_host(host)
 	if parent == null:
 		return
 	var label := Label.new()
@@ -235,6 +231,205 @@ static func pulse_alert_strip(shell_or_hud: Node) -> void:
 	tween.tween_property(strip, "modulate", base, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(strip, "modulate", flash, 0.1)
 	tween.tween_property(strip, "modulate", base, 0.35)
+
+
+## Soft cover→reveal via Last100Transition autoload (falls back to hard change).
+static func change_scene(path: String) -> void:
+	if path.strip_edges() == "":
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	var transition: Node = tree.root.get_node_or_null("Last100Transition") if tree.root else null
+	if transition and transition.has_method("change_to"):
+		transition.call("change_to", path)
+		return
+	tree.change_scene_to_file(path)
+
+
+## Pop a panel in (Inventory / Expand / Incident).
+static func play_panel_open(panel: Control) -> void:
+	if panel == null:
+		return
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(0.92, 0.92)
+	panel.modulate = Color(1, 1, 1, 0.0)
+	var tween: Tween = panel.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(panel, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_audio_ui_click()
+
+
+## Floating ± survival chip deltas near the bunker HUD (Advance / loot / expand / incident).
+static func spawn_chip_delta_floats(shell_or_hud: Node, deltas: Dictionary) -> void:
+	if shell_or_hud == null or deltas.is_empty():
+		return
+	var order: Array[String] = ["food", "water", "air", "power", "gold"]
+	var chip_names: Array = []
+	var parts: PackedStringArray = PackedStringArray()
+	for key in order:
+		if not deltas.has(key):
+			continue
+		var n: int = int(deltas[key])
+		if n == 0:
+			continue
+		var signed: String = ("+%s" % str(n)) if n > 0 else str(n)
+		parts.append("%s %s" % [key, signed])
+		match key:
+			"food":
+				chip_names.append("Food")
+			"water":
+				chip_names.append("Water")
+			"air":
+				chip_names.append("Air")
+			"power":
+				chip_names.append("Power")
+			"gold":
+				chip_names.append("Gold")
+	if parts.is_empty():
+		return
+	var canvas: Control = _canvas_host(shell_or_hud)
+	var host: Node = canvas if canvas else shell_or_hud
+	var color: Color = GOLD_TEXT
+	## Prefer red-tint for net drain so Advance consume reads as loss.
+	var net: int = 0
+	for key in deltas.keys():
+		net += int(deltas[key])
+	if net < 0:
+		color = FLASH_BAD
+	spawn_floating_label(host, ", ".join(parts), color)
+	pulse_hud_chips(shell_or_hud, chip_names)
+	pulse_alert_strip(shell_or_hud)
+
+
+## Gold pulse + scale bump on named HUD chip nodes (Food / Power / Gold…).
+static func pulse_hud_chips(shell_or_hud: Node, chip_names: Array = []) -> void:
+	if shell_or_hud == null:
+		return
+	var names: Array = chip_names if not chip_names.is_empty() else ["Food", "Power", "Gold"]
+	for chip_name in names:
+		var chip: Control = shell_or_hud.find_child(str(chip_name), true, false) as Control
+		if chip == null:
+			continue
+		chip.pivot_offset = chip.size * 0.5
+		var base_mod: Color = chip.modulate
+		var tween: Tween = chip.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(chip, "modulate", Color(GOLD.r * 1.3, GOLD.g * 1.2, GOLD.b * 0.85, 1.0), 0.1)
+		tween.tween_property(chip, "scale", Vector2(1.12, 1.12), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.set_parallel(false)
+		tween.tween_property(chip, "modulate", base_mod, 0.4).set_trans(Tween.TRANS_SINE)
+		tween.parallel().tween_property(chip, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+## Bunker-entry after Attack Skip / Raid Hold: hazard toast + alert pulse.
+static func play_bunker_return_attack(hud: Node, toast: String, scar_level: int = 0) -> void:
+	if toast.strip_edges() == "" and scar_level <= 0:
+		return
+	var line: String = toast.strip_edges()
+	if line == "" and scar_level > 0:
+		line = "Bunker scar %s — ridge fight left marks." % str(scar_level)
+	var canvas: Control = _canvas_host(hud)
+	var tint: Color = FLASH_HAZARD if scar_level < 3 else FLASH_BAD
+	if canvas:
+		spawn_floating_label(canvas, line, tint)
+	if hud:
+		pulse_alert_strip(hud)
+	var audio := Engine.get_main_loop()
+	if audio is SceneTree:
+		var tree := audio as SceneTree
+		var bus := tree.root.get_node_or_null("Last100Audio")
+		if bus and bus.has_method("play"):
+			bus.call("play", "combat.hit" if scar_level >= 2 else "scavenge.hazard", -3.0)
+
+
+## Bunker-entry payoff after Scavenge / loot mini-games: toast, burst, chip pulse.
+## `mats` is the consumed session delta (do not rely on Last100RunState.last_mats_gained).
+static func play_bunker_return_loot(hud: Node, mats: Dictionary) -> void:
+	if mats.is_empty():
+		return
+	var rewards: Array = []
+	var chip_names: Array = []
+	var line_bits: PackedStringArray = PackedStringArray()
+	for key in mats.keys():
+		var amount: int = int(mats[key])
+		if amount <= 0:
+			continue
+		var resource := str(key)
+		rewards.append({"kind": "resource", "resource": resource, "amount": amount})
+		match resource:
+			"food":
+				chip_names.append("Food")
+				line_bits.append("+food %s" % str(amount))
+			"gold":
+				chip_names.append("Gold")
+				line_bits.append("+gold %s" % str(amount))
+			"spare-parts":
+				if not chip_names.has("Power"):
+					chip_names.append("Power")
+				line_bits.append("+scrap %s" % str(amount))
+			"fuel":
+				if not chip_names.has("Power"):
+					chip_names.append("Power")
+				line_bits.append("+fuel %s" % str(amount))
+			"construction-material":
+				if not chip_names.has("Power"):
+					chip_names.append("Power")
+				line_bits.append("+mats %s" % str(amount))
+			_:
+				line_bits.append("+%s %s" % [resource, str(amount)])
+	if line_bits.is_empty():
+		return
+	var result := {"rewards": rewards}
+	_audio_reward()
+	var line := "+mats · " + " · ".join(line_bits)
+	var canvas: Control = _canvas_host(hud)
+	if canvas:
+		spawn_floating_label(canvas, line, GOLD_TEXT)
+		spawn_loot_burst(canvas, result)
+	if hud:
+		pulse_alert_strip(hud)
+		pulse_hud_chips(hud, chip_names)
+
+
+static func _canvas_host(node: Node) -> Control:
+	if node == null:
+		return null
+	if node is Control:
+		return node as Control
+	var root: Control = node.get_node_or_null("Root") as Control
+	if root:
+		return root
+	var margin: Control = node.get_node_or_null("Margin") as Control
+	if margin:
+		return margin
+	for child in node.get_children():
+		if child is Control:
+			return child as Control
+	return null
+
+
+## Warm OmniLight ramp + gold flash when an expandable bay comes online.
+static func ramp_bay_warm_lights(room: Node3D, duration: float = 0.7) -> void:
+	if room == null:
+		return
+	for node in room.get_children():
+		if not node is OmniLight3D:
+			continue
+		var light := node as OmniLight3D
+		var target_energy: float = float(light.get_meta("last100_bay_light_energy", light.light_energy))
+		var target_color: Color = light.get_meta("last100_bay_light_color", light.light_color) as Color
+		light.visible = true
+		light.light_energy = 0.2
+		light.light_color = Color(0.48, 0.56, 0.68, 1)
+		var tween: Tween = light.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(light, "light_energy", target_energy * 1.25, duration * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(light, "light_color", Color(1.0, 0.86, 0.62, 1.0), duration * 0.45)
+		tween.set_parallel(false)
+		tween.tween_property(light, "light_energy", target_energy, duration * 0.45).set_trans(Tween.TRANS_SINE)
+		tween.parallel().tween_property(light, "light_color", target_color, duration * 0.45)
 
 
 ## Stronger hit/miss/hazard screen flash; alpha peaks then fades so HUD stays readable.
