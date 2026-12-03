@@ -106,6 +106,8 @@ Device `1b456e9b` on audio APK `a6d6245` (`lastUpdateTime=2026-12-03 09:36:25`).
 
 | Step | Result | Coords / capture |
 | --- | --- | --- |
-| Inventory open | **PASS** | Tap **`420,430`** → Ration brick + **Use — stock Food** (`feel_use_pass_c_inv.png` / `feel_use_food_00_before.png`) |
-| Use food | **PASS** | Tap **`400,630`** → status `Used Ration brick · Food +2 · Close for HUD Food chip`; bag food 2; 6→5 items (`feel_use_food_01_after.png`) |
-| Close | **PASS** | Tap **`1200,985`** → bunker (`feel_use_food_02_bunker_hud.png`) |
+| Inventory open | **PASS** | Tap **`420,430`** → Ration brick + **Use — stock Food** (`feel_use_pass_c_inv.png` / `feel_use_v2_03_inv.png`) |
+| Use food | **PASS** | Tap **`400,630`** → status `Used Ration brick · Food +2 · Close for HUD Food chip`; bag food 2; 6→5 items (`feel_use_pass_after_use.png` / `feel_use_v2_resume.png`) |
+| Close + HUD | **PASS** | Tap **`1200,985`** → bunker Food chip **16→18** (`feel_use_pass_bunker_food.png`) |
+
+No layout/hit-target fix needed; prior FAIL was tap miss / focus thrash (Files PackageInstaller), not missing Use control.
