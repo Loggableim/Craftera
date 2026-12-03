@@ -11,7 +11,7 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 - `pause` / `resume`
 - `accept-crew`: sealed `residents` / `members` when Godot posts a roster, else founding-crew `templateId`; rebuilds Slice A and refreshes HUD chips (resets event journal)
 - `minigame-reward`: `applyMinigameResult` then **produces granted stocks into the live kernel bag** (`appliedToKernel: true`, `chipDeltas`). Godot posts `minigame.scavenge`, `minigame.pipe-patch`, `minigame.power-balance`, `minigame.ruin-crawl`, `minigame.cache-crack`, and `minigame.raid`.
-- `expand-spend`: consumes bay `build.materials` into the live kernel and appends `builtRooms` (`appliedToKernel: true`). Godot Expand posts after a local bag spend; missing construction stocks are seeded so the host consume is authoritative.
+- `expand-spend`: checks the live inventory, then commits the bay material debits and the built-room list in one kernel batch (`appliedToKernel: true`). An underfunded or already-built request leaves the state unchanged. Desktop Godot shows the host's materials and built rooms and only celebrates the build after the host confirms it. Android uses the offline demo inventory.
 - `event-draw` / `event-choose` / `event-advance-day`: consequential incidents via `rules/events` (flags, attraction, morale, pendingConsequences). **`event-choose` also applies stock tags into the live kernel** (`appliedToKernel: true`). Draw / advance-day stay journal-only (`appliedToKernel` false).
 - GET `/event`: pending incident payload for Godot (also written to `godot/data/live/pending_event.json` when drawn)
 - Readable command errors: `{ ok:false, error:{ code, message } }` → Godot `[code] message`

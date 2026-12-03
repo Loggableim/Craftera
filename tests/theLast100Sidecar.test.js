@@ -387,32 +387,57 @@ test('sidecar minigame-reward for pipe/power/ruin/cache produces into the kernel
 
 test('sidecar expand-spend consumes materials and marks builtRooms', () => {
   const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
+  const buildStorage = { type: 'expand-spend', roomId: 'room.storage' };
+  for (let i = 0; i < 6; i += 1) {
+    session.command({ type: 'minigame-reward', minigameId: 'minigame.ruin-crawl', score: 100 });
+  }
+  const underfunded = session.snapshot();
+  assert.strictEqual(underfunded.materials.metal, 6);
+  assert.strictEqual(underfunded.materials['construction-material'], 12);
+  assert.strictEqual(underfunded.materials.wood, 6);
+  assert.throws(
+    () => session.command({ type: 'expand-spend', roomId: 'room.canteen' }),
+    (err) => err instanceof SidecarSessionError
+      && err.code === 'insufficient-materials'
+      && err.message.includes('wood'),
+  );
+  assert.deepStrictEqual(session.snapshot(), underfunded);
+
+  for (let i = 0; i < 2; i += 1) {
+    session.command({ type: 'minigame-reward', minigameId: 'minigame.ruin-crawl', score: 100 });
+  }
   const before = session.snapshot();
   assert.ok(Array.isArray(before.builtRoomIds));
   assert.ok(before.builtRoomIds.includes('room.hydroponics'));
   assert.ok(!before.builtRoomIds.includes('room.storage'));
 
-  const expanded = session.command({ type: 'expand-spend', roomId: 'room.storage' });
+  const expanded = session.command(buildStorage);
   assert.strictEqual(expanded.command.type, 'expand-spend');
   assert.strictEqual(expanded.command.detail.appliedToKernel, true);
   assert.strictEqual(expanded.appliedToKernel, true);
   assert.strictEqual(expanded.command.detail.roomId, 'room.storage');
-  assert.ok(expanded.command.detail.spent);
-  assert.ok(expanded.command.detail.spent.wood >= 1);
-  assert.ok(expanded.builtRoomIds.includes('room.storage'));
+  assert.deepStrictEqual(expanded.command.detail.spent, { wood: 8, 'construction-material': 8 });
+  assert.deepStrictEqual(expanded.materials, {
+    ...before.materials,
+    wood: before.materials.wood - 8,
+    'construction-material': before.materials['construction-material'] - 8,
+  });
+  assert.deepStrictEqual(expanded.builtRoomIds, [...before.builtRoomIds, 'room.storage']);
   assert.ok(expanded.lastExpand);
   assert.strictEqual(expanded.lastExpand.appliedToKernel, true);
   assert.match(expanded.feedback, /expand-spend/);
   assert.match(expanded.feedback, /appliedToKernel/);
 
+  const after = session.snapshot();
   assert.throws(
-    () => session.command({ type: 'expand-spend', roomId: 'room.storage' }),
+    () => session.command(buildStorage),
     (err) => err instanceof SidecarSessionError && err.code === 'already-built',
   );
   assert.throws(
     () => session.command({ type: 'expand-spend', roomId: 'room.generator' }),
     (err) => err instanceof SidecarSessionError && err.code === 'room-not-expandable',
   );
+  assert.deepStrictEqual(session.snapshot(), after);
 
   const source = fs.readFileSync(CLIENT, 'utf8');
   const expand = fs.readFileSync(

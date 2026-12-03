@@ -957,7 +957,7 @@ test('presentation run state persists loot bag across mini-games', () => {
   assert.match(expand, /Affordance \+ already-built checks happen before any spend/);
   assert.match(expand, /itemInstances", saved\.get\("item_instances"/);
   assert.match(expand, /builtRoomIds", saved\.get\("built_room_ids"/);
-  assert.match(expand, /button\.disabled = true/);
+  assert.match(expand, /build\.disabled = .*_pending_room_id/);
   assert.match(loot, /Last100RunState\.itemInstances/);
   assert.match(loot, /sync_materials_from_host|_try_sync_kernel_bag/);
   assert.match(runState, /sync_materials_from_host/);

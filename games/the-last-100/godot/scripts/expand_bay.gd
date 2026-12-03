@@ -2,15 +2,14 @@ extends Control
 ## godot-presentation bay expand panel.
 ## Spend looted materials to light dim expandable bays.
 ## Costs match content/rooms.json build.materials.
-## Desktop: posts expand-spend to the Node sidecar so host consume + builtRooms
-## land in the live kernel (appliedToKernel true). Android / sidecar-down stay local.
+## Desktop uses the live sidecar's materials and built rooms when available.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const RUN_STATE_SCRIPT := "res://scripts/run_state.gd"
 const RUN_STATE_PATH := "user://last100_run_state.json"
 const CONTINUE_LABEL := "Continue — Bunker"
-const CONTINUE_TIP := "Returns to the bunker cutaway and applies bay progress. Desktop may have posted expand-spend to the sidecar."
-const HONESTY_TIP := "Bay expand. Desktop sidecar expand-spend writes builtRooms into the live kernel (appliedToKernel true). Android / sidecar-down stay local."
+const CONTINUE_TIP := "Return to the bunker cutaway."
+const HONESTY_TIP := "The desktop host verifies build costs and returns the updated bag and rooms. Offline demo builds use presentation state."
 const LOCAL_ATTRACTION_BUMP := 1.0
 
 ## Expandable bays from content/rooms.json (startingPresent false, Slice A cutaway).
@@ -57,10 +56,11 @@ const DEMO_MATERIALS := {
 var _rooms: Array = []
 var _local_bag: Dictionary = {}
 var _use_run_state: bool = false
-var _room_buttons: Array[Button] = []
 var _sidecar: Last100HostSidecarClient
-var _kernel_post_pending: bool = false
-var _last_built_room_id: String = ""
+var _checking_host: bool = false
+var _host_required: bool = false
+var _host_snapshot: Dictionary = {}
+var _pending_room_id: String = ""
 var _last_applied_to_kernel: bool = false
 
 
@@ -81,13 +81,15 @@ func _ready() -> void:
 		title_label.tooltip_text = HONESTY_TIP
 	_sidecar = Last100HostSidecarClient.new()
 	_sidecar.name = "ExpandSidecarClient"
-	add_child(_sidecar)
 	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
 	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
 	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	_rooms = _load_expandable_rooms()
 	_use_run_state = _run_state_available()
-	_bootstrap_bag()
+	_checking_host = true
+	add_child(_sidecar)
+	if _checking_host and status_label:
+		status_label.text = "Checking desktop host materials…"
 	_refresh()
 	var viewport := get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_layout_for_viewport):
@@ -193,6 +195,8 @@ func _rooms_from_pack() -> Array:
 
 
 func _materials_bag() -> Dictionary:
+	if _host_required or _checking_host:
+		return _host_snapshot.get("materials", {})
 	if _use_run_state:
 		Last100RunState.ensure_loaded()
 		return Last100RunState.materials.duplicate(true)
@@ -200,6 +204,8 @@ func _materials_bag() -> Dictionary:
 
 
 func _built_room_ids() -> Array:
+	if _host_required or _checking_host:
+		return _host_snapshot.get("builtRoomIds", [])
 	if _use_run_state:
 		Last100RunState.ensure_loaded()
 		return Last100RunState.builtRoomIds.duplicate()
@@ -258,26 +264,26 @@ func _read_json(path: String) -> Variant:
 
 
 func _refresh() -> void:
+	if continue_button:
+		continue_button.disabled = _pending_room_id != ""
 	_refresh_bag_summary()
 	_rebuild_room_rows()
 	_refresh_honesty()
 	if status_label and status_label.text == "":
-		status_label.text = (
-			"Pick a bay. Desktop posts expand-spend to the sidecar when connected."
-			if _sidecar != null and _sidecar.is_desktop()
-			else "Pick a bay. Spend is presentation-only — appliedToKernel false."
-		)
+		status_label.text = "Pick a bay to build."
 
 
 func _refresh_honesty() -> void:
 	if honesty_label == null:
 		return
-	if _last_applied_to_kernel:
+	if _pending_room_id != "":
+		honesty_label.text = "Waiting for host build confirmation…"
+	elif _checking_host:
+		honesty_label.text = "Checking desktop host"
+	elif _last_applied_to_kernel:
 		honesty_label.text = "appliedToKernel true — desktop sidecar"
-	elif _kernel_post_pending:
-		honesty_label.text = "posting expand-spend…"
-	elif _sidecar != null and _sidecar.connected and _sidecar.is_desktop():
-		honesty_label.text = "sidecar ready · expand-spend → kernel"
+	elif _host_required:
+		honesty_label.text = "Desktop sidecar"
 	else:
 		honesty_label.text = "appliedToKernel false — display only"
 	honesty_label.tooltip_text = HONESTY_TIP
@@ -295,7 +301,6 @@ func _refresh_bag_summary() -> void:
 
 
 func _rebuild_room_rows() -> void:
-	_room_buttons.clear()
 	if room_column == null:
 		return
 	for child in room_column.get_children():
@@ -344,17 +349,16 @@ func _make_room_row(room: Dictionary) -> HBoxContainer:
 	build.custom_minimum_size = Vector2(112, 52)
 	build.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	build.text = "Build"
-	build.disabled = not can_afford
+	build.disabled = _checking_host or _pending_room_id != "" or not can_afford
 	build.tooltip_text = (
-		"Spend materials and mark this bay built. Desktop posts expand-spend (appliedToKernel true)."
+		"Spend materials and build this bay."
 		if can_afford
-		else "Need more materials. Loot missions stock the bag — appliedToKernel false until funded."
+		else "Need more materials. Loot missions stock the bag."
 	)
 	var room_id: String = str(room.get("id", ""))
 	build.pressed.connect(_on_build_pressed.bind(room_id))
 	Last100PresentationJuice.attach_press_scale(build)
 	row.add_child(build)
-	_room_buttons.append(build)
 	return row
 
 
@@ -371,9 +375,7 @@ func _cost_vs_bag(cost: Dictionary) -> String:
 
 
 func _can_afford(cost: Dictionary) -> bool:
-	if _use_run_state:
-		return Last100RunState.can_afford(cost)
-	var bag: Dictionary = _local_bag
+	var bag: Dictionary = _materials_bag()
 	for key in cost.keys():
 		if int(bag.get(str(key), 0)) < int(cost[key]):
 			return false
@@ -381,13 +383,18 @@ func _can_afford(cost: Dictionary) -> bool:
 
 
 func _on_build_pressed(room_id: String) -> void:
-	## Disable build buttons immediately so a double-tap cannot race spend.
-	for button in _room_buttons:
-		if button:
-			button.disabled = true
+	if _checking_host or _pending_room_id != "":
+		return
 	var room: Dictionary = _find_room(room_id)
 	if room.is_empty():
+		return
+	if _host_required:
+		_pending_room_id = room_id
+		_last_applied_to_kernel = false
+		if status_label:
+			status_label.text = "Requesting build for %s…" % str(room.get("name", room_id))
 		_refresh()
+		_sidecar.expand_spend(room_id)
 		return
 	var cost: Dictionary = {}
 	var mats: Variant = room.get("materials", {})
@@ -409,12 +416,18 @@ func _on_build_pressed(room_id: String) -> void:
 			status_label.text = "Could not build %s — appliedToKernel false." % str(room.get("name", room_id))
 		_refresh()
 		return
+	_show_build_success(room_id, false)
+
+
+func _show_build_success(room_id: String, applied_to_kernel: bool) -> void:
 	Last100PresentationGoals.note_bay_expanded(room_id)
 	Last100RunState.note_bay_fanfare(room_id)
-	_last_built_room_id = room_id
-	_last_applied_to_kernel = false
+	_last_applied_to_kernel = applied_to_kernel
 	if status_label:
-		status_label.text = "Built %s. Attraction bumped. appliedToKernel false." % str(room.get("name", room_id))
+		var room_name: String = str(_find_room(room_id).get("name", room_id))
+		status_label.text = "Built %s." % room_name
+		if not applied_to_kernel:
+			status_label.text += " Attraction bumped."
 		Last100PresentationJuice.play_reward_sting(self, status_label, {
 			"rewards": [{"kind": "resource", "resource": "construction-material", "amount": 1}],
 		})
@@ -423,7 +436,6 @@ func _on_build_pressed(room_id: String) -> void:
 		## Louder build cue — bunker return also replays with camera punch + light ramp.
 		audio.call("play", "expand.build", -4.0)
 	_refresh()
-	_try_post_expand_spend(room_id)
 
 
 func _local_build(room_id: String, cost: Dictionary) -> bool:
@@ -479,64 +491,66 @@ func _find_room(room_id: String) -> Dictionary:
 	return {}
 
 
-func _try_post_expand_spend(room_id: String) -> void:
-	## Desktop vertical slice: local spend → sidecar expand-spend → kernel builtRooms.
-	if _sidecar == null or not _sidecar.is_desktop():
-		return
-	_kernel_post_pending = true
-	if honesty_label:
-		honesty_label.text = "Posting expand-spend to desktop sidecar…"
-	if status_label:
-		status_label.text = (
-			"Built %s. Posting host expand-spend to desktop sidecar…"
-			% str(_find_room(room_id).get("name", room_id))
-		)
-	_sidecar.expand_spend(room_id)
-
-
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
-	if not _kernel_post_pending:
+	_checking_host = false
+	_host_required = true
+	var materials: Variant = snapshot.get("materials")
+	var built: Variant = snapshot.get("builtRoomIds")
+	if not (materials is Dictionary and built is Array):
+		_pending_room_id = ""
+		if status_label:
+			status_label.text = "Desktop host did not return materials and rooms."
+		_refresh()
 		return
-	var cmd_raw: Variant = snapshot.get("command", {})
-	if not (cmd_raw is Dictionary):
+	var first_snapshot: bool = _host_snapshot.is_empty()
+	_host_snapshot = snapshot
+	Last100RunState.set_built_room_ids(built as Array)
+	Last100RunState.sync_materials_from_host(snapshot)
+	if _pending_room_id == "":
+		if first_snapshot and status_label:
+			status_label.text = "Pick a bay to build."
+		_refresh()
 		return
-	var cmd: Dictionary = cmd_raw as Dictionary
-	var cmd_type: String = str(cmd.get("type", ""))
-	if cmd_type != "expand-spend" and cmd_type != "expand_spend" and cmd_type != "bay-expand":
+	var room_id: String = _pending_room_id
+	_pending_room_id = ""
+	var command: Dictionary = snapshot.get("command", {})
+	var detail: Dictionary = command.get("detail", {})
+	if command.get("type") == "expand-spend" and bool(detail.get("appliedToKernel", false)) \
+			and detail.get("roomId") == room_id and (built as Array).has(room_id):
+		_show_build_success(room_id, true)
 		return
-	_kernel_post_pending = false
-	var detail_raw: Variant = cmd.get("detail", {})
-	var detail: Dictionary = detail_raw if detail_raw is Dictionary else {}
-	if bool(detail.get("appliedToKernel", snapshot.get("appliedToKernel", false))):
-		_last_applied_to_kernel = true
-		if honesty_label:
-			honesty_label.text = "appliedToKernel true — desktop sidecar"
-		if status_label and _last_built_room_id != "":
-			var room: Dictionary = _find_room(_last_built_room_id)
-			status_label.text = (
-				"Built %s. Attraction bumped. appliedToKernel true — desktop sidecar."
-				% str(room.get("name", _last_built_room_id))
-			)
+	if status_label:
+		status_label.text = "Desktop host did not confirm the build."
+	_refresh()
 
 
-func _on_sidecar_unavailable(_message: String) -> void:
-	_kernel_post_pending = false
+func _on_sidecar_unavailable(message: String) -> void:
+	_checking_host = false
+	_host_required = _host_required or (_sidecar.is_desktop() and Last100RunState.kernel_materials_synced)
+	if not _host_required:
+		_bootstrap_bag()
+		if status_label:
+			status_label.text = "Pick a bay. Builds apply to the offline demo."
+	elif _host_snapshot.is_empty() and status_label:
+		status_label.text = message
+	_refresh()
 
 
 func _on_sidecar_command_failed(message: String) -> void:
-	if not _kernel_post_pending:
+	if _pending_room_id == "":
+		if _checking_host:
+			_on_sidecar_unavailable(message)
 		return
-	_kernel_post_pending = false
-	_last_applied_to_kernel = false
-	if honesty_label:
-		honesty_label.text = "appliedToKernel false — sidecar expand failed"
+	_pending_room_id = ""
+	_checking_host = true
 	if status_label:
-		status_label.text = (
-			"Built %s locally. Sidecar expand-spend failed: %s"
-			% [str(_find_room(_last_built_room_id).get("name", _last_built_room_id)), message]
-		)
+		status_label.text = "Build rejected or unconfirmed. %s" % message
+	_refresh()
+	_sidecar.refresh_snapshot()
 
 
 func _on_continue_pressed() -> void:
+	if _pending_room_id != "":
+		return
 	## Soft fade back so bay fanfare (punch + warm ramp) reads on cutaway load.
 	Last100PresentationJuice.change_scene(BUNKER_SCENE)

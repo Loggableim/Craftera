@@ -157,7 +157,7 @@ func _pump() -> void:
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var kind: String = str(get_meta("_active_kind", "request"))
 	_busy = false
-	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+	if result != HTTPRequest.RESULT_SUCCESS:
 		connected = false
 		var msg: String = "Sidecar %s failed (result %s, HTTP %s). Desktop demo needs node scripts/last100-sidecar.js on 127.0.0.1." % [kind, str(result), str(response_code)]
 		if kind == "snapshot" or kind == "event":
@@ -169,7 +169,11 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not (parsed is Dictionary):
 		connected = false
-		command_failed.emit("Sidecar returned non-JSON.")
+		var msg := "Sidecar returned an invalid response (HTTP %s)." % str(response_code)
+		if kind == "snapshot" or kind == "event":
+			sidecar_unavailable.emit(msg)
+		else:
+			command_failed.emit(msg)
 		_pump()
 		return
 	var data: Dictionary = parsed as Dictionary
@@ -191,8 +195,21 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 			command_failed.emit(err_msg)
 			_pump()
 			return
-		connected = str(data.get("bridge", "")) == "sidecar"
-		command_failed.emit(err_msg)
+		if kind == "snapshot" or kind == "event":
+			connected = false
+			sidecar_unavailable.emit(err_msg)
+		else:
+			connected = response_code < 500
+			command_failed.emit(err_msg)
+		_pump()
+		return
+	if response_code < 200 or response_code >= 300:
+		connected = false
+		var msg := "Sidecar %s failed (HTTP %s)." % [kind, str(response_code)]
+		if kind == "snapshot" or kind == "event":
+			sidecar_unavailable.emit(msg)
+		else:
+			command_failed.emit(msg)
 		_pump()
 		return
 	connected = true

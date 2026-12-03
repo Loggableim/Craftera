@@ -452,24 +452,6 @@ function createSidecarSession(options) {
     return spend;
   }
 
-  function ensureStockAtLeast(resource, amount) {
-    if (!Number.isInteger(amount) || amount <= 0) return;
-    ensureResource(resource);
-    const have = stockOf(kernel.exportState(), scenario.stockId, resource);
-    if (have < amount) produceStock(resource, amount - have);
-  }
-
-  function syncBuiltRoomsToKernel() {
-    kernel.apply([{
-      type: 'set-component',
-      payload: {
-        id: scenario.stockId,
-        name: 'builtRooms',
-        value: builtRoomIds.slice(),
-      },
-    }]);
-  }
-
   function chipBagFromKernel() {
     const stocks = readKernelStocks(kernel, scenario.stockId);
     return readChipValues({
@@ -746,40 +728,36 @@ function createSidecarSession(options) {
     const materials = cost.materials && typeof cost.materials === 'object'
       ? cost.materials
       : {};
-    const materialKeys = Object.keys(materials);
-    if (materialKeys.length === 0) {
+    const materialCosts = Object.entries(materials);
+    if (materialCosts.length === 0) {
       fail('invalid-cost', `${roomId} has no material cost`);
     }
 
-    // Presentation Expand already gated afford from Last100RunState. Seed any
-    // missing construction stocks so the host consume is authoritative.
-    const chipsBefore = chipBagFromKernel();
-    for (let i = 0; i < materialKeys.length; i += 1) {
-      ensureStockAtLeast(materialKeys[i], materials[materialKeys[i]]);
-    }
-    const spent = {};
-    for (let i = 0; i < materialKeys.length; i += 1) {
-      const id = materialKeys[i];
-      const need = materials[id];
-      const took = consumeStock(id, need);
-      if (took < need) {
-        fail('insufficient-materials', `not enough ${id} to build ${roomId}`, {
-          roomId,
-          materialId: id,
-          required: need,
-          available: took,
-        });
+    const state = kernel.exportState();
+    for (const [resource, required] of materialCosts) {
+      const available = stockOf(state, scenario.stockId, resource);
+      if (available < required) {
+        fail('insufficient-materials', `not enough ${resource} to build ${roomId} (${available}/${required})`);
       }
-      spent[id] = took;
     }
 
-    builtRoomIds.push(roomId);
-    syncBuiltRoomsToKernel();
+    const chipsBefore = chipBagFromKernel();
+    const nextBuiltRoomIds = [...builtRoomIds, roomId];
+    const commands = materialCosts.map(([resource, amount]) => ({
+      type: 'consume',
+      payload: { id: scenario.stockId, resource, amount },
+    }));
+    commands.push({
+      type: 'set-component',
+      payload: { id: scenario.stockId, name: 'builtRooms', value: nextBuiltRoomIds },
+    });
+    kernel.apply(commands);
+    builtRoomIds = nextBuiltRoomIds;
     const chipsAfter = chipBagFromKernel();
     const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
     lastExpand = {
       roomId,
-      spent,
+      spent: { ...materials },
       laborHours: cost.laborHours,
       builtRoomIds: builtRoomIds.slice(),
       appliedToKernel: true,

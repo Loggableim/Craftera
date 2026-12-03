@@ -41,7 +41,9 @@ Kernel, Spielregeln und Content, Host und Godot halten ihre bestehenden Grenzen 
 
 ## Nächster Schnitt und parallele Arbeit
 
-**Als erster SIM-10-Schnitt gilt der Weg Beute → Bau → sichtbarer Raumzustand.** Bekanntes Risiko ist der dokumentierte lokale Expand-Spend vor dem Sidecar-Aufruf samt Auffüllen fehlender Host-Stocks. Die Desktop-Abnahme zeigt eine Unterdeckung ohne Mutation und einen bezahlten Bau mit genau einer Abbuchung und sichtbarer Aktualisierung aus dem Host-Snapshot. Danach folgen Arbeit und Lehre sowie Handel, Ankunft und Verteidigung auf demselben Command-/Snapshot-Vertrag.
+**Als erster SIM-10-Schnitt gilt der Weg Beute → Bau → sichtbarer Raumzustand.** Desktop-Expand prüft den Materialbestand des Hosts und meldet den Bau nach Bestätigung. Der fokussierte Test belegt eine Unterdeckung ohne Zustandsänderung, die genaue Abbuchung beim erfolgreichen Bau und eine unveränderte Bilanz nach demselben erneuten Befehl. Die spielerische Abnahme bleibt ein Durchlauf über echte Loot-Aktionen und sichtbare Steuerelemente. Danach folgen Arbeit und Lehre sowie Handel, Ankunft und Verteidigung auf demselben Command-/Snapshot-Vertrag.
+
+Erster Nachweis im Arbeitsbranch: **69 fokussierte Node-Tests bestanden**, ebenso der Headless-Gameflow-Smoke. Eine separate Godot-4.7.1-Probe mit echtem Sidecar bestätigte die gebaute Storage-Bucht im Bunker, die weiterhin geschlossene Clinic und den Schutz vor einem lokalen Bauversuch nach Verlust des synchronisierten Hosts. Die HUD-Abstände wurden bei 1600 × 720, 1100 × 600 und 1080 × 490 im laufenden Godot geprüft. Sechs Quaternius-Requisiten laden ihre Texturen im glTF-Importtest. Die visuelle Wirkung dieser Änderungen im installierten Redmi-Build bleibt zu prüfen.
 
 | Unabhängiger Auftrag | Zuständigkeit und Modell | Abhängigkeit |
 |---|---|---|
