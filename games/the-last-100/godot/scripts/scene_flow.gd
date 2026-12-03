@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func _enter_screen_audio() -> void:
-	## Slice A beds: menu hum / bunker factory. Boot force-unmutes (diagnose #8).
+	## Slice A beds: menu hum / bunker factory. Mute preference is persisted.
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio == null:
 		return
@@ -65,7 +65,7 @@ func _ensure_mute_toggle() -> void:
 	button.custom_minimum_size = Vector2(100, 52)
 	button.focus_mode = Control.FOCUS_NONE
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	button.tooltip_text = "Toggle Slice A audio mute. Boot always starts unmuted."
+	button.tooltip_text = "Toggle Slice A audio mute (saved across launches)."
 	button.pressed.connect(_on_mute_pressed)
 	nav.add_child(button)
 	PresentationJuice.attach_press_scale(button)

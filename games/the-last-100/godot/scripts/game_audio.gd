@@ -2,8 +2,8 @@ extends Node
 ## THE LAST 100 Slice A cue map → CrafteraAudio (engine facade).
 ## Owns event→asset paths under assets/audio/ (CC0). Playback goes through
 ## Autoload CrafteraAudio when present; local AudioStreamPlayers are fallback only.
-## Mute: boot force-unmutes Master+children (diagnose #8); menu Mute toggles
-## mid-session via user://last100_audio_mute.json (next launch starts unmuted).
+## Mute: persists via user://last100_audio_mute.json. Menu Mute is respected
+## across launches — never wipe or force-unmute over the player's choice.
 
 
 const MUTE_PATH := "user://last100_audio_mute.json"
@@ -61,16 +61,14 @@ const CUE_PATHS := {
 	],
 }
 
-## Diagnose #8/#9: Redmi AudioTrack [mute] was mostly STREAM_MUSIC=0 + quiet beds.
-## Phone-audible levels (under 0 dB peak); Master force-unmuted on boot; boot chirp.
-const SFX_VOLUME_DB := -2.0
-const AMBIENCE_VOLUME_DB := -8.0
-const FIRE_VOLUME_DB := -8.0
-const MENU_AMBIENCE_VOLUME_DB := -10.0
-const UI_CLICK_VOLUME_DB := -2.0
-const REWARD_VOLUME_DB := -1.0
-const BUILD_VOLUME_DB := -1.0
-const BOOT_CHIRP_VOLUME_DB := -1.0
+## Quiet defaults — beds stay under clicks; never blast over system volume.
+const SFX_VOLUME_DB := -10.0
+const AMBIENCE_VOLUME_DB := -22.0
+const FIRE_VOLUME_DB := -18.0
+const MENU_AMBIENCE_VOLUME_DB := -28.0
+const UI_CLICK_VOLUME_DB := -8.0
+const REWARD_VOLUME_DB := -8.0
+const BUILD_VOLUME_DB := -8.0
 const FALLBACK_POOL := 4
 
 var muted: bool = false
@@ -78,7 +76,6 @@ var _stream_cache: Dictionary = {}
 var _current_music_cue: String = ""
 var _saved_bed_cue: String = ""
 var _fire_active: bool = false
-var _boot_chirp_done: bool = false
 ## Fallback players only when CrafteraAudio is not autoloaded.
 var _fallback_sfx: Array[AudioStreamPlayer] = []
 var _fallback_sfx_i: int = 0
@@ -88,43 +85,9 @@ var _fallback_fire: AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	## Boot always starts audible — ignore stuck user:// mute from prior smokes.
-	muted = false
-	_save_mute()
-	_force_unmute_buses()
-	call_deferred("_boot_unmute_pass")
-	## Second pass after scene beds attach (Android AudioTrack often silent for ~1s).
-	var tree := get_tree()
-	if tree:
-		tree.create_timer(0.6).timeout.connect(_boot_unmute_pass)
-		tree.create_timer(1.5).timeout.connect(_boot_unmute_pass)
-
-
-func _notification(what: int) -> void:
-	## Android can leave AudioTrack muted after focus loss; clear on resume.
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and not muted:
-		_boot_unmute_pass()
-
-
-func _boot_unmute_pass() -> void:
-	if muted:
-		return
-	_force_unmute_buses()
-	## Raise Master to unity if a prior session left it ducked.
-	var master_idx: int = AudioServer.get_bus_index("Master")
-	if master_idx >= 0 and AudioServer.get_bus_volume_db(master_idx) < -6.0:
-		AudioServer.set_bus_volume_db(master_idx, 0.0)
-	var master_muted: bool = master_idx >= 0 and AudioServer.is_bus_mute(master_idx)
-	## Audible probe so MIUI AudioTrack leaves [mute] even before menu bed attaches.
-	if not _boot_chirp_done:
-		_boot_chirp_done = true
-		var msg := (
-			"Last100Audio: boot unmuted master_mute=%s beds=%.1f/%.1f click=%.1f"
-			% [str(master_muted), MENU_AMBIENCE_VOLUME_DB, AMBIENCE_VOLUME_DB, UI_CLICK_VOLUME_DB]
-		)
-		print(msg)
-		push_warning(msg)
-		play("ui.confirm", BOOT_CHIRP_VOLUME_DB)
+	_load_mute()
+	_apply_mute()
+	print("Last100Audio: boot mute=%s beds=%.1f/%.1f" % [str(muted), MENU_AMBIENCE_VOLUME_DB, AMBIENCE_VOLUME_DB])
 
 
 func play(cue: String, volume_db: float = SFX_VOLUME_DB) -> void:
@@ -240,15 +203,15 @@ func is_muted() -> bool:
 
 
 func enter_main_menu() -> void:
-	if not muted:
-		_force_unmute_buses()
 	_stop_fire()
+	if muted:
+		return
 	play_music("menu.ambience", MENU_AMBIENCE_VOLUME_DB)
 
 
 func enter_bunker() -> void:
-	if not muted:
-		_force_unmute_buses()
+	if muted:
+		return
 	play_music("bunker.ambience", AMBIENCE_VOLUME_DB)
 
 
@@ -383,6 +346,19 @@ func _ensure_fallback_fire() -> AudioStreamPlayer:
 		_fallback_fire.name = "FallbackFire"
 		add_child(_fallback_fire)
 	return _fallback_fire
+
+
+func _load_mute() -> void:
+	muted = false
+	if not FileAccess.file_exists(MUTE_PATH):
+		return
+	var file := FileAccess.open(MUTE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary and parsed.has("muted"):
+		muted = bool(parsed["muted"])
 
 
 func _save_mute() -> void:
