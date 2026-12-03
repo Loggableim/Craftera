@@ -185,7 +185,7 @@ static func reward_summary(result: Dictionary = {}) -> String:
 	if presentation_scrap_bonus > 0:
 		parts.append("Scrap (spare-parts) +%s is in the presentation bag for Expand." % str(presentation_scrap_bonus))
 	if presentation_fuel_bonus > 0:
-		parts.append("Fuel +%s is text/bag only; no fuel chip." % str(presentation_fuel_bonus))
+		parts.append("Fuel +%s stocks the presentation bag and bumps the Power chip." % str(presentation_fuel_bonus))
 	if presentation_infra_notes.size() > 0:
 		parts.append("Materials/repair notes: %s (text-only)." % ", ".join(presentation_infra_notes))
 	parts.append("Close returns to the bunker cutaway.")

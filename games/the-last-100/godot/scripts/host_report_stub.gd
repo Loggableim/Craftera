@@ -134,8 +134,9 @@ func _with_presentation_bonus(hud: Dictionary) -> Dictionary:
 		if boosted is Dictionary:
 			next = boosted as Dictionary
 	# Continuous run summary on the alert strip (Day N · mats · attract).
+	# Sidecar owns live kernel chips; Android / sidecar-down rewrite presentation survival chips.
 	Last100RunState.ensure_loaded()
-	next = Last100RunState.merge_into_hud(next)
+	next = Last100RunState.merge_into_hud(next, {"prefer_host_chips": _using_sidecar})
 	return next
 
 
@@ -163,8 +164,13 @@ func _apply_hud_dictionary(hud: Dictionary) -> void:
 	var boosted: Dictionary = _with_presentation_bonus(hud)
 	root.apply_snapshot(boosted)
 	_write_hud_probe(boosted)
+	var hud_node := root.get_node_or_null("HUD")
+	## Floating ± deltas after Advance / finish / expand / incident (presentation path).
+	## Sidecar owns live kernel chips — discard local survival deltas so they don't fight the host HUD.
+	var chip_deltas: Dictionary = Last100RunState.consume_last_chip_deltas()
+	if not _using_sidecar and not chip_deltas.is_empty() and hud_node:
+		Last100PresentationJuice.spawn_chip_delta_floats(hud_node, chip_deltas)
 	if Last100PresentationGoals.consume_pending_pulse():
-		var hud_node := root.get_node_or_null("HUD")
 		if hud_node:
 			Last100PresentationJuice.pulse_alert_strip(hud_node)
 
@@ -183,12 +189,15 @@ func _write_hud_probe(hud: Dictionary) -> void:
 	# Pulled via adb from app files for device verification.
 	var chips_raw: Variant = hud.get("chips", {})
 	var chips: Dictionary = chips_raw if chips_raw is Dictionary else {}
+	var deltas_raw: Variant = hud.get("chipDeltas", {})
 	var probe: Dictionary = {
 		"food": chips.get("hud.chip.food", null),
 		"water": chips.get("hud.chip.water", null),
 		"power": chips.get("hud.chip.power", null),
 		"air": chips.get("hud.chip.air", null),
 		"gold": chips.get("hud.chip.gold", null),
+		"chipDeltas": deltas_raw if deltas_raw is Dictionary else {},
+		"day": Last100RunState.day,
 		"source": "host_report_stub",
 	}
 	var path: String = "user://hud_probe.json"
@@ -458,13 +467,15 @@ func _on_pause_pressed() -> void:
 func _on_advance_pressed() -> void:
 	## Presentation roomDevices always age locally (appliedToKernel false), even when
 	## desktop sidecar owns the kernel clock — otherwise fire never surfaces after Advance.
-	var ignited: Array = Last100RunState.advance_day(1)
+	## Chip consume is presentation-only; sidecar Advance drains kernel stocks instead.
 	if _using_sidecar and _sidecar != null and _sidecar.connected:
+		var ignited_sidecar: Array = Last100RunState.advance_day(1, {"consume_chips": false})
 		if _sidecar.paused:
 			_sidecar.set_paused(false)
 		_sidecar.advance_tick(1)
-		_refresh_fire_presentation(not ignited.is_empty())
+		_refresh_fire_presentation(not ignited_sidecar.is_empty())
 		return
+	var ignited: Array = Last100RunState.advance_day(1)
 	if _presentation_paused:
 		_presentation_paused = false
 	_presentation_tick += 1
