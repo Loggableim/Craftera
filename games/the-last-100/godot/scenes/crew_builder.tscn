@@ -2,7 +2,7 @@
 
 ; Crew builder screen. Instances the presentation shell + Bewohner look panel.
 ; Add generalist / Add expert are presentation-only counters (honest labels).
-; Bewohner look is procedural ColorRect only (CC0 / project-original).
+; Bewohner look uses Kenney CC0 portraits (assets/characters/kenney).
 ; Phone landscape: BodyScroll + pinned Nav so Next — Bunker stays tappable.
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
@@ -84,7 +84,7 @@ theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 horizontal_alignment = 1
-text = "Add generalist and Add expert are presentation-only counters. Hire against a 100 creation-point budget (not gold): generalist 8, expert 25, min 4. Bewohner look is a local ColorRect editor (not third-party art). Seal roster saves locally; desktop Accept still needs the sidecar. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
+text = "Add generalist and Add expert are presentation-only counters. Hire against a 100 creation-point budget (not gold): generalist 8, expert 25, min 4. Bewohner look uses Kenney CC0 portraits (tone tint). Seal roster saves locally and arms one bunker job beat; desktop Accept still needs the sidecar. This screen does not call founding-crew rules unless the sidecar is up. Android cannot run the sidecar."
 
 [node name="BridgeLabel" type="Label" parent="Screen/Center/Panel/Outer/BodyScroll/Column"]
 custom_minimum_size = Vector2(500, 36)

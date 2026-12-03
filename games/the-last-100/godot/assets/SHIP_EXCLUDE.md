@@ -34,6 +34,7 @@ assets/cinematics/*,assets/bunker/rooms/room_*_panel.jpg,assets/bunker/rooms/tex
 | `ui/brand/` | Project original / CC0 | `_gen_logo.py` |
 | `ui/icons/*.svg`, `ui/frames/` | Project original / CC0 | Flat HUD kit |
 | `ui/loot-icons/`, `ui/hud-icons/` | CC0 | Idylwild + Kenney game icons |
+| `characters/kenney/` | CC0 | Kenney toon + platformer poses for founding crew / bunker stand-ins |
 | `loot/items/` | Project original / CC0 | Procedural PIL via `_gen_item_sprites.py` (not third-party / not generative-AI image packs) |
 
 ## EXCLUDE — confirmed AI / unused (do not ship)
@@ -72,7 +73,7 @@ Kept for adopt-dev / review; **not** referenced by Slice A scenes or materials. 
 | `tools/framegauge-NOTE.md` | MIT | adopt-dev-only; not vendored |
 | `tools/crabbyconsole-NOTE.md` | MIT/Apache-2.0 | skipped; not vendored |
 | `tools/phantomconsole-NOTE.md` | (eval skip) | skipped; not vendored |
-| `tools/character-creator-NOTE.md` | Grumoth MIT code / unclear art; LordVasilescu proprietary | **skip** both; in-house Bewohner ColorRect builder only — never vendor either tree |
+| `tools/character-creator-NOTE.md` | Grumoth MIT code / unclear art; LordVasilescu proprietary | **skip** both; Slice A uses Kenney CC0 Bewohner portraits — never vendor either proprietary tree |
 
 ## Policy reminder
 

@@ -220,39 +220,13 @@ func _paint_roster_list() -> void:
 		if person_id == _selected_id:
 			row_btn.modulate = Color(1.0, 0.92, 0.7, 1.0)
 		row_btn.pressed.connect(_on_select_person.bind(person_id))
-		## Mini portrait strip as ColorRect children via HBox.
+		## Mini Kenney CC0 portrait (Last100BewohnerPortrait) via HBox.
 		var wrap := HBoxContainer.new()
 		wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wrap.add_theme_constant_override("separation", 6)
-		var portrait := _make_portrait(person)
-		wrap.add_child(portrait)
+		wrap.add_child(Last100BewohnerPortrait.make_ui_portrait(person, Vector2(40, 48)))
 		wrap.add_child(row_btn)
 		_roster_list.add_child(wrap)
-
-
-func _make_portrait(person: Dictionary) -> Control:
-	var box := Control.new()
-	box.custom_minimum_size = Vector2(36, 40)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var skin := ColorRect.new()
-	skin.position = Vector2(6, 12)
-	skin.size = Vector2(24, 26)
-	skin.color = Last100RunState.skin_tone_color(int(person.get("skinTone", 2)))
-	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hair := ColorRect.new()
-	hair.position = Vector2(7, 4)
-	hair.size = Vector2(22, 12)
-	hair.color = Last100RunState.hair_tone_color(int(person.get("hairTone", 1)))
-	hair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var eye := ColorRect.new()
-	eye.position = Vector2(14, 18)
-	eye.size = Vector2(8, 6)
-	eye.color = Last100RunState.eye_tone_color(int(person.get("eyeTone", 3)))
-	eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(skin)
-	box.add_child(hair)
-	box.add_child(eye)
-	return box
 
 
 func _emit_selection() -> void:
@@ -278,9 +252,9 @@ func _on_select_person(person_id: String) -> void:
 
 
 func _next_name() -> String:
-	var name := NAME_POOL[_name_index % NAME_POOL.size()]
+	var display_name: String = str(NAME_POOL[_name_index % NAME_POOL.size()])
 	_name_index += 1
-	return name
+	return display_name
 
 
 func _add_presentation_member(archetype: String, cost: int) -> void:
@@ -345,9 +319,11 @@ func _on_seal_roster() -> void:
 			]
 		return
 	_persist_roster(true)
+	## Arm one dormitory job beat for the next bunker cutaway entry.
+	Last100BunkerInhabitants.arm_job_beat()
 	_paint_crew()
 	if _label:
-		_label.text = "Sealed local roster size %s · spent %s / %s. Next → bunker. Sidecar Accept still optional on desktop." % [
+		_label.text = "Sealed local roster size %s · spent %s / %s. Next → bunker (crew will take a job beat). Sidecar Accept still optional on desktop." % [
 			str(_roster.size()),
 			str(_spent()),
 			str(Last100RunState.FOUNDING_BUDGET),

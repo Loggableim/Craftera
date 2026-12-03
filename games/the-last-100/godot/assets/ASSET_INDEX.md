@@ -109,6 +109,7 @@ Small subsets only — not full kits. Wired by `scripts/bunker_props.gd` (deferr
 | `effects/` | Kenney smoke / spark / flash / fire PNGs | `presentation_juice` loot burst + bunker AmbientSpark / AmbientVentHaze / RoomFireFx |
 | `props/3d/arishdev/fire-extinguisher.glb` (+ CSG stand-in fallback) | Real CC0 mesh when imported; red cylinder stand-in if missing | Device bays; Incident extinguish loop |
 | `effects/cs5475/` | Curated cs5475 hit-spark + gold explosion sheets (CC0) | Juice burst fallbacks + AmbientSpark texture fallback |
+| `characters/kenney/` | Kenney toon + platformer idle/walk/hold/work poses (CC0) | Crew builder portraits, Bewohner preview, bunker strip + Sprite3D stand-ins (`bewohner_portrait.gd`) |
 
 `bunker_props.gd` dresses generator / storage / workshop / canteen / clinic / security **plus** dormitory / ventilation / water-treatment / hydroponics (CSG albedo retints + mesh placements + stand-ins). Kenney bunker-fit extras (2026-12-02): door variants, glass pipe runs, hopper-high, cog-e, floor pads, then metal pipe shapes (`pipe-large` / bend / bump / cross / curve / side) plus spare floor buttons and leftover glass fittings into generator / workshop / ventilation / water-treatment. Modern-interior lamps / tables / clock / TV / books / vases dress dorm + canteen + hydroponics; wall/door/window/ceiling GLBs stay on disk unused. Remaining unused Kenney (`floor-large`, `machine-window-bar`, `machine-connection-hole`) stay on disk. `.import` sidecars already present for those glbs. Vent haze uses `smokeGrey0`. Phone action HUD layout unchanged (2-col tap targets).
 
@@ -128,7 +129,7 @@ Canonical exclude-from-ship mechanism: **`SHIP_EXCLUDE.md`** (do not delete larg
 
 | Area | Verdict |
 | --- | --- |
-| Curated `props/3d/*`, industrial tiles / textures, Kenney+GAS effects, HUD SVGs/frames, brand logo, procedural `loot/items`, loot/HUD CC0 icons | **Ship-safe** (CC0 / project-original) |
+| Curated `props/3d/*`, `characters/kenney/`, industrial tiles / textures, Kenney+GAS effects, HUD SVGs/frames, brand logo, procedural `loot/items`, loot/HUD CC0 icons | **Ship-safe** (CC0 / project-original) |
 | `cinematics/*` (incl. attack Theora, mood stills, intro plates) | **Exclude** — on disk for review; **unhooked** from Slice A scenes (solid ColorRect / no-video) |
 | `bunker/rooms/room_*_panel.jpg` + `tex_*.jpg` | **Exclude** — panels never scene-wired; albedos **replaced** by CC0 textures / solid materials |
 | `runtime/.../sprites/restricted/atomic-realm-*` | **Never copy into this tree** |

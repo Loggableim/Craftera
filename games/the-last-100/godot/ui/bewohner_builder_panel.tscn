@@ -1,7 +1,7 @@
 [gd_scene load_steps=2 format=3]
 
-; Presentation Bewohner look panel. Procedural ColorRect only — no third-party meshes.
-; Buttons start disabled; bewohner_builder.gd enables them at runtime.
+; Presentation Bewohner look panel. Kenney CC0 PreviewSprite (runtime via bewohner_builder).
+; Legacy ColorRect swatches kept hidden for fallback. Buttons start disabled.
 ; Not wired to founding-crew rules. Not a playable kernel builder.
 
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
@@ -32,7 +32,18 @@ custom_minimum_size = Vector2(72, 96)
 layout_mode = 2
 mouse_filter = 2
 
+[node name="PreviewSprite" type="TextureRect" parent="Body/Row/Preview"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 0.0
+offset_right = 68.0
+offset_bottom = 96.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="PreviewSkin" type="ColorRect" parent="Body/Row/Preview"]
+visible = false
 layout_mode = 0
 offset_left = 12.0
 offset_top = 28.0
@@ -42,6 +53,7 @@ mouse_filter = 2
 color = Color(0.78, 0.62, 0.48, 1)
 
 [node name="PreviewHair" type="ColorRect" parent="Body/Row/Preview"]
+visible = false
 layout_mode = 0
 offset_left = 14.0
 offset_top = 8.0
@@ -51,6 +63,7 @@ mouse_filter = 2
 color = Color(0.22, 0.14, 0.08, 1)
 
 [node name="PreviewEyeL" type="ColorRect" parent="Body/Row/Preview"]
+visible = false
 layout_mode = 0
 offset_left = 22.0
 offset_top = 42.0
@@ -60,6 +73,7 @@ mouse_filter = 2
 color = Color(0.18, 0.36, 0.55, 1)
 
 [node name="PreviewEyeR" type="ColorRect" parent="Body/Row/Preview"]
+visible = false
 layout_mode = 0
 offset_left = 42.0
 offset_top = 42.0
