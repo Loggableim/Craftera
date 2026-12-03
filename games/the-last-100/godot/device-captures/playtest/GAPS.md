@@ -56,9 +56,9 @@ APK reused (no rebuild): `games/the-last-100/godot/build/android/the-last-100-de
 3. PackageInstaller → **INSTALLIEREN** → app present: `pm path com.craftera.thelast100`
 4. Landscape lock: `settings put system user_rotation 1` (logical **2400×1080**)
 
-### Smoke (no KEYCODE_BACK) — final stamp ~22:10–22:30 CET
+### Smoke (no KEYCODE_BACK) — stamp 2026-12-02 ~22:10 + confirm 2026-12-03 ~07:25 CET
 
-Fresh install 22:07 (`0.1.0-slice-a`). Captures `playtest/redmi_final_*.png` (+ earlier `redmi_smoke_*` / `redmi_r3_*` probes).
+Fresh install 22:07 (`0.1.0-slice-a`). Morning re-check: device online, app focused, Inventory/Expand reconfirmed. Captures `playtest/redmi_final_*.png` (+ `redmi_pass_*` / probe leftovers).
 
 | Step | Result | Notes |
 | --- | --- | --- |
@@ -66,12 +66,12 @@ Fresh install 22:07 (`0.1.0-slice-a`). Captures `playtest/redmi_final_*.png` (+ 
 | Menu | **PASS** | `redmi_final_01_menu.png` — brand seal + Next — Crew builder |
 | Crew + Nav pin | **PASS** | `redmi_final_02_crew.png` — **Next — Bunker cutaway** visible; ColorRect stand-ins; soft fade (black frame) into/out of crew |
 | Bunker | **PASS** | `redmi_final_03_bunker.png` — HUD; **Crew — 8 sealed** stand-ins; Inventory + Expand on 2-col rail |
-| Inventory open/close | **PASS** | `redmi_final_05_inventory.png` (6 conditioned items) → Close `redmi_final_05b_inv_closed.png`. Tap **`413,450`** / Close **`1200,1005`** |
-| Expand open/close | **PASS** | `redmi_final_06_expand.png` → Continue `redmi_final_07_expand_closed.png`. Tap **`413,520`** / Continue **`1200,890`** |
+| Inventory open/close | **PASS** | `redmi_final_05_inventory.png` (6 conditioned items) → Close `redmi_final_05b_inv_closed.png`. Tap **`420,430`** / Close **`1200,985`** |
+| Expand open/close | **PASS** | `redmi_final_06_expand.png` → Continue `redmi_final_07_expand_closed.png`. Tap **`420,510`** / Continue **`1200,888`** |
 | Soft fade | **PASS** | Observable black interstitial screencaps during scene changes |
-| Audio | **PARTIAL** | No clear `Last100Audio` logcat proof this pass |
+| Audio | **PARTIAL** | `AudioTrack` session present but `[mute]` in logcat; no named `Last100Audio` lines |
 
-**Tap trap:** Nothing Inventory `413,374` → **Incident** on Redmi. Use Inventory `413,450`, Expand `413,520`. Crew Next mid-face `1476,945` (not bottom border).
+**Tap trap:** Nothing Inventory `413,374` → **Incident** on Redmi. Use Inventory `420,430`, Expand `420,510`. Crew Next mid-face `1476,992`.
 
 ### Still gaps (unchanged)
 

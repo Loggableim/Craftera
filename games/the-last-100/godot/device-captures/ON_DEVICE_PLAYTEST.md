@@ -23,10 +23,11 @@ Retest smoke target: menu → crew (Next visible) → bunker → Inventory → C
 | Expand/Inventory/props APK (~77 MB) via `android-deploy.ps1` @ ~21:18 | Nothing `00166157Q000249` | **Install PASS**; launch OK. Menu→crew OK. **Crew Next clipped** (Bewohner panel) — bunker Inventory/Expand taps not reached this pass |
 | Crew Nav pin + prior fixes APK (~68 MB) | Nothing offline; Redmi `1b456e9b` | **APK built**; first `pm install` `INSTALL_FAILED_USER_RESTRICTED`; Files-tap install **PASS** @ 22:07 (`0.1.0-slice-a`) |
 | Same APK (~67.9 MB) Redmi re-smoke @ ~22:10–22:30 CET | Redmi `1b456e9b` `2201117TY` | **Slice A smoke PASS** — menu → crew (Nav pin) → bunker → Inventory open/close → Expand open/close. Captures `playtest/redmi_final_*.png`. Never KEYCODE_BACK |
+| Morning confirm 2026-12-03 ~07:25–07:30 CET | Redmi `1b456e9b` | **PASS** reconfirmed Inventory/Expand open/close after overnight gap; taps below |
 
-### Redmi smoke (2026-12-02 ~22:10 CET) — PASS
+### Redmi smoke (2026-12-02 ~22:10 + 2026-12-03 ~07:25 CET) — PASS
 
-Device landscape **2400×1080** (`ROTATION_90`, app bounds inset left ~93). Package `com.craftera.thelast100` `versionName=0.1.0-slice-a` install time 22:07.
+Device landscape **2400×1080** (`ROTATION_90`, app bounds inset left ~93). Package `com.craftera.thelast100` `versionName=0.1.0-slice-a` install time 22:07. adb: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`.
 
 | # | Step | Result | Capture / notes |
 | --- | --- | --- | --- |
@@ -37,18 +38,18 @@ Device landscape **2400×1080** (`ROTATION_90`, app bounds inset left ~93). Pack
 | 3 | Bunker | **PASS** | `redmi_final_03_bunker.png` — HUD + 2-col rail; **Crew — 8 sealed** stand-in strip |
 | 4 | Inventory open/close | **PASS** | `redmi_final_05_inventory.png` → `redmi_final_05b_inv_closed.png` — Loot inventory 6 items; Close — Bunker |
 | 5 | Expand open/close | **PASS** | `redmi_final_06_expand.png` → `redmi_final_07_expand_closed.png` — Expand bay + Continue — Bunker |
-| Audio | **PARTIAL** | Not confirmed by ear this pass; `AudioTrack` MEDIA players exist for package; no `Last100Audio` logcat lines in short dump |
+| Audio | **PARTIAL** | `AudioTrack` active for package but log shows `[mute]`; no `Last100Audio` name lines. Expand Continue wired `_on_continue_pressed` in logcat |
 
 **Redmi recalibrated taps** (Nothing coords need Y shift on this panel):
 
 | Control | Redmi tap | Notes |
 | --- | --- | --- |
 | Menu Next | `1650,960` | |
-| Crew Next | `1476,945` | Mid-face; bottom border taps miss |
-| Inventory | `413,450` | Nothing `413,374` opens **Incident** here |
-| Inventory Close | `1200,1005` | |
-| Expand | `413,520` | |
-| Expand Continue | `1200,890` | Text mid-face |
+| Crew Next | `1476,992` | Mid-face of Nav pin |
+| Inventory | `420,430` | Nothing `413,374` opens **Incident** here |
+| Inventory Close | `1200,985` | Upper face of Close bar |
+| Expand | `420,510` | One row below Inventory |
+| Expand Continue | `1200,888` | Continue label mid-face |
 
 Never KEYCODE_BACK.
 
