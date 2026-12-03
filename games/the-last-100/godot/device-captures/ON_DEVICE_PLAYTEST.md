@@ -21,7 +21,34 @@ Retest smoke target: menu → crew (Next visible) → bunker → Inventory → C
 | Build | Device | Result |
 | --- | --- | --- |
 | Expand/Inventory/props APK (~77 MB) via `android-deploy.ps1` @ ~21:18 | Nothing `00166157Q000249` | **Install PASS**; launch OK. Menu→crew OK. **Crew Next clipped** (Bewohner panel) — bunker Inventory/Expand taps not reached this pass |
-| Crew Nav pin + prior fixes APK (~68 MB) | Nothing offline; Redmi `1b456e9b` | **APK built**; install on Redmi `INSTALL_FAILED_USER_RESTRICTED`. Re-smoke pending when Nothing returns |
+| Crew Nav pin + prior fixes APK (~68 MB) | Nothing offline; Redmi `1b456e9b` | **APK built**; first `pm install` `INSTALL_FAILED_USER_RESTRICTED`; Files-tap install **PASS** @ 22:07 (`0.1.0-slice-a`) |
+| Same APK (~67.9 MB) Redmi re-smoke @ ~22:10–22:30 CET | Redmi `1b456e9b` `2201117TY` | **Slice A smoke PASS** — menu → crew (Nav pin) → bunker → Inventory open/close → Expand open/close. Captures `playtest/redmi_final_*.png`. Never KEYCODE_BACK |
+
+### Redmi smoke (2026-12-02 ~22:10 CET) — PASS
+
+Device landscape **2400×1080** (`ROTATION_90`, app bounds inset left ~93). Package `com.craftera.thelast100` `versionName=0.1.0-slice-a` install time 22:07.
+
+| # | Step | Result | Capture / notes |
+| --- | --- | --- | --- |
+| 0 | Launch (monkey) | **PASS** | No KEYCODE_BACK |
+| 1 | Main menu | **PASS** | `redmi_final_01_menu.png` — brand seal + Next — Crew builder |
+| 2 | Founding crew | **PASS** | `redmi_final_02_crew.png` — Nav pin **Next — Bunker cutaway** visible; ColorRect crew stand-ins (Ash/Rook…) |
+| 2b | Soft fade | **PASS** | Black intermediate frames (~12 KB) on menu→crew and crew→bunker |
+| 3 | Bunker | **PASS** | `redmi_final_03_bunker.png` — HUD + 2-col rail; **Crew — 8 sealed** stand-in strip |
+| 4 | Inventory open/close | **PASS** | `redmi_final_05_inventory.png` → `redmi_final_05b_inv_closed.png` — Loot inventory 6 items; Close — Bunker |
+| 5 | Expand open/close | **PASS** | `redmi_final_06_expand.png` → `redmi_final_07_expand_closed.png` — Expand bay + Continue — Bunker |
+| Audio | **PARTIAL** | Not confirmed by ear this pass; `AudioTrack` MEDIA players exist for package; no `Last100Audio` logcat lines in short dump |
+
+**Redmi recalibrated taps** (Nothing coords need Y shift on this panel):
+
+| Control | Redmi tap | Notes |
+| --- | --- | --- |
+| Menu Next | `1650,960` | |
+| Crew Next | `1476,945` | Mid-face; bottom border taps miss |
+| Inventory | `413,450` | Nothing `413,374` opens **Incident** here |
+| Inventory Close | `1200,1005` | |
+| Expand | `413,520` | |
+| Expand Continue | `1200,890` | Text mid-face |
 
 Never KEYCODE_BACK.
 

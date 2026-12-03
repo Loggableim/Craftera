@@ -56,18 +56,23 @@ APK reused (no rebuild): `games/the-last-100/godot/build/android/the-last-100-de
 3. PackageInstaller → **INSTALLIEREN** → app present: `pm path com.craftera.thelast100`
 4. Landscape lock: `settings put system user_rotation 1` (logical **2400×1080**)
 
-### Smoke (no KEYCODE_BACK)
+### Smoke (no KEYCODE_BACK) — final stamp ~22:10–22:30 CET
 
-Captures under `playtest/redmi_smoke_*` / `redmi_r3_*`.
+Fresh install 22:07 (`0.1.0-slice-a`). Captures `playtest/redmi_final_*.png` (+ earlier `redmi_smoke_*` / `redmi_r3_*` probes).
 
 | Step | Result | Notes |
 | --- | --- | --- |
-| Menu | **PASS** | Brand crest + **Next — Crew builder** (`redmi_smoke_01_menu.png`) |
-| Crew | **PASS** | Founding crew; **Next — Bunker cutaway** on-screen. Nav tap ~`1476,990` |
-| Bunker | **PASS** | HUD **Food 16 / Water 16 / Air 1 / Power 72 / Gold 60**; 2-col rail shows Inventory + Expand (`redmi_r3_00` / `redmi_smoke_04_*`) |
-| Expand | **PASS** | **Expand bay** panel + Bag line + Build rows (`redmi_r3_03_inv` / `redmi_r3_04_exp` / `redmi_r3_14_expand`) — Expand rail ~`500,500` |
-| Inventory | **PARTIAL** | Button visible on bunker rail; dedicated Loot inventory panel not cleanly captured this pass (Nothing `413,374` hits **Incident** / event on Redmi; Expand Bag line still proves bag data). Recalibrate Inventory Y above Expand |
+| Monkey launch | **PASS** | `am force-stop` then `monkey -p com.craftera.thelast100 … 1` |
+| Menu | **PASS** | `redmi_final_01_menu.png` — brand seal + Next — Crew builder |
+| Crew + Nav pin | **PASS** | `redmi_final_02_crew.png` — **Next — Bunker cutaway** visible; ColorRect stand-ins; soft fade (black frame) into/out of crew |
+| Bunker | **PASS** | `redmi_final_03_bunker.png` — HUD; **Crew — 8 sealed** stand-ins; Inventory + Expand on 2-col rail |
+| Inventory open/close | **PASS** | `redmi_final_05_inventory.png` (6 conditioned items) → Close `redmi_final_05b_inv_closed.png`. Tap **`413,450`** / Close **`1200,1005`** |
+| Expand open/close | **PASS** | `redmi_final_06_expand.png` → Continue `redmi_final_07_expand_closed.png`. Tap **`413,520`** / Continue **`1200,890`** |
+| Soft fade | **PASS** | Observable black interstitial screencaps during scene changes |
+| Audio | **PARTIAL** | No clear `Last100Audio` logcat proof this pass |
+
+**Tap trap:** Nothing Inventory `413,374` → **Incident** on Redmi. Use Inventory `413,450`, Expand `413,520`. Crew Next mid-face `1476,945` (not bottom border).
 
 ### Still gaps (unchanged)
 
-No live kernel/sidecar on phone; MIUI USB install remains restricted (Files tap remains the deploy path on this Redmi).
+No live kernel/sidecar on phone; MIUI USB/`pm` install remains restricted (Files-tap deploy path on this Redmi).
