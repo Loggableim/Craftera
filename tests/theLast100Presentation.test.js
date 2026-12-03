@@ -267,27 +267,15 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|place_cable|route_edge/);
 });
 
-test('bunker materials use CC0 textures or solid albedo (unclear room tex_* unhooked)', () => {
-  const cc0Mats = {
-    'materials/concrete_dark.tres': 'tex_industrial_tiles.png',
-    'materials/steel.tres': 'kenney_factory_variation-a.png',
-    'materials/rock_dark.tres': 'tex_factory_tileset.png',
-  };
-  for (const [rel, tex] of Object.entries(cc0Mats)) {
-    assert.ok(fs.existsSync(path.join(PRESENTATION, rel)), rel);
-    assert.ok(
-      fs.existsSync(path.join(PRESENTATION, 'assets/bunker/textures', tex)),
-      `assets/bunker/textures/${tex}`,
-    );
-    const body = read(rel);
-    assert.match(body, /albedo_texture/);
-    assert.match(body, new RegExp(tex.replace('.', '\\.')));
-    assert.doesNotMatch(body, /tex_concrete_dark|tex_steel\.jpg|tex_rock_dark|tex_hydroponics/);
-  }
-  for (const rel of ['materials/plant_grow.tres', 'materials/crate_timber.tres', 'materials/hydroponics_green.tres']) {
-    const body = read(rel);
-    assert.match(body, /albedo_color/);
-    assert.doesNotMatch(body, /albedo_texture|tex_hydroponics|tex_concrete/);
+test('procedural bunker surfaces use solid albedo without sprite atlas sampling', () => {
+  const surfaces = [
+    'concrete_dark', 'steel', 'rock_dark', 'industrial_tiles', 'factory_steel_loot',
+    'kaykit_crate', 'plant_grow', 'crate_timber', 'hydroponics_green',
+  ];
+  for (const name of surfaces) {
+    const body = read(`materials/${name}.tres`);
+    assert.match(body, /albedo_color/, name);
+    assert.doesNotMatch(body, /albedo_texture|tex_hydroponics|tex_concrete/, name);
   }
   assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/concrete_placeholder.tres')));
   assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/steel_placeholder.tres')));
