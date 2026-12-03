@@ -29,3 +29,5 @@ Source: [Godot Character Creator Overview / Character Model Pipeline](https://ww
 | Keep tooling notes under `tools/` (MIT = NOTE-only per presentation hygiene) | Godot 3.2 import path as-is for this Godot **4.x** presentation project |
 
 **Practical TL100 takeaway:** Prefer CC0/original low-poly modular kits or 2D portraits for crew select + bunker crowd; borrow *process* ideas (parts, UVs, morphs, shared skins), not Grumoth meshes or the unported 3.2 creator.
+
+**Adoption verdict (paired eval):** see repo-root `tools/character-creator-NOTE.md` — **skip** Grumoth + LordVasilescu; Slice A uses in-house Bewohner ColorRect look on crew builder.

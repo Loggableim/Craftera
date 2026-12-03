@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bq8last100brandlogo"
-path="res://.godot/imported/logo_the_last_100.png-brandlogo01.ctex"
+uid="uid://dxqgxnfuh0tss"
+path="res://.godot/imported/logo_the_last_100.png-311bb170efb7c5a733912cdeca013464.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/ui/brand/logo_the_last_100.png"
-dest_files=["res://.godot/imported/logo_the_last_100.png-brandlogo01.ctex"]
+dest_files=["res://.godot/imported/logo_the_last_100.png-311bb170efb7c5a733912cdeca013464.ctex"]
 
 [params]
 
