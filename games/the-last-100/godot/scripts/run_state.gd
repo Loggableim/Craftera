@@ -994,6 +994,9 @@ static func merge_into_hud(hud: Dictionary, opts: Dictionary = {}) -> Dictionary
 	# so Advance / loot rewrite numbers instead of reloading the frozen embedded HUD.
 	ensure_survival_chips(next if had_chips or had_resources else {})
 	if not prefer_host:
+		## Lock ownership even when the first host snapshot lacked chips.
+		if not survival_chips_seeded:
+			survival_chips_seeded = true
 		var delta_line := chip_deltas_line()
 		if delta_line != "":
 			alerts.insert(1, {"text": "chips %s" % delta_line, "severity": "info"})
