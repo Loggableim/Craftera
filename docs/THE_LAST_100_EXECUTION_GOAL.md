@@ -45,6 +45,8 @@ Kernel, Spielregeln und Content, Host und Godot halten ihre bestehenden Grenzen 
 
 Erster Nachweis im Arbeitsbranch: **69 fokussierte Node-Tests bestanden**, ebenso der Headless-Gameflow-Smoke. Eine separate Godot-4.7.1-Probe mit echtem Sidecar bestätigte die gebaute Storage-Bucht im Bunker, die weiterhin geschlossene Clinic und den Schutz vor einem lokalen Bauversuch nach Verlust des synchronisierten Hosts. Die HUD-Abstände wurden bei 1600 × 720, 1100 × 600 und 1080 × 490 im laufenden Godot geprüft. Sechs Quaternius-Requisiten laden ihre Texturen im glTF-Importtest. Die visuelle Wirkung dieser Änderungen im installierten Redmi-Build bleibt zu prüfen.
 
+Der Debug-Export `the-last-100-sim10-debug.apk` mit dem Code aus Revision `7fd83c1` umfasst 68.068.994 Byte. SHA-256 `5DB7BC826AEF0092456688F7E948C8911B2FEE8EC0BFAD84E245D22839ACA6FA`, Signaturprüfung v2/v3 bestanden. Beim Export war das Redmi nicht erreichbar. Geräteabnahme bleibt offen.
+
 | Unabhängiger Auftrag | Zuständigkeit und Modell | Abhängigkeit |
 |---|---|---|
 | Host-Verträge, Abrechnung, Save/Replay | **6.2 Sol** für Änderungen, die mehrere Schichten oder Zustandsübergänge berühren. Maintainer führt die Ergebnisse zusammen. | Definiert den Vertrag für Godot. |
