@@ -121,9 +121,9 @@ static func _ensure_strip(root: Node) -> CanvasLayer:
 	panel.anchor_right = 0.0
 	panel.anchor_bottom = 1.0
 	panel.offset_left = 12.0
-	panel.offset_top = -128.0
+	panel.offset_top = -186.0
 	panel.offset_right = 460.0
-	panel.offset_bottom = -12.0
+	panel.offset_bottom = -76.0
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 8)

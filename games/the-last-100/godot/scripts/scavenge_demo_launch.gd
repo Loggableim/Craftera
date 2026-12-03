@@ -190,18 +190,18 @@ func _layout_column() -> void:
 	var top: float = PHONE_TOP if phone else COLUMN_TOP
 	var safe_bottom: float = maxf(top + 120.0, size.y - FLOW_CHROME_RESERVE)
 	if goal_label:
-		# Sit to the right of the action rail on phone so the alert strip does not cover Goals.
+		# Keep the goal below the alert strip and the right-hand Advance row.
 		if phone:
 			var grid_right: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
 			goal_label.offset_left = grid_right + 12.0
-			goal_label.offset_top = 96.0
+			goal_label.offset_top = 196.0
 			goal_label.offset_right = minf(size.x - 200.0, grid_right + 420.0)
-			goal_label.offset_bottom = 148.0
+			goal_label.offset_bottom = 248.0
 		else:
-			goal_label.offset_left = 16.0
-			goal_label.offset_top = top - 40.0
-			goal_label.offset_right = 380.0
-			goal_label.offset_bottom = top - 4.0
+			goal_label.offset_left = 240.0
+			goal_label.offset_top = top + 36.0
+			goal_label.offset_right = minf(size.x - 16.0, 620.0)
+			goal_label.offset_bottom = top + 88.0
 	if _device_status_label:
 		if phone:
 			var grid_right2: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
