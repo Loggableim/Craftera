@@ -24,6 +24,7 @@ Retest smoke target: menu → crew (Next visible) → bunker → Inventory → C
 | Crew Nav pin + prior fixes APK (~68 MB) | Nothing offline; Redmi `1b456e9b` | **APK built**; first `pm install` `INSTALL_FAILED_USER_RESTRICTED`; Files-tap install **PASS** @ 22:07 (`0.1.0-slice-a`) |
 | Same APK (~67.9 MB) Redmi re-smoke @ ~22:10–22:30 CET | Redmi `1b456e9b` `2201117TY` | **Slice A smoke PASS** — menu → crew (Nav pin) → bunker → Inventory open/close → Expand open/close. Captures `playtest/redmi_final_*.png`. Never KEYCODE_BACK |
 | Morning confirm 2026-12-03 ~07:25–07:30 CET | Redmi `1b456e9b` | **PASS** reconfirmed Inventory/Expand open/close after overnight gap; taps below |
+| Feel-swarm fresh APK @ ~08:40 CET (`42e8bda`) | Redmi `1b456e9b` | Export **PASS** (`the-last-100-debug.apk` 68 064 898 B). First `adb install -r` Success then package lost after USB drop. Reinstall **FAIL** (`USER_RESTRICTED` / Paketinstallation flaky). Pre-drop smoke menu→crew portraits→bunker **PASS** (`playtest/redmi_feel_*`); Advance deltas + audio unmuted **NOT VERIFIED**. See `playtest/GAPS.md` |
 
 ### Redmi smoke (2026-12-02 ~22:10 + 2026-12-03 ~07:25 CET) — PASS
 

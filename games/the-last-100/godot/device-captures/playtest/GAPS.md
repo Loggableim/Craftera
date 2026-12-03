@@ -76,3 +76,35 @@ Fresh install 22:07 (`0.1.0-slice-a`). Morning re-check: device online, app focu
 ### Still gaps (unchanged)
 
 No live kernel/sidecar on phone; MIUI USB/`pm` install remains restricted (Files-tap deploy path on this Redmi).
+
+## Feel-swarm redeploy attempt (2026-12-03 ~08:40–09:10 CET) — INSTALL FAIL
+
+Fresh debug export **PASS**. Device `1b456e9b`.
+
+| Item | Value |
+| --- | --- |
+| APK | `godot/build/android/the-last-100-debug.apk` · **68 064 898** bytes · mtime **08:40:08** · SHA256 `7148B50D…054D97` |
+| On device | `/sdcard/Download/AAA-thelast100.apk` (+ copies under `tl100install/` / `tl100feel/`) |
+| `adb install` / `pm install` (/data/local/tmp) | **FAIL** `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user` |
+| Settings note | `install_via_usb=1`, shell/Files/PackageInstaller “trust source” toggles **ON** — still restricted; no durable MIUI USB-confirm dialog under automation |
+| Package | `com.craftera.thelast100` **absent** after mid-session uninstall / failed reinstall (`pm path` empty) |
+| Agent Files path | **FAIL** to complete — focus thrash (win2day / Chrome / Ordner erstellen / launcher); need **human** Dateimanager → `AAA-thelast100.apk` → Paketinstallation → INSTALLIEREN |
+
+Partial pre-loss smoke (old package, before uninstall): menu + Kenney crew portraits + bunker **PASS** (`redmi_feel_01/02/13_*.png`). Advance chip deltas + boot-unmute audio **not** reconfirmed on this build.
+
+**Human unblock:** enable/confirm MIUI **Install via USB** (Developer options) *or* Files → Download → `AAA-thelast100.apk` → Paketinstallation. Then smoke: menu→crew portraits→bunker→Advance deltas→audio unmuted. Never KEYCODE_BACK.
+
+## Feel-swarm redeploy smoke (2026-12-03 ~08:40–09:10 CET) — **FAIL** (reinstall)
+
+HEAD `42e8bda`. Fresh Godot 4.7.1 `--export-debug` → `build/android/the-last-100-debug.apk` (**68 064 898** B, SHA256 `7148B50D…`).
+
+| Step | Result | Notes |
+| --- | --- | --- |
+| Export | **PASS** | `tools/android-deploy.ps1 -SkipInstall` |
+| First `adb install -r` | **PASS** briefly | Success @ 08:40:34 (`lastUpdateTime`); package later gone after USB drop |
+| Reinstall `adb`/`pm` | **FAIL** | `INSTALL_FAILED_USER_RESTRICTED` despite `install_via_usb=1` / shell trust ON |
+| Files → Paketinstallation | **PARTIAL** | Push OK; resolver opens; once reached `InstallStaging` after MIUI **Gefahr** accept; later Paketinstallation taps drop to launcher |
+| Smoke menu→crew portraits→bunker | **PASS** (pre-drop) | Captures `redmi_feel_01/02/11/13*.png` — Kenney portraits + Advance visible |
+| Advance chip deltas / audio unmuted | **NOT VERIFIED** | Focus stolen (Files/Settings/peer agents); silent-mode icon on device; no post-reinstall app |
+
+**Do not use KEYCODE_BACK.** Prefer Files-tap / PackageInstaller on this Redmi when USB install is restricted.
