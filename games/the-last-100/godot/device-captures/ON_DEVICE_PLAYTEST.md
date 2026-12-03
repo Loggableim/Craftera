@@ -52,6 +52,7 @@ Device landscape **2400×1080** (`ROTATION_90`, app bounds inset left ~93). Pack
 | Expand | `420,510` | One row below Inventory |
 | Expand Continue | `1200,888` | Continue label mid-face |
 | Advance (feel) | `2080–2110,95` | Top-right Advance on alert/goals row (chip drain verified) |
+| Inventory Use — stock Food | `400,630` | Mid-face of Use on Ration brick (left col, row 2). Reconfirm 09:38 on `a6d6245` |
 
 Never KEYCODE_BACK.
 

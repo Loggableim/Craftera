@@ -99,3 +99,13 @@ Device `1b456e9b`. Fresh Godot 4.7.1 export **PASS**. Never KEYCODE_BACK.
 | Audio unmute | **PASS** (reverify 09:34) | Root cause was **STREAM_MUSIC=0** on Redmi (not stale APK; `e993d64` was packed @ 08:40). With volume 10 + boot unmute: `Last100Audio: boot unmuted master_mute=false` and AudioTrack `[mute]`→`[fine]` by 5s. Capture `feel_logcat_unmute_verify.txt`. |
 
 **Still gaps:** no live kernel on phone; MIUI `adb install` can still hit `USER_RESTRICTED` — `/data/local/tmp` + `pm install` (Install via USB=1) or Files PackageInstaller.
+
+## Inventory Use reconfirm (2026-12-03 ~09:38 CET) — **PASS**
+
+Device `1b456e9b` on audio APK `a6d6245` (`lastUpdateTime=2026-12-03 09:36:25`). No rebuild (layout OK). Never KEYCODE_BACK.
+
+| Step | Result | Coords / capture |
+| --- | --- | --- |
+| Inventory open | **PASS** | Tap **`420,430`** → Ration brick + **Use — stock Food** (`feel_use_pass_c_inv.png` / `feel_use_food_00_before.png`) |
+| Use food | **PASS** | Tap **`400,630`** → status `Used Ration brick · Food +2 · Close for HUD Food chip`; bag food 2; 6→5 items (`feel_use_food_01_after.png`) |
+| Close | **PASS** | Tap **`1200,985`** → bunker (`feel_use_food_02_bunker_hud.png`) |
