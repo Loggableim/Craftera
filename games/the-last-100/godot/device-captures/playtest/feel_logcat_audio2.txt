@@ -1,0 +1,19 @@
+﻿
+12-03 09:22:48.764 23918 24275 D AudioTrack: [audioTrackData][mute] 4s(f:7049 m:4002 s:20 k:2510 cm:2510 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:49.764 23918 24275 D AudioTrack: [audioTrackData][mute] 5s(f:7049 m:5002 s:20 k:3510 cm:3510 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:50.764 23918 24275 D AudioTrack: [audioTrackData][mute] 6s(f:7049 m:6003 s:20 k:4511 cm:4511 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:51.764 23918 24275 D AudioTrack: [audioTrackData][mute] 7s(f:7049 m:7002 s:20 k:5510 cm:5510 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:52.764 23918 24275 D AudioTrack: [audioTrackData][mute] 8s(f:7049 m:8002 s:20 k:6510 cm:6510 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:53.765 23918 24275 D AudioTrack: [audioTrackData][mute] 9s(f:7049 m:9003 s:20 k:7511 cm:7511 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:54.764 23918 24275 D AudioTrack: [audioTrackData][mute] 10s(f:7049 m:10003 s:20 k:8511 cm:8511 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+12-03 09:22:55.764 23918 24275 D AudioTrack: [audioTrackData][mute] 11s(f:7049 m:11002 s:20 k:9510 cm:9510 cs:0) : pid 
+23918 uid 10167 sessionId 17377 sr 44100 ch 2 fmt 1
+
+

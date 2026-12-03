@@ -77,18 +77,25 @@ Fresh install 22:07 (`0.1.0-slice-a`). Morning re-check: device online, app focu
 
 No live kernel/sidecar on phone; MIUI USB/`pm` install remains restricted (Files-tap deploy path on this Redmi).
 
-## Feel-swarm redeploy (2026-12-03 ~08:40–09:10 CET) — **INSTALL FAIL**
+## Feel-swarm redeploy (2026-12-03 ~08:37–09:25 CET) — **INSTALL + FEEL SMOKE**
 
-HEAD `42e8bda`. Device `1b456e9b`. Fresh Godot 4.7.1 export **PASS**.
+Device `1b456e9b`. Fresh Godot 4.7.1 export **PASS**. Never KEYCODE_BACK.
 
 | Item | Value |
 | --- | --- |
-| APK | `godot/build/android/the-last-100-debug.apk` · **68 064 898** B · mtime **08:40:08** · SHA256 `7148B50D…054D97` |
-| On device | `/sdcard/Download/AAA-thelast100.apk` (+ `tl100install/` / `tl100feel/` copies) |
-| First `adb install -r` | **PASS** briefly @ 08:40:34; package later gone after USB drop |
-| Reinstall `adb`/`pm` (/data/local/tmp) | **FAIL** `INSTALL_FAILED_USER_RESTRICTED` despite `install_via_usb=1` + trust toggles ON; no durable USB-confirm dialog under automation |
-| Files → Paketinstallation | **FAIL** to finish under agents — focus thrash (win2day / Chrome / Ordner erstellen / launcher) |
-| Package now | `com.craftera.thelast100` **absent** (`pm path` empty) |
-| Pre-drop smoke | menu + Kenney portraits + bunker **PASS** (`redmi_feel_01/02/13_*.png`); Advance deltas + audio unmuted **NOT VERIFIED** |
+| APK | `godot/build/android/the-last-100-debug.apk` · **68 064 898** B · SHA256 `51D1F5B00B46C9044DE15465C55D8174715902AD6B42032550DAD81A6C80530A` |
+| `adb` / `pm install` | **FAIL** `INSTALL_FAILED_USER_RESTRICTED` (even with `REQUEST_INSTALL_PACKAGES allow`) |
+| Install method | **PASS** Files → Download → `AAA-tl100feel/thelast100.apk` → **Paketinstallation** → **INSTALLIEREN** (`lastUpdateTime=2026-12-03 09:19:36`) |
+| Package | `com.craftera.thelast100` `versionName=0.1.0-slice-a` |
 
-**Human unblock:** MIUI **Install via USB** *or* Dateimanager → Download → `AAA-thelast100.apk` → Paketinstallation → INSTALLIEREN. Then smoke menu→crew→bunker→Advance→audio. Never KEYCODE_BACK.
+### Feel smoke PASS/FAIL
+
+| Step | Result | Notes / capture |
+| --- | --- | --- |
+| Menu → crew | **PASS** | Kenney portraits on Ash/Rook (`feel_02_crew.png`) |
+| Bunker | **PASS** | HUD + crew strip (`feel_delta_00_pre.png`) |
+| Advance 1–2× chip deltas | **PASS** | Food/Water **16→0**, Power **72→68**, gear wear Gen **100%→36%** (`feel_delta_02_adv2.png`). Advance tap **`2020,183`** |
+| Inventory Use — stock Food | **PASS** | `Used Ration brick · Food +2 · Bag food 2` (`feel_delta_04_use.png` / `feel_final_06_inv.png`) |
+| Audio unmute | **PARTIAL** | `AudioTrack` session present; logcat still `[mute]`; no `Last100Audio` lines |
+
+**Still gaps:** no live kernel on phone; MIUI `pm`/USB install remains restricted (Files-tap required).
