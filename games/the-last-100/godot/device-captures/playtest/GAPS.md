@@ -41,26 +41,33 @@ Device still `00166157Q000249`. Captures under `playtest/gapfix_*.png` / `gapfix
 
 **Do not use KEYCODE_BACK.** After crew Nav redeploy, retest Inventory `413,374` / Expand `413,449` / Close Continue `~1196,926`.
 
-## Redmi install attempt (2026-12-02 ~22:06 CET)
+## Redmi Files-tap install + smoke (2026-12-02 ~21:50–22:20 CET)
 
-Device **1b456e9b** (Redmi / Xiaomi 2201117TY). Method: `pm install` only (no Files/WPS/UI taps).
+Device **`1b456e9b`** — Xiaomi / **Redmi** `2201117TY` (`product:spesn_eea`). Do **not** use Nothing serial `00166157Q000249`.
 
-| Step | Result |
-| --- | --- |
-| APK on device | Present at `/data/local/tmp/thelast100.apk` (also `/sdcard/Download/thelast100.apk`) |
-| `adb -s 1b456e9b shell pm install -r /data/local/tmp/thelast100.apk` | **FAIL** — full output: `Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]` (exit 1) |
-| `pm path com.craftera.thelast100` | Empty / exit 1 — **not installed** |
-| Monkey / smoke | **Skipped** (package absent) |
+APK reused (no rebuild): `games/the-last-100/godot/build/android/the-last-100-debug.apk` (~67.9 MB).
 
-### MIUI toggle required (user action)
+### Install method (USB/`pm` blocked)
 
-`INSTALL_FAILED_USER_RESTRICTED` means MIUI blocked shell/`pm` installs. Flip **one** of these (Developer options / security):
+`adb install` / `pm install` → `INSTALL_FAILED_USER_RESTRICTED`. Required path:
 
-1. **Install via USB** — Settings → Additional settings → Developer options → **Install via USB** → ON  
-2. If still blocked: allow **Install unknown apps** for **Shell** / USB install source (wording varies by MIUI build)
+1. `adb -s 1b456e9b push …/the-last-100-debug.apk /sdcard/Download/thelast100.apk`
+2. Dateimanager → Download → tap `thelast100.apk` → **Öffnen mit → Paketinstallation** (single `input touchscreen tap` on icon ~`306,1704`)
+3. PackageInstaller → **INSTALLIEREN** → app present: `pm path com.craftera.thelast100`
+4. Landscape lock: `settings put system user_rotation 1` (logical **2400×1080**)
 
-Do **not** retry Files UI / WPS / long-tap install scripts. After the toggle, re-run only:
+### Smoke (no KEYCODE_BACK)
 
-```text
-adb -s 1b456e9b shell pm install -r /data/local/tmp/thelast100.apk
-```
+Captures under `playtest/redmi_smoke_*` / `redmi_r3_*`.
+
+| Step | Result | Notes |
+| --- | --- | --- |
+| Menu | **PASS** | Brand crest + **Next — Crew builder** (`redmi_smoke_01_menu.png`) |
+| Crew | **PASS** | Founding crew; **Next — Bunker cutaway** on-screen. Nav tap ~`1476,990` |
+| Bunker | **PASS** | HUD **Food 16 / Water 16 / Air 1 / Power 72 / Gold 60**; 2-col rail shows Inventory + Expand (`redmi_r3_00` / `redmi_smoke_04_*`) |
+| Expand | **PASS** | **Expand bay** panel + Bag line + Build rows (`redmi_r3_03_inv` / `redmi_r3_04_exp` / `redmi_r3_14_expand`) — Expand rail ~`500,500` |
+| Inventory | **PARTIAL** | Button visible on bunker rail; dedicated Loot inventory panel not cleanly captured this pass (Nothing `413,374` hits **Incident** / event on Redmi; Expand Bag line still proves bag data). Recalibrate Inventory Y above Expand |
+
+### Still gaps (unchanged)
+
+No live kernel/sidecar on phone; MIUI USB install remains restricted (Files tap remains the deploy path on this Redmi).
