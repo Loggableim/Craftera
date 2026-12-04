@@ -50,8 +50,8 @@
 | --- | --- | --- | --- | --- |
 | PG-04 | Sidecar um echte Trade-, Refugee- und Defense-Kommandos erweitern und an den Live-Kernel binden | HTTP-Kommandos verändern Kernel-Stocks/Trust/Integrity; `appliedToKernel: true`; Tests | DONE | `host/sidecar/council.js`; `tests/theLast100CouncilSidecar.test.js` (4 Tests, 699/699 gesamt) |
 | PG-05 | Save/Load im Sidecar: Snapshot speichern, neu laden, Tick/StateHash fortsetzen | Save-Datei + Reload-Test; gleicher StateHash bei gleicher Befehlsfolge | DONE | `save`/`load` in `host/sidecar/session.js`; Hash-Roundtrip im Council-Test |
-| PG-06 | End-to-End-Gameflow-Smoke über den gesamten Slice-A-Loop (Crew → Job → Lehre → Build → Trade → Refugee → Defense → Advance → Save/Reload) | Ein reproduzierbarer CLI-Lauf mit Assertions und JSON-Report | OPEN | — |
-| PG-07 | Voller Editor-Playthrough-Smoke für die UGC-Plattform (Projekt → Szene → Entity/Component → Save → Package → Publish → Install → Runtime-Vorbereitung) | CLI-Smoke gegen die echten Server-/Plattform-APIs; exit 0 | OPEN | — |
+| PG-06 | End-to-End-Gameflow-Smoke über den gesamten Sidecar-Loop (Baseline → Tageszyklus → Trade → Refugee/Saboteur → Sabotage → Raid → Repair → Save/Load → Continue) | Ein reproduzierbarer CLI-Lauf mit Assertions und JSON-Report | DONE | `host/smoke/gameflowSmoke.js`; `scripts/smoke-last100-loop.js`; `tests/theLast100GameflowSmoke.test.js` |
+| PG-07 | Voller Editor-Playthrough-Smoke für die UGC-Plattform (Projekt → Szene → Entity/Component → Save → Package → Publish → Install → Test-as-Published mit Godot) | CLI-Smoke gegen die echten Server-/Plattform-APIs; exit 0 | DONE | `platform/smoke/editorPlaythrough.js`; `scripts/smoke-editor-playthrough.js`; `tests/editorPlaythroughSmoke.test.js` |
 | PG-08 | Spielbare Godot-UI für Trade, Refugees, Defense und Save/Reload an die Sidecar-Kommandos binden | Szenen vorhanden; Desktop-Smoke belegt POSTs; Geräte-/Headless-Lauf | OPEN | — |
 | PG-09 | Kernel-Autorität in Godot/APK lösen (Godot spawnt Node nicht) | dokumentierte Entscheidung + funktionierender Pfad für Desktop **und** Mobile, ohne zweite Simulation | BLOCKED | braucht Architekturentscheidung: gebündelter Host vs. Remote-Sidecar vs. GDScript-Port |
 
@@ -95,6 +95,7 @@
 | --- | --- | --- | --- |
 | 2026-12-05 | PG-01, PG-02, PG-17, PG-18 | Doku synchronisiert; Testsuite hermetisch; Godot-Präsenz und Android-SDK/Device korrigiert | `node --test "tests/**/*.test.js"` → 695 Tests, 695 pass, 0 fail, `duration_ms` 12852.0809 |
 | 2026-12-05 | PG-04, PG-05 | Trade/Refugee/Sabotage/Defense an den Live-Kernel gebunden; Save/Load mit Hash-Prüfung | `node --test tests/theLast100CouncilSidecar.test.js` → 4 pass; voller Lauf → 699 Tests, 699 pass, 0 fail, `duration_ms` 19481.4865 |
+| 2026-12-05 | PG-06, PG-07 | Voller Sidecar-Gameflow und voller Editor-Playthrough als reproduzierbare Smokes | `node scripts/smoke-last100-loop.js` → ok; `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0; voller Lauf → 701 Tests, 701 pass, 0 fail, `duration_ms` 29731.1153 |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 

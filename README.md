@@ -57,7 +57,14 @@ npm start
 npm test
 ```
 
-Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **699 Tests, 699 bestanden, 0 fehlgeschlagen** (`duration_ms` 19481.4865). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **701 Tests, 701 bestanden, 0 fehlgeschlagen** (`duration_ms` 29731.1153). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+
+### End-to-End-Smokes
+
+```bash
+node scripts/smoke-last100-loop.js       # kompletter Sidecar-Loop inkl. Trade/Refugee/Defense/Save-Load
+node scripts/smoke-editor-playthrough.js # UGC-Editor: Projekt -> Publish -> Install -> Godot-Test
+```
 
 ### Datenverzeichnis
 Alle lokalen Laufzeit-Daten liegen unter `.data/` (per `.gitignore` ausgeschlossen). Überschreibbar über die Umgebungsvariable `CRAFTERA_DATA_DIR`.
