@@ -17,7 +17,20 @@ const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 
 func _ready() -> void:
 	_apply_outcome_copy()
+	if OS.has_feature("android"):
+		_apply_offline_raid_copy()
 	_apply_safe_area_chrome()
+
+
+func _apply_offline_raid_copy() -> void:
+	if outcome_kind == "game_over":
+		chapter.text = "THE BUNKER WAS BREACHED"
+		caption.text = "The raid damaged the bunker and shook the crew. Return to inspect the damage and keep the shelter running."
+	else:
+		chapter.text = "THE RIDGE HELD"
+		caption.text = "The raiders pulled back. The crew can take stock, repair equipment and keep building."
+	continue_button.text = "Main menu"
+	retry_button.text = "Continue in bunker"
 
 
 func _apply_outcome_copy() -> void:

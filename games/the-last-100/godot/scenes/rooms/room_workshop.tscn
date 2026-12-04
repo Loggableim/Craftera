@@ -1,10 +1,45 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
 [ext_resource type="Material" path="res://materials/warm_emissive.tres" id="3_warm"]
 [ext_resource type="Material" path="res://materials/industrial_tiles.tres" id="4_tiles"]
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
+
+[sub_resource type="StandardMaterial3D" id="Material_tool_handle"]
+albedo_color = Color(0.61, 0.30, 0.14, 1)
+roughness = 0.78
+
+[sub_resource type="BoxMesh" id="Mesh_tool_board"]
+material = ExtResource("7_panel")
+size = Vector3(3.35, 1.65, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_tool_rail"]
+material = ExtResource("2_steel")
+size = Vector3(3.46, 0.1, 0.17)
+
+[sub_resource type="BoxMesh" id="Mesh_tool_handle"]
+material = SubResource("Material_tool_handle")
+size = Vector3(0.17, 0.77, 0.18)
+
+[sub_resource type="BoxMesh" id="Mesh_hammer_head"]
+material = ExtResource("2_steel")
+size = Vector3(0.51, 0.22, 0.2)
+
+[sub_resource type="TorusMesh" id="Mesh_box_wrench_head"]
+material = ExtResource("2_steel")
+inner_radius = 0.11
+outer_radius = 0.23
+rings = 12
+ring_segments = 8
+
+[sub_resource type="BoxMesh" id="Mesh_vise_jaw"]
+material = ExtResource("2_steel")
+size = Vector3(0.115, 0.19, 0.46)
+
+[sub_resource type="BoxMesh" id="Mesh_vise_handle"]
+material = SubResource("Material_tool_handle")
+size = Vector3(0.07, 0.39, 0.09)
 
 [node name="room.workshop" type="Node3D"]
 
@@ -85,6 +120,59 @@ material = ExtResource("1_concrete")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.35, 0.9)
 size = Vector3(0.5, 0.35, 0.5)
 material = ExtResource("2_steel")
+
+[node name="BenchToolBoard" type="MeshInstance3D" parent="Props"]
+position = Vector3(-0.55, 0.71, -2.68)
+mesh = SubResource("Mesh_tool_board")
+
+[node name="ToolBoardUpperRail" type="MeshInstance3D" parent="Props"]
+position = Vector3(-0.55, 1.53, -2.63)
+mesh = SubResource("Mesh_tool_rail")
+
+[node name="ToolBoardLowerRail" type="MeshInstance3D" parent="Props"]
+position = Vector3(-0.55, -0.11, -2.63)
+mesh = SubResource("Mesh_tool_rail")
+
+[node name="HammerHandle" type="MeshInstance3D" parent="Props"]
+position = Vector3(-1.59, 0.76, -2.5)
+mesh = SubResource("Mesh_tool_handle")
+
+[node name="HammerHead" type="MeshInstance3D" parent="Props"]
+position = Vector3(-1.59, 1.17, -2.49)
+mesh = SubResource("Mesh_hammer_head")
+
+[node name="BoxWrenchHandle" type="MeshInstance3D" parent="Props"]
+position = Vector3(-0.61, 0.72, -2.5)
+mesh = SubResource("Mesh_tool_handle")
+
+[node name="BoxWrenchHead" type="MeshInstance3D" parent="Props"]
+position = Vector3(-0.61, 1.18, -2.49)
+rotation = Vector3(1.5707964, 0, 0)
+mesh = SubResource("Mesh_box_wrench_head")
+
+[node name="DriverHandle" type="MeshInstance3D" parent="Props"]
+position = Vector3(0.26, 0.52, -2.5)
+scale = Vector3(1, 0.5, 1)
+mesh = SubResource("Mesh_tool_handle")
+
+[node name="DriverShaft" type="MeshInstance3D" parent="Props"]
+position = Vector3(0.26, 0.96, -2.49)
+rotation = Vector3(0, 0, 1.5707964)
+scale = Vector3(1, 0.27, 0.45)
+mesh = SubResource("Mesh_hammer_head")
+
+[node name="ViseFixedJaw" type="MeshInstance3D" parent="Props"]
+position = Vector3(0.62, -0.1, 0.9)
+mesh = SubResource("Mesh_vise_jaw")
+
+[node name="ViseMovingJaw" type="MeshInstance3D" parent="Props"]
+position = Vector3(0.98, -0.1, 0.9)
+mesh = SubResource("Mesh_vise_jaw")
+
+[node name="ViseHandle" type="MeshInstance3D" parent="Props"]
+position = Vector3(1.03, -0.32, 1.2)
+rotation = Vector3(0, 0, -0.5)
+mesh = SubResource("Mesh_vise_handle")
 
 [node name="ToolTray" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.4, 0.9)

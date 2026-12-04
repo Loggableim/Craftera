@@ -46,6 +46,21 @@ body {
   gap: 0.5rem;
 }
 
+.studio-package-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1rem;
+  border-bottom: 1px solid #2a2e38;
+  font-size: 0.85rem;
+  color: #c9cdd5;
+}
+
+#package-draft {
+  color: #ffce79;
+}
+
 .btn {
   padding: 0.4rem 0.9rem;
   border: 1px solid #2a2e38;
@@ -136,15 +151,23 @@ body {
 
 /* Hierarchy */
 .hierarchy-item {
+  display: block;
+  width: 100%;
   padding: 0.4rem 0.5rem;
   margin-bottom: 0.25rem;
+  border: 0;
   border-radius: 4px;
+  background: transparent;
+  font: inherit;
   font-size: 0.9rem;
+  text-align: left;
+  overflow-wrap: anywhere;
   color: #e6e8ec;
   cursor: pointer;
 }
 
-.hierarchy-item:hover {
+.hierarchy-item:hover,
+.hierarchy-item[aria-pressed="true"] {
   background: #242833;
 }
 
@@ -178,6 +201,67 @@ body {
 }
 
 /* Assets */
+.asset-file-import {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.asset-file-import input {
+  max-width: 100%;
+}
+
+.asset-library {
+  margin-bottom: 0.6rem;
+  color: #e6e8ec;
+  font-size: 0.85rem;
+}
+
+.asset-library summary {
+  cursor: pointer;
+}
+
+.asset-library-picker,
+.asset-library-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.asset-library-picker {
+  margin: 0.5rem 0 0.2rem;
+}
+
+.asset-library-picker img {
+  object-fit: contain;
+  background: #39414e;
+  border-radius: 4px;
+}
+
+.asset-library-controls {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.asset-library-controls select {
+  max-width: 100%;
+  padding: 0.35rem;
+  background: #1a1d24;
+  color: #e6e8ec;
+  border: 1px solid #525b6a;
+  border-radius: 4px;
+}
+
+.asset-library a {
+  color: #a4c7ff;
+}
+
+#library-status {
+  color: #c9cdd5;
+}
+
 .asset-item {
   display: flex;
   justify-content: space-between;

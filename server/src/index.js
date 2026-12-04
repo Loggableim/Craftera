@@ -18,7 +18,8 @@ const path = require('node:path');
 const { getDataDir } = require('./dataDir.js');
 const { ExperienceRepository } = require('../../platform/experiences/experienceRepository.js');
 const { createExperience } = require('../../engine/experience.js');
-const { saveProject, loadProject } = require('../../engine/serialization.js');
+const { hashString } = require('../../platform/package/contentHash.js');
+const { saveProjectIf, loadProject, assertSupportedVersion } = require('../../engine/serialization.js');
 const { createProject } = require('../../engine/project.js');
 const { LocalExperienceRegistry } = require('../../platform/registry/localExperienceRegistry.js');
 const { TaskRepository } = require('../../platform/tasks/taskRepository.js');
@@ -49,6 +50,32 @@ const taskRepo = new TaskRepository(getDataDir());
 
 // Runtime-Sessions pro Experience (AP-7.10).
 const runtimeSessions = new Map();
+
+function projectTag(project) {
+  return project ? '"' + hashString(JSON.stringify(project)) + '"' : undefined;
+}
+
+function sendProjectJson(res, status, data, etag) {
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  if (etag) headers.ETag = etag;
+  res.writeHead(status, headers);
+  res.end(JSON.stringify(data));
+}
+
+function saveProjectIfCurrent(projectDir, project, ifMatch, ifNoneMatch) {
+  return saveProjectIf(projectDir, project, (current) => {
+    const etag = projectTag(current);
+    if ((ifMatch && ifMatch !== etag) || (ifNoneMatch && current)) {
+      return { status: 412, data: { error: 'Das Projekt wurde seit dem Laden geändert. Lade es erneut.' }, etag };
+    }
+    const next = projectTag(project);
+    if (etag === next) return { status: 200, data: current, etag };
+    if (current && !ifMatch) {
+      return { status: 428, data: { error: 'Sende das ETag eines aktuellen Projekt-GET als If-Match.' }, etag };
+    }
+    return { status: 200, data: project, etag: next, write: true };
+  });
+}
 
 // MIME-Types für die ausgelieferten Dateitypen.
 const MIME_TYPES = {
@@ -179,46 +206,53 @@ const server = http.createServer((req, res) => {
   // REST-API: Projekt einer Experience (AP-4.8).
   const projectMatch = req.url.match(/^\/api\/experiences\/([^/]+)\/project$/);
   if (projectMatch) {
-    const experienceId = decodeURIComponent(projectMatch[1]);
+    // Match canonical route IDs before deriving the project directory.
+    const experienceId = projectMatch[1];
+    if (!/^[a-zA-Z0-9_-]+$/.test(experienceId)) {
+      sendProjectJson(res, 400, { error: 'Ungültige Experience-ID.' });
+      return;
+    }
     const projectDir = path.join(getDataDir(), 'projects', experienceId);
 
     if (req.method === 'GET') {
       loadProject(projectDir).then((project) => {
-        if (!project) {
-          // Kein Projekt vorhanden → leeres Projekt erzeugen.
-          const fresh = createProject({ experienceId });
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(fresh));
-          return;
-        }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(project));
+        sendProjectJson(res, 200, project || createProject({ experienceId }), projectTag(project));
       }).catch((err) => {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: err.message }));
+        sendProjectJson(res, 500, { error: err.message });
       });
       return;
     }
 
     if (req.method === 'PUT') {
+      const ifMatch = req.headers['if-match'];
+      const ifNoneMatch = req.headers['if-none-match'];
+      if ((ifMatch !== undefined && !/^"[a-f0-9]{64}"$/.test(ifMatch)) ||
+          (ifNoneMatch !== undefined && ifNoneMatch !== '*') || (ifMatch && ifNoneMatch)) {
+        sendProjectJson(res, 400, { error: 'Sende ein genaues If-Match-ETag oder If-None-Match: * zur Projektanlage.' });
+        return;
+      }
+
       let body = '';
+      req.setEncoding('utf8');
       req.on('data', (chunk) => { body += chunk; });
       req.on('end', () => {
         let project;
         try {
-          project = JSON.parse(body || '{}');
-        } catch {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Ungültiges JSON' }));
+          project = JSON.parse(body);
+          if (!project || Array.isArray(project) || !Number.isInteger(project.formatVersion)) {
+            throw new Error('Das JSON muss ein GameProject mit Formatversion enthalten.');
+          }
+          assertSupportedVersion(project);
+        } catch (err) {
+          sendProjectJson(res, 400, { error: err.message });
           return;
         }
+
         project.experienceId = experienceId;
-        saveProject(projectDir, project).then(() => {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(project));
+        saveProjectIfCurrent(projectDir, project, ifMatch, ifNoneMatch).then(({ status, data, etag }) => {
+          sendProjectJson(res, status, data, etag);
         }).catch((err) => {
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: err.message }));
+          sendProjectJson(res, err.code === 'PROJECT_LOCKED' ? 423 : 500, { error: err.message });
         });
       });
       return;

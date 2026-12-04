@@ -20,6 +20,12 @@ test('contract identifies ADR-SIM-001 and schema version 1', () => {
   assert.ok(adr.includes('Godot 4 is presentation'));
 });
 
+test('standalone kernel and public contract agree on envelope identifiers', () => {
+  const kernelProtocol = require('../simulation/kernel/protocol.js');
+  assert.strictEqual(contract.SCHEMA_VERSION, kernelProtocol.CONTRACT_VERSION);
+  assert.deepStrictEqual(contract.MESSAGE_TYPES, kernelProtocol.MESSAGE_TYPES);
+});
+
 test('command envelope copies payload and rejects invalid commands', () => {
   const payload = { job: 'farm' };
   const envelope = contract.createCommandEnvelope(3, [{ type: 'assign', payload }]);
@@ -40,6 +46,26 @@ test('command envelope copies payload and rejects invalid commands', () => {
   assert.throws(() => contract.createCommandEnvelope(0, [{ type: '' }]), TypeError);
   assert.throws(() => contract.createCommandEnvelope(0, [{ type: 'x', payload: [] }]), TypeError);
   assert.throws(() => contract.createCommandEnvelope(0, [{ type: 'x', payload: null }]), TypeError);
+});
+
+test('all envelope constructors require a safe integer tick', () => {
+  const constructors = [
+    (tick) => contract.createCommandEnvelope(tick, []),
+    (tick) => contract.createQueryEnvelope(tick, 'snapshot'),
+    (tick) => contract.createSnapshotEnvelope({ tick, stateHash: SHA, state: {}, events: [] }),
+    (tick) => contract.createErrorEnvelope(tick, 'invalid-command', 'rejected'),
+  ];
+  for (const create of constructors) {
+    assert.strictEqual(create(Number.MAX_SAFE_INTEGER).tick, Number.MAX_SAFE_INTEGER);
+    assert.throws(() => create(Number.MAX_SAFE_INTEGER + 1), TypeError);
+  }
+});
+
+test('command envelope rejects missing entries and preserves an empty batch', () => {
+  const sparse = [{ type: 'create-entity' }];
+  sparse.length = 2;
+  assert.throws(() => contract.createCommandEnvelope(0, sparse), /commands\[1\] is missing/);
+  assert.deepStrictEqual(contract.createCommandEnvelope(0, []).commands, []);
 });
 
 test('query and snapshot envelopes enforce tick, hash and plain state', () => {

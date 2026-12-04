@@ -67,11 +67,13 @@ static func reward_canon(reward: Dictionary) -> String:
 			str(reward.get("instanceId", "")),
 		]
 	if kind == "infra-damage":
+		var asset: Variant = reward.get("assetId")
+		var edge: Variant = reward.get("edgeId")
 		return "infra:%s:%s:%s:%s" % [
 			str(reward.get("tag", "")),
 			str(reward.get("reduction", 0)),
-			str(reward.get("assetId", "")),
-			str(reward.get("edgeId", "")),
+			"" if asset == null else str(asset),
+			"" if edge == null else str(edge),
 		]
 	return "unknown:%s" % kind
 

@@ -2,6 +2,6 @@
 
 [resource]
 resource_name = "industrial_tiles"
-albedo_color = Color(0.42, 0.41, 0.38, 1)
+albedo_color = Color(0.39, 0.43, 0.46, 1)
 metallic = 0.08
 roughness = 0.88

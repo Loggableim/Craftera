@@ -1,0 +1,42 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/desktop_training.gd" id="1_training"]
+
+[node name="TrainingDialog" type="ConfirmationDialog"]
+title = "Electrical lesson"
+size = Vector2i(440, 300)
+exclusive = true
+dialog_hide_on_ok = false
+ok_button_text = "Teach"
+cancel_button_text = "Close"
+script = ExtResource("1_training")
+
+[node name="Fields" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(380, 0)
+theme_override_constants/separation = 8
+
+[node name="TeacherLabel" type="Label" parent="Fields"]
+layout_mode = 2
+text = "Teacher"
+
+[node name="Teacher" type="OptionButton" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text_overrun_behavior = 3
+fit_to_longest_item = false
+
+[node name="LearnerLabel" type="Label" parent="Fields"]
+layout_mode = 2
+text = "Learner"
+
+[node name="Learner" type="OptionButton" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text_overrun_behavior = 3
+fit_to_longest_item = false
+
+[node name="Status" type="Label" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+autowrap_mode = 3
+max_lines_visible = 3

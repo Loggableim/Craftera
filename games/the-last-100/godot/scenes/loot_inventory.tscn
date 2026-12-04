@@ -35,7 +35,7 @@ anchor_right = 1.0
 offset_bottom = 3.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.831373, 0.686275, 0.215686, 1)
+color = Color(0.47, 0.78, 0.75, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -58,7 +58,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 mouse_filter = 2
 auto_translate_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_colors/font_color = Color(0.47, 0.78, 0.75, 1)
 theme_override_font_sizes/font_size = 22
 text = "Loot inventory"
 tooltip_text = "Desktop syncs materials from sidecar snapshot.materials. Conditioned item cards stay presentation-only."
@@ -71,6 +71,22 @@ theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = "0 items · conditioned loot"
+
+[node name="Workshop" type="VBoxContainer" parent="Margin/Column"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CraftExtinguisher" type="Button" parent="Margin/Column/Workshop"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+auto_translate_mode = 2
+
+[node name="Status" type="Label" parent="Margin/Column/Workshop"]
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
 
 [node name="FilterScroll" type="ScrollContainer" parent="Margin/Column"]
 custom_minimum_size = Vector2(0, 48)

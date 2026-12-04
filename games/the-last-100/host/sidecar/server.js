@@ -70,7 +70,7 @@ function errorPayload(err) {
 }
 
 /**
- * @param {{seed?: number|string, templateId?: string, difficultyId?: string, host?: string, port?: number, session?: object}} [options]
+ * @param {{seed?: number|string, templateId?: string, difficultyId?: string, host?: string, port?: number, session?: object, checkpointPath?: string, writeLiveEvent?: boolean}} [options]
  */
 function createSidecarServer(options) {
   const opts = options && typeof options === 'object' ? options : {};
@@ -83,6 +83,8 @@ function createSidecarServer(options) {
     seed: opts.seed,
     templateId: opts.templateId,
     difficultyId: opts.difficultyId,
+    checkpointPath: opts.checkpointPath,
+    writeLiveEvent: opts.writeLiveEvent,
   });
 
   const server = http.createServer(async (req, res) => {
@@ -121,6 +123,33 @@ function createSidecarServer(options) {
         return;
       }
 
+      if (pathName === '/defense-receipt' && req.method === 'GET') {
+        const allowed = new Set(['bunkerId', 'requestId', 'waveId', 'inputHash']);
+        const seen = new Set();
+        for (const [key] of url.searchParams) {
+          if (!allowed.has(key) || seen.has(key)) {
+            throw new SidecarSessionError('invalid-defense-receipt', 'Unknown or repeated receipt query field.');
+          }
+          seen.add(key);
+        }
+        sendJson(res, 200, session.defenseReceipt({
+          expectedBunkerId: url.searchParams.get('bunkerId'),
+          requestId: url.searchParams.get('requestId') ?? undefined,
+          waveId: url.searchParams.get('waveId') ?? undefined,
+          inputHash: url.searchParams.get('inputHash') ?? undefined,
+        }));
+        return;
+      }
+
+      if (pathName === '/trade-receipt' && req.method === 'GET') {
+        sendJson(res, 200, session.tradeReceipt({
+          expectedBunkerId: url.searchParams.get('bunkerId'),
+          transactionId: url.searchParams.get('transactionId'),
+          offerId: url.searchParams.get('offerId'),
+        }));
+        return;
+      }
+
       if (pathName === '/event' && req.method === 'GET') {
         const snap = session.snapshot();
         sendJson(res, 200, {
@@ -144,8 +173,8 @@ function createSidecarServer(options) {
         { code: 'not-found', name: 'SidecarSessionError' },
       )));
     } catch (err) {
-      const status = err instanceof SidecarSessionError
-        || (err && (err.code === 'invalid-json' || err.code === 'body-too-large'))
+      const status = err?.code !== 'checkpoint-write-failed' && (err instanceof SidecarSessionError
+        || (err && (err.code === 'invalid-json' || err.code === 'body-too-large')))
         ? 400
         : 500;
       sendJson(res, status, errorPayload(err));
@@ -174,13 +203,17 @@ function createSidecarServer(options) {
     });
   }
 
-  function close() {
-    return new Promise((resolve, reject) => {
-      server.close((err) => {
-        if (err) reject(err);
-        else resolve();
+  async function close() {
+    try {
+      await new Promise((resolve, reject) => {
+        server.close((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
       });
-    });
+    } finally {
+      await session.closeBenchmark?.();
+    }
   }
 
   return {

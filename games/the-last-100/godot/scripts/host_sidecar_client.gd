@@ -10,6 +10,7 @@ signal command_failed(message: String)
 const DEFAULT_URL := "http://127.0.0.1:8765"
 
 var base_url: String = DEFAULT_URL
+var fetch_snapshot_on_ready := true
 var connected: bool = false
 var paused: bool = true
 var last_snapshot: Dictionary = {}
@@ -28,10 +29,10 @@ func _ready() -> void:
 	_http.timeout = 5.0
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
-	if _desktop:
-		refresh_snapshot()
-	else:
+	if not _desktop:
 		sidecar_unavailable.emit("Android cannot run the desktop sidecar. File/stub bridge only.")
+	elif fetch_snapshot_on_ready:
+		refresh_snapshot()
 
 
 func is_desktop() -> bool:
@@ -72,10 +73,56 @@ func accept_crew(template_id: String = "crew.shape.mixed", roster_payload: Dicti
 	post_command("accept-crew", body)
 
 
-func apply_minigame_reward(minigame_id: String, score: int) -> void:
-	post_command("minigame-reward", {
-		"result": {"minigameId": minigame_id, "score": score},
-	})
+# Capture only the pre-play GET; command replies are not a new game context.
+func reward_binding(snapshot: Dictionary) -> Dictionary:
+	var tick: Variant = snapshot.get("tick")
+	var paused: Variant = snapshot.get("paused")
+	if snapshot.get("ok") != true or snapshot.has("command") or not paused is bool \
+			or not (tick is int or tick is float) or not is_finite(float(tick)) or tick < 0 or tick != floor(tick):
+		return {"valid": false}
+	var raw_epoch: Variant = snapshot.get("sessionEpoch")
+	if snapshot.has("sessionEpoch") and (not raw_epoch is String or raw_epoch.is_empty()):
+		return {"valid": false}
+	var raw_id: Variant = snapshot.get("bunkerId")
+	if raw_id != null and (not raw_id is String or raw_id.is_empty()):
+		return {"valid": false}
+	return {"valid": true, "bunkerId": raw_id if raw_id is String else "", "sessionEpoch": raw_epoch if raw_epoch is String else ""}
+
+
+# False means no POST was enqueued. The caller reports an unconfirmed grant.
+func apply_minigame_reward(minigame_id: String, score: int, binding: Variant = null) -> bool:
+	# Preserve the published two-argument API until every caller is migrated.
+	if binding == null:
+		post_command("minigame-reward", {"result": {"minigameId": minigame_id, "score": score}})
+		return _desktop
+	if not _desktop or not binding is Dictionary or binding.get("valid") != true or not binding.get("sessionEpoch") is String or not binding.get("bunkerId") is String:
+		return false
+	var payload := {"result": {"minigameId": minigame_id, "score": score}}
+	var epoch: String = binding.sessionEpoch
+	if epoch != "":
+		payload["expectedSessionEpoch"] = epoch
+	post_command("minigame-reward", payload)
+	return true
+
+
+func reward_confirmed(snapshot: Dictionary, binding: Dictionary, minigame_id: String, score: int) -> bool:
+	if binding.get("valid") != true or not binding.get("sessionEpoch") is String or not binding.get("bunkerId") is String or snapshot.get("ok") != true:
+		return false
+	var epoch: String = binding.sessionEpoch
+	if (epoch != "" and snapshot.get("sessionEpoch") != epoch) or (epoch == "" and snapshot.has("sessionEpoch")):
+		return false
+	var bunker: String = binding.bunkerId
+	var reply_bunker: Variant = snapshot.get("bunkerId")
+	if reply_bunker != null and not reply_bunker is String:
+		return false
+	if (reply_bunker if reply_bunker is String else "") != bunker:
+		return false
+	var command: Variant = snapshot.get("command")
+	if not command is Dictionary or command.get("type") != "minigame-reward" or command.get("ok") != true:
+		return false
+	var detail: Variant = command.get("detail")
+	return detail is Dictionary and detail.get("appliedToKernel") == true and detail.get("minigameId") == minigame_id \
+		and detail.get("score") == score and detail.get("rewards") is Dictionary
 
 
 func expand_spend(room_id: String) -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/room_hydroponics.tscn" id="19_room"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/room_clinic.tscn" id="20_room"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/room_security.tscn" id="21_room"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_classroom.tscn" id="22_classroom"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_cable"]
 size = Vector3(22, 0.12, 0.18)
@@ -38,28 +39,28 @@ environment = ExtResource("4_env")
 
 [node name="WarmKeyLight" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 6, 16, 10)
-light_color = Color(1, 0.88, 0.72, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 1.35
 shadow_enabled = true
 shadow_blur = 1.2
 
 [node name="FillLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 8)
-light_color = Color(1, 0.84, 0.64, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 2.8
 omni_range = 30.0
 shadow_enabled = false
 
 [node name="DeckWarmLower" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, 3.5)
-light_color = Color(1, 0.76, 0.48, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 3.35
 omni_range = 14.0
 shadow_enabled = false
 
 [node name="DeckWarmUpper" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 7.4, 3.5)
-light_color = Color(1, 0.8, 0.54, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 3.15
 omni_range = 14.0
 shadow_enabled = false
@@ -73,7 +74,7 @@ shadow_enabled = false
 
 [node name="ClusterLowerWest" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2.4, 3.2)
-light_color = Color(1, 0.78, 0.55, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 1.55
 omni_range = 14.0
 omni_attenuation = 1.1
@@ -81,7 +82,7 @@ shadow_enabled = false
 
 [node name="ClusterLowerEast" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.4, -1.6)
-light_color = Color(1, 0.8, 0.58, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 1.35
 omni_range = 14.0
 omni_attenuation = 1.1
@@ -89,7 +90,7 @@ shadow_enabled = false
 
 [node name="ClusterUpperWest" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 7.6, 3.4)
-light_color = Color(1, 0.76, 0.52, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 1.5
 omni_range = 14.0
 omni_attenuation = 1.1
@@ -97,7 +98,7 @@ shadow_enabled = false
 
 [node name="ClusterUpperEast" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 7.6, -1.8)
-light_color = Color(1, 0.74, 0.5, 1)
+light_color = Color(0.82, 0.9, 1, 1)
 light_energy = 1.35
 omni_range = 14.0
 omni_attenuation = 1.1
@@ -136,6 +137,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.65, 0.35)
 size = Vector3(46, 0.7, 2.4)
 material = ExtResource("5_concrete")
 
+[node name="CrewGalleryLower" type="CSGBox3D" parent="BunkerShell"]
+position = Vector3(-2, 0.07, 3.57)
+size = Vector3(38.9, 0.14, 1.34)
+material = ExtResource("6_steel")
+
+[node name="CrewGalleryUpper" type="CSGBox3D" parent="BunkerShell"]
+position = Vector3(-2, 5.27, 3.57)
+size = Vector3(38.9, 0.14, 1.34)
+material = ExtResource("6_steel")
+
 [node name="CorridorDeckLower" type="CSGBox3D" parent="BunkerShell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 4.25)
 size = Vector3(46, 0.1, 0.7)
@@ -155,6 +166,205 @@ material = ExtResource("6_steel")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.85, 4.55)
 size = Vector3(46, 0.08, 0.08)
 material = ExtResource("6_steel")
+
+[node name="FloorExpansion" type="Node3D" parent="BunkerShell"]
+visible = false
+
+[node name="UpperDeck" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(0, 9.92, 4.25)
+size = Vector3(46, 0.12, 0.7)
+material = ExtResource("5_concrete")
+
+[node name="UpperRail" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(-2.75, 11.05, 4.55)
+size = Vector3(40.5, 0.08, 0.08)
+material = ExtResource("6_steel")
+
+[node name="EmptyBayFloor" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(14, 9.94, 0)
+size = Vector3(7, 0.16, 6)
+material = ExtResource("5_concrete")
+
+[node name="EmptyBayBack" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(14, 12.0, -3)
+size = Vector3(7, 4.1, 0.16)
+material = ExtResource("5_concrete")
+
+[node name="EmptyBayWest" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(10.5, 12.0, 0)
+size = Vector3(0.14, 4.1, 6)
+material = ExtResource("6_steel")
+
+[node name="EmptyBayEast" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(17.5, 12.0, 0)
+size = Vector3(0.14, 4.1, 6)
+material = ExtResource("6_steel")
+
+[node name="EmptyBayCeiling" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(14, 14.05, 0)
+size = Vector3(7, 0.15, 6)
+material = ExtResource("6_steel")
+
+[node name="UpperLight" type="OmniLight3D" parent="BunkerShell/FloorExpansion"]
+position = Vector3(14, 13.2, 2.5)
+light_color = Color(0.82, 0.9, 1, 1)
+light_energy = 1.6
+omni_range = 9.0
+shadow_enabled = false
+
+[node name="StairsLower" type="Node3D" parent="BunkerShell/FloorExpansion"]
+
+[node name="Step00" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(18.0, -0.4, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step01" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(18.367, 0.033, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step02" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(18.733, 0.467, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step03" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(19.1, 0.9, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step04" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(19.467, 1.333, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step05" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(19.833, 1.767, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step06" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(20.2, 2.2, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step07" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(20.567, 2.633, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step08" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(20.933, 3.067, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step09" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(21.3, 3.5, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step10" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(21.667, 3.933, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step11" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(22.033, 4.367, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step12" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(22.4, 4.8, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="BottomLanding" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(18.0, -0.4, 4.25)
+size = Vector3(1.2, 0.12, 1.5)
+material = ExtResource("5_concrete")
+
+[node name="TopLanding" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsLower"]
+position = Vector3(22.4, 4.8, 4.25)
+size = Vector3(1.2, 0.12, 1.5)
+material = ExtResource("5_concrete")
+
+[node name="StairsUpper" type="Node3D" parent="BunkerShell/FloorExpansion"]
+
+[node name="Step00" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(22.4, 4.77, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step01" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(22.033, 5.203, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step02" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(21.667, 5.637, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step03" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(21.3, 6.07, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step04" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(20.933, 6.503, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step05" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(20.567, 6.937, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step06" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(20.2, 7.37, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step07" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(19.833, 7.803, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step08" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(19.467, 8.237, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step09" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(19.1, 8.67, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step10" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(18.733, 9.103, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step11" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(18.367, 9.537, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="Step12" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(18.0, 9.97, 4.75)
+size = Vector3(0.46, 0.11, 1.3)
+material = ExtResource("6_steel")
+
+[node name="BottomLanding" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(22.4, 4.77, 4.25)
+size = Vector3(1.2, 0.12, 1.5)
+material = ExtResource("5_concrete")
+
+[node name="TopLanding" type="CSGBox3D" parent="BunkerShell/FloorExpansion/StairsUpper"]
+position = Vector3(18.0, 9.969999999999999, 4.25)
+size = Vector3(1.2, 0.12, 1.5)
+material = ExtResource("5_concrete")
 
 [node name="Rooms" type="Node3D" parent="BunkerShell"]
 
@@ -187,6 +397,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 7.2, 0)
 
 [node name="room.security" parent="BunkerShell/Rooms" instance=ExtResource("21_room")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 7.2, 0)
+
+[node name="room.classroom" parent="BunkerShell/Rooms" instance=ExtResource("22_classroom")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 7.2, 0)
+visible = false
+
+[node name="CrewGalleryAnnex" type="CSGBox3D" parent="BunkerShell/Rooms/room.classroom"]
+position = Vector3(-0.55, -1.93, 3.57)
+size = Vector3(8, 0.14, 1.34)
+material = ExtResource("6_steel")
 
 [node name="CableTray" type="MeshInstance3D" parent="BunkerShell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3.2, 2.4)
@@ -254,6 +473,83 @@ layout_mode = 2
 disabled = true
 text = "Accept crew"
 tooltip_text = "Desktop sidecar: accept founding crew (mixed) via Node host. Android cannot run the sidecar."
+
+[node name="CheckpointRow" type="HBoxContainer" parent="HostReportStub"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 172.0
+offset_right = -16.0
+offset_bottom = 212.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="CheckpointName" type="LineEdit" parent="HostReportStub/CheckpointRow"]
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+placeholder_text = "Checkpoint name"
+max_length = 32
+
+[node name="SaveCheckpoint" type="Button" parent="HostReportStub/CheckpointRow"]
+layout_mode = 2
+disabled = true
+text = "Save"
+tooltip_text = "Save a new named checkpoint. Existing checkpoints are kept."
+
+[node name="RestoreCheckpoint" type="Button" parent="HostReportStub/CheckpointRow"]
+layout_mode = 2
+disabled = true
+text = "Restore"
+tooltip_text = "Restore a named checkpoint and continue from its host state."
+
+[node name="ConfirmRestore" type="ConfirmationDialog" parent="HostReportStub"]
+title = "Restore checkpoint"
+ok_button_text = "Restore"
+
+[node name="WorkButton" type="Button" parent="HostReportStub"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 220.0
+offset_right = -16.0
+offset_bottom = 260.0
+text = "Assign work"
+
+[node name="WorkDialog" type="ConfirmationDialog" parent="HostReportStub"]
+title = "Crew work assignment"
+exclusive = true
+dialog_hide_on_ok = false
+ok_button_text = "Assign"
+cancel_button_text = "Close"
+
+[node name="Fields" type="VBoxContainer" parent="HostReportStub/WorkDialog"]
+custom_minimum_size = Vector2(380, 0)
+theme_override_constants/separation = 8
+
+[node name="ResidentLabel" type="Label" parent="HostReportStub/WorkDialog/Fields"]
+layout_mode = 2
+text = "Resident"
+
+[node name="Resident" type="OptionButton" parent="HostReportStub/WorkDialog/Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
+[node name="JobLabel" type="Label" parent="HostReportStub/WorkDialog/Fields"]
+layout_mode = 2
+text = "Job"
+
+[node name="Job" type="OptionButton" parent="HostReportStub/WorkDialog/Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
+[node name="Status" type="Label" parent="HostReportStub/WorkDialog/Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+autowrap_mode = 3
 
 [node name="ScavengeDemo" type="CanvasLayer" parent="."]
 layer = 18

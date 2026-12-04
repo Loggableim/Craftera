@@ -1,7 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-; Cutaway next/back bar. Back opens the crew shell scene.
-; Attack opens the presentation-only interstitial. Not playable combat.
+; Bunker navigation to the crew roster and defense.
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
@@ -31,41 +30,14 @@ theme_override_constants/separation = 6
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 text = "Back — Crew builder"
-tooltip_text = "Returns to the unbound crew shell. Does not rewind a host snapshot."
+tooltip_text = "Return to the crew roster."
 
 [node name="NextButton" type="Button" parent="Bar"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 auto_translate_mode = 2
 text = "Attack"
-tooltip_text = "Opens the attack interstitial clip. Not playable combat. Does not tick the kernel."
-
-[node name="VictoryButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-text = "Victory"
-tooltip_text = "Opens the victory presentation stub. Not a kernel outcome."
-
-[node name="GameOverButton" type="Button" parent="Bar"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-text = "Game over"
-tooltip_text = "Opens the game-over presentation stub. Not a kernel outcome."
-
-[node name="Authority" type="Label" parent="Bar"]
-custom_minimum_size = Vector2(160, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-autowrap_mode = 3
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.701961, 0.686275, 0.627451, 1)
-theme_override_font_sizes/font_size = 13
-text = "Scene flow only. Authority stays in the JavaScript host and kernel."
-tooltip_text = "Scene flow only. Authority stays in the JavaScript host and kernel."
+tooltip_text = "Open the bunker defense screen."
 
 [connection signal="pressed" from="Bar/BackButton" to="." method="go_back"]
 [connection signal="pressed" from="Bar/NextButton" to="." method="go_next"]
-[connection signal="pressed" from="Bar/VictoryButton" to="." method="open_victory"]
-[connection signal="pressed" from="Bar/GameOverButton" to="." method="open_game_over"]

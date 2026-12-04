@@ -56,7 +56,7 @@ static func host_minigame_id_for(game_id: String) -> String:
 			return ""
 
 
-static func record_finish(result: Dictionary) -> void:
+static func record_finish(result: Dictionary, android_power_balance: bool = false) -> void:
 	last_result = result.duplicate(true)
 	has_result = true
 	last_applied_to_kernel = false
@@ -90,7 +90,7 @@ static func record_finish(result: Dictionary) -> void:
 	presentation_scrap_bonus += scrap
 	presentation_fuel_bonus += fuel
 	# Continuous presentation run bag (user://). Not a kernel write by itself.
-	Last100RunState.apply_minigame_result(result)
+	Last100RunState.apply_minigame_result(result, android_power_balance)
 	# Presentation goals / streak live in user:// — not kernel quests.
 	Last100PresentationGoals.note_minigame_finish(result)
 

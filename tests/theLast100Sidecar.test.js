@@ -54,6 +54,67 @@ function requestJson(port, method, urlPath, body) {
   });
 }
 
+test('live snapshots do not advertise the scripted Slice A network fault', () => {
+  const session = createSidecarSession({ seed: 11, writeLiveEvent: false });
+  const initial = session.snapshot();
+  assert.ok(initial.hud.chips['hud.chip.power'] > 0);
+  assert.deepStrictEqual(initial.hud.alerts ?? [], []);
+  assert.deepStrictEqual(initial.overlay, { edges: [], available: false });
+
+  const moved = session.command({ type: 'run-generator', expectedTick: initial.tick });
+  const checkpoint = session.saveCheckpoint();
+  const restored = createSidecarSession({ seed: 11, writeLiveEvent: false });
+  restored.loadCheckpoint(checkpoint, false);
+  const reopened = restored.snapshot();
+  assert.strictEqual(reopened.stateHash, moved.stateHash);
+  assert.strictEqual(restored.saveCheckpoint(), checkpoint);
+  assert.deepStrictEqual(reopened.hud.alerts ?? [], []);
+  assert.deepStrictEqual(reopened.overlay, initial.overlay);
+});
+
+test('desktop work assignment changes the kernel and replays after checkpoint', () => {
+  const session = createSidecarSession({ seed: 11, writeLiveEvent: false });
+  const before = session.snapshot();
+  const saved = session.saveCheckpoint();
+  const assign = { type: 'assign-job', residentId: 'e5', jobId: 'job.circulate-air' };
+  const changed = session.command(assign);
+  assert.notStrictEqual(changed.stateHash, before.stateHash);
+  assert.strictEqual(changed.appliedToKernel, true);
+  assert.strictEqual(changed.work.residents.find((row) => row.id === 'e5').jobId, assign.jobId);
+  assert.strictEqual(changed.tick, before.tick);
+  assert.deepStrictEqual(changed.materials, before.materials);
+  assert.match(changed.feedback, /Circulate air/);
+  assert.strictEqual(session.command(assign).stateHash, changed.stateHash);
+  assert.throws(() => session.command({ ...assign, residentId: 'e6' }), { code: 'post-full' });
+  assert.throws(() => session.command({ ...assign, jobId: 'job.store-goods' }), { code: 'room-not-built' });
+  assert.strictEqual(session.snapshot().stateHash, changed.stateHash);
+  session.loadCheckpoint(saved);
+  assert.strictEqual(session.command(assign).stateHash, changed.stateHash);
+});
+
+test('desktop classroom construction exposes the teaching post only after the material debit', () => {
+  const session = createSidecarSession({ seed: 11, writeLiveEvent: false });
+  const initial = session.snapshot();
+  const build = { type: 'expand-spend', roomId: 'room.classroom' };
+  assert.deepStrictEqual(initial.classroomBuild, {
+    roomId: 'room.classroom', name: 'Classroom', materials: { wood: 8, 'construction-material': 6 }, laborHours: 24,
+  });
+  assert.ok(!initial.work.jobs.some(({ id }) => id === 'job.teach'));
+  assert.throws(() => session.command(build), { code: 'insufficient-materials' });
+  assert.strictEqual(session.snapshot().stateHash, initial.stateHash);
+  for (let expedition = 0; expedition < 8; expedition += 1) {
+    session.command({ type: 'minigame-reward', minigameId: 'minigame.ruin-crawl', score: 100 });
+  }
+  const ready = session.snapshot();
+  const completed = session.command(build);
+  assert.strictEqual(completed.materials.wood, ready.materials.wood - 8);
+  assert.strictEqual(completed.materials['construction-material'], ready.materials['construction-material'] - 6);
+  assert.ok(completed.builtRoomIds.includes('room.classroom'));
+  assert.ok(completed.work.jobs.some(({ id }) => id === 'job.teach'));
+  assert.throws(() => session.command(build), { code: 'already-built' });
+  assert.strictEqual(session.snapshot().stateHash, completed.stateHash);
+});
+
 test('sidecar session advances the kernel and accepts crew / minigame rewards', () => {
   const session = createSidecarSession({ seed: 1 });
   const first = session.snapshot();
@@ -187,6 +248,32 @@ test('play-loop feedback helpers stay crash-safe and surface consume chip deltas
   assert.match(dayStep.feedback, /chips/);
 });
 
+test('sidecar accepts both the expert-heavy preset and a sealed all-expert roster', async () => {
+  const baseline = createSidecarSession({ templateId: 'crew.shape.expert-heavy', writeLiveEvent: false });
+  const sidecar = createSidecarServer({ port: 0, writeLiveEvent: false });
+  const { port } = await sidecar.listen();
+  try {
+    for (const payload of [
+      { templateId: 'crew.shape.expert-heavy' },
+      {
+        residents: ['Ash', 'Holt', 'Mira', 'Rook'].map((displayName) => ({
+          archetype: 'expert',
+          displayName,
+        })),
+      },
+    ]) {
+      const { status, json } = await requestJson(port, 'POST', '/command', { type: 'accept-crew', ...payload });
+      assert.strictEqual(status, 200);
+      assert.strictEqual(json.command.detail.fromSelection, Boolean(payload.residents));
+      assert.strictEqual(json.crew.crewSize, 4);
+      assert.deepStrictEqual(json.crew.members, [{ archetype: 'expert', count: 4, unitCost: 25, cost: 100 }]);
+      assert.strictEqual(json.stateHash, baseline.snapshot().stateHash);
+    }
+  } finally {
+    await sidecar.close();
+  }
+});
+
 test('sidecar HTTP binds localhost and serves snapshot plus commands', async () => {
   const sidecar = createSidecarServer({ seed: 1, port: 0 });
   const info = await sidecar.listen();
@@ -259,20 +346,14 @@ test('godot desktop client is honest about android and localhost', () => {
   assert.match(demoState, /last_applied_to_kernel/);
 });
 
-test('sidecar minigame-reward for raid produces spare-parts into the kernel', () => {
+test('sidecar rejects legacy raid rewards', () => {
   const session = createSidecarSession({ seed: 1, writeLiveEvent: false });
-  const rewarded = session.command({
+  const before = session.snapshot();
+  assert.throws(() => session.command({
     type: 'minigame-reward',
     result: { minigameId: 'minigame.raid', score: 70 },
-  });
-  assert.strictEqual(rewarded.command.detail.minigameId, 'minigame.raid');
-  assert.strictEqual(rewarded.command.detail.appliedToKernel, true);
-  assert.strictEqual(rewarded.appliedToKernel, true);
-  assert.ok(rewarded.command.detail.rewards);
-  assert.strictEqual(rewarded.command.detail.rewards['spare-parts'], 1);
-  assert.strictEqual(rewarded.command.detail.rewards.ammunition, 1);
-  assert.match(rewarded.feedback, /minigame-reward/);
-  assert.match(rewarded.feedback, /appliedToKernel/);
+  }), {code: 'raid-authoritative'});
+  assert.strictEqual(session.snapshot().stateHash, before.stateHash);
 
   const raidPlay = fs.readFileSync(
     path.join(ROOT, 'games', 'the-last-100', 'godot', 'scripts', 'raid_hold_play.gd'),

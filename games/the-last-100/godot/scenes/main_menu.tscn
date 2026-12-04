@@ -1,12 +1,12 @@
-[gd_scene load_steps=4 format=3]
-
-; Slice A demo main menu. Next opens the crew shell. Authority stays in the JS host/kernel.
-; Brand hero is the logo TextureRect (not the plain title Label).
-; AI main-menu hero still unhooked — solid charcoal panel for CC0 ship.
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
+[ext_resource type="Script" path="res://scripts/main_menu_silhouette.gd" id="3_silhouette"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/brand/logo_the_last_100.png" id="4_logo"]
+
+[sub_resource type="SystemFont" id="SystemFont_title"]
+font_names = PackedStringArray("Bahnschrift", "Roboto Condensed", "DejaVu Sans")
+font_weight = 700
 
 [node name="MainMenu" type="CanvasLayer"]
 script = ExtResource("1_flow")
@@ -40,7 +40,28 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.1, 0.095, 0.09, 1)
+color = Color(0.07, 0.11, 0.14, 1)
+
+[node name="BackgroundImage" type="TextureRect" parent="Screen"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BunkerSilhouette" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+anchor_bottom = 0.48
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("3_silhouette")
 
 [node name="HeroDim" type="ColorRect" parent="Screen"]
 layout_mode = 1
@@ -79,75 +100,53 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Logo" type="TextureRect" parent="Screen/Brand"]
-custom_minimum_size = Vector2(560, 122)
-layout_mode = 2
-mouse_filter = 2
-size_flags_horizontal = 0
-texture = ExtResource("4_logo")
-expand_mode = 3
-stretch_mode = 5
-tooltip_text = "THE LAST 100"
-
 [node name="Title" type="Label" parent="Screen/Brand"]
-visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+theme_override_colors/font_color = Color(0.906, 0.882, 0.824, 1)
+theme_override_fonts/font = SubResource("SystemFont_title")
 theme_override_font_sizes/font_size = 56
 text = "THE LAST 100"
 horizontal_alignment = 0
 
 [node name="Kicker" type="Label" parent="Screen/Brand"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
+theme_override_colors/font_color = Color(0.52, 0.84, 0.81, 1)
 theme_override_font_sizes/font_size = 18
-text = "Sparse → loot → expand → heat."
 horizontal_alignment = 0
 
 [node name="Rule" type="ColorRect" parent="Screen/Brand"]
-custom_minimum_size = Vector2(180, 2)
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
-size_flags_horizontal = 0
-color = Color(0.831373, 0.686275, 0.215686, 0.7)
+color = Color(0.34, 0.37, 0.36, 1)
 
 [node name="Body" type="Label" parent="Screen/Brand"]
-custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.901961, 0.882353, 0.815686, 1)
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 horizontal_alignment = 0
-text = "Slice A demo — hold the seal, scavenge the ash, grow the hundred. Authority stays in the JavaScript host and kernel."
+text = "Gather your crew and keep the bunker alive."
 
-[node name="Nav" type="HBoxContainer" parent="Screen/Brand"]
+[node name="Nav" type="VBoxContainer" parent="Screen/Brand"]
 layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BackButton" type="Button" parent="Screen/Brand/Nav"]
-custom_minimum_size = Vector2(140, 52)
-layout_mode = 2
-disabled = true
-focus_mode = 0
-text = "Back — none"
-tooltip_text = "Disabled. The main menu is the first screen. This button does not leave the scaffold."
-
-[node name="IntroButton" type="Button" parent="Screen/Brand/Nav"]
-custom_minimum_size = Vector2(140, 52)
-layout_mode = 2
-text = "Intro"
-tooltip_text = "Opens The Sealing intro. Skip / Continue return here."
+theme_override_constants/separation = 6
 
 [node name="NextButton" type="Button" parent="Screen/Brand/Nav"]
-custom_minimum_size = Vector2(280, 56)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Next — Crew builder"
-tooltip_text = "Opens the unbound crew shell. Does not create residents or read founding-crew rules."
+text = "Start · Choose crew"
+tooltip_text = "Choose the people who will build your bunker."
 
-[connection signal="pressed" from="Screen/Brand/Nav/BackButton" to="." method="go_back"]
+[node name="IntroButton" type="Button" parent="Screen/Brand/Nav"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "The story"
+tooltip_text = "See how the bunker was sealed."
+
 [connection signal="pressed" from="Screen/Brand/Nav/IntroButton" to="." method="open_intro"]
 [connection signal="pressed" from="Screen/Brand/Nav/NextButton" to="." method="go_next"]

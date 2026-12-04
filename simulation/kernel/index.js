@@ -31,46 +31,19 @@ const { KernelError, fail } = require('./errors');
 const { canonicalJson, cloneCanonical, deepFreeze, isPlainObject } = require('./canonical');
 const { sha256Hex } = require('./sha256');
 const { ID_STRATEGY } = require('./ids');
-const { RNG_ALGORITHM, createInitialRngState, nextUint32 } = require('./rng');
+const { RNG_ALGORITHM, normalizeSeed, createInitialRngState, nextUint32 } = require('./rng');
 const { SCHEMA_VERSION, STATE_FIELDS, initialState } = require('./state');
 const { COMMAND_TYPES, applyCommands } = require('./commands');
+const { CONTRACT_VERSION, MESSAGE_TYPES } = require('./protocol');
 const {
   SAVE_FORMAT,
   createSaveDocument,
   saveToJson,
   readSaveDocument,
+  readSnapshotDocument,
   createReplayLog,
   readReplayLog,
 } = require('./persistence');
-
-function normalizeSeed(seed) {
-  if (seed === undefined) return 0;
-  if (typeof seed === 'number') {
-    if (!Number.isSafeInteger(seed)) {
-      fail('invalid-seed', 'seed must be a safe integer or a non-empty string');
-    }
-    return seed === 0 ? 0 : seed;
-  }
-  if (typeof seed === 'string') {
-    if (seed.length === 0) {
-      fail('invalid-seed', 'seed string must not be empty');
-    }
-    if (seed.length > 1024) {
-      fail('invalid-seed', 'seed string must be at most 1024 characters');
-    }
-  } else {
-    fail('invalid-seed', 'seed must be a safe integer or a non-empty string');
-  }
-  try {
-    canonicalJson(seed);
-  } catch (err) {
-    if (err instanceof KernelError) {
-      fail('invalid-seed', 'seed must be a safe integer or a well-formed string');
-    }
-    throw err;
-  }
-  return seed;
-}
 
 function wrap(initial) {
   let state = deepFreeze(initial);
@@ -93,10 +66,10 @@ function wrap(initial) {
         fail('invalid-envelope', `envelope has unknown field ${key}`);
       }
     }
-    if (envelope.contract !== 1) {
-      fail('invalid-envelope', 'envelope contract must be 1');
+    if (envelope.contract !== CONTRACT_VERSION) {
+      fail('invalid-envelope', `envelope contract must be ${CONTRACT_VERSION}`);
     }
-    if (envelope.type !== 'command') {
+    if (envelope.type !== MESSAGE_TYPES.COMMAND) {
       fail('invalid-envelope', 'envelope type must be command');
     }
     if (!Number.isSafeInteger(envelope.tick) || envelope.tick < 0) {
@@ -168,6 +141,10 @@ function loadKernel(input) {
   return wrap(readSaveDocument(input));
 }
 
+function loadSnapshot(input) {
+  return wrap(readSnapshotDocument(input));
+}
+
 function replay(seed, batches) {
   const kernel = createKernel({ seed });
   if (!Array.isArray(batches)) {
@@ -197,6 +174,7 @@ module.exports = {
   KernelError,
   createKernel,
   loadKernel,
+  loadSnapshot,
   replay,
   replayLog,
   createReplayLog,

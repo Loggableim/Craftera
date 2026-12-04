@@ -1,0 +1,195 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ventilation_view.gd" id="1_view"]
+[ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/station_room_fallback.gd" id="3_fallback"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 22.0
+content_margin_top = 18.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+bg_color = Color(0.075, 0.12, 0.15, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.31, 0.5, 0.54, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="CrewBadge"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.12, 0.2, 0.23, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29, 0.48, 0.5, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="VentilationView" type="CanvasLayer"]
+layer = 30
+script = ExtResource("1_view")
+
+[node name="Screen" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+color = Color(0.055, 0.082, 0.1, 1)
+
+[node name="RoomFallback" type="Control" parent="Screen"]
+visible = false
+clip_contents = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -598.0
+mouse_filter = 2
+script = ExtResource("3_fallback")
+
+[node name="RoomArt" type="TextureRect" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Back" type="Button" parent="Screen"]
+offset_left = 18.0
+offset_top = 16.0
+offset_right = 258.0
+offset_bottom = 76.0
+theme_override_font_sizes/font_size = 24
+text = "Back to bunker"
+
+[node name="Console" type="PanelContainer" parent="Screen"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -598.0
+offset_top = 40.0
+offset_right = -18.0
+offset_bottom = -40.0
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Fields" type="VBoxContainer" parent="Screen/Console"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.69, 0.9, 0.88, 1)
+theme_override_font_sizes/font_size = 38
+text = "Ventilation"
+
+[node name="Stock" type="Label" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 29
+text = "Air —   ·   Power —"
+
+[node name="Need" type="Label" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "Daily air demand —"
+
+[node name="Cost" type="Label" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.94, 0.94, 1)
+theme_override_font_sizes/font_size = 25
+
+[node name="Line" type="HSeparator" parent="Screen/Console/Fields"]
+layout_mode = 2
+
+[node name="OperatorLabel" type="Label" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "Crew operator"
+
+[node name="OperatorRow" type="HBoxContainer" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PortraitFrame" type="PanelContainer" parent="Screen/Console/Fields/OperatorRow"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(72, 72)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("CrewBadge")
+
+[node name="Portrait" type="TextureRect" parent="Screen/Console/Fields/OperatorRow/PortraitFrame"]
+layout_mode = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Operator" type="OptionButton" parent="Screen/Console/Fields/OperatorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 60)
+theme_override_font_sizes/font_size = 29
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="GeneratorActions" type="HBoxContainer" parent="Screen/Console/Fields"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Run" type="Button" parent="Screen/Console/Fields/GeneratorActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 27
+text = "Run generator"
+
+[node name="Fuel" type="Button" parent="Screen/Console/Fields/GeneratorActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 27
+text = "Earn fuel"
+
+[node name="ShiftStatus" type="HBoxContainer" parent="Screen/Console/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Indicator" type="ColorRect" parent="Screen/Console/Fields/ShiftStatus"]
+layout_mode = 2
+custom_minimum_size = Vector2(16, 16)
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.78, 0.3, 0.17, 1)
+
+[node name="Readiness" type="Label" parent="Screen/Console/Fields/ShiftStatus"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 25
+autowrap_mode = 3
+
+[node name="History" type="ScrollContainer" parent="Screen/Console/Fields"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Result" type="Label" parent="Screen/Console/Fields/History"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 25
+autowrap_mode = 3

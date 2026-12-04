@@ -90,6 +90,7 @@ function buildDailyEffectCommands(state, options) {
  *   ticks: number,
  *   stockId: string,
  *   ticksPerDay?: number,
+ *   beforeDay?: (kernel: object, state: object) => void,
  * }} options
  */
 function advanceWithDayCycle(kernel, options) {
@@ -97,6 +98,7 @@ function advanceWithDayCycle(kernel, options) {
   const ticks = opts.ticks;
   const stockId = opts.stockId;
   const ticksPerDay = opts.ticksPerDay === undefined ? 24 : opts.ticksPerDay;
+  const beforeDay = opts.beforeDay;
   if (!Number.isInteger(ticks) || ticks < 1) {
     throw new Error('ticks must be a positive integer');
   }
@@ -119,7 +121,9 @@ function advanceWithDayCycle(kernel, options) {
     const nextTick = state.tick + 1;
     const commands = [];
     if (nextTick % ticksPerDay === 0) {
-      const day = buildDailyEffectCommands(state, { stockId });
+      // Production belongs to the calling game mode and precedes daily consumption.
+      if (beforeDay) beforeDay(kernel, state);
+      const day = buildDailyEffectCommands(beforeDay ? kernel.exportState() : state, { stockId });
       for (let i = 0; i < day.commands.length; i += 1) {
         commands.push(day.commands[i]);
       }

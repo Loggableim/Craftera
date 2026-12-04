@@ -136,7 +136,7 @@ static func ensure_devices(state: Dictionary, built_room_ids: Array = []) -> Dic
 	return next
 
 
-static func tick(state: Dictionary, days: int, day: int, built_room_ids: Array = []) -> Dictionary:
+static func tick(state: Dictionary, days: int, day: int, built_room_ids: Array = [], android_wear: Variant = null) -> Dictionary:
 	var next := ensure_devices(state, built_room_ids)
 	var ignited: Array = []
 	var steps: int = maxi(0, days)
@@ -152,7 +152,12 @@ static func tick(state: Dictionary, days: int, day: int, built_room_ids: Array =
 				_recompute_fire_risk(device, entry)
 				devices[device_id] = device
 				continue
-			device["maintenance"] = clampf(float(device.get("maintenance", 100)) - float(entry["wearPerDay"]), 0.0, 100.0)
+			var wear := float(entry["wearPerDay"])
+			if android_wear is Dictionary:
+				wear = float(android_wear.get(device_id, 0.0))
+			if wear <= 0.0:
+				continue
+			device["maintenance"] = clampf(float(device.get("maintenance", 100)) - wear, 0.0, 100.0)
 			_recompute_fire_risk(device, entry)
 			if _maybe_ignite(device, entry, "%s:%s" % [str(day + d), device_id]):
 				ignited.append(device_id)
@@ -160,6 +165,29 @@ static func tick(state: Dictionary, days: int, day: int, built_room_ids: Array =
 			devices[device_id] = device
 	next["devices"] = devices
 	next["ignited"] = ignited
+	return next
+
+
+static func record_workshop_craft(state: Dictionary, day: int, built_room_ids: Array = []) -> Dictionary:
+	return record_manual_use(state, "device.workshop-bench", 12.0, "craft:%s" % day, built_room_ids)
+
+
+static func record_manual_use(state: Dictionary, id: String, wear: float, attempt: String, built_room_ids: Array = []) -> Dictionary:
+	var next := ensure_devices(state, built_room_ids)
+	var devices: Dictionary = next["devices"]
+	next["ignited"] = []
+	if not devices.has(id):
+		return next
+	var device: Dictionary = devices[id]
+	if bool(device.get("onFire", false)):
+		return next
+	var entry := _catalog_entry(id)
+	device["maintenance"] = clampf(float(device.get("maintenance", 100)) - wear, 0.0, 100.0)
+	_recompute_fire_risk(device, entry)
+	if _maybe_ignite(device, entry, attempt):
+		next["ignited"] = [id]
+		next["lastIncidentDeviceId"] = id
+	devices[id] = device
 	return next
 
 

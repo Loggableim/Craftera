@@ -28,19 +28,23 @@ grow_vertical = 2
 mouse_filter = 0
 color = Color(0.0784314, 0.0823529, 0.0862745, 0.92)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 custom_minimum_size = Vector2(520, 420)
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
@@ -53,45 +57,11 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="IncidentHeader" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
-mouse_filter = 2
-auto_translate_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 22
-text = "Strangers at the hatch"
-tooltip_text = "Presentation incident panel. Choice tags and delayed beats are display-only — appliedToKernel false. Not kernel authority."
+theme_override_constants/separation = 22
 
-[node name="Meta" type="Label" parent="Center/Panel/Margin/Column"]
-layout_mode = 2
-mouse_filter = 2
-auto_translate_mode = 2
-theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
-theme_override_font_sizes/font_size = 12
-text = "moderate · negative · event.strangers-at-the-hatch"
-
-[node name="Prompt" type="Label" parent="Center/Panel/Margin/Column"]
-layout_mode = 2
-mouse_filter = 2
-auto_translate_mode = 2
-autowrap_mode = 3
-text = "Three travelers bang on the outer hatch. They look useful — and hungry."
-
-[node name="Choices" type="VBoxContainer" parent="Center/Panel/Margin/Column"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 8
-
-[node name="Consequence" type="Label" parent="Center/Panel/Margin/Column"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-auto_translate_mode = 2
-autowrap_mode = 3
-theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
-text = ""
-
-[node name="ContinueButton" type="Button" parent="Center/Panel/Margin/Column"]
+[node name="ContinueButton" type="Button" parent="Center/Panel/Margin/Column/IncidentHeader"]
 visible = false
 custom_minimum_size = Vector2(48, 52)
 layout_mode = 2
@@ -100,7 +70,71 @@ auto_translate_mode = 2
 text = "Continue — Bunker"
 tooltip_text = "Returns to the bunker cutaway. Choice tags are presentation-only — appliedToKernel false."
 
-[node name="Honesty" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="Heading" type="Label" parent="Center/Panel/Margin/Column/IncidentHeader"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.91, 0.82, 1)
+theme_override_font_sizes/font_size = 30
+text = "Incident"
+
+[node name="IncidentBody" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/Column/IncidentBody"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.65
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel/Margin/Column/IncidentBody/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Column/IncidentBody/Scroll/Content"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.47, 0.78, 0.75, 1)
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 22
+text = "Strangers at the hatch"
+tooltip_text = "Presentation incident panel. Choice tags and delayed beats are display-only — appliedToKernel false. Not kernel authority."
+
+[node name="Meta" type="Label" parent="Center/Panel/Margin/Column/IncidentBody/Scroll/Content"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
+theme_override_font_sizes/font_size = 12
+text = "moderate · negative · event.strangers-at-the-hatch"
+
+[node name="Prompt" type="Label" parent="Center/Panel/Margin/Column/IncidentBody/Scroll/Content"]
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+text = "Three travelers bang on the outer hatch. They look useful — and hungry."
+
+[node name="Choices" type="VBoxContainer" parent="Center/Panel/Margin/Column/IncidentBody/Scroll/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Consequence" type="Label" parent="Center/Panel/Margin/Column/IncidentBody/Scroll/Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.72, 0.92, 0.9, 1)
+text = ""
+
+[node name="Honesty" type="Label" parent="Center/Panel/Margin/Column/IncidentBody/Scroll/Content"]
 layout_mode = 2
 mouse_filter = 2
 auto_translate_mode = 2

@@ -628,6 +628,7 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'needs.js',
     'persistence.js',
     'plant.js',
+    'protocol.js',
     'relations.js',
     'resources.js',
     'rng.js',
@@ -658,10 +659,11 @@ test('kernel modules stay free of host builtins and scenario rules', () => {
     'refugee',
     'clan',
   ];
+  const standalone = ['errors.js', 'protocol.js', 'sha256.js', 'state.js'];
   for (const name of files) {
     const source = fs.readFileSync(path.join(dir, name), 'utf8');
     const requires = source.match(/require\((['"])(.*?)\1\)/g) || [];
-    assert.ok(requires.length > 0 || name === 'errors.js' || name === 'sha256.js' || name === 'state.js', name);
+    assert.ok(requires.length > 0 || standalone.includes(name), name);
     for (const req of requires) {
       assert.match(req, /require\((['"])\.\//, `${name} ${req}`);
     }

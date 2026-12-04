@@ -227,4 +227,11 @@ static func _maybe_rotate() -> void:
 		if goal_id == "" or not bool(completed.get(goal_id, false)):
 			return
 	Last100RunState.goals_rotation += 1
-	Last100RunState.goals_completed = {}
+	var next_goals := active_goals()
+	var carried: Dictionary = {}
+	for item in next_goals:
+		var goal_id := str(item.get("id", ""))
+		if bool(completed.get(goal_id, false)):
+			carried[goal_id] = true
+	# A catalog without a new goal starts a fresh cycle.
+	Last100RunState.goals_completed = carried if carried.size() < next_goals.size() else {}

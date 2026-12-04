@@ -26,9 +26,15 @@ test('DEFAULT_MODEL und FREE_MODELS sind definiert', () => {
 });
 
 test('ollamaFreeKey liest OLLAMA_FREE_KEY_* aus der Umgebung', () => {
-  const key = ollamaFreeKey();
-  assert.strictEqual(typeof key, 'string');
-  assert.ok(key.length > 0);
+  const saved = Object.entries(process.env).filter(([key]) => key.startsWith('OLLAMA_FREE_KEY_'));
+  for (const [key] of saved) delete process.env[key];
+  try {
+    process.env.OLLAMA_FREE_KEY_TEST = 'test-key';
+    assert.strictEqual(ollamaFreeKey(), 'test-key');
+  } finally {
+    delete process.env.OLLAMA_FREE_KEY_TEST;
+    for (const [key, value] of saved) process.env[key] = value;
+  }
 });
 
 test('generate liefert die Antwort des Endpoints', async () => {

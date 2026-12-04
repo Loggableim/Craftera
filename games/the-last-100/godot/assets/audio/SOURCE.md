@@ -38,9 +38,15 @@ Mute preference: `user://last100_audio_mute.json` via Autoload `Last100Audio` (`
 - StarNinjas impact blocks — combat hits
 - bonzille alarm — incident oneshot
 
+## Packaged QA evidence
+
+Signed Android QA v4, SHA-256 `7ad100ed2d62b10159ff27a7d8e29ab55433f14354c6f9d159b1f7e5b3cc864d`, contains 18 audio import records. The staged-source manifest matches the current source bytes for all 18 samples. Every remap resolves to an APK entry whose SHA-256 matches the staged import manifest. The English and German voice cue catalog is included as text. No recorded voice or imported MP3 stream is present.
+
+The Kenney, yd, StarNinjas and bonzille publication records identify their packs as CC0. The rubberduck loop source is recorded above; its upstream page could not be independently retrieved for this check. APK hashes establish which staged media were packaged. The exact upstream file-by-file comparison and listening on the target device are separate checks.
+
 ## Gaps
 
 - No dedicated menu music bed (hum only).
 - Attack uses combat hit, not a long siren (phone-friendly).
-- Engine `CrafteraAudio` addon is not vendored into this Godot project yet — local players run until/unless linked.
+- The vendored `CrafteraAudio` autoload is enabled. `Last100Audio` retains local player fallbacks if the facade is unavailable.
 - Full Kenney Impact / RPG Audio packs not vendored (size).

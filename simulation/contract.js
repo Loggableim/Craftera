@@ -11,15 +11,15 @@
  * Decision: docs/adr/ADR-SIM-001-simulation-kernel.md
  */
 
+// The kernel can ship by itself. The contract test checks these values against its protocol.
 const SCHEMA_VERSION = 1;
-const DECISION_ID = 'ADR-SIM-001';
-
 const MESSAGE_TYPES = Object.freeze({
   COMMAND: 'command',
   QUERY: 'query',
   SNAPSHOT: 'snapshot',
   ERROR: 'error',
 });
+const DECISION_ID = 'ADR-SIM-001';
 
 const HOST_ROLES = Object.freeze({
   NODE_IN_PROCESS: 'node-in-process',
@@ -82,9 +82,9 @@ const KERNEL_FORBIDDEN_BUILTINS = Object.freeze([
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
-function assertNonNegativeInteger(value, label) {
-  if (!Number.isInteger(value) || value < 0) {
-    throw new TypeError(`${label} must be a non-negative integer`);
+function assertTick(value) {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new TypeError('tick must be a non-negative safe integer');
   }
 }
 
@@ -100,18 +100,24 @@ function assertPlainObject(value, label) {
  * @returns {{contract: number, type: string, tick: number, commands: object[]}}
  */
 function createCommandEnvelope(tick, commands) {
-  assertNonNegativeInteger(tick, 'tick');
+  assertTick(tick);
   if (!Array.isArray(commands)) {
     throw new TypeError('commands must be an array');
   }
-  const normalized = commands.map((command, index) => {
+  const normalized = [];
+  const length = commands.length;
+  for (let index = 0; index < length; index += 1) {
+    if (!Object.hasOwn(commands, index)) {
+      throw new TypeError(`commands[${index}] is missing`);
+    }
+    const command = commands[index];
     if (!command || typeof command.type !== 'string' || command.type.trim() === '') {
       throw new TypeError(`commands[${index}].type must be a non-empty string`);
     }
     const payload = command.payload === undefined ? {} : command.payload;
     assertPlainObject(payload, `commands[${index}].payload`);
-    return { type: command.type, payload: structuredClone(payload) };
-  });
+    normalized.push({ type: command.type, payload: structuredClone(payload) });
+  }
   return {
     contract: SCHEMA_VERSION,
     type: MESSAGE_TYPES.COMMAND,
@@ -126,7 +132,7 @@ function createCommandEnvelope(tick, commands) {
  * @returns {{contract: number, type: string, tick: number, name: string}}
  */
 function createQueryEnvelope(tick, name) {
-  assertNonNegativeInteger(tick, 'tick');
+  assertTick(tick);
   if (typeof name !== 'string' || name.trim() === '') {
     throw new TypeError('name must be a non-empty string');
   }
@@ -146,7 +152,7 @@ function createSnapshotEnvelope(input) {
   if (!input || typeof input !== 'object') {
     throw new TypeError('snapshot input must be an object');
   }
-  assertNonNegativeInteger(input.tick, 'tick');
+  assertTick(input.tick);
   if (typeof input.stateHash !== 'string' || !SHA256_HEX.test(input.stateHash)) {
     throw new TypeError('stateHash must be a sha256 hex digest');
   }
@@ -171,7 +177,7 @@ function createSnapshotEnvelope(input) {
  * @param {string} message
  */
 function createErrorEnvelope(tick, code, message) {
-  assertNonNegativeInteger(tick, 'tick');
+  assertTick(tick);
   if (typeof code !== 'string' || code.trim() === '') {
     throw new TypeError('code must be a non-empty string');
   }

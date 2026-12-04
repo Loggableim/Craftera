@@ -9,7 +9,26 @@ extends Control
 ## Android / sidecar-down stay presentation-only.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
+const TUTORIAL_HELP := preload("res://scripts/optional_tutorial_help.gd")
 const SPRITE_ROOT := "res://assets/loot/items/"
+const GENERATED_ITEM_ICON_ROOT := "res://assets/ui/generated/items/"
+const GENERATED_ITEM_ICONS := [
+	"item.tool.fire-extinguisher",
+	"item.tool.ratchet-set",
+	"item.food.ration-brick",
+	"item.elec.relay-board",
+	"item.armor.welded-vest",
+	"item.weapon.pipe-spear",
+]
+# Display-only categories for known Ruin Crawl reward IDs whose legacy drops omit category.
+const RUIN_REWARD_CATEGORIES := {
+	"item.tool.crowbar": "tools",
+	"item.materials.scrap-bundle": "materials",
+	"item.gear.filter-mask": "gear",
+	"item.electronics.relay-board": "electronics",
+	"item.weapon.pipe-spear": "weapons",
+	"item.tool.fire-extinguisher": "tools",
+}
 const CLOSE_LABEL := "Close — Bunker cutaway"
 const CLOSE_TIP := "Return to the bunker cutaway. Desktop may have synced kernel stocks via sidecar."
 const HONESTY_PRESENTATION := "Loot inventory — presentation only · appliedToKernel false"
@@ -41,6 +60,9 @@ const CATEGORY_CHIPS := [
 @onready var item_grid: GridContainer = $Margin/Column/Scroll/ItemGrid
 @onready var close_button: Button = $Margin/Column/CloseBar/CloseButton
 @onready var honesty_label: Label = $Margin/Column/Honesty
+@onready var workshop: Control = $Margin/Column/Workshop
+@onready var craft_button: Button = $Margin/Column/Workshop/CraftExtinguisher
+@onready var workshop_status: Label = $Margin/Column/Workshop/Status
 
 var _filter_category: String = ""
 var _chip_buttons: Array[Button] = []
@@ -50,12 +72,38 @@ var _sync_pending: bool = false
 var _host_materials: Dictionary = {}
 var _last_grant_line: String = ""
 var _last_use_line: String = ""
+var _android_inventory := OS.has_feature("android")
+var _starter_notice := ""
+var _offline_workshop_enabled := false
+var _equipment_heading: Label
+var _mobile_scroll: ScrollContainer
+var _mobile_body: VBoxContainer
+var _recipe_heading: Label
+var _recipe_values: Dictionary = {}
+var _workshop_power: Label
+var _mobile_touch_height := 72
+var _mobile_font_size := 21
+var _scroll_finger := -1
+var _scroll_start := Vector2.ZERO
+var _scroll_last := Vector2.ZERO
+var _scroll_dragging := false
+var _scroll_horizontal := false
+var _scroll_filter_dragging := false
+
+
+var _tutorial_help: TUTORIAL_HELP
 
 
 func _ready() -> void:
 	_disable_auto_translate()
 	Last100RunState.ensure_loaded()
-	Last100RunState.ensure_sample_inventory()
+	var starter_first := _android_inventory and not Last100RunState.flags.has(Last100RunState.OFFLINE_STARTER_ITEMS_FLAG)
+	var starter_empty := Last100RunState.item_instances.is_empty()
+	var starter_saved := Last100RunState.ensure_sample_inventory(_android_inventory)
+	if _android_inventory and not starter_saved:
+		_starter_notice = "Starter equipment could not be saved. Reopen to try again."
+	elif starter_first and starter_empty:
+		_starter_notice = "Starting equipment: ration brick and ratchet set."
 	_applied_to_kernel = Last100RunState.kernel_materials_synced
 	_host_materials = Last100RunState.get_materials()
 	var audio := get_node_or_null("/root/Last100Audio")
@@ -83,6 +131,11 @@ func _ready() -> void:
 	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
 	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	_build_filter_chips()
+	if _android_inventory:
+		_enable_offline_workshop()
+	_tutorial_help = TUTORIAL_HELP.new()
+	add_child(_tutorial_help)
+	_tutorial_help.install($Margin/Column/CloseBar, "tutorial_workshop")
 	_refresh_grid()
 	_try_sync_kernel_bag()
 	var viewport := get_viewport()
@@ -92,6 +145,238 @@ func _ready() -> void:
 	var margin := get_node_or_null("Margin") as Control
 	if margin:
 		call_deferred("_open_panel_juice", margin)
+
+
+func _enable_offline_workshop() -> void:
+	_offline_workshop_enabled = true
+	title_label.text = "Inventory & Workshop"
+	title_label.tooltip_text = "Inspect equipment and craft a fire extinguisher."
+	close_button.text = "Back to bunker"
+	close_button.tooltip_text = "Return to the bunker and open Incident to use a fire extinguisher."
+	_set_honesty(HONESTY_PRESENTATION)
+	if _equipment_heading == null:
+		_equipment_heading = Label.new()
+		_equipment_heading.name = "EquipmentHeading"
+		_equipment_heading.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_equipment_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_equipment_heading.add_theme_font_size_override("font_size", 14)
+		_equipment_heading.add_theme_color_override("font_color", Last100ThemeTokens.GOLD_TEXT)
+		var column := $Margin/Column
+		column.add_child(_equipment_heading)
+		column.move_child(_equipment_heading, $Margin/Column/FilterScroll.get_index())
+	for button in _chip_buttons:
+		if str(button.get_meta("category_id", "")) == "materials":
+			button.text = "Material items"
+		button.tooltip_text = "Filter stored item cards; material stocks are listed above."
+	craft_button.text = "Craft extinguisher"
+	if not craft_button.pressed.is_connected(_on_craft_extinguisher_pressed):
+		craft_button.pressed.connect(_on_craft_extinguisher_pressed)
+	Last100PresentationJuice.attach_press_scale(craft_button)
+	workshop.show()
+	_setup_mobile_scrolling()
+	_on_viewport_resized()
+	_refresh_grid()
+
+
+func _setup_mobile_scrolling() -> void:
+	if _mobile_scroll != null:
+		return
+	# Both columns share one vertical touch surface. Back stays outside it.
+	var column := $Margin/Column as VBoxContainer
+	var filter_scroll := $Margin/Column/FilterScroll as ScrollContainer
+	var original_scroll := $Margin/Column/Scroll as ScrollContainer
+	_mobile_scroll = ScrollContainer.new()
+	_mobile_scroll.name = "MobileScroll"
+	_mobile_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_mobile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_mobile_scroll.follow_focus = true
+	column.add_child(_mobile_scroll)
+	column.move_child(_mobile_scroll, 0)
+	_mobile_body = VBoxContainer.new()
+	_mobile_body.name = "Content"
+	_mobile_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mobile_body.add_theme_constant_override("separation", 10)
+	_mobile_scroll.add_child(_mobile_body)
+	for node in [title_label, status_label]:
+		node.reparent(_mobile_body)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 20)
+	_mobile_body.add_child(columns)
+	var equipment := VBoxContainer.new()
+	equipment.name = "WorkshopEquipment"
+	equipment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equipment.size_flags_stretch_ratio = 1.15
+	equipment.add_theme_constant_override("separation", 8)
+	columns.add_child(equipment)
+	for node in [_equipment_heading, filter_scroll, item_grid]:
+		node.reparent(equipment)
+	_build_workshop_recipe(columns)
+	honesty_label.reparent(_mobile_body)
+	original_scroll.queue_free()
+	item_grid.columns = 1
+	craft_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	craft_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	craft_button.add_theme_color_override("font_disabled_color", Color(0.9, 0.87, 0.76))
+
+
+func _build_workshop_recipe(parent: HBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "WorkshopRecipe"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#22292a")
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		frame.set_content_margin(side, 16)
+	panel.add_theme_stylebox_override("panel", frame)
+	parent.add_child(panel)
+	workshop.reparent(panel)
+	(workshop as VBoxContainer).add_theme_constant_override("separation", 8)
+
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 12)
+	workshop.add_child(title_row)
+	workshop.move_child(title_row, 0)
+	var icon := _create_item_icon({"itemId": "item.tool.fire-extinguisher"})
+	title_row.add_child(icon)
+	_recipe_heading = Label.new()
+	_recipe_heading.text = "Fire extinguisher"
+	_recipe_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_row.add_child(_recipe_heading)
+	_add_recipe_value("metal", "Metal")
+	_add_recipe_value("construction-material", "Building material")
+	_workshop_power = Label.new()
+	_workshop_power.name = "CraftPowerPreview"
+	workshop.add_child(_workshop_power)
+	workshop.move_child(craft_button, workshop.get_child_count() - 1)
+	workshop.move_child(workshop_status, workshop.get_child_count() - 1)
+
+	for state in ["normal", "hover", "pressed"]:
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("#d9a854") if state == "normal" else Color("#edbc69") if state == "hover" else Color("#be8c47")
+		fill.set_corner_radius_all(4)
+		craft_button.add_theme_stylebox_override(state, fill)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		craft_button.add_theme_color_override(color_name, Color("#151a1b"))
+
+
+func _add_recipe_value(resource: String, description: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	workshop.add_child(row)
+	var caption := Label.new()
+	caption.text = description
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	var value := Label.new()
+	row.add_child(value)
+	_recipe_values[resource] = value
+
+
+func _input(event: InputEvent) -> void:
+	if _tutorial_help != null and _tutorial_help.is_open():
+		return
+	if not _offline_workshop_enabled or _mobile_scroll == null or not _mobile_scroll.is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and _scroll_finger < 0 and _mobile_scroll.get_global_rect().has_point(touch.position):
+			_scroll_finger = touch.index
+			_scroll_start = touch.position
+			_scroll_last = touch.position
+			_scroll_dragging = false
+			_scroll_horizontal = false
+			_scroll_filter_dragging = false
+		elif not touch.pressed and touch.index == _scroll_finger:
+			if _scroll_dragging or _scroll_filter_dragging:
+				_mobile_body.propagate_notification(Control.NOTIFICATION_SCROLL_END)
+				get_viewport().set_input_as_handled()
+			_scroll_finger = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index != _scroll_finger:
+			return
+		var delta := drag.position - _scroll_start
+		if not _scroll_dragging and not _scroll_horizontal and delta.length() >= 12.0:
+			if absf(delta.x) > absf(delta.y):
+				_scroll_horizontal = true
+				var filters := filter_row.get_parent() as ScrollContainer
+				if filters.get_global_rect().has_point(_scroll_start):
+					_scroll_filter_dragging = true
+					_mobile_body.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+			else:
+				_scroll_dragging = true
+				_mobile_body.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+		if _scroll_dragging:
+			_mobile_scroll.scroll_vertical -= int(round(drag.position.y - _scroll_last.y))
+			get_viewport().set_input_as_handled()
+		elif _scroll_filter_dragging:
+			var filters := filter_row.get_parent() as ScrollContainer
+			filters.scroll_horizontal -= int(round(drag.position.x - _scroll_last.x))
+			get_viewport().set_input_as_handled()
+		_scroll_last = drag.position
+
+
+func _refresh_workshop(message: String = "") -> void:
+	if not workshop.visible:
+		return
+	var reason := Last100RunState._extinguisher_craft_block_reason(_android_inventory)
+	craft_button.disabled = reason != ""
+	var cost := Last100RunState.EXTINGUISHER_COST
+	var metal := Last100RunState.material_amount("metal")
+	var building := Last100RunState.material_amount("construction-material")
+	for resource in _recipe_values:
+		var value := _recipe_values[resource] as Label
+		var available := Last100RunState.material_amount(resource)
+		var required := int(cost[resource])
+		value.text = "%d / %d" % [available, required]
+		value.add_theme_color_override("font_color", Color("#b6cba8") if available >= required else Color("#eea477"))
+	var show_preview := _android_inventory and not Last100RunState.kernel_materials_synced and not Last100RunState.has_extinguisher_item()
+	_workshop_power.visible = show_preview
+	if show_preview:
+		var power_cost := 0
+		for resource in cost:
+			if Last100RunState._material_to_survival_chip(str(resource)) == "power":
+				power_cost += maxi(0, int(cost[resource]))
+		var power := int(Last100RunState.get_survival_chips().get("power", 0))
+		_workshop_power.text = "Power %d → %d" % [power, maxi(0, power - power_cost)]
+	var next := ""
+	if message != "":
+		next = message
+	elif Last100RunState.kernel_materials_synced:
+		next = reason
+	elif Last100RunState.has_extinguisher_item():
+		next = "Fire active: return to the bunker → Incident to use the extinguisher." if Last100RunState.has_room_fire() else "Extinguisher ready · Keep it in reserve for a fire."
+	elif not Last100RunState.has_built_room(Last100RunState.WORKSHOP_ROOM_ID):
+		next = "Next: build the Workshop under Expand in the bunker."
+	elif _android_inventory and bool(Last100RunState.room_devices.get("devices", {}).get("device.workshop-bench", {}).get("onFire", false)):
+		next = reason
+	elif reason != "":
+		var missing: PackedStringArray = []
+		if metal < int(cost["metal"]):
+			missing.append("%d metal" % (int(cost["metal"]) - metal))
+		if building < int(cost["construction-material"]):
+			missing.append("%d building material" % (int(cost["construction-material"]) - building))
+		next = "Missing %s. Gather materials in Ruin Crawl." % " and ".join(missing)
+	else:
+		next = "Fire active: Craft the extinguisher, then return to the bunker → Incident." if Last100RunState.has_room_fire() else "Next: Craft an extinguisher to keep in reserve for a fire."
+	workshop_status.text = next
+	if not _starter_notice.is_empty():
+		workshop_status.text += "\n" + _starter_notice
+	workshop_status.visible = true
+
+
+func _on_craft_extinguisher_pressed() -> void:
+	var result := Last100RunState.craft_fire_extinguisher()
+	if not result.get("ok", false):
+		var reason := Last100RunState._extinguisher_craft_block_reason(_android_inventory)
+		_refresh_workshop("" if reason != "" else str(result.get("reason", "Crafting failed.")))
+		return
+	_filter_category = "tools"
+	for button in _chip_buttons:
+		button.set_pressed_no_signal(button.text == "Tools")
+	_refresh_grid()
+	_refresh_workshop("Extinguisher crafted. Fire active: return to the bunker → Incident." if Last100RunState.has_room_fire() else "Extinguisher crafted · Keep it in reserve for a fire.")
 
 
 func _open_panel_juice(panel: Control) -> void:
@@ -152,7 +437,7 @@ func _on_sidecar_command_failed(_message: String) -> void:
 
 func _set_honesty(text: String) -> void:
 	if honesty_label:
-		honesty_label.text = text
+		honesty_label.text = "Offline inventory · saved on this device" if _offline_workshop_enabled else text
 
 
 func _sync_line_from_last_minigame(snapshot: Dictionary) -> String:
@@ -186,16 +471,40 @@ func _on_viewport_resized() -> void:
 	var size: Vector2 = viewport.get_visible_rect().size
 	var width: float = size.x
 	var phone := (
-		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		_offline_workshop_enabled
+		or Last100ThemeTokens.layout_profile(size) == "phone_landscape"
 		or OS.has_feature("mobile")
 		or OS.has_feature("android")
 	)
-	if phone or width < 1100.0:
+	if _offline_workshop_enabled:
+		item_grid.columns = 1
+	elif phone or width < 1100.0:
 		item_grid.columns = 2 if width >= 720.0 else 1
 	else:
 		item_grid.columns = 3
-	if close_button:
-		## Tall Close bar so calibrated ~1196,926 taps do not miss on landscape phones.
+	if _offline_workshop_enabled:
+		var physical_height := maxi(1, get_window().size.y)
+		var ratio := size.y / float(physical_height)
+		var target_height := maxi(64, ceili(48.0 * ratio))
+		var font_size := maxi(18, ceili(15.0 * ratio))
+		var changed := _mobile_touch_height != target_height or _mobile_font_size != font_size
+		_mobile_touch_height = target_height
+		_mobile_font_size = font_size
+		for button in _chip_buttons + [craft_button, close_button]:
+			button.custom_minimum_size = Vector2(target_height, target_height)
+			button.add_theme_font_size_override("font_size", font_size)
+		for label in [title_label, status_label, workshop_status, _equipment_heading, honesty_label]:
+			if label:
+				label.add_theme_font_size_override("font_size", font_size)
+		_recipe_heading.add_theme_font_size_override("font_size", font_size + 5)
+		_workshop_power.add_theme_font_size_override("font_size", font_size)
+		for value in _recipe_values.values():
+			value.add_theme_font_size_override("font_size", font_size)
+			var caption: Label = value.get_parent().get_child(0)
+			caption.add_theme_font_size_override("font_size", font_size)
+		if changed and is_inside_tree():
+			_refresh_grid()
+	elif close_button:
 		close_button.custom_minimum_size = Vector2(48, 64) if phone else Last100ThemeTokens.TOUCH_ACTION_SIZE
 
 
@@ -238,22 +547,37 @@ func _refresh_grid() -> void:
 	if item_grid == null:
 		return
 	for child in item_grid.get_children():
+		item_grid.remove_child(child)
 		child.queue_free()
+	_refresh_workshop()
 	## Prefer camelCase alias (JSON / docs); getter shares the same array.
-	var instances: Array = Last100RunState.itemInstances
+	var instances: Array = Last100RunState.itemInstances.duplicate()
+	if _offline_workshop_enabled:
+		# Keep the Incident's fire tool visible before general equipment.
+		for index in range(instances.size()):
+			if instances[index] is Dictionary and str(instances[index].get("itemId", "")) == Last100RunState.EXTINGUISHER_ITEM_ID:
+				instances.push_front(instances.pop_at(index))
+				break
 	var shown: int = 0
 	for entry in instances:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var item: Dictionary = entry
-		var category: String = str(item.get("category", ""))
+		var category := _display_item_category(item)
 		if _filter_category != "" and category != _filter_category:
 			continue
 		item_grid.add_child(_make_card(item))
 		shown += 1
 	if shown == 0:
 		item_grid.add_child(_make_empty_state())
+	if _offline_workshop_enabled and _equipment_heading:
+		_equipment_heading.text = "Equipment & stored items · %d shown" % shown
 	if status_label:
+		if _offline_workshop_enabled:
+			status_label.text = "Materials · " + _offline_material_summary()
+			if _last_use_line != "":
+				status_label.text += "\n" + _last_use_line
+			return
 		var bag_line: String = Last100RunState.materials_summary()
 		if _applied_to_kernel and not _host_materials.is_empty():
 			bag_line = _format_host_bag(_host_materials)
@@ -287,6 +611,16 @@ func _refresh_grid() -> void:
 			]
 
 
+func _offline_material_summary() -> String:
+	var names := {"construction-material": "building material", "spare-parts": "spare parts"}
+	var bits: PackedStringArray = []
+	for key in Last100RunState.MATERIAL_KEYS:
+		var amount := Last100RunState.material_amount(str(key))
+		if amount > 0:
+			bits.append("%s %d" % [str(names.get(key, str(key))), amount])
+	return " · ".join(bits) if not bits.is_empty() else "No materials in stock"
+
+
 func _format_host_bag(bag: Dictionary) -> String:
 	var bits: PackedStringArray = []
 	for key in Last100RunState.MATERIAL_KEYS:
@@ -317,9 +651,9 @@ func _make_empty_state() -> Control:
 	panel.add_theme_stylebox_override("panel", style)
 	var label := Label.new()
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.text = "No conditioned loot in this filter. Scavenge ruins to fill the bag."
+	label.text = "No items in this filter. Search the ruins for supplies." if _offline_workshop_enabled else "No conditioned loot in this filter. Scavenge ruins to fill the bag."
 	label.add_theme_color_override("font_color", Last100ThemeTokens.MUTED)
-	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 13)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(label)
 	return panel
@@ -332,6 +666,8 @@ func _make_card(item: Dictionary) -> Control:
 	) as Color
 
 	var panel := PanelContainer.new()
+	if _offline_workshop_enabled:
+		panel.set_meta("item_id", str(item.get("itemId", "")))
 	panel.custom_minimum_size = Vector2(220, 156)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := StyleBoxFlat.new()
@@ -363,11 +699,7 @@ func _make_card(item: Dictionary) -> Control:
 	icon_frame.add_theme_stylebox_override("panel", icon_style)
 	row.add_child(icon_frame)
 
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(64, 64)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = _load_sprite(str(item.get("sprite", "")), str(item.get("spriteBase", "")))
+	var icon := _create_item_icon(item)
 	icon_frame.add_child(icon)
 
 	var col := VBoxContainer.new()
@@ -379,25 +711,24 @@ func _make_card(item: Dictionary) -> Control:
 	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	name_label.text = str(item.get("name", "Unknown"))
 	name_label.add_theme_color_override("font_color", Last100ThemeTokens.GOLD_TEXT)
-	name_label.add_theme_font_size_override("font_size", 15)
+	name_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 15)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(name_label)
 
 	var condition_label := Label.new()
 	condition_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	condition_label.text = "%s · %s" % [
-		str(item.get("conditionLabel", item.get("conditionId", "?"))),
-		str(item.get("category", "")),
-	]
+	var condition := str(item.get("conditionLabel", item.get("conditionId", "?")))
+	var category := _display_item_category(item)
+	condition_label.text = "%s · %s" % [condition, category] if not category.is_empty() else condition
 	condition_label.add_theme_color_override("font_color", border_color)
-	condition_label.add_theme_font_size_override("font_size", 12)
+	condition_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 12)
 	col.add_child(condition_label)
 
 	var stats_label := Label.new()
 	stats_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	stats_label.text = _format_stats(item.get("stats", {}))
 	stats_label.add_theme_color_override("font_color", Last100ThemeTokens.MUTED)
-	stats_label.add_theme_font_size_override("font_size", 12)
+	stats_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 12)
 	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(stats_label)
 
@@ -405,7 +736,7 @@ func _make_card(item: Dictionary) -> Control:
 	trade_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	trade_label.text = "Trade value %s" % str(item.get("tradeValue", 0))
 	trade_label.add_theme_color_override("font_color", Last100ThemeTokens.GOLD)
-	trade_label.add_theme_font_size_override("font_size", 13)
+	trade_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 13)
 	col.add_child(trade_label)
 
 	## Slice A: one real use path — food stocks the Food HUD chip via the bag.
@@ -417,7 +748,9 @@ func _make_card(item: Dictionary) -> Control:
 			"Consume this ration into the presentation food bag. "
 			+ "Close inventory to see the Food HUD chip bump (appliedToKernel false)."
 		)
-		use_button.custom_minimum_size = Vector2(48, 44)
+		use_button.custom_minimum_size = Vector2(48, _mobile_touch_height if _offline_workshop_enabled else 44)
+		if _offline_workshop_enabled:
+			use_button.add_theme_font_size_override("font_size", _mobile_font_size)
 		use_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var instance_id: String = str(item.get("instanceId", item.get("instance_id", "")))
 		use_button.pressed.connect(_on_use_item_pressed.bind(instance_id))
@@ -454,6 +787,95 @@ func _format_stats(stats_raw: Variant) -> String:
 	return " · ".join(parts) if parts.size() > 0 else "—"
 
 
+func _create_item_icon(item: Dictionary, allow_generated: bool = true) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(64, 64)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.texture = _load_item_icon(item, allow_generated)
+	if icon.texture == null:
+		match str(item.get("itemId", "")):
+			Last100RunState.EXTINGUISHER_ITEM_ID:
+				icon.name = "ExtinguisherFallbackIcon"
+				icon.draw.connect(_draw_extinguisher_icon.bind(icon))
+			"item.tool.crowbar":
+				icon.name = "CrowbarFallbackIcon"
+				icon.draw.connect(_draw_crowbar_icon.bind(icon))
+			"item.materials.scrap-bundle":
+				icon.name = "ScrapFallbackIcon"
+				icon.draw.connect(_draw_scrap_icon.bind(icon))
+	return icon
+
+
+# Own vector drawing: red cylinder, white label, dark hose and handle.
+func _draw_extinguisher_icon(icon: TextureRect) -> void:
+	var scale := minf(icon.size.x, icon.size.y) / 64.0
+	var origin := (icon.size - Vector2(64, 64) * scale) * 0.5
+	icon.draw_set_transform(origin, 0.0, Vector2(scale, scale))
+	icon.draw_rect(Rect2(21, 20, 25, 38), Color("a92424"))
+	icon.draw_rect(Rect2(24, 17, 19, 5), Color("d74a37"))
+	icon.draw_rect(Rect2(24, 32, 19, 12), Color("f1e6c6"))
+	icon.draw_rect(Rect2(27, 35, 13, 3), Color("b02b28"))
+	icon.draw_rect(Rect2(29, 11, 9, 7), Color("c4c6b7"))
+	icon.draw_line(Vector2(24, 10), Vector2(43, 10), Color("e4be72"), 4.0)
+	icon.draw_line(Vector2(42, 13), Vector2(51, 18), Color("d1d6cb"), 3.0)
+	icon.draw_line(Vector2(50, 18), Vector2(50, 37), Color("d1d6cb"), 3.0)
+	icon.draw_set_transform(Vector2.ZERO)
+
+
+# Own vector fallback for the missing crowbar sprite: a hooked steel lever.
+func _draw_crowbar_icon(icon: TextureRect) -> void:
+	var scale := minf(icon.size.x, icon.size.y) / 64.0
+	var origin := (icon.size - Vector2(64, 64) * scale) * 0.5
+	icon.draw_set_transform(origin, 0.0, Vector2(scale, scale))
+	var dark := Color("293638")
+	var steel := Color("bac6be")
+	icon.draw_polyline(PackedVector2Array([Vector2(12, 19), Vector2(13, 12), Vector2(21, 10), Vector2(27, 16), Vector2(22, 21), Vector2(17, 16)]), dark, 9.0, true)
+	icon.draw_polyline(PackedVector2Array([Vector2(12, 19), Vector2(13, 12), Vector2(21, 10), Vector2(27, 16), Vector2(22, 21), Vector2(17, 16)]), steel, 5.0, true)
+	icon.draw_line(Vector2(24, 19), Vector2(51, 52), dark, 10.0, true)
+	icon.draw_line(Vector2(24, 19), Vector2(51, 52), steel, 6.0, true)
+	icon.draw_line(Vector2(48, 49), Vector2(54, 55), Color("ddbe7a"), 4.0, true)
+	icon.draw_set_transform(Vector2.ZERO)
+
+
+# Own vector fallback: overlapping jagged scrap pieces, distinct from tools.
+func _draw_scrap_icon(icon: TextureRect) -> void:
+	var scale := minf(icon.size.x, icon.size.y) / 64.0
+	var origin := (icon.size - Vector2(64, 64) * scale) * 0.5
+	icon.draw_set_transform(origin, 0.0, Vector2(scale, scale))
+	icon.draw_colored_polygon(PackedVector2Array([Vector2(8, 41), Vector2(14, 24), Vector2(28, 29), Vector2(34, 20), Vector2(52, 26), Vector2(57, 48), Vector2(44, 54), Vector2(24, 51)]), Color("576e6b"))
+	icon.draw_colored_polygon(PackedVector2Array([Vector2(17, 38), Vector2(25, 16), Vector2(39, 19), Vector2(36, 36), Vector2(48, 42), Vector2(37, 50)]), Color("b9c9b9"))
+	icon.draw_line(Vector2(14, 45), Vector2(48, 34), Color("d0a860"), 4.0, true)
+	icon.draw_line(Vector2(18, 50), Vector2(52, 39), Color("d0a860"), 4.0, true)
+	icon.draw_set_transform(Vector2.ZERO)
+
+
+func _load_item_icon(item: Dictionary, allow_generated: bool = true) -> Texture2D:
+	var item_id := str(item.get("itemId", ""))
+	if allow_generated and GENERATED_ITEM_ICONS.has(item_id):
+		var path := GENERATED_ITEM_ICON_ROOT + item_id + ".png"
+		if ResourceLoader.exists(path, "Texture2D"):
+			var icon := load(path) as Texture2D
+			if icon:
+				return icon
+	if item_id == Last100RunState.EXTINGUISHER_ITEM_ID:
+		# Its legacy sprite points to a ratchet; use the drawn extinguisher instead.
+		return null
+	var icon := _load_sprite(str(item.get("sprite", "")), str(item.get("spriteBase", "")))
+	if icon == null and item_id == "item.gear.filter-mask":
+		# Existing CC0 gas-mask art is a visual stand-in; the item ID stays unchanged.
+		icon = _load_sprite("", "gear/gas_mask.png")
+	return icon
+
+
+func _display_item_category(item: Dictionary) -> String:
+	var explicit := str(item.get("category", ""))
+	if not explicit.is_empty():
+		return explicit
+	return str(RUIN_REWARD_CATEGORIES.get(str(item.get("itemId", "")), ""))
+
+
 func _load_sprite(conditioned: String, base: String) -> Texture2D:
 	var paths: Array[String] = []
 	if conditioned != "":
@@ -469,6 +891,8 @@ func _load_sprite(conditioned: String, base: String) -> Texture2D:
 
 
 func _on_close_pressed() -> void:
+	if _tutorial_help != null:
+		_tutorial_help.dismiss()
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio and audio.has_method("play"):
 		audio.call("play", "inventory.close")

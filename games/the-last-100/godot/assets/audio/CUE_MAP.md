@@ -24,3 +24,7 @@ Mute: `Last100Audio.set_muted` / `user://last100_audio_mute.json` → `CrafteraA
 | Room on fire (`presentation_root` / fire incident) | `fire.alarm` | `fire/alarm_loop.ogg` | Ambience |
 
 CC0 pack sources: `SOURCE.md`. Engine facade docs: `addons/craftera_audio/README.md` (canonical `runtime/audio/`).
+
+## Voice in the briefing and optional help
+
+`Last100Audio.play_voice()` loads `voice/<language>/<cue>.mp3` locally and stops the previous line before it starts a new one. `voice/cues.json` is the matching text for `briefing_ashfall`, `briefing_seal`, `briefing_first_days`, `tutorial_crew`, `tutorial_salvage`, and `tutorial_workshop`. The selected German or English language is stored separately from Master mute. Leaving a briefing page or closing a help panel stops the voice. The same text is available with muted or missing audio. See [voice provenance and release status](voice/SOURCE.md).

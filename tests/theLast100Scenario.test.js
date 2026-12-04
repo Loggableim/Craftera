@@ -136,6 +136,25 @@ test('both founding shapes fit the point budget and do not spend Gold', () => {
   assert.strictEqual(kernel.exportState().journal.length, 0);
 });
 
+test('expert-only Slice A rosters keep their founders and skip the lesson', () => {
+  for (const options of [
+    { templateId: 'crew.shape.expert-heavy' },
+    { crewSelection: { members: [{ archetype: 'expert', count: 4 }] } },
+  ]) {
+    const result = runSliceAScenario(options);
+    assert.deepStrictEqual(result.crew.members, [{ archetype: 'expert', count: 4 }]);
+    assert.strictEqual(result.teaching, null);
+    assert.strictEqual(result.tick, result.construction.laborHours);
+    assert.ok(result.batches.flat().every((command) => command.type !== 'teach'));
+    const state = continueFromCheckpoint(result).exportState();
+    assert.deepStrictEqual(
+      Object.values(state.entities).filter((entity) => entity.components.archetype)
+        .map((entity) => entity.components.archetype),
+      ['expert', 'expert', 'expert', 'expert'],
+    );
+  }
+});
+
 test('harsh difficulty is recorded and does not change the Gold debit', () => {
   const standard = runSliceAScenario({ seed: 3, difficultyId: 'standard' });
   const harsh = runSliceAScenario({ seed: 3, difficultyId: 'harsh' });

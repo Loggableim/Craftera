@@ -10,12 +10,12 @@ const ROOT := "res://assets/characters/kenney/"
 const ROLE_SETS := {
 	"scavenge": {
 		"idle": "platformer/adventurer_idle.png",
-		"walk": "toon/male_walk.png",
+		"walk": "platformer/adventurer_idle.png",
 		"work": "platformer/adventurer_work.png",
 	},
 	"repair": {
 		"idle": "platformer/player_idle.png",
-		"walk": "toon/male_walk.png",
+		"walk": "platformer/player_idle.png",
 		"work": "platformer/player_work.png",
 	},
 	"grow": {
@@ -25,7 +25,7 @@ const ROLE_SETS := {
 	},
 	"guard": {
 		"idle": "platformer/soldier_idle.png",
-		"walk": "toon/male_walk.png",
+		"walk": "platformer/soldier_idle.png",
 		"work": "platformer/soldier_work.png",
 	},
 	"care": {
@@ -43,14 +43,209 @@ const FALLBACK_WORK := "toon/male_work.png"
 const EXPERT_IDLE := "platformer/soldier_idle.png"
 const EXPERT_WORK := "platformer/soldier_work.png"
 
+# Developer preview only. The Android rights audit excludes this atlas.
+const PILOT_ATLAS := "res://assets/characters/generated/ventilation-technician/pose-atlas.png"
+const PILOT_PREFIX := "--crew-art-preview="
+const PILOT_POSES := ["idle", "walk", "work"]
+const FIELD_ROOT := "res://assets/characters/field-crew/"
+const FIELD_PREVIEW := "--crew-art-set=field"
+const FIELD_FRAME := Vector2i(128, 176)
+const FIELD_FRAME_COUNT := 6
+const FIELD_OUTFITS := [
+	Color("506172"), Color("294c66"), Color("3b635c"), Color("595368"), Color("89565d"), Color("718693"),
+]
+const FIELD_SOURCE_LIGHT := {
+	"scavenge": Vector2(0.414, 0.185), "scavenge-expert": Vector2(0.345, 0.171),
+	"repair": Vector2(0.393, 0.257), "grow": Vector2(0.517, 0.178),
+	"guard": Vector2(0.309, 0.170), "care": Vector2(0.350, 0.168),
+}
+const MAX_FIELD_VARIANTS := 128
+static var _pilot_frames: Array[Texture2D] = []
+static var _pilot_portrait: Texture2D
+static var _pilot_load_attempted := false
+static var _walk_frame_cache: Dictionary = {}
+static var _field_atlas_cache: Dictionary = {}
+static var _field_active_pixels: Dictionary = {}
+static var _field_frame_cache: Dictionary = {}
+
+
+static func walk_frames_for(person: Dictionary) -> Array[Texture2D]:
+	# Only use matching, locally vendored CC0 character families.
+	if _pilot_texture(person, "walk") != null:
+		return []
+	var field := _field_frames_for(person)
+	if not field.is_empty():
+		return field.slice(1, 5)
+	var role := str(person.get("roleTag", "scavenge")).strip_edges().to_lower()
+	var family := ""
+	var paths: Array[String] = []
+	match role:
+		"scavenge":
+			family = "soldier" if str(person.get("archetype", "generalist")).strip_edges().to_lower() == "expert" else "adventurer"
+			paths = ["platformer/%s_walk1.png" % family, "platformer/%s_walk2.png" % family]
+		"repair":
+			family = "player"
+			paths = ["platformer/player_walk1.png", "platformer/player_walk2.png"]
+		"grow":
+			family = "female_adventurer"
+			paths = ["toon/female_walk.png", "toon/female_walk1.png"]
+		_:
+			return []
+	if _walk_frame_cache.has(family):
+		return _walk_frame_cache[family]
+	var frames: Array[Texture2D] = []
+	for rel in paths:
+		var path := ROOT + rel
+		var texture: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+		# Headless source checkouts may not have imported the already-vendored PNG.
+		if texture == null and FileAccess.file_exists(path):
+			var image := Image.new()
+			if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+				texture = ImageTexture.create_from_image(image)
+		if texture == null:
+			return []
+		frames.append(texture)
+	_walk_frame_cache[family] = frames
+	return frames
+
 
 static func texture_for(person: Dictionary, pose: String = "idle") -> Texture2D:
+	var pilot := _pilot_texture(person, pose)
+	if pilot != null:
+		return pilot
+	var field := _field_frames_for(person)
+	if not field.is_empty():
+		match pose:
+			"walk": return field[1]
+			"work": return field[5]
+			_: return field[0]
 	var path := path_for(person, pose)
 	if path == "" or not ResourceLoader.exists(path):
 		path = ROOT + FALLBACK_IDLE
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as Texture2D
+
+
+static func detail_texture_for(person: Dictionary) -> Texture2D:
+	var sprite := texture_for(person)
+	if _pilot_portrait != null and not _pilot_frames.is_empty() and sprite == _pilot_frames[0]:
+		return _pilot_portrait
+	return sprite
+
+
+static func uses_field_art(person: Dictionary) -> bool:
+	return _pilot_texture(person, "idle") == null and not _field_frames_for(person).is_empty()
+
+
+static func _field_frames_for(person: Dictionary) -> Array[Texture2D]:
+	var frames: Array[Texture2D] = []
+	var family := str(person.get("roleTag", "scavenge")).strip_edges().to_lower()
+	if not ROLE_SETS.has(family):
+		family = "scavenge"
+	if family == "scavenge" and str(person.get("archetype", "generalist")).strip_edges().to_lower() == "expert":
+		family = "scavenge-expert"
+	var skin_index := clampi(int(person.get("skinTone", 2)), 0, Last100RunState.SKIN_TONES.size() - 1)
+	var hair_index := clampi(int(person.get("hairTone", 1)), 0, Last100RunState.HAIR_TONES.size() - 1)
+	var outfit_index := posmod(str(person.get("id", family)).hash(), FIELD_OUTFITS.size())
+	var key := "%s/%d/%d/%d" % [family, skin_index, hair_index, outfit_index]
+	if _field_frame_cache.has(key):
+		return _field_frame_cache[key]
+	if not _field_atlas_cache.has(family):
+		var strip := _load_field_strip(FIELD_ROOT + family + ".png")
+		var mask := _load_field_strip(FIELD_ROOT + family + "-mask.png")
+		_field_atlas_cache[family] = [strip, mask] if strip != null and mask != null else []
+		if strip != null and mask != null:
+			var pixels := strip.get_data()
+			var weights := mask.get_data()
+			var active := PackedInt32Array()
+			for i in range(0, pixels.size(), 4):
+				if pixels[i + 3] != 0 and (weights[i] != 0 or weights[i + 1] != 0 or weights[i + 2] != 0):
+					active.append(i)
+			_field_active_pixels[family] = active
+	var assets: Array = _field_atlas_cache[family]
+	if assets.is_empty():
+		return frames
+	var skin := Last100RunState.skin_tone_color(skin_index)
+	var hair := Last100RunState.hair_tone_color(hair_index)
+	var atlas := _apply_field_palette(assets[0], assets[1], FIELD_SOURCE_LIGHT[family], skin, hair, FIELD_OUTFITS[outfit_index], _field_active_pixels[family])
+	for i in range(FIELD_FRAME_COUNT):
+		var crop := Rect2i(Vector2i(i * FIELD_FRAME.x, 0), FIELD_FRAME)
+		frames.append(ImageTexture.create_from_image(atlas.get_region(crop)))
+	if _field_frame_cache.size() >= MAX_FIELD_VARIANTS:
+		_field_frame_cache.erase(_field_frame_cache.keys()[0])
+	_field_frame_cache[key] = frames
+	return frames
+
+
+static func _load_field_strip(path: String) -> Image:
+	var image: Image
+	if ResourceLoader.exists(path):
+		var texture := load(path) as Texture2D
+		if texture:
+			image = texture.get_image()
+	elif FileAccess.file_exists(path):
+		image = Image.new()
+		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+			return null
+	if image == null or image.get_size() != Vector2i(FIELD_FRAME.x * FIELD_FRAME_COUNT, FIELD_FRAME.y):
+		return null
+	if image.is_compressed() and image.decompress() != OK:
+		return null
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+static func _apply_field_palette(atlas: Image, mask: Image, reference: Vector2, skin: Color, hair: Color, outfit: Color, active: PackedInt32Array) -> Image:
+	var pixels := atlas.get_data()
+	var weights := mask.get_data()
+	for i in active:
+		var base := Color8(pixels[i], pixels[i + 1], pixels[i + 2])
+		var light := base.get_luminance()
+		var result := base
+		if weights[i + 2] > 0:
+			var cloth := outfit * clampf(light / maxf(outfit.get_luminance(), 0.1), 0.20, 1.65)
+			result = result.lerp(cloth, float(weights[i + 2]) * (0.50 / 255.0))
+		if weights[i + 1] > 0:
+			result = result.lerp(hair * clampf(light / reference.y, 0.25, 1.45), float(weights[i + 1]) * (0.85 / 255.0))
+		if weights[i] > 0:
+			result = result.lerp(skin * clampf(light / reference.x, 0.40, 1.35), float(weights[i]) * (0.85 / 255.0))
+		pixels[i] = roundi(clampf(result.r, 0.0, 1.0) * 255.0)
+		pixels[i + 1] = roundi(clampf(result.g, 0.0, 1.0) * 255.0)
+		pixels[i + 2] = roundi(clampf(result.b, 0.0, 1.0) * 255.0)
+	return Image.create_from_data(atlas.get_width(), atlas.get_height(), false, Image.FORMAT_RGBA8, pixels)
+
+
+static func _pilot_texture(person: Dictionary, pose: String) -> Texture2D:
+	if not OS.is_debug_build() or not person.get("id") is String or str(person["id"]).is_empty():
+		return null
+	if not OS.get_cmdline_user_args().has(PILOT_PREFIX + str(person["id"])):
+		return null
+	if not _pilot_load_attempted:
+		_pilot_load_attempted = true
+		_load_pilot_atlas()
+	if _pilot_frames.is_empty():
+		return null
+	return _pilot_frames[maxi(0, PILOT_POSES.find(pose))]
+
+
+static func _load_pilot_atlas() -> void:
+	if not FileAccess.file_exists(PILOT_ATLAS):
+		return
+	var atlas := Image.new()
+	if atlas.load_png_from_buffer(FileAccess.get_file_as_bytes(PILOT_ATLAS)) != OK or atlas.get_size() != Vector2i(1774, 887):
+		return
+	for index in range(PILOT_POSES.size()):
+		# A common crop and size keep the boots on the same baseline in every pose.
+		var left := int(atlas.get_width() * index / 3.0)
+		var frame := atlas.get_region(Rect2i(left + 82, 84, 465, 720))
+		frame.adjust_bcs(1.23, 1.06, 0.9)
+		if index == 0:
+			var portrait := frame.duplicate() as Image
+			portrait.resize(232, 360, Image.INTERPOLATE_LANCZOS)
+			_pilot_portrait = ImageTexture.create_from_image(portrait)
+		frame.resize(92, 142, Image.INTERPOLATE_LANCZOS)
+		_pilot_frames.append(ImageTexture.create_from_image(frame))
 
 
 static func path_for(person: Dictionary, pose: String = "idle") -> String:
@@ -70,20 +265,18 @@ static func path_for(person: Dictionary, pose: String = "idle") -> String:
 				rel = FALLBACK_WORK
 			_:
 				rel = FALLBACK_IDLE
-	## Experts on scavenge get the tougher soldier idle/work for variety.
+	## Keep the expert in the same soldier family through all poses.
 	if arch == "expert" and role == "scavenge":
-		if key == "idle":
-			rel = EXPERT_IDLE
-		elif key == "work":
+		if key == "work":
 			rel = EXPERT_WORK
-	## Alternate male/female toon by id hash when role uses adventurer/player.
-	var id := str(person.get("id", person.get("displayName", "")))
-	if role == "scavenge" and arch != "expert" and (id.hash() % 2) == 1 and key == "idle":
-		rel = "toon/male_idle.png"
+		else:
+			rel = EXPERT_IDLE
 	return ROOT + rel
 
 
 static func modulate_for(person: Dictionary) -> Color:
+	if uses_field_art(person):
+		return Color.WHITE
 	## Mild skin-tone multiply so tone cycling still reads on fixed Kenney art.
 	var skin: Color = Last100RunState.skin_tone_color(int(person.get("skinTone", 2)))
 	var hair: Color = Last100RunState.hair_tone_color(int(person.get("hairTone", 1)))

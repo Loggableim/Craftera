@@ -4,6 +4,8 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 
 `node scripts/last100-sidecar.js` binds **127.0.0.1** and keeps a live Slice A kernel session. Godot on the same machine can GET `/snapshot` and POST `/command`. **Android cannot run this process.** Phone APKs stay on the file/stub bridge (`playable` false).
 
+Launch with `node scripts/last100-sidecar.js --checkpoint-file path/to/run.json` to persist the authoritative desktop state after each successful command. Restart with the same path to restore that run and display it through the existing Godot snapshots. The file includes the kernel, founding crew, pause state, and incident journal with pending choices and delayed consequences. Use a separate path per sidecar process. This checkpoint covers host state. Godot-only state stays in its own save.
+
 ## What works
 
 - Snapshot: Slice A HUD chips, alerts, network overlay, tick, stateHash, `materials` (full kernel inventory bag for Godot Inventory sync), `pendingEvent`, `eventJournal`, `builtRoomIds`, `lastExpand`

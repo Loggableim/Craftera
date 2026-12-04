@@ -27,6 +27,9 @@ const MATERIAL_KEYS := [
 ]
 
 ## First expandable bay cost from content/rooms.json (room.storage build.materials).
+const FLOOR_EXPANSION_FLAG := "floor-expansion-v1"
+const FLOOR_EXPANSION_COST := {"metal": 2, "wood": 2, "construction-material": 4}
+
 const STORAGE_BAY_ID := "room.storage"
 const STORAGE_BAY_COST := {
 	"wood": 8,
@@ -71,6 +74,7 @@ static var roomDevices: Dictionary:
 		room_devices = value if value is Dictionary else {}
 ## Presentation-only founding Bewohner looks (not kernel residents).
 static var crew_roster: Array = []
+static var crew_leader_id: String = ""
 ## CamelCase alias matching JSON callers (crewRoster).
 static var crewRoster: Array:
 	get:
@@ -85,6 +89,17 @@ static var streak: int = 0
 static var best_streak: int = 0
 static var goals_rotation: int = 0
 static var goals_completed: Dictionary = {}
+## Durable Android-v2 Scavenge receipts, keyed by an explicitly allocated run ID.
+static var scavenge_runs: Dictionary = {}
+## Separate Android Ruin receipts; legacy saves have no journal.
+static var ruin_runs: Dictionary = {}
+## Durable Android Cache receipts; absent in legacy saves.
+static var cache_runs: Dictionary = {}
+## Durable offline Raid receipts, absent in legacy saves.
+static var raid_runs: Dictionary = {}
+## Durable offline Power Balance receipts; absent in legacy saves.
+static var power_runs: Dictionary = {}
+static var _scavenge_staging: bool = false
 ## Cutaway scar intensity 0..3 from Attack Skip / Raid Hold (persisted).
 static var bunker_scar_level: int = 0
 ## Session-only delta from the latest mini-game finish (not persisted).
@@ -96,12 +111,15 @@ static var pending_attack_toast: String = ""
 ## Session-only: punch camera at security/surface scar on next bunker load.
 static var pending_attack_scar_focus: bool = false
 ## Session-only guard so the same finish cannot double-apply bag rewards.
-static var _last_result_digest: String = ""
 static var _loaded: bool = false
 ## Session-only: desktop Inventory overlaid materials from sidecar snapshot.materials.
 static var kernel_materials_synced: bool = false
 ## Fire extinguisher loot id (also Last100RoomDevices.EXTINGUISHER_ITEM_ID).
 const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
+const WORKSHOP_ROOM_ID := "room.workshop"
+const EXTINGUISHER_COST := {"metal": 1, "construction-material": 1}
+const OFFLINE_STARTER_ITEMS_FLAG := "starter-inventory-issued"
+const FOUNDING_POLICY_FLAG := "founding-policy-v1"
 
 ## Presentation survival HUD chips (Food/Water/Air/Power/Gold). Owned locally on
 ## Android / sidecar-down so Advance + loot rewrite numbers in one session.
@@ -142,18 +160,43 @@ static func applied_to_kernel() -> bool:
 static func ensure_loaded() -> void:
 	if _loaded:
 		return
+	var is_new := not FileAccess.file_exists(SAVE_PATH)
 	if not load_from_disk():
 		reset()
+		if is_new:
+			flags[FOUNDING_POLICY_FLAG] = {"status": "pending"}
 	_loaded = true
 
 
-static func ensure_sample_inventory() -> void:
-	## Stub 5 conditioned rolls when the bag has no item instances yet.
+static func ensure_sample_inventory(once: bool = false) -> bool:
 	ensure_loaded()
-	if not item_instances.is_empty():
-		return
-	item_instances = _sample_item_rolls()
-	save()
+	if _scavenge_staging:
+		return false
+	if once and flags.has(OFFLINE_STARTER_ITEMS_FLAG):
+		return true
+	if not once and not item_instances.is_empty():
+		return true
+	var before_items := item_instances.duplicate(true)
+	var before_flags := flags.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	if once:
+		flags[OFFLINE_STARTER_ITEMS_FLAG] = true
+	if item_instances.is_empty():
+		if once:
+			# An explicit, modest Android starter kit; the extinguisher is earned.
+			for item in _sample_item_rolls():
+				if str(item.get("itemId", "")) in ["item.food.ration-brick", "item.tool.ratchet-set"]:
+					item_instances.append(item.duplicate(true))
+		else:
+			item_instances = _sample_item_rolls()
+	if not save():
+		item_instances = before_items
+		flags = before_flags
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		return false
+	return true
 
 
 static func reset() -> void:
@@ -162,6 +205,7 @@ static func reset() -> void:
 	built_room_ids = []
 	room_devices = Last100RoomDevices.create_state([])
 	crew_roster = []
+	crew_leader_id = ""
 	attraction = 0.0
 	morale = 50.0
 	day = 1
@@ -170,12 +214,17 @@ static func reset() -> void:
 	best_streak = 0
 	goals_rotation = 0
 	goals_completed = {}
+	scavenge_runs = {}
+	ruin_runs = {}
+	cache_runs = {}
+	raid_runs = {}
+	power_runs = {}
+	_scavenge_staging = false
 	bunker_scar_level = 0
 	last_mats_gained = {}
 	pending_bay_fanfare_id = ""
 	pending_attack_toast = ""
 	pending_attack_scar_focus = false
-	_last_result_digest = ""
 	kernel_materials_synced = false
 	survival_chips = DEFAULT_SURVIVAL_CHIPS.duplicate(true)
 	survival_chips_seeded = false
@@ -226,6 +275,8 @@ static func materials_summary(limit: int = 8) -> String:
 
 
 static func save() -> bool:
+	if _scavenge_staging:
+		return true
 	## Persist current memory. Never load-from-disk here — that would clobber
 	## in-memory bumps (raid attraction, spends) that have not been flushed yet.
 	if not _loaded:
@@ -238,6 +289,7 @@ static func save() -> bool:
 		"builtRoomIds": built_room_ids.duplicate(true),
 		"roomDevices": room_devices.duplicate(true),
 		"crewRoster": crew_roster.duplicate(true),
+		"crewLeaderId": crew_leader_id,
 		"attraction": attraction,
 		"morale": morale,
 		"day": day,
@@ -246,16 +298,27 @@ static func save() -> bool:
 		"bestStreak": best_streak,
 		"goalsRotation": goals_rotation,
 		"goalsCompleted": goals_completed.duplicate(true),
+		"scavengeRuns": scavenge_runs.duplicate(true),
+		"ruinRuns": ruin_runs.duplicate(true),
+		"cacheRuns": cache_runs.duplicate(true),
+		"raidRuns": raid_runs.duplicate(true),
+		"powerRuns": power_runs.duplicate(true),
 		"bunkerScarLevel": bunker_scar_level,
 		"survivalChips": get_survival_chips(),
 		"survivalChipsSeeded": survival_chips_seeded,
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var temp_path := SAVE_PATH + ".tmp"
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(payload))
+	var written: bool = file.store_string(JSON.stringify(payload))
+	file.flush()
+	var write_error := file.get_error()
 	file.close()
-	return true
+	if written and write_error == OK and DirAccess.rename_absolute(temp_path, SAVE_PATH) == OK:
+		return true
+	DirAccess.remove_absolute(temp_path)
+	return false
 
 
 static func load_from_disk() -> bool:
@@ -337,8 +400,14 @@ static func raise_bunker_scar(level: int) -> int:
 
 
 ## Attack Skip abandon: raiders hit the door — attraction/morale/scar + scrap loss.
-static func apply_attack_skip() -> Dictionary:
+static func apply_attack_skip(save_override: Callable = Callable()) -> Dictionary:
 	ensure_loaded()
+	if _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	var before := {"materials": materials.duplicate(true), "chips": survival_chips.duplicate(true),
+		"seeded": survival_chips_seeded, "deltas": last_chip_deltas.duplicate(true),
+		"attraction": attraction, "morale": morale, "scar": bunker_scar_level,
+		"flags": flags.duplicate(true), "toast": pending_attack_toast, "focus": pending_attack_scar_focus}
 	bump_attraction(SKIP_ATTRACTION_BUMP)
 	bump_morale(-SKIP_MORALE_HIT)
 	raise_bunker_scar(SKIP_SCAR_LEVEL)
@@ -358,8 +427,20 @@ static func apply_attack_skip() -> Dictionary:
 	if scrap_lost > 0:
 		toast += " · −scrap %s" % str(scrap_lost)
 	pending_attack_toast = toast
-	save()
+	if not _scavenge_commit_save(save_override):
+		materials = before.materials
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_chip_deltas = before.deltas
+		attraction = before.attraction
+		morale = before.morale
+		bunker_scar_level = before.scar
+		flags = before.flags
+		pending_attack_toast = before.toast
+		pending_attack_scar_focus = before.focus
+		return {"ok": false, "reason": "save failed"}
 	return {
+		"ok": true,
 		"attraction": attraction,
 		"morale": morale,
 		"bunkerScarLevel": bunker_scar_level,
@@ -489,22 +570,61 @@ static func mark_built_room(room_id: String, bump_attraction_flag: bool = true) 
 	return true
 
 
+static func floor_unlocked() -> bool:
+	ensure_loaded()
+	var value: Variant = flags.get(FLOOR_EXPANSION_FLAG)
+	return value is Dictionary and value.size() == 1 and value.get("unlocked") is bool and value.get("unlocked") == true
+
+
+static func try_unlock_floor() -> bool:
+	# The desktop host owns its own economy; this is a local offline transaction.
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging or flags.has(FLOOR_EXPANSION_FLAG) or not can_afford(FLOOR_EXPANSION_COST):
+		return false
+	var before_materials := materials.duplicate(true)
+	var before_flags := flags.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	for resource in FLOOR_EXPANSION_COST:
+		materials[resource] = int(materials.get(resource, 0)) - int(FLOOR_EXPANSION_COST[resource])
+	flags[FLOOR_EXPANSION_FLAG] = {"unlocked": true}
+	if not save():
+		materials = before_materials
+		flags = before_flags
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		return false
+	return true
+
+
 static func try_build_room(room_id: String, cost: Dictionary) -> bool:
-	## Single gated path: built check → afford check → spend → mark → save.
 	ensure_loaded()
 	var id := str(room_id).strip_edges()
-	if id == "" or has_built_room(id):
+	if kernel_materials_synced or _scavenge_staging or id == "" or has_built_room(id) or not can_afford(cost):
 		return false
+	var before_materials := materials.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	var before_deltas := last_chip_deltas.duplicate(true)
+	var before_devices := room_devices.duplicate(true)
+	var before_attraction := attraction
 	last_chip_deltas = {}
-	if not spend_materials(cost):
-		return false
+	spend_materials(cost)
 	## New bay online — small Power bump so Expand always moves a survival chip.
 	bump_survival_chip("power", 1)
 	built_room_ids.append(id)
 	ensure_room_devices()
 	bump_attraction(BUILD_ATTRACTION_BUMP)
+	if not save():
+		materials = before_materials
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		last_chip_deltas = before_deltas
+		room_devices = before_devices
+		attraction = before_attraction
+		built_room_ids.pop_back()
+		return false
 	note_bay_fanfare(id)
-	save()
 	return true
 
 
@@ -539,6 +659,64 @@ static func add_item_instance(drop: Dictionary) -> void:
 	if str(instance.get("itemId", "")) == "":
 		return
 	item_instances.append(instance)
+
+
+static func extinguisher_craft_block_reason() -> String:
+	return _extinguisher_craft_block_reason(OS.has_feature("android"))
+
+
+static func _extinguisher_craft_block_reason(android_wear: bool) -> String:
+	ensure_loaded()
+	if kernel_materials_synced:
+		return "Workshop crafting is available in the offline bunker."
+	if not has_built_room(WORKSHOP_ROOM_ID):
+		return "Build the Workshop under Expand."
+	if android_wear and bool(room_devices.get("devices", {}).get("device.workshop-bench", {}).get("onFire", false)):
+		return "The workshop bench is on fire. Open Incident before crafting."
+	if has_extinguisher_item():
+		return "An extinguisher is already ready in your inventory."
+	if not can_afford(EXTINGUISHER_COST):
+		return "Collect metal and construction material in Ruin Crawl."
+	return ""
+
+
+static func craft_fire_extinguisher() -> Dictionary:
+	return _craft_fire_extinguisher(OS.has_feature("android"))
+
+
+static func _craft_fire_extinguisher(android_wear: bool) -> Dictionary:
+	if _scavenge_staging:
+		return {"ok": false, "reason": "Finish the current expedition before crafting."}
+	var reason := _extinguisher_craft_block_reason(android_wear)
+	if reason != "":
+		return {"ok": false, "reason": reason}
+	var previous_materials := materials.duplicate(true)
+	var previous_items := item_instances.duplicate(true)
+	var previous_chips := survival_chips.duplicate(true)
+	var previous_seeded := survival_chips_seeded
+	var previous_deltas := last_chip_deltas.duplicate(true)
+	var previous_devices := room_devices.duplicate(true)
+	var previous_flags := flags.duplicate(true)
+	var previous_morale := morale
+	if not spend_materials(EXTINGUISHER_COST):
+		return {"ok": false, "reason": "Not enough materials."}
+	add_item_instance(Last100RoomDevices.extinguisher_item_stub())
+	if android_wear:
+		room_devices = Last100RoomDevices.record_workshop_craft(room_devices, day, built_room_ids)
+		if not room_devices.get("ignited", []).is_empty():
+			flags["flag.room-fire"] = true
+			morale = clampf(morale - 2.0, 0.0, 100.0)
+	if not save():
+		item_instances = previous_items
+		materials = previous_materials
+		survival_chips = previous_chips
+		survival_chips_seeded = previous_seeded
+		last_chip_deltas = previous_deltas
+		room_devices = previous_devices
+		flags = previous_flags
+		morale = previous_morale
+		return {"ok": false, "reason": "The save could not be written. Try again."}
+	return {"ok": true}
 
 
 ## Slice A inventory use: consume one food card into the presentation food bag.
@@ -607,18 +785,811 @@ static func use_item_instance(instance_id: String) -> Dictionary:
 	}
 
 
+## A new explicit expedition reserves a durable ID before play. The optional
+## callback is solely a save-failure seam for tests; production omits it.
+static func begin_scavenge_run(run_id: String, seed: String, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if run_id.strip_edges() == "" or run_id.length() > 128 or seed.strip_edges() == "":
+		return {"ok": false, "reason": "invalid run identity"}
+	if scavenge_runs.has(run_id):
+		var existing: Variant = scavenge_runs[run_id]
+		if not existing is Dictionary or str(existing.get("seed", "")) != seed or int(existing.get("rulesVersion", 0)) != 2:
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": (existing as Dictionary).duplicate(true)}
+	var before := scavenge_runs.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_chips_seeded := survival_chips_seeded
+	scavenge_runs[run_id] = {"runId": run_id, "status": "open", "seed": seed, "rulesVersion": 2, "inputs": []}
+	if not _scavenge_commit_save(save_override):
+		scavenge_runs = before
+		survival_chips = before_chips
+		survival_chips_seeded = before_chips_seeded
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": (scavenge_runs[run_id] as Dictionary).duplicate(true)}
+
+
+static func get_scavenge_receipt(run_id: String) -> Dictionary:
+	ensure_loaded()
+	var row: Variant = scavenge_runs.get(run_id, {})
+	return (row as Dictionary).duplicate(true) if row is Dictionary else {}
+
+
+## Only journaled expeditions support resume. Older OPEN entries had no
+## input journal and cannot safely be reconstructed or paid retroactively.
+static func find_open_scavenge_run() -> Dictionary:
+	ensure_loaded()
+	var ids: Array = scavenge_runs.keys()
+	ids.sort()
+	for run_id in ids:
+		var entry: Variant = scavenge_runs[run_id]
+		if entry is Dictionary and str(entry.get("status", "")) == "open" and entry.has("inputs"):
+			return (entry as Dictionary).duplicate(true)
+	return {}
+
+
+## Replay only explicitly stored inputs; JSON numbers must be restored to ints.
+static func _replay_open_scavenge(entry: Dictionary) -> Dictionary:
+	if str(entry.get("status", "")) != "open" or int(entry.get("rulesVersion", 0)) != 2 or not entry.get("inputs", null) is Array:
+		return {"ok": false, "reason": "invalid open run"}
+	var seed := str(entry.get("seed", ""))
+	if seed.strip_edges() == "":
+		return {"ok": false, "reason": "invalid seed"}
+	var rules := preload("res://scripts/scavenge_sweep_rules_v2.gd")
+	var state: Dictionary = rules.create_game(seed)
+	var inputs: Array = entry["inputs"]
+	if inputs.size() > int(state.get("timeLimit", 8)):
+		return {"ok": false, "reason": "invalid inputs"}
+	for raw in inputs:
+		if not raw is Dictionary:
+			return {"ok": false, "reason": "invalid input"}
+		var input: Dictionary = (raw as Dictionary).duplicate(true)
+		for key in ["step", "lane"]:
+			if input.has(key) and typeof(input[key]) == TYPE_FLOAT:
+				var number: float = input[key]
+				if is_finite(number) and number == floor(number):
+					input[key] = int(number)
+		var old_step := int(state.get("step", 0))
+		state = rules.apply_input(state, input)
+		if int(state.get("step", 0)) != old_step + 1:
+			return {"ok": false, "reason": "invalid input"}
+	return {"ok": true, "state": state}
+
+
+static func resume_scavenge_run(run_id: String) -> Dictionary:
+	var entry := get_scavenge_receipt(run_id)
+	if str(entry.get("runId", "")) != run_id:
+		return {"ok": false, "reason": "unknown run"}
+	var replay := _replay_open_scavenge(entry)
+	if not bool(replay.get("ok", false)):
+		return replay
+	return {"ok": true, "state": replay["state"], "receipt": entry}
+
+
+## Persist the accepted action before the caller updates the displayed state.
+static func append_scavenge_input(run_id: String, input: Dictionary, save_override: Callable = Callable()) -> Dictionary:
+	var resumed := resume_scavenge_run(run_id)
+	if not bool(resumed.get("ok", false)):
+		return resumed
+	var rules := preload("res://scripts/scavenge_sweep_rules_v2.gd")
+	var state: Dictionary = resumed["state"]
+	var old_step := int(state.get("step", 0))
+	if old_step >= int(state.get("timeLimit", 8)):
+		return {"ok": false, "reason": "run complete"}
+	var next: Dictionary = rules.apply_input(state, input)
+	if int(next.get("step", 0)) != old_step + 1:
+		return {"ok": false, "reason": "invalid input"}
+	var before := scavenge_runs.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_chips_seeded := survival_chips_seeded
+	var entry: Dictionary = scavenge_runs[run_id]
+	entry["inputs"] = (next["inputs"] as Array).duplicate(true)
+	scavenge_runs[run_id] = entry
+	if not _scavenge_commit_save(save_override):
+		scavenge_runs = before
+		survival_chips = before_chips
+		survival_chips_seeded = before_chips_seeded
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "state": next, "receipt": entry.duplicate(true)}
+
+
+static func cancel_scavenge_run(run_id: String, save_override: Callable = Callable()) -> Dictionary:
+	var entry := get_scavenge_receipt(run_id)
+	if str(entry.get("runId", "")) != run_id or str(entry.get("status", "")) != "open" or not entry.has("inputs"):
+		return {"ok": false, "reason": "not an open run"}
+	var before := scavenge_runs.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_chips_seeded := survival_chips_seeded
+	entry["status"] = "cancelled"
+	scavenge_runs[run_id] = entry
+	if not _scavenge_commit_save(save_override):
+		scavenge_runs = before
+		survival_chips = before_chips
+		survival_chips_seeded = before_chips_seeded
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "receipt": entry.duplicate(true)}
+
+
+static func _scavenge_commit_save(save_override: Callable) -> bool:
+	return bool(save_override.call()) if save_override.is_valid() else save()
+
+
+static func _scavenge_inputs_key(raw: Variant) -> String:
+	if not raw is Array:
+		return ""
+	var normalized: Array = []
+	for row in raw:
+		if not row is Dictionary:
+			return ""
+		var copy: Dictionary = (row as Dictionary).duplicate(true)
+		for key in ["step", "lane"]:
+			if copy.has(key) and typeof(copy[key]) == TYPE_FLOAT:
+				var number: float = copy[key]
+				if is_finite(number) and number == floor(number):
+					copy[key] = int(number)
+		normalized.append(copy)
+	return JSON.stringify(normalized)
+
+
+static func _scavenge_rewards_key(raw: Variant) -> String:
+	if not raw is Array:
+		return ""
+	var normalized: Array = []
+	for row in raw:
+		if not row is Dictionary:
+			return ""
+		var copy: Dictionary = (row as Dictionary).duplicate(true)
+		if copy.has("amount") and typeof(copy["amount"]) == TYPE_FLOAT:
+			var amount: float = copy["amount"]
+			if is_finite(amount) and amount == floor(amount):
+				copy["amount"] = int(amount)
+		normalized.append(copy)
+	return JSON.stringify(normalized)
+
+
+## Verify replay before committing effects and terminal receipt together.
+static func commit_scavenge_run(run_id: String, result: Dictionary, inputs: Array, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	var entry: Dictionary = get_scavenge_receipt(run_id)
+	if entry.is_empty() or int(entry.get("rulesVersion", 0)) != 2:
+		return {"ok": false, "reason": "unknown run"}
+	if str(result.get("gameId", "")) != "scavenge-sweep" or result.get("rulesVersion", 0) != 2 or str(result.get("seed", "")) != str(entry.get("seed", "")):
+		return {"ok": false, "reason": "run identity conflict"}
+	var rules := preload("res://scripts/scavenge_sweep_rules_v2.gd")
+	var replay: Dictionary = rules.create_game(str(entry["seed"]))
+	if inputs.size() != int(replay.get("timeLimit", 8)):
+		return {"ok": false, "reason": "incomplete run"}
+	for input in inputs:
+		if not input is Dictionary:
+			return {"ok": false, "reason": "invalid input"}
+		# JSON loads numbers as floats; restore only exact integral fields before
+		# replaying a persisted receipt. Leave all other keys for rules validation.
+		var normalized_input: Dictionary = (input as Dictionary).duplicate(true)
+		for key in ["step", "lane"]:
+			if normalized_input.has(key) and typeof(normalized_input[key]) == TYPE_FLOAT:
+				var number: float = normalized_input[key]
+				if is_finite(number) and number == floor(number):
+					normalized_input[key] = int(number)
+		var previous_step := int(replay.get("step", 0))
+		replay = rules.apply_input(replay, normalized_input)
+		if int(replay.get("step", 0)) != previous_step + 1:
+			return {"ok": false, "reason": "invalid input"}
+	var verified: Dictionary = rules.finish(replay)
+	if str(verified.get("resultDigest", "")) != str(result.get("resultDigest", "")) or str(verified.get("transcriptDigest", "")) != str(result.get("transcriptDigest", "")) or verified.get("score", -1) != result.get("score", -2) or _scavenge_rewards_key(verified.get("rewards", [])) != _scavenge_rewards_key(result.get("rewards", [])):
+		return {"ok": false, "reason": "result mismatch"}
+	var normalized_inputs: Array = replay.get("inputs", [])
+	if str(entry.get("status", "")) == "local_applied":
+		if not entry.get("result", {}) is Dictionary:
+			return {"ok": false, "reason": "invalid receipt"}
+		if str((entry.get("result", {}) as Dictionary).get("resultDigest", "")) != str(verified.get("resultDigest", "")) or _scavenge_inputs_key(entry.get("inputs", [])) != _scavenge_inputs_key(normalized_inputs):
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": entry}
+	if str(entry.get("status", "")) != "open":
+		return {"ok": false, "reason": "invalid run status"}
+	if entry.has("inputs") and _scavenge_inputs_key(entry["inputs"]) != _scavenge_inputs_key(normalized_inputs):
+		return {"ok": false, "reason": "uncommitted inputs"}
+	Last100PresentationGoals.ensure_loaded()
+	var before := {
+		"materials": materials.duplicate(true), "items": item_instances.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true),
+		"morale": morale, "attraction": attraction, "streak": streak, "best": best_streak,
+		"chips": survival_chips.duplicate(true), "chips_seeded": survival_chips_seeded,
+		"last_mats": last_mats_gained.duplicate(true), "last_chips": last_chip_deltas.duplicate(true),
+		"goals_rotation": goals_rotation, "goals": goals_completed.duplicate(true),
+		"runs": scavenge_runs.duplicate(true),
+		"toast": Last100PresentationGoals.pending_toast, "pulse": Last100PresentationGoals.pending_pulse,
+	}
+	# Snapshot the effective chip values after preserving the original rollback state.
+	# Empty legacy chip dictionaries acquire defaults before applying any reward.
+	ensure_survival_chips()
+	var chips_before := survival_chips.duplicate(true)
+	_scavenge_staging = true
+	apply_minigame_result(verified)
+	Last100PresentationGoals.note_minigame_finish(verified)
+	_scavenge_staging = false
+	var chip_deltas := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		var difference := int(survival_chips.get(key, 0)) - int(chips_before.get(key, 0))
+		if difference != 0:
+			chip_deltas[key] = difference
+	var receipt := {"runId": run_id, "status": "local_applied", "seed": str(entry["seed"]), "rulesVersion": 2, "result": verified.duplicate(true), "inputs": normalized_inputs.duplicate(true), "chipDeltas": chip_deltas}
+	scavenge_runs[run_id] = receipt
+	if not _scavenge_commit_save(save_override):
+		materials = before.materials
+		item_instances = before.items
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		attraction = before.attraction
+		streak = before.streak
+		best_streak = before.best
+		survival_chips = before.chips
+		survival_chips_seeded = before.chips_seeded
+		last_mats_gained = before.last_mats
+		last_chip_deltas = before.last_chips
+		goals_rotation = before.goals_rotation
+		goals_completed = before.goals
+		scavenge_runs = before.runs
+		Last100PresentationGoals.pending_toast = before.toast
+		Last100PresentationGoals.pending_pulse = before.pulse
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": receipt.duplicate(true)}
+
+
+## Reserve one durable ID per Android Ruin expedition. Old logs are never paid retroactively.
+static func begin_ruin_run(run_id: String, seed: String, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	if run_id.strip_edges() == "" or run_id.length() > 128 or seed.strip_edges() == "":
+		return {"ok": false, "reason": "invalid run identity"}
+	if ruin_runs.has(run_id):
+		var existing: Variant = ruin_runs[run_id]
+		if not existing is Dictionary or str(existing.get("seed", "")) != seed or int(existing.get("rulesVersion", 0)) != 1:
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": (existing as Dictionary).duplicate(true)}
+	var before := ruin_runs.duplicate(true)
+	var chips_before := survival_chips.duplicate(true)
+	var seeded_before := survival_chips_seeded
+	ruin_runs[run_id] = {"runId": run_id, "status": "open", "seed": seed, "rulesVersion": 1}
+	if not _scavenge_commit_save(save_override):
+		ruin_runs = before
+		survival_chips = chips_before
+		survival_chips_seeded = seeded_before
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": (ruin_runs[run_id] as Dictionary).duplicate(true)}
+
+
+static func get_ruin_receipt(run_id: String) -> Dictionary:
+	ensure_loaded()
+	var row: Variant = ruin_runs.get(run_id, {})
+	return (row as Dictionary).duplicate(true) if row is Dictionary else {}
+
+
+## Verify six legal actions and derive rewards and item drops from the rules, never from UI.
+static func commit_ruin_run(run_id: String, result: Dictionary, inputs: Array, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	var entry := get_ruin_receipt(run_id)
+	if entry.is_empty() or int(entry.get("rulesVersion", 0)) != 1:
+		return {"ok": false, "reason": "unknown run"}
+	if str(result.get("gameId", "")) != "ruin-crawl" or str(result.get("seed", "")) != str(entry.get("seed", "")):
+		return {"ok": false, "reason": "run identity conflict"}
+	var rules := preload("res://scripts/ruin_crawl_rules.gd")
+	var replay: Dictionary = rules.create_game(str(entry["seed"]))
+	if inputs.size() != int(replay.get("timeLimit", 6)):
+		return {"ok": false, "reason": "incomplete run"}
+	var normalized_inputs: Array = []
+	for input in inputs:
+		if not input is Dictionary:
+			return {"ok": false, "reason": "invalid input"}
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		if str(row.get("type", "")) not in ["enter", "skip", "pass"]:
+			return {"ok": false, "reason": "invalid input"}
+		for key in ["step", "site"]:
+			if not row.has(key) or typeof(row[key]) not in [TYPE_INT, TYPE_FLOAT]:
+				return {"ok": false, "reason": "invalid input"}
+			var number: float = float(row[key])
+			if not is_finite(number) or number != floor(number) or number != float(replay.get("step", 0)):
+				return {"ok": false, "reason": "invalid input"}
+			row[key] = int(number)
+		var step := int(replay.get("step", 0))
+		replay = rules.apply_input(replay, row)
+		if int(replay.get("step", 0)) != step + 1:
+			return {"ok": false, "reason": "invalid input"}
+		normalized_inputs.append(row)
+	var verified: Dictionary = rules.finish(replay)
+	if str(verified.get("resultDigest", "")) != str(result.get("resultDigest", "")) or str(verified.get("transcriptDigest", "")) != str(result.get("transcriptDigest", "")) or int(verified.get("score", -1)) != int(result.get("score", -2)) or _scavenge_rewards_key(verified.get("rewards", [])) != _scavenge_rewards_key(result.get("rewards", [])):
+		return {"ok": false, "reason": "result mismatch"}
+	if str(entry.get("status", "")) == "local_applied":
+		if not entry.get("result", {}) is Dictionary or str((entry.get("result", {}) as Dictionary).get("resultDigest", "")) != str(verified.get("resultDigest", "")) or _ruin_inputs_key(entry.get("inputs", [])) != _ruin_inputs_key(normalized_inputs):
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": entry}
+	if str(entry.get("status", "")) != "open":
+		return {"ok": false, "reason": "invalid run status"}
+	Last100PresentationGoals.ensure_loaded()
+	var before := {"materials": materials.duplicate(true), "items": item_instances.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true), "morale": morale,
+		"attraction": attraction, "streak": streak, "best": best_streak,
+		"chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
+		"last_mats": last_mats_gained.duplicate(true), "last_chips": last_chip_deltas.duplicate(true),
+		"goals_rotation": goals_rotation, "goals": goals_completed.duplicate(true),
+		"runs": ruin_runs.duplicate(true), "toast": Last100PresentationGoals.pending_toast,
+		"pulse": Last100PresentationGoals.pending_pulse}
+	ensure_survival_chips()
+	var chips_before := survival_chips.duplicate(true)
+	_scavenge_staging = true
+	apply_minigame_result(verified)
+	Last100PresentationGoals.note_minigame_finish(verified)
+	_scavenge_staging = false
+	var deltas := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		var difference := int(survival_chips.get(key, 0)) - int(chips_before.get(key, 0))
+		if difference != 0:
+			deltas[key] = difference
+	var receipt := {"runId": run_id, "status": "local_applied", "seed": str(entry["seed"]), "rulesVersion": 1,
+		"result": verified.duplicate(true), "inputs": normalized_inputs.duplicate(true), "chipDeltas": deltas}
+	ruin_runs[run_id] = receipt
+	if not _scavenge_commit_save(save_override):
+		materials = before.materials
+		item_instances = before.items
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		attraction = before.attraction
+		streak = before.streak
+		best_streak = before.best
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_mats_gained = before.last_mats
+		last_chip_deltas = before.last_chips
+		goals_rotation = before.goals_rotation
+		goals_completed = before.goals
+		ruin_runs = before.runs
+		Last100PresentationGoals.pending_toast = before.toast
+		Last100PresentationGoals.pending_pulse = before.pulse
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": receipt.duplicate(true)}
+
+
+static func _ruin_inputs_key(raw: Variant) -> String:
+	if not raw is Array:
+		return ""
+	var normalized := []
+	for input in raw:
+		if not input is Dictionary:
+			return ""
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		for key in ["step", "site"]:
+			if row.has(key) and typeof(row[key]) == TYPE_FLOAT:
+				var number: float = row[key]
+				if is_finite(number) and number == floor(number):
+					row[key] = int(number)
+		normalized.append(row)
+	return JSON.stringify(normalized)
+
+
+## Reserve one durable ID per Android Cache run. Old logs are never paid retroactively.
+static func begin_cache_run(run_id: String, seed: String, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	if run_id.strip_edges() == "" or run_id.length() > 128 or seed.strip_edges() == "":
+		return {"ok": false, "reason": "invalid run identity"}
+	if cache_runs.has(run_id):
+		var existing: Variant = cache_runs[run_id]
+		if not existing is Dictionary or str(existing.get("seed", "")) != seed or int(existing.get("rulesVersion", 0)) != 1:
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": (existing as Dictionary).duplicate(true)}
+	var before := cache_runs.duplicate(true)
+	var chips_before := survival_chips.duplicate(true)
+	var seeded_before := survival_chips_seeded
+	cache_runs[run_id] = {"runId": run_id, "status": "open", "seed": seed, "rulesVersion": 1}
+	if not _scavenge_commit_save(save_override):
+		cache_runs = before
+		survival_chips = chips_before
+		survival_chips_seeded = seeded_before
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": (cache_runs[run_id] as Dictionary).duplicate(true)}
+
+
+static func get_cache_receipt(run_id: String) -> Dictionary:
+	ensure_loaded()
+	var row: Variant = cache_runs.get(run_id, {})
+	return (row as Dictionary).duplicate(true) if row is Dictionary else {}
+
+
+## Verify legal Cache actions and derive rewards from the rules, never from UI.
+static func commit_cache_run(run_id: String, result: Dictionary, inputs: Array, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	var entry := get_cache_receipt(run_id)
+	if entry.is_empty() or int(entry.get("rulesVersion", 0)) != 1:
+		return {"ok": false, "reason": "unknown run"}
+	if str(result.get("gameId", "")) != "cache-crack" or str(result.get("seed", "")) != str(entry.get("seed", "")):
+		return {"ok": false, "reason": "run identity conflict"}
+	var rules := preload("res://scripts/cache_crack_rules.gd")
+	var replay: Dictionary = rules.create_game(str(entry["seed"]))
+	if inputs.is_empty() or inputs.size() > 5:
+		return {"ok": false, "reason": "incomplete run"}
+	var normalized_inputs: Array = []
+	for input in inputs:
+		if not input is Dictionary or bool(replay.get("confirmed", false)) or int(replay.get("step", 0)) >= 5:
+			return {"ok": false, "reason": "invalid input"}
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		var kind := str(row.get("type", ""))
+		if kind not in ["set", "confirm"]:
+			return {"ok": false, "reason": "invalid input"}
+		if kind == "set":
+			for key in ["step", "dial", "value"]:
+				if not row.has(key) or typeof(row[key]) not in [TYPE_INT, TYPE_FLOAT]:
+					return {"ok": false, "reason": "invalid input"}
+				var number: float = float(row[key])
+				if not is_finite(number) or number != floor(number):
+					return {"ok": false, "reason": "invalid input"}
+				row[key] = int(number)
+			if int(row.step) != int(replay.step) or int(row.dial) != int(replay.step) or int(row.value) < 0 or int(row.value) > 3:
+				return {"ok": false, "reason": "invalid input"}
+		var step := int(replay.get("step", 0))
+		replay = rules.apply_input(replay, row)
+		if (kind == "set" and int(replay.get("step", 0)) != step + 1) or (kind == "confirm" and not bool(replay.get("confirmed", false))):
+			return {"ok": false, "reason": "invalid input"}
+		normalized_inputs.append(row)
+	if not bool(replay.get("confirmed", false)) and int(replay.get("step", 0)) != 5:
+		return {"ok": false, "reason": "incomplete run"}
+	var verified: Dictionary = rules.finish(replay)
+	if str(verified.get("resultDigest", "")) != str(result.get("resultDigest", "")) or str(verified.get("transcriptDigest", "")) != str(result.get("transcriptDigest", "")) or int(verified.get("score", -1)) != int(result.get("score", -2)) or _scavenge_rewards_key(verified.get("rewards", [])) != _scavenge_rewards_key(result.get("rewards", [])):
+		return {"ok": false, "reason": "result mismatch"}
+	if str(entry.get("status", "")) == "local_applied":
+		if not entry.get("result", {}) is Dictionary or str((entry.get("result", {}) as Dictionary).get("resultDigest", "")) != str(verified.get("resultDigest", "")) or _cache_inputs_key(entry.get("inputs", [])) != _cache_inputs_key(normalized_inputs):
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": entry}
+	if str(entry.get("status", "")) != "open":
+		return {"ok": false, "reason": "invalid run status"}
+	Last100PresentationGoals.ensure_loaded()
+	var before := {"materials": materials.duplicate(true), "items": item_instances.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true), "morale": morale,
+		"attraction": attraction, "streak": streak, "best": best_streak,
+		"chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
+		"last_mats": last_mats_gained.duplicate(true), "last_chips": last_chip_deltas.duplicate(true),
+		"goals_rotation": goals_rotation, "goals": goals_completed.duplicate(true),
+		"runs": cache_runs.duplicate(true), "toast": Last100PresentationGoals.pending_toast,
+		"pulse": Last100PresentationGoals.pending_pulse}
+	ensure_survival_chips()
+	var chips_before := survival_chips.duplicate(true)
+	_scavenge_staging = true
+	apply_minigame_result(verified)
+	Last100PresentationGoals.note_minigame_finish(verified)
+	_scavenge_staging = false
+	var deltas := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		var difference := int(survival_chips.get(key, 0)) - int(chips_before.get(key, 0))
+		if difference != 0:
+			deltas[key] = difference
+	var receipt := {"runId": run_id, "status": "local_applied", "seed": str(entry["seed"]), "rulesVersion": 1,
+		"result": verified.duplicate(true), "inputs": normalized_inputs.duplicate(true), "chipDeltas": deltas}
+	cache_runs[run_id] = receipt
+	if not _scavenge_commit_save(save_override):
+		materials = before.materials
+		item_instances = before.items
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		attraction = before.attraction
+		streak = before.streak
+		best_streak = before.best
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_mats_gained = before.last_mats
+		last_chip_deltas = before.last_chips
+		goals_rotation = before.goals_rotation
+		goals_completed = before.goals
+		cache_runs = before.runs
+		Last100PresentationGoals.pending_toast = before.toast
+		Last100PresentationGoals.pending_pulse = before.pulse
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": receipt.duplicate(true)}
+
+
+static func _cache_inputs_key(raw: Variant) -> String:
+	if not raw is Array:
+		return ""
+	var normalized := []
+	for input in raw:
+		if not input is Dictionary:
+			return ""
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		for key in ["step", "dial", "value"]:
+			if row.has(key) and typeof(row[key]) == TYPE_FLOAT:
+				var number: float = row[key]
+				if is_finite(number) and number == floor(number):
+					row[key] = int(number)
+		normalized.append(row)
+	return JSON.stringify(normalized)
+
+
+## Reserve one durable ID per Android Raid defense. Old logs are never paid retroactively.
+static func begin_raid_run(run_id: String, seed: String, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	if run_id.strip_edges() == "" or run_id.length() > 128 or seed.strip_edges() == "":
+		return {"ok": false, "reason": "invalid run identity"}
+	if raid_runs.has(run_id):
+		var existing: Variant = raid_runs[run_id]
+		if not existing is Dictionary or str(existing.get("seed", "")) != seed or int(existing.get("rulesVersion", 0)) != 1:
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": (existing as Dictionary).duplicate(true)}
+	var before := raid_runs.duplicate(true)
+	var chips_before := survival_chips.duplicate(true)
+	var seeded_before := survival_chips_seeded
+	raid_runs[run_id] = {"runId": run_id, "status": "open", "seed": seed, "rulesVersion": 1}
+	if not _scavenge_commit_save(save_override):
+		raid_runs = before
+		survival_chips = chips_before
+		survival_chips_seeded = seeded_before
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": (raid_runs[run_id] as Dictionary).duplicate(true)}
+
+
+static func get_raid_receipt(run_id: String) -> Dictionary:
+	ensure_loaded()
+	var row: Variant = raid_runs.get(run_id, {})
+	return (row as Dictionary).duplicate(true) if row is Dictionary else {}
+
+
+## Verify five legal raid responses and derive rewards from the rules, never from UI.
+static func commit_raid_run(run_id: String, result: Dictionary, inputs: Array, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	var entry := get_raid_receipt(run_id)
+	if entry.is_empty() or int(entry.get("rulesVersion", 0)) != 1:
+		return {"ok": false, "reason": "unknown run"}
+	if str(result.get("gameId", "")) != "raid-hold" or str(result.get("seed", "")) != str(entry.get("seed", "")):
+		return {"ok": false, "reason": "run identity conflict"}
+	var rules := preload("res://scripts/raid_hold_rules.gd")
+	var replay: Dictionary = rules.create_game(str(entry["seed"]))
+	if inputs.size() != int(replay.get("timeLimit", 5)):
+		return {"ok": false, "reason": "incomplete run"}
+	var normalized_inputs: Array = []
+	for input in inputs:
+		if not input is Dictionary:
+			return {"ok": false, "reason": "invalid input"}
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		if str(row.get("type", "")) not in ["place_turret", "reinforce", "hold_fire"]:
+			return {"ok": false, "reason": "invalid input"}
+		for key in ["step", "wave"]:
+			if not row.has(key) or typeof(row[key]) not in [TYPE_INT, TYPE_FLOAT]:
+				return {"ok": false, "reason": "invalid input"}
+			var number: float = float(row[key])
+			if not is_finite(number) or number != floor(number) or number != float(replay.get("step", 0)):
+				return {"ok": false, "reason": "invalid input"}
+			row[key] = int(number)
+		var step := int(replay.get("step", 0))
+		replay = rules.apply_input(replay, row)
+		if int(replay.get("step", 0)) != step + 1:
+			return {"ok": false, "reason": "invalid input"}
+		normalized_inputs.append(row)
+	var verified: Dictionary = rules.finish(replay)
+	if str(verified.get("resultDigest", "")) != str(result.get("resultDigest", "")) or str(verified.get("transcriptDigest", "")) != str(result.get("transcriptDigest", "")) or int(verified.get("score", -1)) != int(result.get("score", -2)) or _scavenge_rewards_key(verified.get("rewards", [])) != _scavenge_rewards_key(result.get("rewards", [])):
+		return {"ok": false, "reason": "result mismatch"}
+	if str(entry.get("status", "")) == "local_applied":
+		if not entry.get("result", {}) is Dictionary or str((entry.get("result", {}) as Dictionary).get("resultDigest", "")) != str(verified.get("resultDigest", "")) or _raid_inputs_key(entry.get("inputs", [])) != _raid_inputs_key(normalized_inputs):
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": entry}
+	if str(entry.get("status", "")) != "open":
+		return {"ok": false, "reason": "invalid run status"}
+	Last100PresentationGoals.ensure_loaded()
+	var before := {"materials": materials.duplicate(true), "items": item_instances.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true), "morale": morale,
+		"attraction": attraction, "streak": streak, "best": best_streak,
+		"chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
+		"last_mats": last_mats_gained.duplicate(true), "last_chips": last_chip_deltas.duplicate(true),
+		"goals_rotation": goals_rotation, "goals": goals_completed.duplicate(true),
+		"runs": raid_runs.duplicate(true), "toast": Last100PresentationGoals.pending_toast,
+		"pulse": Last100PresentationGoals.pending_pulse, "scar": bunker_scar_level,
+		"attack_toast": pending_attack_toast, "attack_focus": pending_attack_scar_focus}
+	ensure_survival_chips()
+	var chips_before := survival_chips.duplicate(true)
+	_scavenge_staging = true
+	apply_minigame_result(verified)
+	Last100PresentationGoals.note_minigame_finish(verified)
+	_scavenge_staging = false
+	var deltas := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		var difference := int(survival_chips.get(key, 0)) - int(chips_before.get(key, 0))
+		if difference != 0:
+			deltas[key] = difference
+	var receipt := {"runId": run_id, "status": "local_applied", "seed": str(entry["seed"]), "rulesVersion": 1,
+		"result": verified.duplicate(true), "inputs": normalized_inputs.duplicate(true), "chipDeltas": deltas,
+		"moraleDelta": morale - float(before.morale), "scar": bunker_scar_level}
+	raid_runs[run_id] = receipt
+	if not _scavenge_commit_save(save_override):
+		materials = before.materials
+		item_instances = before.items
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		attraction = before.attraction
+		streak = before.streak
+		best_streak = before.best
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_mats_gained = before.last_mats
+		last_chip_deltas = before.last_chips
+		goals_rotation = before.goals_rotation
+		goals_completed = before.goals
+		raid_runs = before.runs
+		bunker_scar_level = before.scar
+		pending_attack_toast = before.attack_toast
+		pending_attack_scar_focus = before.attack_focus
+		Last100PresentationGoals.pending_toast = before.toast
+		Last100PresentationGoals.pending_pulse = before.pulse
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": receipt.duplicate(true)}
+
+
+static func _raid_inputs_key(raw: Variant) -> String:
+	if not raw is Array:
+		return ""
+	var normalized := []
+	for input in raw:
+		if not input is Dictionary:
+			return ""
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		for key in ["step", "wave"]:
+			if row.has(key) and typeof(row[key]) == TYPE_FLOAT:
+				var number: float = row[key]
+				if is_finite(number) and number == floor(number):
+					row[key] = int(number)
+		normalized.append(row)
+	return JSON.stringify(normalized)
+
+
+## Reserve one durable ID per Android Power Balance run. Old logs are never paid retroactively.
+static func begin_power_run(run_id: String, seed: String, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	if run_id.strip_edges() == "" or run_id.length() > 128 or seed.strip_edges() == "":
+		return {"ok": false, "reason": "invalid run identity"}
+	if power_runs.has(run_id):
+		var existing: Variant = power_runs[run_id]
+		if not existing is Dictionary or str(existing.get("seed", "")) != seed or int(existing.get("rulesVersion", 0)) != 1:
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": (existing as Dictionary).duplicate(true)}
+	var before := power_runs.duplicate(true)
+	var chips_before := survival_chips.duplicate(true)
+	var seeded_before := survival_chips_seeded
+	power_runs[run_id] = {"runId": run_id, "status": "open", "seed": seed, "rulesVersion": 1}
+	if not _scavenge_commit_save(save_override):
+		power_runs = before
+		survival_chips = chips_before
+		survival_chips_seeded = seeded_before
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": (power_runs[run_id] as Dictionary).duplicate(true)}
+
+
+static func get_power_receipt(run_id: String) -> Dictionary:
+	ensure_loaded()
+	var row: Variant = power_runs.get(run_id, {})
+	return (row as Dictionary).duplicate(true) if row is Dictionary else {}
+
+
+## Verify eight legal adjustments and derive fuel rewards from the rules, never from UI.
+static func commit_power_run(run_id: String, result: Dictionary, inputs: Array, save_override: Callable = Callable()) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	var entry := get_power_receipt(run_id)
+	if entry.is_empty() or int(entry.get("rulesVersion", 0)) != 1:
+		return {"ok": false, "reason": "unknown run"}
+	if str(result.get("gameId", "")) != "power-balance" or str(result.get("seed", "")) != str(entry.get("seed", "")):
+		return {"ok": false, "reason": "run identity conflict"}
+	var rules := preload("res://scripts/power_balance_rules.gd")
+	var replay: Dictionary = rules.create_game(str(entry["seed"]))
+	if inputs.size() != int(replay.get("timeLimit", 8)):
+		return {"ok": false, "reason": "incomplete run"}
+	var normalized_inputs: Array = []
+	for input in inputs:
+		if not input is Dictionary:
+			return {"ok": false, "reason": "invalid input"}
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		if str(row.get("type", "")) != "nudge" or not row.has("direction") or typeof(row.direction) not in [TYPE_INT, TYPE_FLOAT]:
+			return {"ok": false, "reason": "invalid input"}
+		var number: float = float(row.direction)
+		if not is_finite(number) or number != floor(number) or number < -1.0 or number > 1.0:
+			return {"ok": false, "reason": "invalid input"}
+		row.direction = int(number)
+		var step := int(replay.get("step", 0))
+		replay = rules.apply_input(replay, row)
+		if int(replay.get("step", 0)) != step + 1:
+			return {"ok": false, "reason": "invalid input"}
+		normalized_inputs.append(row)
+	var verified: Dictionary = rules.finish(replay)
+	if str(verified.get("resultDigest", "")) != str(result.get("resultDigest", "")) or str(verified.get("transcriptDigest", "")) != str(result.get("transcriptDigest", "")) or int(verified.get("score", -1)) != int(result.get("score", -2)) or _scavenge_rewards_key(verified.get("rewards", [])) != _scavenge_rewards_key(result.get("rewards", [])):
+		return {"ok": false, "reason": "result mismatch"}
+	if str(entry.get("status", "")) == "local_applied":
+		if not entry.get("result", {}) is Dictionary or str((entry.get("result", {}) as Dictionary).get("resultDigest", "")) != str(verified.get("resultDigest", "")) or _power_inputs_key(entry.get("inputs", [])) != _power_inputs_key(normalized_inputs):
+			return {"ok": false, "reason": "run identity conflict"}
+		return {"ok": true, "duplicate": true, "receipt": entry}
+	if str(entry.get("status", "")) != "open":
+		return {"ok": false, "reason": "invalid run status"}
+	Last100PresentationGoals.ensure_loaded()
+	var before := {"materials": materials.duplicate(true), "items": item_instances.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true), "morale": morale,
+		"attraction": attraction, "streak": streak, "best": best_streak,
+		"chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
+		"last_mats": last_mats_gained.duplicate(true), "last_chips": last_chip_deltas.duplicate(true),
+		"goals_rotation": goals_rotation, "goals": goals_completed.duplicate(true),
+		"runs": power_runs.duplicate(true), "toast": Last100PresentationGoals.pending_toast,
+		"pulse": Last100PresentationGoals.pending_pulse}
+	ensure_survival_chips()
+	var chips_before := survival_chips.duplicate(true)
+	_scavenge_staging = true
+	apply_minigame_result(verified, true)
+	Last100PresentationGoals.note_minigame_finish(verified)
+	_scavenge_staging = false
+	var deltas := {}
+	for key in SURVIVAL_CHIP_KEYS:
+		var difference := int(survival_chips.get(key, 0)) - int(chips_before.get(key, 0))
+		if difference != 0:
+			deltas[key] = difference
+	var receipt := {"runId": run_id, "status": "local_applied", "seed": str(entry["seed"]), "rulesVersion": 1,
+		"result": verified.duplicate(true), "inputs": normalized_inputs.duplicate(true), "chipDeltas": deltas}
+	power_runs[run_id] = receipt
+	if not _scavenge_commit_save(save_override):
+		materials = before.materials
+		item_instances = before.items
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		attraction = before.attraction
+		streak = before.streak
+		best_streak = before.best
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_mats_gained = before.last_mats
+		last_chip_deltas = before.last_chips
+		goals_rotation = before.goals_rotation
+		goals_completed = before.goals
+		power_runs = before.runs
+		Last100PresentationGoals.pending_toast = before.toast
+		Last100PresentationGoals.pending_pulse = before.pulse
+		return {"ok": false, "reason": "save failed"}
+	return {"ok": true, "duplicate": false, "receipt": receipt.duplicate(true)}
+
+
+static func _power_inputs_key(raw: Variant) -> String:
+	if not raw is Array:
+		return ""
+	var normalized := []
+	for input in raw:
+		if not input is Dictionary:
+			return ""
+		var row: Dictionary = (input as Dictionary).duplicate(true)
+		for key in ["direction"]:
+			if row.has(key) and typeof(row[key]) == TYPE_FLOAT:
+				var number: float = row[key]
+				if is_finite(number) and number == floor(number):
+					row[key] = int(number)
+		normalized.append(row)
+	return JSON.stringify(normalized)
+
+
 ## Apply a finished mini-game result into the presentation bag (not the kernel).
-static func apply_minigame_result(result: Dictionary) -> void:
+## Each play scene guards its own finish. Separate plays can have identical replay digests.
+static func apply_minigame_result(result: Dictionary, android_power_balance: bool = false) -> void:
 	ensure_loaded()
 	if result.is_empty():
-		return
-	## Same finish digest must not double-apply bag rewards / attraction.
-	var digest: String = str(result.get("resultDigest", result.get("result_digest", "")))
-	if digest != "" and digest == _last_result_digest:
 		return
 	last_mats_gained = {}
 	last_chip_deltas = {}
 	ensure_survival_chips()
+	var game_id: String = str(result.get("gameId", result.get("game_id", "")))
+	var fuel_only := android_power_balance and game_id == "power-balance"
 	var rewards_raw: Variant = result.get("rewards", [])
 	var rewards: Array = rewards_raw if rewards_raw is Array else []
 	for reward_item in rewards:
@@ -633,23 +1604,22 @@ static func apply_minigame_result(result: Dictionary) -> void:
 			last_mats_gained[resource] = int(last_mats_gained.get(resource, 0)) + amount
 			add_material(resource, amount)
 			## food/gold → matching chips; scrap/fuel → Power so scavenges move survival HUD.
-			_apply_material_to_survival_chip(resource, amount)
+			if not fuel_only or resource != "fuel":
+				_apply_material_to_survival_chip(resource, amount)
 	var drops_raw: Variant = result.get("itemDrops", result.get("item_drops", []))
 	if drops_raw is Array:
 		for drop_item in drops_raw:
 			if typeof(drop_item) == TYPE_DICTIONARY:
 				add_item_instance(drop_item as Dictionary)
-	var game_id: String = str(result.get("gameId", result.get("game_id", "")))
 	if game_id == "raid-hold":
 		## Raid raises attraction, then scar/morale from hold vs breach.
 		bump_attraction(RAID_ATTRACTION_BUMP)
 		var score: int = _coerce_nonneg_int(result.get("score", 0))
 		apply_raid_outcome(score, score >= 50)
 	## Mini-games that stress bunker gear add wear (presentation fire-risk loop).
-	record_device_use(game_id)
+	if not fuel_only:
+		record_device_use(game_id)
 	bump_streak(_coerce_nonneg_int(result.get("score", 0)) > 0)
-	if digest != "":
-		_last_result_digest = digest
 	save()
 
 
@@ -700,13 +1670,35 @@ static func bump_streak(success: bool) -> int:
 	return streak
 
 
+static func device_choice_block_reason(immediate_tags: Array, device_id: String = "") -> String:
+	if not device_id.is_empty():
+		var device: Dictionary = room_devices.get("devices", {}).get(device_id, {})
+		if immediate_tags.has("fire-extinguished") or immediate_tags.has("fire-ignored"):
+			if not bool(device.get("onFire", false)):
+				return "This device is no longer on fire. Reopen Incident to check the bunker."
+		elif immediate_tags.has("device-serviced") or immediate_tags.has("device-run-hot"):
+			if device.is_empty() or bool(device.get("onFire", false)) or float(device.get("maintenance", 100)) >= Last100RoomDevices.FAILING_MAINTENANCE:
+				return "This device is unavailable for service. Reopen Incident to check the bunker."
+	if immediate_tags.has("extinguisher-spend") and not has_extinguisher_item():
+		return "No extinguisher in stock. Craft one at the Workshop."
+	if immediate_tags.has("spare-parts-spend") and material_amount("spare-parts") < 1:
+		return "No spare parts in stock. Bring some back from Scavenge."
+	return ""
+
+
 ## Lightweight incident tag → bag/flag/attraction updates. Display honesty only.
-static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> void:
+static func apply_event_tags(immediate_tags: Array, event_id: String = "", expected_device_id: String = "") -> bool:
 	ensure_loaded()
+	var device_id := expected_device_id if not expected_device_id.is_empty() else str(room_devices.get("lastIncidentDeviceId", ""))
+	if _scavenge_staging or device_choice_block_reason(immediate_tags, device_id) != "":
+		return false
+	var before := {"devices": room_devices.duplicate(true), "flags": flags.duplicate(true),
+		"materials": materials.duplicate(true), "items": item_instances.duplicate(true),
+		"chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
+		"deltas": last_chip_deltas.duplicate(true), "morale": morale, "attraction": attraction}
 	ensure_room_devices()
 	ensure_survival_chips()
 	last_chip_deltas = {}
-	var device_id := str(room_devices.get("lastIncidentDeviceId", ""))
 	for raw in immediate_tags:
 		var tag := str(raw)
 		match tag:
@@ -754,7 +1746,509 @@ static func apply_event_tags(immediate_tags: Array, event_id: String = "") -> vo
 					flags[tag] = true
 	if event_id != "":
 		flags["seen.%s" % event_id] = true
-	save()
+	if save():
+		return true
+	room_devices = before.devices
+	flags = before.flags
+	materials = before.materials
+	item_instances = before.items
+	survival_chips = before.chips
+	survival_chips_seeded = before.seeded
+	last_chip_deltas = before.deltas
+	morale = before.morale
+	attraction = before.attraction
+	return false
+
+
+const VENTILATION_SHIFT_FLAG := "ventilation-shift-v1"
+const VENTILATION_AIR_OUTPUT := 8
+const VENTILATION_POWER_COST := 3
+const VENTILATION_SHIFT_WEAR := 18
+const WATER_TREATMENT_SHIFT_FLAG := "water-treatment-shift-v1"
+const WATER_TREATMENT_OUTPUT := 8
+const WATER_TREATMENT_POWER_COST := 2
+const WATER_TREATMENT_SHIFT_WEAR := 16
+const HYDROPONICS_SHIFT_FLAG := "hydroponics-shift-v1"
+const HYDROPONICS_ROOM_ID := "room.hydroponics"
+const HYDROPONICS_FOOD_OUTPUT := 6
+const HYDROPONICS_WATER_COST := 2
+const HYDROPONICS_POWER_COST := 2
+
+
+static func _unique_crew_member(id: String) -> Dictionary:
+	if id.is_empty():
+		return {}
+	var found: Dictionary = {}
+	var count := 0
+	for row in crew_roster:
+		if row is Dictionary and str(row.get("id", "")).strip_edges() == id:
+			found = row
+			count += 1
+	return found.duplicate(true) if count == 1 else {}
+
+
+static func ventilation_state() -> Dictionary:
+	ensure_loaded()
+	var raw: Variant = flags.get(VENTILATION_SHIFT_FLAG, {})
+	var shift: Dictionary = raw if raw is Dictionary else {}
+	var id := str(shift.get("operatorId", "")).strip_edges()
+	var person := _unique_crew_member(id)
+	if person.is_empty():
+		id = ""
+	var devices := Last100RoomDevices.ensure_devices(room_devices, built_room_ids)
+	var rows: Dictionary = devices.get("devices", {})
+	var vent: Variant = rows.get("device.vent-heater")
+	var power := int(survival_chips.get("power", DEFAULT_SURVIVAL_CHIPS.power))
+	var blocker := ""
+	if id.is_empty():
+		blocker = "vacant"
+	elif not vent is Dictionary:
+		blocker = "device-unavailable"
+	elif bool(vent.get("onFire", false)):
+		blocker = "fire"
+	elif float(vent.get("maintenance", 0)) <= 0:
+		blocker = "device-unavailable"
+	elif power < ADVANCE_POWER_DRAIN + VENTILATION_POWER_COST:
+		blocker = "power"
+	var active := blocker.is_empty()
+	var mouths := presentation_mouths()
+	return {
+		"operatorId": id, "operatorName": str(person.get("displayName", "")) if not person.is_empty() else "",
+		"active": active, "blocker": blocker,
+		"projected": {"airProduced": VENTILATION_AIR_OUTPUT if active else 0,
+			"powerSpent": VENTILATION_POWER_COST if active else 0,
+			"airNeeded": mouths, "foodNeeded": mouths * ADVANCE_FOOD_PER_MOUTH,
+			"waterNeeded": mouths * ADVANCE_WATER_PER_MOUTH, "basePowerNeeded": ADVANCE_POWER_DRAIN},
+		"lastDay": (shift.get("lastDay", {}) as Dictionary).duplicate(true) if shift.get("lastDay") is Dictionary else {},
+	}
+
+
+static func set_ventilation_operator(resident_id: String) -> bool:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return false
+	var id := resident_id.strip_edges()
+	if not id.is_empty() and (_unique_crew_member(id).is_empty() or water_treatment_state().operatorId == id or hydroponics_state().operatorId == id):
+		return false
+	var before := flags.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	var raw: Variant = flags.get(VENTILATION_SHIFT_FLAG, {})
+	var previous: Dictionary = raw if raw is Dictionary else {}
+	flags[VENTILATION_SHIFT_FLAG] = {"operatorId": id, "lastDay": previous.get("lastDay", {}).duplicate(true) if previous.get("lastDay") is Dictionary else {}}
+	if not save():
+		flags = before
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		return false
+	return true
+
+
+static func _reconcile_ventilation(clear_assignment: bool = false) -> void:
+	if not flags.has(VENTILATION_SHIFT_FLAG):
+		return
+	var raw: Variant = flags.get(VENTILATION_SHIFT_FLAG)
+	if not raw is Dictionary:
+		return
+	var shift: Dictionary = raw
+	var id := str(shift.get("operatorId", "")).strip_edges()
+	if clear_assignment or (not id.is_empty() and _unique_crew_member(id).is_empty()):
+		shift["operatorId"] = ""
+		flags[VENTILATION_SHIFT_FLAG] = shift
+
+
+static func water_treatment_state() -> Dictionary:
+	ensure_loaded()
+	var raw: Variant = flags.get(WATER_TREATMENT_SHIFT_FLAG, {})
+	var shift: Dictionary = raw if raw is Dictionary else {}
+	var id := str(shift.get("operatorId", "")).strip_edges()
+	var person := _unique_crew_member(id)
+	if person.is_empty():
+		id = ""
+	var devices := Last100RoomDevices.ensure_devices(room_devices, built_room_ids)
+	var rows: Dictionary = devices.get("devices", {})
+	var pump: Variant = rows.get("device.water-pumps")
+	var vent := ventilation_state()
+	var vent_power := VENTILATION_POWER_COST if bool(vent.active) else 0
+	var power := int(survival_chips.get("power", DEFAULT_SURVIVAL_CHIPS.power))
+	var blocker := ""
+	if id.is_empty():
+		blocker = "vacant"
+	elif id == str(vent.operatorId):
+		blocker = "operator-conflict"
+	elif not pump is Dictionary:
+		blocker = "device-unavailable"
+	elif bool(pump.get("onFire", false)):
+		blocker = "fire"
+	elif float(pump.get("maintenance", 0)) <= 0:
+		blocker = "device-unavailable"
+	elif power < ADVANCE_POWER_DRAIN + vent_power + WATER_TREATMENT_POWER_COST:
+		blocker = "power"
+	var active := blocker.is_empty()
+	return {
+		"operatorId": id, "operatorName": str(person.get("displayName", "")) if not person.is_empty() else "",
+		"active": active, "blocker": blocker,
+		"projected": {"waterProduced": WATER_TREATMENT_OUTPUT if active else 0,
+			"powerSpent": WATER_TREATMENT_POWER_COST if active else 0,
+			"waterNeeded": presentation_mouths() * ADVANCE_WATER_PER_MOUTH,
+			"basePowerNeeded": ADVANCE_POWER_DRAIN, "ventPowerReserved": vent_power},
+		"lastDay": (shift.get("lastDay", {}) as Dictionary).duplicate(true) if shift.get("lastDay") is Dictionary else {},
+	}
+
+
+static func set_water_treatment_operator(resident_id: String) -> bool:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return false
+	var id := resident_id.strip_edges()
+	if not id.is_empty() and (_unique_crew_member(id).is_empty() or ventilation_state().operatorId == id or hydroponics_state().operatorId == id):
+		return false
+	var before := flags.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	var raw: Variant = flags.get(WATER_TREATMENT_SHIFT_FLAG, {})
+	var previous: Dictionary = raw if raw is Dictionary else {}
+	flags[WATER_TREATMENT_SHIFT_FLAG] = {"operatorId": id, "lastDay": previous.get("lastDay", {}).duplicate(true) if previous.get("lastDay") is Dictionary else {}}
+	if not save():
+		flags = before
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		return false
+	return true
+
+
+static func _reconcile_water_treatment(clear_assignment: bool = false) -> void:
+	if not flags.has(WATER_TREATMENT_SHIFT_FLAG):
+		return
+	var raw: Variant = flags.get(WATER_TREATMENT_SHIFT_FLAG)
+	if not raw is Dictionary:
+		return
+	var shift: Dictionary = raw
+	var id := str(shift.get("operatorId", "")).strip_edges()
+	if clear_assignment or (not id.is_empty() and _unique_crew_member(id).is_empty()):
+		shift["operatorId"] = ""
+		flags[WATER_TREATMENT_SHIFT_FLAG] = shift
+
+
+static func hydroponics_state() -> Dictionary:
+	ensure_loaded()
+	var raw: Variant = flags.get(HYDROPONICS_SHIFT_FLAG, {})
+	var shift: Dictionary = raw if raw is Dictionary else {}
+	var id := str(shift.get("operatorId", "")).strip_edges()
+	var person := _unique_crew_member(id)
+	if person.is_empty():
+		id = ""
+	var vent := ventilation_state()
+	var pump := water_treatment_state()
+	var vent_power := VENTILATION_POWER_COST if vent.active else 0
+	var pump_power := WATER_TREATMENT_POWER_COST if pump.active else 0
+	var water_available := int(survival_chips.get("water", DEFAULT_SURVIVAL_CHIPS.water)) + int(pump.projected.waterProduced)
+	var power := int(survival_chips.get("power", DEFAULT_SURVIVAL_CHIPS.power))
+	var blocker := ""
+	if not has_built_room(HYDROPONICS_ROOM_ID):
+		blocker = "not-built"
+	elif id.is_empty():
+		blocker = "vacant"
+	elif id == str(vent.operatorId) or id == str(pump.operatorId):
+		blocker = "operator-conflict"
+	elif power < ADVANCE_POWER_DRAIN + vent_power + pump_power + HYDROPONICS_POWER_COST:
+		blocker = "power"
+	elif water_available < HYDROPONICS_WATER_COST:
+		blocker = "water"
+	var active := blocker.is_empty()
+	return {
+		"operatorId": id, "operatorName": str(person.get("displayName", "")) if not person.is_empty() else "",
+		"active": active, "blocker": blocker,
+		"projected": {"foodProduced": HYDROPONICS_FOOD_OUTPUT if active else 0,
+			"powerSpent": HYDROPONICS_POWER_COST if active else 0, "waterSpent": HYDROPONICS_WATER_COST if active else 0,
+			"foodNeeded": presentation_mouths() * ADVANCE_FOOD_PER_MOUTH,
+			"waterNeeded": presentation_mouths() * ADVANCE_WATER_PER_MOUTH,
+			"basePowerNeeded": ADVANCE_POWER_DRAIN, "ventPowerReserved": vent_power,
+			"pumpPowerReserved": pump_power, "waterAvailable": water_available},
+		"lastDay": (shift.get("lastDay", {}) as Dictionary).duplicate(true) if shift.get("lastDay") is Dictionary else {},
+	}
+
+
+static func set_hydroponics_operator(resident_id: String) -> bool:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return false
+	var id := resident_id.strip_edges()
+	if not id.is_empty() and (not has_built_room(HYDROPONICS_ROOM_ID) or _unique_crew_member(id).is_empty() or ventilation_state().operatorId == id or water_treatment_state().operatorId == id):
+		return false
+	var before := flags.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	var raw: Variant = flags.get(HYDROPONICS_SHIFT_FLAG, {})
+	var previous: Dictionary = raw if raw is Dictionary else {}
+	flags[HYDROPONICS_SHIFT_FLAG] = {"operatorId": id, "lastDay": previous.get("lastDay", {}).duplicate(true) if previous.get("lastDay") is Dictionary else {}}
+	if not save():
+		flags = before
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		return false
+	return true
+
+
+static func _reconcile_hydroponics(clear_assignment: bool = false) -> void:
+	if not flags.has(HYDROPONICS_SHIFT_FLAG):
+		return
+	var raw: Variant = flags.get(HYDROPONICS_SHIFT_FLAG)
+	if not raw is Dictionary:
+		return
+	var shift: Dictionary = raw
+	var id := str(shift.get("operatorId", "")).strip_edges()
+	if clear_assignment or (not id.is_empty() and _unique_crew_member(id).is_empty()):
+		shift["operatorId"] = ""
+		flags[HYDROPONICS_SHIFT_FLAG] = shift
+
+
+const OFFLINE_RADIO_FLAG := "offline-radio-v1"
+
+
+static func _offline_radio_record() -> Dictionary:
+	if not flags.has(OFFLINE_RADIO_FLAG):
+		return {"callChoice": "", "dealChoice": "", "dueDay": 0, "deliveredDay": 0}
+	var raw: Variant = flags.get(OFFLINE_RADIO_FLAG)
+	if not raw is Dictionary:
+		return {}
+	var call: Variant = raw.get("callChoice")
+	var deal: Variant = raw.get("dealChoice")
+	var due: Variant = raw.get("dueDay")
+	var delivered: Variant = raw.get("deliveredDay")
+	if not call is String or not deal is String or call not in ["open-call", "quiet-call"] or deal not in ["", "trade", "decline"]:
+		return {}
+	if typeof(due) not in [TYPE_INT, TYPE_FLOAT] or typeof(delivered) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(due)) or not is_finite(float(delivered)) or due < 0 or delivered < 0 or due != floor(due) or delivered != floor(delivered):
+		return {}
+	if (deal != "trade" and (due != 0 or delivered != 0)) or (deal == "trade" and (due < 1 or (delivered != 0 and delivered < due))):
+		return {}
+	return {"callChoice": call, "dealChoice": deal, "dueDay": int(due), "deliveredDay": int(delivered)}
+
+
+static func offline_radio_state() -> Dictionary:
+	ensure_loaded()
+	var record := _offline_radio_record()
+	var phase := "closed"
+	if not record.is_empty():
+		if record.callChoice == "":
+			phase = "call"
+		elif record.dealChoice == "":
+			phase = "deal"
+		elif record.dealChoice == "trade":
+			phase = "delivered" if int(record.deliveredDay) > 0 else "waiting"
+	var blocker := ""
+	if kernel_materials_synced:
+		blocker = "host"
+	elif _scavenge_staging:
+		blocker = "busy"
+	elif day < 4:
+		blocker = "too-early"
+	else:
+		var devices := Last100RoomDevices.ensure_devices(room_devices, built_room_ids)
+		if not Last100RoomDevices.list_burning(devices).is_empty():
+			blocker = "fire"
+	return {"phase": phase, "blocker": blocker,
+		"power": int(survival_chips.get("power", DEFAULT_SURVIVAL_CHIPS.power)),
+		"water": int(survival_chips.get("water", DEFAULT_SURVIVAL_CHIPS.water)),
+		"food": int(survival_chips.get("food", DEFAULT_SURVIVAL_CHIPS.food)),
+		"callChoice": str(record.get("callChoice", "")), "dealChoice": str(record.get("dealChoice", "")),
+		"dueDay": int(record.get("dueDay", 0)), "deliveredDay": int(record.get("deliveredDay", 0))}
+
+
+static func choose_offline_radio(choice_id: String) -> Dictionary:
+	ensure_loaded()
+	var state := offline_radio_state()
+	if not str(state.blocker).is_empty():
+		return {"ok": false, "reason": state.blocker}
+	var choice := choice_id.strip_edges()
+	if (state.phase == "call" and choice not in ["open-call", "quiet-call"]) or (state.phase == "deal" and choice not in ["trade", "decline"]) or state.phase not in ["call", "deal"]:
+		return {"ok": false, "reason": "invalid-choice"}
+	var price := 2 if choice == "open-call" else (1 if choice == "quiet-call" else 0)
+	if int(state.power) < price:
+		return {"ok": false, "reason": "power"}
+	if choice == "trade" and int(state.water) < 4:
+		return {"ok": false, "reason": "water"}
+	var before := {"flags": flags.duplicate(true), "chips": survival_chips.duplicate(true),
+		"seeded": survival_chips_seeded, "deltas": last_chip_deltas.duplicate(true), "morale": morale}
+	var record := _offline_radio_record()
+	if state.phase == "call":
+		bump_survival_chip("power", -price)
+		if choice == "open-call":
+			morale = clampf(morale + 2.0, 0.0, 100.0)
+		record.callChoice = choice
+	else:
+		record.dealChoice = choice
+		if choice == "trade":
+			bump_survival_chip("water", -4)
+			record.dueDay = day + 1
+	flags[OFFLINE_RADIO_FLAG] = record
+	if not save():
+		flags = before.flags
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_chip_deltas = before.deltas
+		morale = before.morale
+		return {"ok": false, "reason": "save-failed"}
+	return {"ok": true, "reason": ""}
+
+
+const ANDROID_GENERATOR_FLAG := "manual-generator-v1"
+const ANDROID_GENERATOR_POWER := 24
+const ANDROID_GENERATOR_WEAR := 12
+const ANDROID_GENERATOR_RESERVE := 96
+const ANDROID_GENERATOR_DEVICE := "device.generator"
+
+
+static func android_generator_state() -> Dictionary:
+	ensure_loaded()
+	ensure_room_devices()
+	var raw: Variant = flags.get(ANDROID_GENERATOR_FLAG, {})
+	var last_run: Dictionary = raw.duplicate(true) if raw is Dictionary else {}
+	var device: Dictionary = room_devices.get("devices", {}).get(ANDROID_GENERATOR_DEVICE, {})
+	var condition := float(device.get("maintenance", 0))
+	var fuel := material_amount("fuel")
+	var power := int(get_survival_chips().get("power", 0))
+	var blocker := ""
+	if kernel_materials_synced or _scavenge_staging:
+		blocker = "unavailable"
+	elif bool(device.get("onFire", false)):
+		blocker = "fire"
+	elif condition <= 0.0:
+		blocker = "condition"
+	elif fuel < 1:
+		blocker = "fuel"
+	elif power > ANDROID_GENERATOR_RESERVE - ANDROID_GENERATOR_POWER:
+		blocker = "reserve"
+	return {"revision": _coerce_nonneg_int(last_run.get("revision", 0)), "lastRun": last_run,
+		"condition": condition, "fuel": fuel, "power": power, "blocker": blocker}
+
+
+static func run_android_generator(expected_revision: int) -> Dictionary:
+	ensure_loaded()
+	var before := {"mats": materials.duplicate(true), "chips": survival_chips.duplicate(true),
+		"seeded": survival_chips_seeded, "deltas": last_chip_deltas.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true), "morale": morale}
+	var state := android_generator_state()
+	if expected_revision != state.revision:
+		return {"ok": false, "reason": "stale-run"}
+	if state.blocker != "":
+		return {"ok": false, "reason": state.blocker}
+	add_material("fuel", -1)
+	last_chip_deltas = {}
+	bump_survival_chip("power", ANDROID_GENERATOR_POWER)
+	var revision := expected_revision + 1
+	room_devices = Last100RoomDevices.record_manual_use(room_devices, ANDROID_GENERATOR_DEVICE,
+		ANDROID_GENERATOR_WEAR, "manual-generator:%d" % revision, built_room_ids)
+	var ignited: bool = room_devices.ignited.has(ANDROID_GENERATOR_DEVICE)
+	if ignited:
+		flags["flag.room-fire"] = true
+		morale = clampf(morale - 2.0, 0.0, 100.0)
+	var receipt := {"revision": revision, "day": day, "fuelSpent": 1,
+		"powerProduced": ANDROID_GENERATOR_POWER, "ignited": ignited}
+	flags[ANDROID_GENERATOR_FLAG] = receipt
+	if not save():
+		materials = before.mats
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_chip_deltas = before.deltas
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		return {"ok": false, "reason": "save-failed"}
+	return {"ok": true, "receipt": receipt.duplicate(true)}
+
+
+static func advance_android_day(expected_day: int) -> Dictionary:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging:
+		return {"ok": false, "reason": "unavailable"}
+	if expected_day != day:
+		return {"ok": false, "reason": "stale-day"}
+	var before := {"day": day, "chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
+		"deltas": last_chip_deltas.duplicate(true), "devices": room_devices.duplicate(true),
+		"flags": flags.duplicate(true), "morale": morale, "attraction": attraction}
+	ensure_survival_chips()
+	last_chip_deltas = {}
+	var radio_delivery := {}
+	var radio_record := _offline_radio_record()
+	if not radio_record.is_empty() and radio_record.dealChoice == "trade" and int(radio_record.deliveredDay) == 0 and int(radio_record.dueDay) <= day + 1:
+		bump_survival_chip("food", 4)
+		radio_record.deliveredDay = day + 1
+		flags[OFFLINE_RADIO_FLAG] = radio_record
+		radio_delivery = {"food": 4, "day": day + 1}
+	_reconcile_ventilation()
+	_reconcile_water_treatment()
+	_reconcile_hydroponics()
+	var shift := ventilation_state()
+	var water_shift := water_treatment_state()
+	var food_shift := hydroponics_state()
+	var active := bool(shift.active)
+	if active:
+		bump_survival_chip("power", -VENTILATION_POWER_COST)
+		bump_survival_chip("air", VENTILATION_AIR_OUTPUT)
+	if water_shift.active:
+		bump_survival_chip("power", -WATER_TREATMENT_POWER_COST)
+		bump_survival_chip("water", WATER_TREATMENT_OUTPUT)
+	if food_shift.active:
+		bump_survival_chip("power", -HYDROPONICS_POWER_COST)
+		bump_survival_chip("water", -HYDROPONICS_WATER_COST)
+		bump_survival_chip("food", HYDROPONICS_FOOD_OUTPUT)
+	var mouths := presentation_mouths()
+	var needs := {"food": mouths * ADVANCE_FOOD_PER_MOUTH, "water": mouths * ADVANCE_WATER_PER_MOUTH,
+		"air": mouths, "power": ADVANCE_POWER_DRAIN}
+	var shortages := {}
+	for key in needs:
+		var available := int(survival_chips.get(key, 0))
+		shortages[key] = maxi(0, int(needs[key]) - available)
+		bump_survival_chip(key, -int(needs[key]))
+	day += 1
+	var wear := {}
+	if active:
+		wear["device.vent-heater"] = VENTILATION_SHIFT_WEAR
+	if water_shift.active:
+		wear["device.water-pumps"] = WATER_TREATMENT_SHIFT_WEAR
+	var ignited := tick_room_devices(1, wear)
+	var water_receipt := {"day": day, "operatorId": water_shift.operatorId, "active": water_shift.active,
+		"operatorNameAtShift": str(water_shift.get("operatorName", "")),
+		"blocker": water_shift.blocker, "waterProduced": WATER_TREATMENT_OUTPUT if water_shift.active else 0,
+		"powerSpent": WATER_TREATMENT_POWER_COST if water_shift.active else 0,
+		"waterNeeded": int(needs.water), "waterDelta": int(last_chip_deltas.get("water", 0)),
+		"waterShortage": int(shortages.water)}
+	var food_receipt := {"day": day, "operatorId": food_shift.operatorId, "active": food_shift.active,
+		"operatorNameAtShift": str(food_shift.get("operatorName", "")),
+		"blocker": food_shift.blocker, "foodProduced": HYDROPONICS_FOOD_OUTPUT if food_shift.active else 0,
+		"powerSpent": HYDROPONICS_POWER_COST if food_shift.active else 0,
+		"waterSpent": HYDROPONICS_WATER_COST if food_shift.active else 0,
+		"foodNeeded": int(needs.food), "foodDelta": int(last_chip_deltas.get("food", 0)),
+		"foodShortage": int(shortages.food)}
+	var receipt := {"day": day, "operatorId": shift.operatorId, "active": active,
+		"operatorNameAtShift": str(shift.get("operatorName", "")),
+		"blocker": shift.blocker, "airProduced": VENTILATION_AIR_OUTPUT if active else 0,
+		"powerSpent": VENTILATION_POWER_COST if active else 0,
+		"deltas": last_chip_deltas.duplicate(true), "shortages": shortages, "ignited": ignited.duplicate(),
+		"waterShift": water_receipt.duplicate(true), "foodShift": food_receipt.duplicate(true), "radioDelivery": radio_delivery.duplicate(true)}
+	var raw: Variant = flags.get(VENTILATION_SHIFT_FLAG, {})
+	var current: Dictionary = raw if raw is Dictionary else {}
+	flags[VENTILATION_SHIFT_FLAG] = {"operatorId": str(current.get("operatorId", "")), "lastDay": receipt.duplicate(true)}
+	var water_raw: Variant = flags.get(WATER_TREATMENT_SHIFT_FLAG, {})
+	var water_current: Dictionary = water_raw if water_raw is Dictionary else {}
+	flags[WATER_TREATMENT_SHIFT_FLAG] = {"operatorId": str(water_current.get("operatorId", "")), "lastDay": water_receipt.duplicate(true)}
+	var food_raw: Variant = flags.get(HYDROPONICS_SHIFT_FLAG, {})
+	var food_current: Dictionary = food_raw if food_raw is Dictionary else {}
+	flags[HYDROPONICS_SHIFT_FLAG] = {"operatorId": str(food_current.get("operatorId", "")), "lastDay": food_receipt.duplicate(true)}
+	if not save():
+		day = before.day
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_chip_deltas = before.deltas
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		attraction = before.attraction
+		return {"ok": false, "reason": "save-failed"}
+	return {"ok": true, "reason": "", "day": day, "blocker": shift.blocker,
+		"deltas": receipt.deltas.duplicate(true), "shortages": shortages.duplicate(true),
+		"ignited": ignited.duplicate(), "shift": receipt.duplicate(true), "waterShift": water_receipt.duplicate(true), "foodShift": food_receipt.duplicate(true), "radioDelivery": radio_delivery.duplicate(true)}
 
 
 ## Ages the presentation day + roomDevices. Returns ignited device ids this step.
@@ -770,7 +2264,7 @@ static func advance_day(days: int = 1, opts: Dictionary = {}) -> Array:
 		else:
 			last_chip_deltas = {}
 		ignited = tick_room_devices(steps)
-		if not ignited.is_empty():
+		if not OS.has_feature("android") and not ignited.is_empty():
 			ensure_fire_response_kit()
 	save()
 	return ignited
@@ -795,10 +2289,10 @@ static func ensure_room_devices() -> void:
 	room_devices = Last100RoomDevices.ensure_devices(room_devices, built_room_ids)
 
 
-static func tick_room_devices(days: int = 1) -> Array:
+static func tick_room_devices(days: int = 1, android_wear: Variant = null) -> Array:
 	ensure_loaded()
 	ensure_room_devices()
-	var stepped := Last100RoomDevices.tick(room_devices, days, day, built_room_ids)
+	var stepped := Last100RoomDevices.tick(room_devices, days, day, built_room_ids, android_wear)
 	room_devices = stepped
 	var ignited: Array = stepped.get("ignited", []) if stepped.get("ignited", []) is Array else []
 	if not ignited.is_empty():
@@ -824,15 +2318,13 @@ static func extinguish_room_fire(device_id: String = "") -> bool:
 	ensure_loaded()
 	ensure_room_devices()
 	var result := Last100RoomDevices.extinguish(room_devices, "", device_id, built_room_ids)
-	room_devices = result
 	var cleared: Array = result.get("cleared", []) if result.get("cleared", []) is Array else []
-	if cleared.is_empty():
-		## Clear any burning device when no id was pinned.
-		result = Last100RoomDevices.extinguish(room_devices, "", "", built_room_ids)
-		room_devices = result
-		cleared = result.get("cleared", []) if result.get("cleared", []) is Array else []
 	if not cleared.is_empty():
-		flags.erase("flag.room-fire")
+		room_devices = result
+		if Last100RoomDevices.list_burning(room_devices).is_empty():
+			flags.erase("flag.room-fire")
+		else:
+			flags["flag.room-fire"] = true
 		morale = clampf(morale + 2.0, 0.0, 100.0)
 		return true
 	return false
@@ -873,14 +2365,14 @@ static func _consume_extinguisher_item() -> bool:
 	return false
 
 
-static func pending_fire_or_wear_incident() -> Dictionary:
+static func pending_fire_or_wear_incident(restock_demo_kit: bool = true) -> Dictionary:
 	ensure_loaded()
 	ensure_room_devices()
 	var incident := Last100RoomDevices.build_fire_incident(room_devices)
 	if incident.is_empty():
 		return {}
 	room_devices["lastIncidentDeviceId"] = str(incident.get("deviceId", ""))
-	if str(incident.get("eventId", "")) == "event.room-fire":
+	if restock_demo_kit and str(incident.get("eventId", "")) == "event.room-fire":
 		ensure_fire_response_kit()
 	return incident
 
@@ -1205,6 +2697,73 @@ static func get_crew_roster() -> Array:
 	return crew_roster.duplicate(true)
 
 
+static func get_crew_leader() -> Dictionary:
+	ensure_loaded()
+	return _find_roster_member(crew_leader_id).duplicate(true)
+
+
+static func set_crew_leader(id: String) -> bool:
+	ensure_loaded()
+	if _find_roster_member(id).is_empty():
+		return false
+	var previous_id := crew_leader_id
+	crew_leader_id = id
+	if save():
+		return true
+	crew_leader_id = previous_id
+	return false
+
+
+static func commit_founding_policy() -> Dictionary:
+	## A legacy save without the marker must never receive a retroactive grant.
+	ensure_loaded()
+	var raw: Variant = flags.get(FOUNDING_POLICY_FLAG, {})
+	if not (raw is Dictionary) or (raw as Dictionary).get("status", "") != "pending":
+		return {"ok": true, "reason": ""}
+	var leader := get_crew_leader()
+	if leader.is_empty():
+		return {"ok": false, "reason": "Choose a leader first."}
+	var role := str(leader.get("roleTag", "")).strip_edges().to_lower()
+	if role != "repair" and role != "scavenge":
+		return {"ok": false, "reason": "Choose a repair expert or a generalist leader."}
+	ensure_survival_chips()
+	if role == "repair" and int(survival_chips.get("food", 0)) < 2:
+		return {"ok": false, "reason": "Repair leadership requires 2 food."}
+	if role == "scavenge" and int(survival_chips.get("power", 0)) < 2:
+		return {"ok": false, "reason": "Supply leadership requires 2 power."}
+	var old_chips := survival_chips.duplicate(true)
+	var old_materials := materials.duplicate(true)
+	var old_flags := flags.duplicate(true)
+	var old_deltas := last_chip_deltas.duplicate(true)
+	var old_seeded := survival_chips_seeded
+	# Lock the actual starting values before later HUD snapshots can seed them.
+	survival_chips_seeded = true
+	if role == "repair":
+		bump_survival_chip("food", -2)
+		add_material("spare-parts", 1)
+	else:
+		bump_survival_chip("food", 2)
+		bump_survival_chip("power", -2)
+	flags[FOUNDING_POLICY_FLAG] = {"status": "committed", "role": role, "leaderId": crew_leader_id}
+	if not save():
+		survival_chips = old_chips
+		materials = old_materials
+		flags = old_flags
+		last_chip_deltas = old_deltas
+		survival_chips_seeded = old_seeded
+		return {"ok": false, "reason": "The founding choice could not be saved. Try again."}
+	return {"ok": true, "reason": ""}
+
+
+static func _find_roster_member(id: String) -> Dictionary:
+	if id.is_empty():
+		return {}
+	for person in crew_roster:
+		if person is Dictionary and str(person.get("id", "")) == id:
+			return person
+	return {}
+
+
 static func founding_accept_payload(fallback_template: String = "crew.shape.mixed") -> Dictionary:
 	## Sidecar Accept crew body: sealed residents when roster exists, else template only.
 	ensure_loaded()
@@ -1248,18 +2807,137 @@ static func founding_accept_payload(fallback_template: String = "crew.shape.mixe
 	}
 
 
-static func set_crew_roster(roster: Array) -> void:
+const DORMITORY_FLAG := "dormitory-v1"
+const DORMITORY_UPGRADE_COST := {"wood": 4, "metal": 2}
+
+
+static func dormitory_state() -> Dictionary:
+	ensure_loaded()
+	var raw: Variant = flags.get(DORMITORY_FLAG, {})
+	var data: Dictionary = raw if raw is Dictionary else {}
+	var upgraded: bool = data.get("upgraded", false) == true
+	var capacity := 6 if upgraded else 4
+	var source: Variant = data.get("beds", [])
+	var beds: Array[String] = []
+	var counts := {}
+	for row in crew_roster:
+		if row is Dictionary:
+			var id := str(row.get("id", "")).strip_edges()
+			if id != "":
+				counts[id] = int(counts.get(id, 0)) + 1
+	var assigned := {}
+	for slot in range(capacity):
+		var id := ""
+		if source is Array and slot < source.size() and source[slot] is String:
+			id = str(source[slot]).strip_edges()
+		if id == "" or int(counts.get(id, 0)) != 1 or assigned.has(id):
+			id = ""
+		else:
+			assigned[id] = true
+		beds.append(id)
+	return {"capacity": capacity, "beds": beds, "upgraded": upgraded}
+
+
+static func set_dormitory_bed(slot: int, resident_id: String) -> bool:
+	ensure_loaded()
+	if _scavenge_staging:
+		return false
+	var state := dormitory_state()
+	var beds: Array = state["beds"]
+	if slot < 0 or slot >= beds.size():
+		return false
+	var id := resident_id.strip_edges()
+	if id != "":
+		var matches := 0
+		for row in crew_roster:
+			if row is Dictionary and str(row.get("id", "")).strip_edges() == id:
+				matches += 1
+		if matches != 1:
+			return false
+		for i in range(beds.size()):
+			if str(beds[i]) == id:
+				beds[i] = ""
+	beds[slot] = id
+	var old_flags := flags.duplicate(true)
+	flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "beds": beds.duplicate()}
+	if not save():
+		flags = old_flags
+		return false
+	return true
+
+
+static func upgrade_dormitory() -> bool:
+	ensure_loaded()
+	if _scavenge_staging:
+		return false
+	var state := dormitory_state()
+	if bool(state["upgraded"]) or not can_afford(DORMITORY_UPGRADE_COST):
+		return false
+	var old_flags := flags.duplicate(true)
+	var old_materials := materials.duplicate(true)
+	if not spend_materials(DORMITORY_UPGRADE_COST):
+		return false
+	var beds: Array = state["beds"]
+	beds.append("")
+	beds.append("")
+	flags[DORMITORY_FLAG] = {"upgraded": true, "beds": beds}
+	if not save():
+		flags = old_flags
+		materials = old_materials
+		return false
+	return true
+
+
+static func _reconcile_dormitory(clear_assignments: bool = false) -> void:
+	if not flags.has(DORMITORY_FLAG):
+		return
+	var state := dormitory_state()
+	var beds: Array = state["beds"]
+	if clear_assignments:
+		for i in range(beds.size()):
+			beds[i] = ""
+	flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "beds": beds}
+
+
+static func set_crew_roster(roster: Array, keep_leader: bool = true) -> void:
 	## Replace the full presentation founding roster. Never writes the kernel.
 	ensure_loaded()
+	var previous_roster := crew_roster.duplicate(true)
+	var previous_leader := crew_leader_id
+	var previous_flags := flags.duplicate(true)
+	var old_vent_id := str(ventilation_state().operatorId)
+	var old_water_id := str(water_treatment_state().operatorId)
+	var old_food_id := str(hydroponics_state().operatorId)
+	var explicit_ids := {}
 	crew_roster = []
 	for row in roster:
 		if typeof(row) != TYPE_DICTIONARY:
 			continue
 		var person := _normalize_bewohner(row as Dictionary)
-		if str(person.get("id", "")) == "":
+		var supplied_id := str(person.get("id", ""))
+		if supplied_id == "":
 			person["id"] = "bewohner.%s" % str(crew_roster.size() + 1)
+		else:
+			explicit_ids[supplied_id] = true
 		crew_roster.append(person)
-	save()
+	if not keep_leader or _find_roster_member(crew_leader_id).is_empty():
+		crew_leader_id = ""
+	_reconcile_dormitory(not keep_leader)
+	_reconcile_ventilation(not keep_leader or old_vent_id.is_empty() or not explicit_ids.has(old_vent_id))
+	_reconcile_water_treatment(not keep_leader or old_water_id.is_empty() or not explicit_ids.has(old_water_id))
+	_reconcile_hydroponics(not keep_leader or old_food_id.is_empty() or not explicit_ids.has(old_food_id))
+	# Generated replacement IDs cannot inherit an old person's bed.
+	if keep_leader and flags.has(DORMITORY_FLAG):
+		var state := dormitory_state()
+		var beds: Array = state["beds"]
+		for i in range(beds.size()):
+			if str(beds[i]) != "" and not explicit_ids.has(str(beds[i])):
+				beds[i] = ""
+		flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "beds": beds}
+	if not save():
+		crew_roster = previous_roster
+		crew_leader_id = previous_leader
+		flags = previous_flags
 
 
 static func founding_spent() -> int:
@@ -1285,10 +2963,22 @@ static func archetype_cost(archetype: String) -> int:
 static func upsert_bewohner(raw: Dictionary) -> Dictionary:
 	## Save or replace one presentation inhabitant look. Never writes the kernel.
 	ensure_loaded()
+	if _scavenge_staging:
+		return {}
+	var old_roster := crew_roster.duplicate(true)
+	var old_flags := flags.duplicate(true)
 	var person := _normalize_bewohner(raw)
 	var id := str(person.get("id", ""))
+	var generated := id == ""
+	var prior_vent_id := str(ventilation_state().operatorId)
+	var prior_water_id := str(water_treatment_state().operatorId)
+	var prior_food_id := str(hydroponics_state().operatorId)
 	if id == "":
-		id = "bewohner.%s" % str(crew_roster.size() + 1)
+		var sequence := crew_roster.size() + 1
+		id = "bewohner.%s" % str(sequence)
+		while not _find_roster_member(id).is_empty():
+			sequence += 1
+			id = "bewohner.%s" % str(sequence)
 		person["id"] = id
 	var replaced := false
 	for i in range(crew_roster.size()):
@@ -1299,7 +2989,13 @@ static func upsert_bewohner(raw: Dictionary) -> Dictionary:
 			break
 	if not replaced:
 		crew_roster.append(person)
-	save()
+	_reconcile_ventilation(generated and id == prior_vent_id)
+	_reconcile_water_treatment(generated and id == prior_water_id)
+	_reconcile_hydroponics(generated and id == prior_food_id)
+	if not save():
+		crew_roster = old_roster
+		flags = old_flags
+		return {}
 	return person.duplicate(true)
 
 
@@ -1311,8 +3007,27 @@ static func remove_bewohner(id: String) -> bool:
 	for i in range(crew_roster.size()):
 		var row: Variant = crew_roster[i]
 		if row is Dictionary and str((row as Dictionary).get("id", "")) == target:
+			var old_roster := crew_roster.duplicate(true)
+			var old_leader := crew_leader_id
+			var old_flags := flags.duplicate(true)
 			crew_roster.remove_at(i)
-			save()
+			if crew_leader_id == target:
+				crew_leader_id = ""
+			_reconcile_dormitory()
+			var raw_shift: Variant = flags.get(VENTILATION_SHIFT_FLAG, {})
+			var removed_operator := raw_shift is Dictionary and str(raw_shift.get("operatorId", "")) == target
+			_reconcile_ventilation(removed_operator)
+			var raw_water: Variant = flags.get(WATER_TREATMENT_SHIFT_FLAG, {})
+			var removed_water := raw_water is Dictionary and str(raw_water.get("operatorId", "")) == target
+			_reconcile_water_treatment(removed_water)
+			var raw_food: Variant = flags.get(HYDROPONICS_SHIFT_FLAG, {})
+			var removed_food := raw_food is Dictionary and str(raw_food.get("operatorId", "")) == target
+			_reconcile_hydroponics(removed_food)
+			if not save():
+				crew_roster = old_roster
+				crew_leader_id = old_leader
+				flags = old_flags
+				return false
 			return true
 	return false
 
@@ -1421,6 +3136,12 @@ static func _apply_payload(data: Dictionary) -> void:
 				var person := _normalize_bewohner(row as Dictionary)
 				if str(person.get("id", "")) != "":
 					crew_roster.append(person)
+	# Older saves represented the lead with the first roster entry. A saved empty
+	# ID represents a crew draft that has yet to select its leader.
+	var legacy_lead := str(crew_roster[0].get("id", "")) if not crew_roster.is_empty() else ""
+	crew_leader_id = str(data.get("crewLeaderId", legacy_lead))
+	if not crew_leader_id.is_empty() and _find_roster_member(crew_leader_id).is_empty():
+		crew_leader_id = legacy_lead
 	attraction = maxf(0.0, _coerce_nonneg_float(data.get("attraction", 0.0)))
 	morale = clampf(_coerce_nonneg_float(data.get("morale", 50.0), 50.0), 0.0, 100.0)
 	day = maxi(1, _coerce_nonneg_int(data.get("day", 1), 1))
@@ -1431,10 +3152,23 @@ static func _apply_payload(data: Dictionary) -> void:
 	)
 	var flags_raw: Variant = data.get("flags", {})
 	flags = (flags_raw as Dictionary).duplicate(true) if flags_raw is Dictionary else {}
+	_reconcile_ventilation()
+	_reconcile_water_treatment()
+	_reconcile_hydroponics()
 	streak = _coerce_nonneg_int(data.get("streak", 0))
 	best_streak = maxi(streak, _coerce_nonneg_int(data.get("bestStreak", data.get("best_streak", 0))))
 	goals_rotation = _coerce_nonneg_int(data.get("goalsRotation", data.get("goals_rotation", 0)))
 	goals_completed = {}
+	var runs_raw: Variant = data.get("scavengeRuns", {})
+	scavenge_runs = (runs_raw as Dictionary).duplicate(true) if runs_raw is Dictionary else {}
+	var ruin_raw: Variant = data.get("ruinRuns", {})
+	ruin_runs = (ruin_raw as Dictionary).duplicate(true) if ruin_raw is Dictionary else {}
+	var cache_raw: Variant = data.get("cacheRuns", {})
+	cache_runs = (cache_raw as Dictionary).duplicate(true) if cache_raw is Dictionary else {}
+	var raid_raw: Variant = data.get("raidRuns", {})
+	raid_runs = (raid_raw as Dictionary).duplicate(true) if raid_raw is Dictionary else {}
+	var power_raw: Variant = data.get("powerRuns", {})
+	power_runs = (power_raw as Dictionary).duplicate(true) if power_raw is Dictionary else {}
 	var goals_raw: Variant = data.get("goalsCompleted", data.get("goals_completed", {}))
 	if goals_raw is Dictionary:
 		goals_completed = (goals_raw as Dictionary).duplicate(true)

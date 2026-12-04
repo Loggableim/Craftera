@@ -104,20 +104,6 @@ const MESH_PLACEMENTS := {
 		{"file": "book.glb", "pack": "modern", "pos": Vector3(0.7, -1.45, 1.5), "scale": 0.35},
 		{"file": "vase_0.glb", "pack": "modern", "pos": Vector3(0.35, -1.55, 1.55), "scale": 0.32},
 	],
-	"room.ventilation": [
-		{"file": "Prop_Vent_Big.gltf", "pack": "quaternius", "pos": Vector3(0.15, 0.55, -0.85), "scale": 0.55},
-		{"file": "Prop_Vent_Small.gltf", "pack": "quaternius", "pos": Vector3(-2.15, -0.55, 0.55), "scale": 0.5},
-		{"file": "Prop_Fan_Small.gltf", "pack": "quaternius", "pos": Vector3(0.05, -0.15, 1.05), "scale": 0.7},
-		{"file": "pipe-large-valve.glb", "pack": "kenney", "pos": Vector3(2.25, -0.85, -0.55), "scale": 0.28},
-		{"file": "hopper-round.glb", "pack": "kenney", "pos": Vector3(-2.25, -1.55, -1.25), "scale": 0.35},
-		{"file": "lever-single.glb", "pack": "kenney", "pos": Vector3(2.35, -0.85, 1.15), "scale": 0.34},
-		{"file": "Prop_Clamp.gltf", "pack": "quaternius", "pos": Vector3(1.85, -1.35, -1.35), "scale": 0.42},
-		{"file": "pipe-glass-large-long.glb", "pack": "kenney", "pos": Vector3(-0.85, 0.25, -1.25), "scale": 0.22},
-		{"file": "hopper-high-round.glb", "pack": "kenney", "pos": Vector3(2.15, -1.55, 1.25), "scale": 0.32},
-		{"file": "pipe-large-side.glb", "pack": "kenney", "pos": Vector3(-1.55, 0.35, -0.25), "scale": 0.24},
-		{"file": "pipe-large-cross.glb", "pack": "kenney", "pos": Vector3(1.05, 0.2, 0.45), "scale": 0.22},
-		{"file": "pipe-glass-large-bump.glb", "pack": "kenney", "pos": Vector3(0.55, 0.4, -0.25), "scale": 0.22},
-	],
 	"room.water-treatment": [
 		{"file": "pipe-large-valve.glb", "pack": "kenney", "pos": Vector3(0.15, -0.55, 0.85), "scale": 0.3},
 		{"file": "hopper-round.glb", "pack": "kenney", "pos": Vector3(2.15, -1.55, 1.15), "scale": 0.38},
@@ -191,12 +177,6 @@ const CSG_ALBEDO_TARGETS := {
 		"PersonalCrate": MAT_INDUSTRIAL,
 		"KitCrate": MAT_KAYKIT_CRATE,
 	},
-	"room.ventilation": {
-		"FilterBank": MAT_FACTORY_STEEL,
-		"FilterCartridge": MAT_INDUSTRIAL,
-		"FloorCrate": MAT_KAYKIT_CRATE,
-		"DuctMain": MAT_FACTORY_STEEL,
-	},
 	"room.water-treatment": {
 		"FilterUnit": MAT_FACTORY_STEEL,
 		"FloorCrate": MAT_KAYKIT_CRATE,
@@ -232,10 +212,6 @@ const STANDIN_PLACEMENTS := {
 	],
 	"room.dormitory": [
 		{"kind": "box", "name": "LootStandinLocker", "pos": Vector3(2.4, -1.35, 1.2), "size": Vector3(0.7, 1.1, 0.55), "mat": MAT_FACTORY_STEEL},
-	],
-	"room.ventilation": [
-		{"kind": "cylinder", "name": "LootStandinFanHub", "pos": Vector3(0.05, 0.05, 1.15), "radius": 0.55, "height": 0.35, "mat": MAT_FACTORY_STEEL},
-		{"kind": "box", "name": "LootStandinFilter", "pos": Vector3(-2.2, -1.35, -1.2), "size": Vector3(0.75, 0.7, 0.75), "mat": MAT_INDUSTRIAL},
 	],
 	"room.water-treatment": [
 		{"kind": "cylinder", "name": "LootStandinValve", "pos": Vector3(0.15, -0.55, 0.85), "radius": 0.35, "height": 0.55, "mat": MAT_FACTORY_STEEL},

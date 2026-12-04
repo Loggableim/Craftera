@@ -1,11 +1,33 @@
-[gd_scene load_steps=3 format=3]
-
-; Presentation bay expand panel.
-; Spend looted materials to light dim expandable bays. Not kernel authority.
-; Reachable from bunker ScavengeDemo column as Expand.
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/expand_bay.gd" id="1_expand"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plan"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.102, 0.146, 0.148, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.26, 0.34, 0.35, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_price"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.135, 0.162, 0.167, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_build"]
+bg_color = Color(0.47, 0.78, 0.75, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
 
 [node name="ExpandBay" type="Control"]
 layout_mode = 3
@@ -14,7 +36,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
 theme = ExtResource("2_theme")
 script = ExtResource("1_expand")
 
@@ -25,8 +46,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
-color = Color(0.0784314, 0.0823529, 0.0862745, 0.92)
+mouse_filter = 2
+color = Color(0.055, 0.065, 0.07, 0.97)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -37,66 +58,183 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(560, 480)
+custom_minimum_size = Vector2(940, 455)
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 15
 
 [node name="Column" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="ExpandHeader" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
+unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
-auto_translate_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 22
-text = "Expand bay"
-tooltip_text = "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."
+theme_override_constants/separation = 22
 
-[node name="BagSummary" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="ContinueButton" type="Button" parent="Center/Panel/Margin/Column/ExpandHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
-mouse_filter = 2
+size_flags_horizontal = 1
+auto_translate_mode = 2
+text = "Continue — Bunker"
+tooltip_text = "Return to the bunker cutaway."
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Column/ExpandHeader"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.93, 0.9, 1)
+theme_override_font_sizes/font_size = 27
+text = "Build rooms"
+
+[node name="BagSummary" type="Label" parent="Center/Panel/Margin/Column/ExpandHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
 auto_translate_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
-theme_override_font_sizes/font_size = 12
-text = "Bag: —"
-tooltip_text = "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.69, 0.75, 0.76, 1)
+text = "Materials"
 
-[node name="Rooms" type="VBoxContainer" parent="Center/Panel/Margin/Column"]
+[node name="Body" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="RoomsScroll" type="ScrollContainer" parent="Center/Panel/Margin/Column/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 58)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Rooms" type="VBoxContainer" parent="Center/Panel/Margin/Column/Body/RoomsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Inspection" type="VBoxContainer" parent="Center/Panel/Margin/Column/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
+
+[node name="PreviewAndSpecs" type="HBoxContainer" parent="Center/Panel/Margin/Column/Body/Inspection"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="ConstructionPlan" type="PanelContainer" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.35
+theme_override_styles/panel = SubResource("StyleBoxFlat_plan")
+
+[node name="Preview" type="VBoxContainer" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionPlan"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlanCaption" type="Label" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionPlan/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.83, 0.88, 0.81, 1)
+text = "Bunker floor plan"
+
+[node name="RoomPreview" type="TextureRect" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionPlan/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ConstructionDetails" type="PanelContainer" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_price")
+
+[node name="Details" type="VBoxContainer" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails"]
+layout_mode = 2
+theme_override_constants/separation = 7
+[node name="RoomHeader" type="HBoxContainer" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SelectedIcon" type="TextureRect" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details/RoomHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SelectedName" type="Label" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details/RoomHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 23
+text = "Choose a room"
+
+[node name="SelectedFunction" type="Label" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.79, 0.83, 0.82, 1)
+
+[node name="BayMap" type="GridContainer" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionPlan/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 7
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+
+[node name="SelectedCost" type="Label" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="ActionSpace" type="Control" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ConfirmBuild" type="Button" parent="Center/Panel/Margin/Column/Body/Inspection/PreviewAndSpecs/ConstructionDetails/Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.08, 0.1, 0.1, 1)
+theme_override_colors/font_hover_color = Color(0.08, 0.1, 0.1, 1)
+theme_override_colors/font_pressed_color = Color(0.08, 0.1, 0.1, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_build")
+theme_override_styles/hover = SubResource("StyleBoxFlat_build")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_build")
+auto_translate_mode = 2
+disabled = true
+text = "Confirm build"
 
 [node name="Status" type="Label" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
-mouse_filter = 2
 auto_translate_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
-text = "Pick a bay. Spend is presentation-only — appliedToKernel false."
-
-[node name="ContinueButton" type="Button" parent="Center/Panel/Margin/Column"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-auto_translate_mode = 2
-text = "Continue — Bunker"
-tooltip_text = "Returns to the bunker cutaway and applies bay progress. Spend is presentation-only — appliedToKernel false."
+theme_override_colors/font_color = Color(0.78, 0.93, 0.91, 1)
 
 [node name="Honesty" type="Label" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
-mouse_filter = 2
 auto_translate_mode = 2
-theme_override_colors/font_color = Color(0.627451, 0.615686, 0.580392, 1)
-theme_override_font_sizes/font_size = 11
-text = "appliedToKernel false — display only"
-tooltip_text = "Presentation bay expand. Material spend and builtRoomIds stay local — appliedToKernel false. Not kernel authority."
+theme_override_colors/font_color = Color(0.58, 0.65, 0.66, 1)
+theme_override_font_sizes/font_size = 13

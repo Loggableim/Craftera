@@ -13,16 +13,11 @@ const SCENE_CREW_BUILDER := "res://scenes/crew_builder.tscn"
 const SCENE_BUNKER_CUTAWAY := "res://scenes/bunker_cutaway.tscn"
 const SCENE_INTRO := "res://scenes/intro.tscn"
 const SCENE_ATTACK := "res://scenes/attack_interstitial.tscn"
-const SCENE_VICTORY := "res://scenes/victory.tscn"
-const SCENE_GAME_OVER := "res://scenes/game_over.tscn"
 ## Preload so headless/smoke parse does not depend on class_name registration order.
 const PresentationJuice := preload("res://scripts/presentation_juice.gd")
 
 @export var flow_screen: String = ""
-
-
-const AUTHORITY_FULL := "Scene flow only. Authority stays in the JavaScript host and kernel."
-const AUTHORITY_COMPACT := "Authority: JS"
+var _resume_enabled := false
 
 
 func _ready() -> void:
@@ -30,9 +25,10 @@ func _ready() -> void:
 	var win := get_window()
 	if win:
 		win.mode = Window.MODE_FULLSCREEN
-	_apply_compact_authority_label()
-	_apply_main_menu_brand_layout()
 	_apply_crew_builder_layout()
+	_apply_offline_flow()
+	if flow_screen == "main_menu":
+		_refresh_main_menu(OS.has_feature("android"))
 	_wire_press_scale_buttons()
 	_enter_screen_audio()
 	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
@@ -52,8 +48,7 @@ func _enter_screen_audio() -> void:
 
 
 func _ensure_mute_toggle() -> void:
-	## Minimal sanity mute on main menu Nav (Audio / Mute).
-	var nav := get_node_or_null("Screen/Brand/Nav") as HBoxContainer
+	var nav := get_node_or_null("Screen/Brand/Nav") as Container
 	if nav == null:
 		return
 	var existing := nav.get_node_or_null("MuteButton") as Button
@@ -62,10 +57,8 @@ func _ensure_mute_toggle() -> void:
 		return
 	var button := Button.new()
 	button.name = "MuteButton"
-	button.custom_minimum_size = Vector2(100, 52)
-	button.focus_mode = Control.FOCUS_NONE
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	button.tooltip_text = "Toggle Slice A audio mute (saved across launches)."
+	button.tooltip_text = "Turn menu audio on or off."
 	button.pressed.connect(_on_mute_pressed)
 	nav.add_child(button)
 	PresentationJuice.attach_press_scale(button)
@@ -85,13 +78,12 @@ func _refresh_mute_button(button: Button) -> void:
 		return
 	var audio := get_node_or_null("/root/Last100Audio")
 	var is_muted: bool = audio != null and audio.has_method("is_muted") and bool(audio.call("is_muted"))
-	button.text = "Mute" if not is_muted else "Audio"
+	button.text = "Unmute" if is_muted else "Mute"
 
 
 func _wire_press_scale_buttons() -> void:
 	# Quiet micro-motion on flow chrome / menu buttons (charcoal+gold UI only).
 	for node_name in [
-		"Screen/Brand/Nav/BackButton",
 		"Screen/Brand/Nav/IntroButton",
 		"Screen/Brand/Nav/NextButton",
 		"Screen/Center/Panel/Outer/Nav/BackButton",
@@ -108,12 +100,10 @@ func _wire_press_scale_buttons() -> void:
 	var attack := get_node_or_null("Bar/NextButton") as Button
 	if attack and flow_screen == "bunker_cutaway":
 		attack.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		attack.text = "Attack"
+		attack.text = "Defend bunker" if OS.has_feature("android") else "Attack"
 
 
 func _on_viewport_size_changed() -> void:
-	_apply_compact_authority_label()
-	_apply_main_menu_brand_layout()
 	_apply_crew_builder_layout()
 
 
@@ -156,60 +146,25 @@ func _apply_crew_builder_layout() -> void:
 			nav.custom_minimum_size = Vector2.ZERO
 
 
-func _apply_compact_authority_label() -> void:
-	# Phone-landscape chrome keeps the honesty line short so the bottom bar fits.
-	if flow_screen != "bunker_cutaway":
+func _apply_offline_flow() -> void:
+	if not OS.has_feature("android"):
 		return
-	var authority := get_node_or_null("Bar/Authority") as Label
-	if authority == null:
-		return
-	var profile := Last100ThemeTokens.layout_profile(get_viewport().get_visible_rect().size)
-	if profile == "phone_landscape" or profile == "portrait_unsupported":
-		authority.text = AUTHORITY_COMPACT
-		authority.tooltip_text = AUTHORITY_FULL
-	else:
-		authority.text = AUTHORITY_FULL
-		authority.tooltip_text = AUTHORITY_FULL
-
-
-func _apply_main_menu_brand_layout() -> void:
-	# Keep the brand logo hero-sized on tablet/desktop; tighten for phone landscape.
-	if flow_screen != "main_menu":
-		return
-	var brand := get_node_or_null("Screen/Brand") as Control
-	var logo := get_node_or_null("Screen/Brand/Logo") as TextureRect
-	var wash := get_node_or_null("Screen/BottomWash") as Control
-	var body := get_node_or_null("Screen/Brand/Body") as Label
-	if brand == null or logo == null:
-		return
-	var profile := Last100ThemeTokens.layout_profile(get_viewport().get_visible_rect().size)
-	if profile == "phone_landscape" or profile == "portrait_unsupported":
-		brand.offset_left = 24.0
-		brand.offset_right = -24.0
-		brand.offset_top = -250.0
-		brand.offset_bottom = -16.0
-		logo.custom_minimum_size = Vector2(340, 74)
-		if wash:
-			wash.offset_top = -280.0
-		if body:
-			body.visible = false
-	else:
-		brand.offset_left = 40.0
-		brand.offset_right = -40.0
-		brand.offset_top = -320.0
-		brand.offset_bottom = -24.0
-		logo.custom_minimum_size = Vector2(560, 122)
-		if wash:
-			wash.offset_top = -360.0
-		if body:
-			body.visible = true
+	match flow_screen:
+		"crew_builder":
+			var column := $Screen/Center/Panel/Outer/BodyScroll/Column
+			column.get_node("Note").text = "Choose a leader and recruit at least four survivors with 100 creation points."
+			column.get_node("AcceptCrewButton").hide()
 
 
 func go_next() -> void:
 	var next_scene := ""
 	if flow_screen == "main_menu":
-		next_scene = SCENE_CREW_BUILDER
+		next_scene = _main_menu_next_path(OS.has_feature("android"))
 	elif flow_screen == "crew_builder":
+		if OS.has_feature("android"):
+			var crew := get_node_or_null("CrewAcceptStub")
+			if crew == null or not crew.has_method("commit_offline_founding") or not bool(crew.call("commit_offline_founding")):
+				return
 		next_scene = SCENE_BUNKER_CUTAWAY
 	elif flow_screen == "bunker_cutaway":
 		next_scene = SCENE_ATTACK
@@ -218,19 +173,82 @@ func go_next() -> void:
 	_change(next_scene)
 
 
+func _main_menu_next_path(is_android: bool) -> String:
+	return SCENE_BUNKER_CUTAWAY if is_android and _has_founded_bunker(_read_menu_save()) else SCENE_CREW_BUILDER
+
+
+func _read_menu_save() -> Dictionary:
+	# Read only: showing the continuation does not load or migrate the run.
+	if not FileAccess.file_exists(Last100RunState.SAVE_PATH):
+		return {}
+	var file := FileAccess.open(Last100RunState.SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return {}
+	var saved: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	return saved if saved is Dictionary else {}
+
+
+func _has_founded_bunker(saved: Dictionary) -> bool:
+	var flags: Variant = saved.get("flags", {})
+	if not flags is Dictionary:
+		return false
+	if flags.has(Last100RunState.FOUNDING_POLICY_FLAG):
+		var policy: Variant = flags[Last100RunState.FOUNDING_POLICY_FLAG]
+		return policy is Dictionary and policy.get("status") == "committed"
+	# Legacy runs have no policy marker: require a real crew and independent
+	# evidence that play reached the bunker, never merely a saved draft.
+	var roster: Variant = saved.get("crewRoster", saved.get("crew_roster", []))
+	if not roster is Array or roster.size() < Last100RunState.FOUNDING_MIN_SIZE:
+		return false
+	var day: Variant = saved.get("day", 1)
+	var rooms: Variant = saved.get("builtRoomIds", saved.get("built_room_ids", []))
+	return ((day is int or day is float) and day > 1) \
+		or (rooms is Array and not rooms.is_empty()) \
+		or flags.get("flag.raid-fought") == true or flags.get("flag.raid-skipped") == true
+
+
+func _refresh_main_menu(is_android: bool) -> void:
+	if flow_screen != "main_menu":
+		return
+	var saved := _read_menu_save() if is_android else {}
+	_resume_enabled = is_android and _has_founded_bunker(saved)
+	var saved_day: Variant = saved.get("day")
+	var day_label := get_node("Screen/Brand/Kicker") as Label
+	var has_day: bool = (saved_day is int and saved_day >= 1) \
+		or (saved_day is float and saved_day >= 1.0 and saved_day < 9223372036854775808.0 and saved_day == floorf(saved_day))
+	day_label.visible = _resume_enabled and has_day
+	day_label.text = "DAY %d" % int(saved_day) if day_label.visible else ""
+	var nav := get_node("Screen/Brand/Nav") as Container
+	var start := nav.get_node("NextButton") as Button
+	start.text = "Continue bunker" if _resume_enabled else "Start · Choose crew"
+	start.tooltip_text = "Return to your bunker." if _resume_enabled else "Choose the people who will build your bunker."
+	var edit := nav.get_node_or_null("EditCrewButton") as Button
+	if _resume_enabled and edit == null:
+		edit = Button.new()
+		edit.name = "EditCrewButton"
+		edit.text = "Edit crew"
+		edit.tooltip_text = "Change your founding crew."
+		edit.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		edit.pressed.connect(open_crew_editor)
+		nav.add_child(edit)
+		nav.move_child(edit, 2)
+		PresentationJuice.attach_press_scale(edit)
+	if edit:
+		edit.visible = _resume_enabled
+	var silhouette := get_node_or_null("Screen/BunkerSilhouette")
+	if silhouette and silhouette.has_method("_schedule_menu_layout"):
+		silhouette.call("_schedule_menu_layout")
+
+
+func open_crew_editor() -> void:
+	_change(SCENE_CREW_BUILDER)
+
+
 func open_intro() -> void:
-	# Opens the hand-animated intro (The Sealing). Does not tick the world.
+	# Preserve the menu context only for this scene transition; no save is changed.
+	get_tree().root.set_meta("last100_story_return_menu", OS.has_feature("android") and _resume_enabled)
 	_change(SCENE_INTRO)
-
-
-func open_victory() -> void:
-	# Presentation stub. Does not record a kernel win.
-	_change(SCENE_VICTORY)
-
-
-func open_game_over() -> void:
-	# Presentation stub. Does not record a kernel loss.
-	_change(SCENE_GAME_OVER)
 
 
 func go_back() -> void:

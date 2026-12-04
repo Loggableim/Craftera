@@ -1,0 +1,61 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/desktop_recruitment.gd" id="1"]
+
+[node name="DesktopRecruitment" type="AcceptDialog"]
+title = "Invite travelers"
+size = Vector2i(460, 350)
+exclusive = true
+ok_button_text = "Close"
+script = ExtResource("1")
+
+[node name="Fields" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(420, 0)
+theme_override_constants/separation = 6
+
+[node name="Status" type="Label" parent="Fields"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "Checking invitation options…"
+
+[node name="InviteOne" type="Button" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "Invite 1 traveler"
+disabled = true
+
+[node name="OneDetail" type="Label" parent="Fields"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "Waiting for bunker status."
+
+[node name="InviteTwo" type="Button" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "Invite 2 travelers"
+disabled = true
+
+[node name="TwoDetail" type="Label" parent="Fields"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "Waiting for bunker status."
+
+[node name="InviteThree" type="Button" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "Invite 3 travelers"
+disabled = true
+
+[node name="ThreeDetail" type="Label" parent="Fields"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "Waiting for bunker status."
+
+[node name="Refresh" type="Button" parent="Fields"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "Refresh options"

@@ -30,6 +30,7 @@ function parseArgs(argv) {
     else if (arg === '--host') out.host = takeValue(argv, i, arg);
     else if (arg === '--template') out.templateId = takeValue(argv, i, arg);
     else if (arg === '--difficulty') out.difficultyId = takeValue(argv, i, arg);
+    else if (arg === '--checkpoint-file') out.checkpointPath = takeValue(argv, i, arg);
     else throw new Error(`unknown argument ${arg}`);
     i += 1;
   }
@@ -37,10 +38,12 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Usage: node scripts/last100-sidecar.js [--port ${DEFAULT_PORT}] [--seed 1]
+  console.log(`Usage: node scripts/last100-sidecar.js [--port ${DEFAULT_PORT}] [--seed 1] [--checkpoint-file run.json]
 
 Desktop-only localhost sidecar for The Last 100.
 Binds 127.0.0.1. Android cannot run this.
+Use --checkpoint-file to save after each successful gameplay command, restore on next launch,
+and enable named checkpoint controls in the desktop bunker.
 
 Endpoints:
   GET  /health
@@ -77,6 +80,7 @@ async function main() {
       host: args.host,
       templateId: args.templateId,
       difficultyId: args.difficultyId,
+      checkpointPath: args.checkpointPath,
     });
     const info = await sidecar.listen();
     const snap = sidecar.session.snapshot();

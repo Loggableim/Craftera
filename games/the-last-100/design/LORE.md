@@ -25,6 +25,12 @@ You do not play a nation. You play the **founding crew** that sealed this hatch:
 
 Gold is the only currency. Creation points are not wages. Survival time is the ranked score. Wall-clock speed is not.
 
+## Humor inside the bunker
+
+The crew takes survival seriously and has a dry sense of humor about the machinery and paperwork that stand between them and a hot meal. Let the bunker have its own running jokes. A work order can say, “The generator has filed its third complaint. It is the only machine with its own mailbox.” A practical crew member can answer with the step the player actually needs to take.
+
+Put jokes in incidental banter, descriptions, signs, and the relief after a successful repair. Keep emergency instructions, costs, and consequences plain. Give residents room to be funny without making their injuries, deaths, or displacement the subject of the joke. Let each character's tone reflect what they do and how they cope with pressure.
+
 ## Intro tone
 
 The hand-animated intro (“The Sealing”) shows:

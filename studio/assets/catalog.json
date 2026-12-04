@@ -1,0 +1,148 @@
+{
+  "packs": [
+    {
+      "name": "New Platformer Pack",
+      "version": "1.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "notice": "platformer/LICENSE.txt",
+      "source": "https://opengameart.org/content/new-platformer-pack",
+      "archive": "https://opengameart.org/sites/default/files/kenney_new-platformer-pack-1.0.zip",
+      "archiveSha256": "70593ee0fd676ca6009f5cb5cd0b1e2b9e5b350390323f827c830dbc7a97cfc2",
+      "sprites": [
+        {
+          "name": "Figur Grün",
+          "file": "platformer/kenney_platformer_character_green_idle.png",
+          "original": "Sprites/Characters/Default/character_green_idle.png"
+        },
+        {
+          "name": "Figur Rosa",
+          "file": "platformer/kenney_platformer_character_pink_idle.png",
+          "original": "Sprites/Characters/Default/character_pink_idle.png"
+        },
+        {
+          "name": "Schleim",
+          "file": "platformer/kenney_platformer_slime_normal_rest.png",
+          "original": "Sprites/Enemies/Default/slime_normal_rest.png"
+        },
+        {
+          "name": "Frosch",
+          "file": "platformer/kenney_platformer_frog_idle.png",
+          "original": "Sprites/Enemies/Default/frog_idle.png"
+        },
+        {
+          "name": "Gras",
+          "file": "platformer/kenney_platformer_grass.png",
+          "original": "Sprites/Tiles/Default/grass.png"
+        },
+        {
+          "name": "Holzblock",
+          "file": "platformer/kenney_platformer_block_plank.png",
+          "original": "Sprites/Tiles/Default/block_plank.png"
+        },
+        {
+          "name": "Stachelblock",
+          "file": "platformer/kenney_platformer_block_spikes.png",
+          "original": "Sprites/Tiles/Default/block_spikes.png"
+        },
+        {
+          "name": "Goldmünze",
+          "file": "platformer/kenney_platformer_coin_gold.png",
+          "original": "Sprites/Tiles/Default/coin_gold.png"
+        },
+        {
+          "name": "Blauer Edelstein",
+          "file": "platformer/kenney_platformer_gem_blue.png",
+          "original": "Sprites/Tiles/Default/gem_blue.png"
+        },
+        {
+          "name": "Herz",
+          "file": "platformer/kenney_platformer_heart.png",
+          "original": "Sprites/Tiles/Default/heart.png"
+        },
+        {
+          "name": "Geschlossene Tür",
+          "file": "platformer/kenney_platformer_door_closed.png",
+          "original": "Sprites/Tiles/Default/door_closed.png"
+        },
+        {
+          "name": "Offene Tür",
+          "file": "platformer/kenney_platformer_door_open.png",
+          "original": "Sprites/Tiles/Default/door_open.png"
+        }
+      ]
+    },
+    {
+      "name": "Cartography Pack",
+      "version": "1.0",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "notice": "cartography/LICENSE.txt",
+      "source": "https://opengameart.org/content/cartography-pack",
+      "archive": "https://opengameart.org/sites/default/files/cartographypack.zip",
+      "archiveSha256": "5e0c41c70a4bf54fb7607520efda9a1d03a92082e258ec83c6f95c6730b27d85",
+      "sprites": [
+        {
+          "name": "Burg",
+          "file": "cartography/kenney_cartography_castle.png",
+          "original": "PNG/Default/castle.png"
+        },
+        {
+          "name": "Siedlung",
+          "file": "cartography/kenney_cartography_houses.png",
+          "original": "PNG/Default/houses.png"
+        },
+        {
+          "name": "Lagerfeuer",
+          "file": "cartography/kenney_cartography_campfire.png",
+          "original": "PNG/Default/campfire.png"
+        },
+        {
+          "name": "Brücke",
+          "file": "cartography/kenney_cartography_bridge.png",
+          "original": "PNG/Default/bridge.png"
+        },
+        {
+          "name": "Gebirge",
+          "file": "cartography/kenney_cartography_rocksMountain.png",
+          "original": "PNG/Default/rocksMountain.png"
+        },
+        {
+          "name": "Nadelwald",
+          "file": "cartography/kenney_cartography_treePines.png",
+          "original": "PNG/Default/treePines.png"
+        },
+        {
+          "name": "See",
+          "file": "cartography/kenney_cartography_lake.png",
+          "original": "PNG/Default/lake.png"
+        },
+        {
+          "name": "Schiff",
+          "file": "cartography/kenney_cartography_ship.png",
+          "original": "PNG/Default/ship.png"
+        },
+        {
+          "name": "Kompass",
+          "file": "cartography/kenney_cartography_compass.png",
+          "original": "PNG/Default/compass.png"
+        },
+        {
+          "name": "Flagge",
+          "file": "cartography/kenney_cartography_flag.png",
+          "original": "PNG/Default/flag.png"
+        },
+        {
+          "name": "Schatztruhe",
+          "file": "cartography/kenney_cartography_chest.png",
+          "original": "PNG/Default/chest.png"
+        },
+        {
+          "name": "Mine",
+          "file": "cartography/kenney_cartography_mine.png",
+          "original": "PNG/Default/mine.png"
+        }
+      ]
+    }
+  ]
+}

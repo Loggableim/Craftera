@@ -92,10 +92,28 @@ static func _apply_alerts(shell: Node, snapshot: Dictionary) -> void:
 	var chosen := _pick_alert(_alert_payload(snapshot))
 	var message := _alert_message(shell)
 	if message:
-		message.text = str(chosen.get("text", UNBOUND))
+		message.text = _player_alert_text(str(chosen.get("text", UNBOUND)))
 	var strip := shell.find_child("AlertStrip", true, false) as Control
 	if strip:
 		_paint_severity(strip, str(chosen.get("severity", "info")))
+
+
+## Translate known projected power-offline alerts only after severity selection.
+## Entity IDs carry no room identity in the HUD projection; do not infer one.
+static func _player_alert_text(text: String) -> String:
+	const SUFFIX := " power dark"
+	if not text.ends_with(SUFFIX):
+		return text
+	var target := text.trim_suffix(SUFFIX)
+	if target == "room.ventilation":
+		return "Ventilation has lost power."
+	if target.begins_with("room.") and target.length() > 5 and not target.contains(" "):
+		return "Power network: a system is unpowered."
+	if target.begins_with("e") and target.length() > 1:
+		var id := target.substr(1)
+		if id.is_valid_int() and not id.begins_with("-") and not id.begins_with("+"):
+			return "Power network: a system is unpowered."
+	return text
 
 
 static func _alert_payload(snapshot: Dictionary) -> Variant:
