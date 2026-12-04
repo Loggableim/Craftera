@@ -23,7 +23,7 @@ Autoload **`CrafteraAudio`** (`addons/craftera_audio/` ← mirror of `runtime/au
 
 ### Blockers (ordered)
 
-1. **Kernel authority** — Desktop loot mini-games (scavenge / pipe / power / ruin / cache), expand, incident, raid, inventory bag sync, and the new trade / refugee / defense / save-load commands are kernel-authoritative via sidecar. The Godot UI for trade / refugees / defense / save-load is still missing. Conditioned item cards and phone stay presentation-only (offline-demo stance).
+1. **Kernel authority** — Desktop loot mini-games (scavenge / pipe / power / ruin / cache), expand, incident, raid, inventory bag sync, trade, refugees, defense, and save-load are kernel-authoritative via sidecar, and the council panel is wired. A full playable vertical slice, the kernel-authority/APK decision, and conditioned item cards on phone remain open (offline-demo stance).
 2. **Android live authority** — deferred by design for Slice A marketing (`docs/ANDROID_AUTHORITY.md`). Phone cannot Accept crew or live-tick; Phase 2 remote spike / Phase 3 bundled host are post-desktop-parity.
 3. **Release signing + store checklist** — debug keystore only; no production keystore, Play listing, privacy policy, IAP (SIM-13+).
 4. **CC0 ship polish** — Slice A no longer loads AI/unclear cinematics; optional authored CC0 replacements for solid panels; keep `SHIP_EXCLUDE` export filter + restricted/MIT tools out of release.
@@ -48,10 +48,10 @@ Autoload **`CrafteraAudio`** (`addons/craftera_audio/` ← mirror of `runtime/au
 | Expand bay spend | **Yes (desktop sidecar)** | Build POSTs `expand-spend`; host consumes materials + appends `builtRooms`; local bag still spends for bay lights |
 | Incident / event-choose | **Yes (desktop sidecar)** | Choice POSTs `event-choose`; journal resolve + stock tags write the live kernel |
 | Accept crew / Advance tick | Yes (desktop) | Existing sidecar commands |
-| Trade | **Yes (desktop API)** | `trade-offer` / `trade-accept` / `trade-reject`; atomic kernel deal, hidden honesty in preview. Godot panel not wired yet |
-| Refugees / sabotage | **Yes (desktop API)** | `refugee-arrive` / `refugee-decide`; hidden intent, kernel arrival/life, delayed kernel sabotage. Godot panel not wired yet |
-| Defense / repair | **Yes (desktop API)** | `defense-alert` / `defense-raid` / `defense-repair`; kernel alert, director, wave, integrity, repair. Godot panel not wired yet |
-| Save / load | **Yes (desktop API)** | `save` / `load`; verifies state hash and restores kernel + council + event journal + built rooms |
+| Trade | **Yes (desktop UI + API)** | `CouncilButton` → `council_panel.tscn`; `trade-offer` / `trade-accept` / `trade-reject`; atomic kernel deal, hidden honesty in preview |
+| Refugees / sabotage | **Yes (desktop UI + API)** | `refugee-arrive` / `refugee-decide`; hidden intent, kernel arrival/life, delayed kernel sabotage |
+| Defense / repair | **Yes (desktop UI + API)** | `defense-alert` / `defense-raid` / `defense-repair`; kernel alert, director, wave, integrity, repair |
+| Save / load | **Yes (desktop UI + API)** | `save` / `load`; verifies state hash and restores kernel + council + event journal + built rooms |
 | Loot inventory bag | **Yes (desktop read sync)** | Opens GET `/snapshot`; overlays `Last100RunState.materials` from kernel `materials` after minigame grants (`appliedToKernel: true`). Conditioned `itemInstances` cards stay presentation |
 | Android all of the above | No | No Node sidecar on device |
 
@@ -87,6 +87,7 @@ Autoload **`Last100Transition`** (`scripts/scene_transition.gd`) covers menu ↔
 | Event decision | `scenes/event_decision.tscn`. Consequential incident panel (`apply_event(dict)`). Title, prompt, 2–3 choices; picking one shows immediate tags plus `later: …` delayed beats, then Continue → bunker. Offline path prefers live `Last100RunState` fire/wear incidents when a device is failing or on fire; else desktop sidecar `GET /event` / snapshot `pendingEvent`; else `data/live/pending_event.json`, then `data/event_decision_stub.json`, else an embedded demo. **Desktop:** choice POSTs `event-choose` so journal resolve + stock tags write the live kernel (`appliedToKernel` true). **Android / sidecar-down:** tags stay local (`appliedToKernel` false). |
 | Loot inventory | `scenes/loot_inventory.tscn` (bunker **Inventory**). Responsive grid of conditioned item cards (icon, charcoal/gold condition border, name, stats, trade value) from `Last100RunState.itemInstances`. Empty bag stubs 5 sample rolls (+ extinguisher). Category filter chips. **Use — stock Food** on food cards consumes the item into the presentation food bag (`use_item_instance`); Close → bunker pulses the Food HUD chip via `last_mats_gained` (`appliedToKernel` false). Status shows materials bag line. **Desktop:** GET sidecar `/snapshot` and sync `materials` from the live kernel bag (`appliedToKernel` true for stock reads — no second bag authority). Other conditioned cards stay presentation. **Android / sidecar-down:** bag/cards presentation only. Sprites under `assets/loot/items/` (mirrored to `runtime/assets/sprites/loot-items/`). |
 | Expand bay | `scenes/expand_bay.tscn`. Spend looted materials to build dim expandable bays (storage / workshop / canteen / hydroponics / clinic / security). Costs from `content/rooms.json` `build.materials` (embedded fallback). Bag from `Last100RunState` when present, else a demo bag written to `user://last100_run_state.json`. Build spends mats, appends `builtRoomIds`, bumps attraction slightly; Continue → bunker re-applies `apply_bay_progress`. **Desktop:** also POSTs `expand-spend` so host consume + `builtRooms` land in the live kernel (`appliedToKernel` true). **Android / sidecar-down:** local bag only (`appliedToKernel` false). |
+| Council panel | `scenes/council_panel.tscn` (`Council` button in the bunker rail). Trade offer/accept/reject with hidden honesty; refugee interview/admit/deny with hidden intent; defense alert/raid/repair; save/load. Every action POSTs a sidecar command and re-renders from the returned snapshot. **Desktop only:** Android shows the offline-demo message and disables commands. Headless proof: `tools/council_smoke.gd` + `tests/theLast100CouncilUi.test.js`. |
 
 ## Wired in the cutaway
 
