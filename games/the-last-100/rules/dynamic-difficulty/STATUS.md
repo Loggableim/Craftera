@@ -7,3 +7,5 @@ After Slice A. **Not in Slice A.** Post-tutorial. Not the kernel.
 Flags: `notInSliceA`, `optionalSlice: true`, `appliedToKernel: false`, `postTutorial: true`, `bunkerStrength: true`, `recoveryWindows: false`.
 
 Design: `design/PROGRESSION_ARC.md`. Tests: `tests/theLast100DynamicDifficulty.test.js`.
+
+Long-run evidence 2026-12-05: `node scripts/sim-difficulty-report.js` runs 365 days for calm/standard/harsh, checks time escalation, profile ordering, smooth band transitions (max daily jump <= 0.03), damage recovery (lower attraction → lower pressure after a raid), and speed independence (1x/2x/5x fingerprints identical). This is a report over the existing rules, not a new recovery state machine. `tests/theLast100DifficultyReport.test.js` locks the checks.

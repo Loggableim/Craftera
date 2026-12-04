@@ -31,6 +31,7 @@
 | `OPEN` | bearbeitbar, noch nicht begonnen |
 | `WIP` | in Arbeit |
 | `DONE` | implementiert und mit Evidenz verifiziert |
+| `PARTIAL` | der lokal prüfbare Teil ist implementiert; ein externer Rest ist blockiert |
 | `BLOCKED` | benötigt externe Ressource oder Entscheidung |
 | `ONGOING` | dauerhafte Qualitätsarbeit ohne endgültigen Endpunkt |
 
@@ -68,9 +69,9 @@
 
 | ID | Punkt | Abnahme | Status | Evidenz |
 | --- | --- | --- | --- | --- |
-| PG-14 | SIM-13: 1x frei, 2x/5x-Entitlements, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | OPEN | — |
-| PG-15 | SIM-14: lokale Survival-Records und optionales verifiziertes Leaderboard | lokale Records + Replay-Validierung; globaler Dienst separat | OPEN | — |
-| PG-16 | SIM-15: Difficulty-Escalation über Zeit/Bunker-Stärke, faire Vorwarnung, vergleichbare Scores | Langlauf-Simulation + Report über mehrere Seeds | OPEN | — |
+| PG-14 | SIM-13: 1x frei, 2x/5x-Entitlements, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | PARTIAL | Sidecar `speed-select` + `tests/theLast100SpeedSidecar.test.js` (4 Tests); 1x vs. 5x gleicher `stateHash`. Store-Kauf/Restore bleibt extern blockiert (`speed.storeIntegrated=false`). |
+| PG-15 | SIM-14: lokale Survival-Records und optionales verifiziertes Leaderboard | lokale Records + Replay-Validierung; globaler Dienst separat | PARTIAL | `platform/records/localSurvivalRecords.js`, `tests/theLast100Records.test.js`, Sidecar `record-run`/`records`. Globales Leaderboard/Backend absichtlich nicht gebaut (kein Fake-Ranking). |
+| PG-16 | SIM-15: Difficulty-Escalation über Zeit/Bunker-Stärke, faire Vorwarnung, vergleichbare Scores | Langlauf-Simulation + Report über mehrere Seeds | PARTIAL | `scripts/sim-difficulty-report.js` + `tests/theLast100DifficultyReport.test.js`: 365 Tage, 3 Profile, sanfte Bandwechsel, Damage-Recovery, Speed-Unabhängigkeit. Global vergleichbare Scores hängen an PG-15. |
 
 ### E. Aufräumarbeiten
 
@@ -99,6 +100,7 @@
 | 2026-12-05 | PG-08 | Godot-Council-Panel an Live-Sidecar gebunden; Trade, Refugee, Defense, Save im echten Godot-Headless-Smoke geprüft | `tests/theLast100CouncilUi.test.js` → `COUNCIL_SMOKE_OK`; voller Lauf → 702 Tests, 702 pass, 0 fail, `duration_ms` 51781.0353 |
 | 2026-12-05 | PG-10 (Teil) | Android-APK gebaut und installiert; Gerät gesperrt, Start im Sperrzustand crasht | `android-deploy.ps1` → APK 68,090,012 Bytes, `adb install` Success; `DEVICE_TEST.md`; visuelle Verifikation blockiert |
 | 2026-12-05 | PG-09 (Entscheidung) | Mobile-Autorität entschieden: ein Kernel, Bundled-JS-Host als Spike, kein GDScript-Port | `docs/adr/ADR-SIM-002-godot-kernel-authority.md`, `DECISIONS.md` D-007 |
+| 2026-12-05 | PG-14, PG-15, PG-16 | Speed-Entitlements, lokale Records und 365-Tage-Difficulty-Report | `node --test tests/theLast100SpeedSidecar.test.js tests/theLast100Records.test.js tests/theLast100DifficultyReport.test.js` → 8 pass; voller Lauf → 710 Tests, 710 pass, 0 fail, `duration_ms` 52467.1365 |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 

@@ -100,6 +100,36 @@ func _run() -> void:
 		_fail("defense label did not render")
 		return
 
+	_panel.call("_send", "speed-select", {"speed": 1})
+	if not await _wait_for_command(sidecar, "speed-select"):
+		_fail("speed-select timeout")
+		return
+	var speed_snapshot: Dictionary = sidecar.get("last_snapshot")
+	var speed_command := _as_dict(speed_snapshot.get("command", {}))
+	var speed_detail := _as_dict(speed_command.get("detail", {}))
+	if int(speed_detail.get("selected", 0)) != 1:
+		_fail("speed selection mismatch: %s" % str(speed_detail))
+		return
+	var speed_label: Label = _panel.get("_speed_info")
+	if speed_label == null or not ("Selected" in speed_label.text):
+		_fail("speed label did not render")
+		return
+
+	_panel.call("_send", "record-run", {})
+	if not await _wait_for_command(sidecar, "record-run"):
+		_fail("record-run timeout")
+		return
+	var record_snapshot: Dictionary = sidecar.get("last_snapshot")
+	var record_command := _as_dict(record_snapshot.get("command", {}))
+	var record_detail := _as_dict(record_command.get("detail", {}))
+	if record_detail.get("recorded", false) != true:
+		_fail("record-run did not report recorded: %s" % str(record_detail))
+		return
+	var records_label: Label = _panel.get("_records_info")
+	if records_label == null or not ("Best" in records_label.text):
+		_fail("records label did not render")
+		return
+
 	_panel.call("_send", "save", {"slot": "ui"})
 	if not await _wait_for_command(sidecar, "save"):
 		_fail("save timeout")
@@ -115,12 +145,14 @@ func _run() -> void:
 		_fail("save label did not render")
 		return
 
-	print("COUNCIL_SMOKE_OK tick=%s deal=%s betrayed=%s refugee=%s integrity=%s save=%s label=%s" % [
+	print("COUNCIL_SMOKE_OK tick=%s deal=%s betrayed=%s refugee=%s integrity=%s speed=%s record=%s save=%s label=%s" % [
 		str(accepted.get("tick", "?")),
 		str(detail.get("dealId", "?")),
 		str(detail.get("betrayed", "?")),
 		str(decided_detail.get("decision", "?")),
 		_num(raid_integrity.get("value", "?")),
+		str(speed_detail.get("selected", "?")),
+		str(record_detail.get("recordId", "?")),
 		str(save_detail.get("saved", "?")),
 		label.text.replace("\n", " | "),
 	])

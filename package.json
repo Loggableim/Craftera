@@ -12,7 +12,8 @@
     "last100:smoke-bridge": "node scripts/smoke-last100-bridge.js",
     "last100:smoke-gameflow": "node scripts/smoke-last100-gameflow.js",
     "last100:smoke-loop": "node scripts/smoke-last100-loop.js",
-    "smoke:editor": "node scripts/smoke-editor-playthrough.js"
+    "smoke:editor": "node scripts/smoke-editor-playthrough.js",
+    "sim:difficulty": "node scripts/sim-difficulty-report.js"
   },
   "engines": {
     "node": ">=18"

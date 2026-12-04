@@ -17,6 +17,8 @@ function parseArgs(argv) {
     host: DEFAULT_HOST,
     templateId: 'crew.shape.mixed',
     difficultyId: 'standard',
+    unlock2x: false,
+    unlock5x: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -27,6 +29,8 @@ function parseArgs(argv) {
     else if (arg === '--host') { out.host = takeValue(argv, i, arg); i += 1; }
     else if (arg === '--template') { out.templateId = takeValue(argv, i, arg); i += 1; }
     else if (arg === '--difficulty') { out.difficultyId = takeValue(argv, i, arg); i += 1; }
+    else if (arg === '--unlock-2x') out.unlock2x = true;
+    else if (arg === '--unlock-5x') out.unlock5x = true;
     else throw new Error(`unknown argument ${arg}`);
   }
   return out;
@@ -34,6 +38,7 @@ function parseArgs(argv) {
 
 function printHelp() {
   console.log(`Usage: node scripts/last100-sidecar.js [--port ${DEFAULT_PORT}] [--seed 1]
+       [--unlock-2x] [--unlock-5x]   # internal demo entitlements, no store purchase
 
 Desktop-only localhost sidecar for The Last 100.
 Binds 127.0.0.1. Android cannot run this.
@@ -48,7 +53,7 @@ Endpoints:
                           "trade-offer"|"trade-accept"|"trade-reject"|
                           "refugee-arrive"|"refugee-decide"|
                           "defense-alert"|"defense-raid"|"defense-repair"|
-                          "save"|"load", ... }
+                          "speed-status"|"speed-select"|"save"|"load", ... }
 
 Advance responses include day-cycle consume/age detail, chipDeltas, and a feedback string
 for the Godot bridge label. Accept-crew rebuilds Slice A and refreshes HUD chips.
@@ -78,6 +83,11 @@ async function main() {
       host: args.host,
       templateId: args.templateId,
       difficultyId: args.difficultyId,
+      entitlements: {
+        selected: 1,
+        unlocked2x: args.unlock2x || args.unlock5x,
+        unlocked5x: args.unlock5x,
+      },
     });
     const info = await sidecar.listen();
     const snap = sidecar.session.snapshot();

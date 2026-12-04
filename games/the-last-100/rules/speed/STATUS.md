@@ -9,3 +9,5 @@ Monetization **flags only**. No store IAP. Not a world step and not the kernel.
 Hosts may pass `content/time.json`. This folder does not import `simulation/kernel`.
 
 Tests: `tests/theLast100Speed.test.js`.
+
+Sidecar integration (2026-12-05): `createSidecarSession({ entitlements })` carries the flags; snapshot `speed` exposes selected/unlocked/wallClockFactor; commands `speed-status` and `speed-select`. `tests/theLast100SpeedSidecar.test.js` proves 1x vs. 5x produce the same kernel `stateHash`. No store purchase/restore is wired; CLI `--unlock-2x/--unlock-5x` exists only for internal demo QA.

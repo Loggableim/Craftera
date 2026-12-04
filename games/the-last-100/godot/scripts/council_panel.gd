@@ -12,9 +12,12 @@ var _feedback: Label
 var _trade_info: Label
 var _refugee_info: Label
 var _defense_info: Label
+var _speed_info: Label
+var _records_info: Label
 var _save_info: Label
 var _column: VBoxContainer
 var _actions: Array[Button] = []
+var _speed_buttons: Dictionary = {}
 var _open_trade: Button
 var _close_trade: Button
 var _admit: Button
@@ -63,6 +66,32 @@ func _build_ui() -> void:
 	_add_button(defense_row, "Raise alert", func() -> void: _send("defense-alert", {"delta": 1}))
 	_add_button(defense_row, "Raid (20)", func() -> void: _send("defense-raid", {"pressure": 20}))
 	_add_button(defense_row, "Repair 2", func() -> void: _send("defense-repair", {"amount": 2}))
+
+	_add_separator()
+	_add_section("Speed")
+	_speed_info = _add_label(
+		"1x is free. 2x/5x need an entitlement; store purchase is not integrated.",
+		13,
+		Last100ThemeTokens.INK,
+	)
+	var speed_row := _add_row()
+	for speed in [1, 2, 5]:
+		var speed_button := _add_button(
+			speed_row,
+			"%sx" % str(speed),
+			_on_speed_pressed.bind(speed),
+		)
+		_speed_buttons[speed] = speed_button
+
+	_add_separator()
+	_add_section("Local records")
+	_records_info = _add_label(
+		"No local record yet. Local only; no global leaderboard.",
+		13,
+		Last100ThemeTokens.INK,
+	)
+	var records_row := _add_row()
+	_add_button(records_row, "Record run", func() -> void: _send("record-run"))
 
 	_add_separator()
 	_add_section("Save / load")
@@ -146,6 +175,10 @@ func _set_gate_actions(pending: bool) -> void:
 		_deny.disabled = not pending
 
 
+func _on_speed_pressed(speed: int) -> void:
+	_send("speed-select", {"speed": speed})
+
+
 func _send(type: String, payload: Dictionary = {}) -> void:
 	if _sidecar == null:
 		return
@@ -178,6 +211,8 @@ func _on_snapshot(snapshot: Dictionary) -> void:
 	_update_trade(_as_dict(council.get("trade", {})))
 	_update_refugee(_as_dict(council.get("refugees", {})))
 	_update_defense(_as_dict(council.get("defense", {})))
+	_update_speed(_as_dict(snapshot.get("speed", {})))
+	_update_records(_as_dict(snapshot.get("records", {})))
 	_update_save(_as_dict(snapshot.get("save", {})), snapshot)
 
 
@@ -259,6 +294,39 @@ func _update_defense(defense: Dictionary) -> void:
 	if not pending.is_empty():
 		lines.append("Sabotage pending: %s" % str(pending.size()))
 	_defense_info.text = "\n".join(lines)
+
+
+func _update_speed(speed: Dictionary) -> void:
+	var selected: int = int(speed.get("selected", 1))
+	var unlocked2x: bool = speed.get("unlocked2x", false) == true
+	var unlocked5x: bool = speed.get("unlocked5x", false) == true
+	var factor: Variant = speed.get("wallClockFactor", selected)
+	_speed_info.text = "Selected %sx · wall-clock factor %s · 2x %s · 5x %s · store not integrated" % [
+		_num(selected),
+		_num(factor),
+		"unlocked" if (unlocked2x or unlocked5x) else "locked",
+		"unlocked" if unlocked5x else "locked",
+	]
+	if _speed_buttons.has(1):
+		_speed_buttons[1].disabled = false
+	if _speed_buttons.has(2):
+		_speed_buttons[2].disabled = not (unlocked2x or unlocked5x)
+	if _speed_buttons.has(5):
+		_speed_buttons[5].disabled = not unlocked5x
+
+
+func _update_records(records: Dictionary) -> void:
+	var best := _as_dict(records.get("best", {}))
+	var count: int = int(records.get("count", 0))
+	if best.is_empty():
+		_records_info.text = "No local record yet. Local only; no global leaderboard."
+		return
+	_records_info.text = "Best: %s days (%s ticks) · population %s · %s local record(s) · no global leaderboard" % [
+		_num(best.get("survivalDays", 0)),
+		_num(best.get("survivalTicks", 0)),
+		_num(best.get("population", 0)),
+		_num(count),
+	]
 
 
 func _update_save(save: Dictionary, snapshot: Dictionary) -> void:

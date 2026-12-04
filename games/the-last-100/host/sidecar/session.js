@@ -25,6 +25,9 @@ const { advanceWithDayCycle } = require('../dayCycle');
 const { projectHostReport } = require('../../presentation');
 const { createEventRules, EventError } = require('../../rules/events');
 const { createConstructionRules, ConstructionError } = require('../../rules/construction');
+const { createSpeedRules, SpeedError } = require('../../rules/speed');
+const { createLocalSurvivalRecords } = require('../../../../platform/records/localSurvivalRecords');
+const manifest = require('../../content/manifest.json');
 const eventsTable = require('../../content/events.json');
 const roomsTable = require('../../content/rooms.json');
 const resourcesTable = require('../../content/resources.json');
@@ -291,6 +294,20 @@ function createSidecarSession(options) {
     rooms: roomsTable,
     resources: resourcesTable,
   });
+  const speedRules = createSpeedRules(time);
+  function normalizeEntitlements(state) {
+    const created = speedRules.createEntitlements(state);
+    // 5x always includes 2x, even when a caller only sets the 5x flag.
+    return created.unlocked5x && !created.unlocked2x
+      ? speedRules.unlock5x(created)
+      : created;
+  }
+  let entitlements = normalizeEntitlements(opts.entitlements);
+  const recordsDir = opts.recordsDir || path.join(__dirname, '..', '..', 'godot', 'data', 'live');
+  const localRecords = createLocalSurvivalRecords({
+    dir: recordsDir,
+    rulesVersion: manifest.packVersion,
+  });
 
   let scenario = runSliceAScenario({ seed, templateId, difficultyId });
   let kernel = buildKernel(scenario);
@@ -430,6 +447,21 @@ function createSidecarSession(options) {
       features: scenario.features,
       pendingEvent,
       eventJournal: journalView(),
+      speed: {
+        selected: entitlements.selected,
+        unlocked2x: entitlements.unlocked2x === true,
+        unlocked5x: entitlements.unlocked5x === true,
+        wallClockFactor: speedRules.wallClockFactor(entitlements),
+        affects: 'wall-clock-pacing-only',
+        storeIntegrated: false,
+        appliedToKernel: false,
+      },
+      records: {
+        count: localRecords.list().length,
+        best: localRecords.best(),
+        rulesVersion: localRecords.rulesVersion,
+        globalLeaderboard: false,
+      },
       council: council.snapshot(),
       save: lastSave || {
         path: savePathFor(),
@@ -579,6 +611,7 @@ function createSidecarSession(options) {
         intro,
         paused,
         commandCount,
+        entitlements,
       },
     };
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -652,6 +685,13 @@ function createSidecarSession(options) {
     intro = host.intro || runIntroFlow({ seed: scenario.seed, templateId: scenario.crew.templateId });
     paused = host.paused === true;
     commandCount = Number.isInteger(host.commandCount) ? host.commandCount : 0;
+    if (host.entitlements && typeof host.entitlements === 'object') {
+      try {
+        entitlements = normalizeEntitlements(host.entitlements);
+      } catch (err) {
+        fail('invalid-save', `entitlements rejected: ${err.message}`);
+      }
+    }
     syncResourcesFromKernel();
     lastSave = {
       path: filePath,
@@ -1032,6 +1072,62 @@ function createSidecarSession(options) {
         builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
         resetEventJournal();
         detail = { reset: true };
+        break;
+      case 'speed-status':
+        detail = {
+          ...entitlements,
+          wallClockFactor: speedRules.wallClockFactor(entitlements),
+          affects: 'wall-clock-pacing-only',
+          storeIntegrated: false,
+          appliedToKernel: false,
+        };
+        break;
+      case 'speed-select':
+      case 'set-speed':
+        try {
+          entitlements = speedRules.selectSpeed(entitlements, body.speed);
+        } catch (err) {
+          if (err instanceof SpeedError) fail(err.code || 'speed-error', err.message);
+          throw err;
+        }
+        detail = {
+          ...entitlements,
+          wallClockFactor: speedRules.wallClockFactor(entitlements),
+          affects: 'wall-clock-pacing-only',
+          storeIntegrated: false,
+          appliedToKernel: false,
+        };
+        break;
+      case 'record-run': {
+        const state = kernel.exportState();
+        const population = Object.keys(state.lives || {})
+          .filter((id) => state.lives[id] && state.lives[id].alive === true)
+          .length;
+        const row = localRecords.record({
+          seed: scenario.seed,
+          survivalTicks: kernel.tick,
+          population,
+          stateHash: kernel.stateHash(),
+          difficultyId: scenario.difficultyId,
+          createdAt: body && typeof body.createdAt === 'string' ? body.createdAt : undefined,
+        });
+        detail = {
+          recorded: true,
+          ...row,
+          globalLeaderboard: false,
+          appliedToKernel: false,
+        };
+        break;
+      }
+      case 'records':
+      case 'record-list':
+        detail = {
+          records: localRecords.list(),
+          best: localRecords.best(),
+          rulesVersion: localRecords.rulesVersion,
+          globalLeaderboard: false,
+          appliedToKernel: false,
+        };
         break;
       case 'save':
         detail = handleSave(body);

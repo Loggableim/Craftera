@@ -24,6 +24,8 @@ Craftera ist eine Plattform, auf der Nutzer **eigene Spiele (Experiences)** erst
 - **Platform API** – `getCurrentUser`, `saveData`, `loadData` für die Runtime.
 - **Save-Isolation** – Saves pro Experience getrennt unter `userdata/<experience-id>/`.
 - **Sandbox-Grundlage** – Capability-Modell mit **Default-DENY**.
+- **Speed-Entitlements** – 1x frei, 2x/5x gated; Speed ändert nur die Wanduhr, nie Tick-Ergebnis oder Hash.
+- **Lokale Survival-Records** – Bestwert pro Regelversion mit Seed und `stateHash`; kein globales Fake-Ranking.
 
 ### AI Game Factory (Phase 12)
 - **GDD-Modell** – Game Design Documents als `GDD.json` + `GDD.md`.
@@ -57,13 +59,14 @@ npm start
 npm test
 ```
 
-Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **702 Tests, 702 bestanden, 0 fehlgeschlagen** (`duration_ms` 51781.0353). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **710 Tests, 710 bestanden, 0 fehlgeschlagen** (`duration_ms` 52467.1365). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ### End-to-End-Smokes
 
 ```bash
 node scripts/smoke-last100-loop.js       # kompletter Sidecar-Loop inkl. Trade/Refugee/Defense/Save-Load
 node scripts/smoke-editor-playthrough.js # UGC-Editor: Projekt -> Publish -> Install -> Godot-Test
+node scripts/sim-difficulty-report.js    # 365-Tage-Eskalation, Recovery, Speed-Unabhängigkeit
 ```
 
 ### Datenverzeichnis

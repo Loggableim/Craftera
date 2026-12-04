@@ -83,6 +83,7 @@ function createSidecarServer(options) {
     seed: opts.seed,
     templateId: opts.templateId,
     difficultyId: opts.difficultyId,
+    entitlements: opts.entitlements,
   });
 
   const server = http.createServer(async (req, res) => {

@@ -56,10 +56,13 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
-| Full Node suite | **702 pass / 0 fail** (`duration_ms` 51781.0353, 2026-12-05) |
+| Full Node suite | **710 pass / 0 fail** (`duration_ms` 52467.1365, 2026-12-05) |
 | End-to-end sidecar loop | `node scripts/smoke-last100-loop.js` → ok, 8 asserted steps |
-| Council UI (Godot → sidecar → kernel) | `tests/theLast100CouncilUi.test.js` → trade + refugee + defense + save, `COUNCIL_SMOKE_OK` |
+| Council UI (Godot → sidecar → kernel) | `tests/theLast100CouncilUi.test.js` → trade + refugee + defense + speed + record + save, `COUNCIL_SMOKE_OK` |
 | Editor playthrough (server → Godot) | `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0 |
+| Speed equivalence | `tests/theLast100SpeedSidecar.test.js` → 1x vs. 5x same `stateHash` |
+| Local records | `tests/theLast100Records.test.js` → persisted best, no global ranking |
+| 365-day difficulty | `node scripts/sim-difficulty-report.js` → `ok: true` |
 | Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
 | Device RC playtest | All 6 screens PASS — `godot/device-captures/release/PLAYTEST.md` (`a05c9b2`) |
@@ -71,7 +74,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 1. Godot never spawns Node; Android never runs the sidecar.
 2. SIM-10 full playable vertical slice (jobs/trade/refugee/defense loop, complete Godot UI) unfinished — checkbox open. The council panel now covers trade, refugee admission, defense, and save/load on desktop.
 3. SIM-11 iOS/Xcode not verified (Windows + Android device only here).
-4. SIM-13–15 monetization / leaderboard / long-run escalation not started.
+4. SIM-13 offline speed entitlements and SIM-15's 365-day report are in; store purchase/restore and the global leaderboard backend are still not built. Local records exist and are deliberately not a global ranking.
 5. Seeded `sim_accept_report.json` still reports `meets365DaySurvivalGate: false` (not a survival run file).
 
 ## Release checklist

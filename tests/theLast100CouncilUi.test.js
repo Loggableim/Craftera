@@ -140,6 +140,8 @@ test('Godot council panel loads, posts trade, and renders the result', async (t)
     assert.match(result.stdout, /deal=d1/);
     assert.match(result.stdout, /refugee=denied/);
     assert.match(result.stdout, /integrity=/);
+    assert.match(result.stdout, /speed=1/);
+    assert.match(result.stdout, /record=run-1/);
     assert.match(result.stdout, /save=true/);
     assert.doesNotMatch(result.stdout, /COUNCIL_SMOKE_FAIL/);
   } finally {
@@ -151,6 +153,7 @@ test('Godot council panel loads, posts trade, and renders the result', async (t)
     await wait(150);
     try {
       fs.rmSync(path.join(GODOT_PROJECT, 'data', 'live', 'sidecar_save_ui.json'), { force: true });
+      fs.rmSync(path.join(GODOT_PROJECT, 'data', 'live', 'survival-records.json'), { force: true });
     } catch (_err) {
       // ignore cleanup errors
     }
