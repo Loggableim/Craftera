@@ -1,6 +1,6 @@
 # The Last 100 — presentation status
 
-Status date: 2026-12-02 (Slice A audio + kernel authority / Android offline-demo notes).
+Status date: 2026-12-05 (verified against the 695-test suite; Slice A audio + kernel authority / Android offline-demo notes). Open-point list: [`../../../docs/PERSISTENT_GOAL.md`](../../../docs/PERSISTENT_GOAL.md).
 
 ## RELEASE_READY: no
 

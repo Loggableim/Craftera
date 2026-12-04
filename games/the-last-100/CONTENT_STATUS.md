@@ -1,8 +1,8 @@
 # The Last 100 — content pack status
 
-Last updated: 2026-12-02.
+Last updated: 2026-12-05.
 
-**Playable: no.** This pack is versioned JSON plus a host-agnostic validator. It does not tick a bunker, spawn residents, teach novices, or bind the Godot HUD. The kernel does not load these files yet (SIM-08).
+**Playable: no (vertical slice incomplete).** This pack is versioned JSON plus a host-agnostic validator. The Last 100 host (`games/the-last-100/host/`) loads it, creates residents, runs the Slice A teaching/build loop, and mirrors outcomes into the generic kernel. The desktop sidecar projects HUD snapshots for Godot. The Godot presentation is still not a complete playable bunker, and Android uses an offline presentation clock.
 
 ## What exists
 
@@ -31,7 +31,7 @@ Last updated: 2026-12-02.
 
 Loader tests: `tests/theLast100ContentPack.test.js`.
 
-Game-rules factories that consume this pack live under `games/the-last-100/rules/` (`rules/STATUS.md`). A headless smoke path is `games/the-last-100/harness/`. Those layers are still not playable and do not bind the kernel.
+Game-rules factories that consume this pack live under `games/the-last-100/rules/` (`rules/STATUS.md`). The host in `games/the-last-100/host/` binds the Slice A rules and content to the generic kernel. The harness (`games/the-last-100/harness/`) is a separate headless smoke path. Neither is a finished playable bunker.
 
 ## Encoded grill answers (data, not engine code)
 
@@ -50,17 +50,17 @@ Numbers are **unplaytested balance parameters**, not commitments.
 
 ## Stubs remaining
 
-- Skills catalog is data only. No proficiency ticks, teaching loop, or knowledge-loss simulation.
-- Pump-controller recipe is data only. No workshop production job runs.
-- Clan inventories, prices, and offer honesty tables: not authored (out of Slice A).
-- Event tags/flags are data-only; host must compose attraction and stocks (`appliedToKernel` false).
-- Refugee generation, hidden intent, and interview text: schema only.
-- Tower-defense levels: empty array. Turret-controller not authored.
+- Skills catalog now feeds the Slice A host teaching step and the kernel `teach` command. Autonomous proficiency ticks and knowledge loss are not wired into a playable loop.
+- Pump-controller recipe is crafted by the host and debits the shared Gold stock. No workshop production job runs per tick.
+- Clan inventories, prices, and offer honesty tables: rules exist, but the live sidecar does not expose trade to the UI yet.
+- Event tags/flags are composed by the host. `event-choose` applies stock tags to the live kernel on desktop (`appliedToKernel` true).
+- Refugee generation, hidden intent, and interview text: rules exist, but the live sidecar does not expose arrivals to the UI yet.
+- Tower-defense levels: empty array. Turret-controller not authored. Raid Hold is presentation scoring only.
 - Library, laboratory, trade reception, quarantine, defense rooms: later-slice stubs.
-- Difficulty multipliers: data only; kernel does not apply them.
-- Tutorial gates: ordered ids; no tutorial runtime.
-- HUD chip ids: content list; presentation chips stay unbound.
-- No second synthetic scenario pack (SIM-09).
+- Difficulty multipliers: data only; the kernel does not apply them.
+- Tutorial gates: ordered ids; the host completes them headlessly, no interactive tutorial runtime.
+- HUD chip ids: bound on desktop through the sidecar/host report; Android reads embedded/file snapshots.
+- Second synthetic scenario pack exists (`demo-outpost`); see `tests/dualPackIsolation.test.js`.
 
 ## Not claimed
 

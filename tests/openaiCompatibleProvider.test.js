@@ -25,10 +25,33 @@ test('DEFAULT_MODEL und FREE_MODELS sind definiert', () => {
   assert.ok(FREE_MODELS.includes('gemma4:31b'));
 });
 
+function withOllamaEnv(extra, fn) {
+  const saved = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (k.startsWith('OLLAMA_FREE_KEY_')) { saved[k] = v; delete process.env[k]; }
+  }
+  Object.assign(process.env, extra);
+  try {
+    return fn();
+  } finally {
+    for (const k of Object.keys(process.env)) {
+      if (k.startsWith('OLLAMA_FREE_KEY_')) delete process.env[k];
+    }
+    Object.assign(process.env, saved);
+  }
+}
+
 test('ollamaFreeKey liest OLLAMA_FREE_KEY_* aus der Umgebung', () => {
-  const key = ollamaFreeKey();
-  assert.strictEqual(typeof key, 'string');
-  assert.ok(key.length > 0);
+  // Hermetisch: eigene Variable setzen, echte Umgebung danach wiederherstellen.
+  withOllamaEnv({ OLLAMA_FREE_KEY_HERMETIC_TEST: 'hermetic-key' }, () => {
+    assert.strictEqual(ollamaFreeKey(), 'hermetic-key');
+  });
+});
+
+test('ollamaFreeKey liefert null ohne OLLAMA_FREE_KEY_*', () => {
+  withOllamaEnv({}, () => {
+    assert.strictEqual(ollamaFreeKey(), null);
+  });
 });
 
 test('generate liefert die Antwort des Endpoints', async () => {

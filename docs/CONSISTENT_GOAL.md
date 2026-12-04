@@ -5,7 +5,7 @@
 
 ## Aktive Priorität: Simulation Engine / The Last 100
 
-Für den nächsten Entwicklungszyklus gilt [`SIMULATION_GOAL.md`](SIMULATION_GOAL.md) als aktives Ziel. Bearbeite genau einen offenen SIM-Arbeitspunkt pro Run in Abhängigkeitsreihenfolge, beginnend mit SIM-01. Nutze die dort definierten Abnahmekriterien und dokumentiere echte Testergebnisse. Die bisherige UGC-Plattform-Roadmap bleibt erhalten, wird aber während dieses Zyklus nicht parallel abgearbeitet. Bei Blockern unabhängige SIM-Punkte bearbeiten und offene Gates ausdrücklich dokumentieren. Nach Abschluss der SIM-Gates anhalten und den Stand zusammenfassen; keine automatische Rückkehr zur alten Roadmap ohne neue Priorisierung.
+Für den nächsten Entwicklungszyklus gilt [`SIMULATION_GOAL.md`](SIMULATION_GOAL.md) als aktives Ziel. Die verbindliche, vollständige Arbeitsliste mit allen offenen Punkten, Blockern und Evidenzständen ist [`PERSISTENT_GOAL.md`](PERSISTENT_GOAL.md); sie wird bei jedem Run aktualisiert. Bearbeite genau einen offenen PG-/SIM-Arbeitspunkt pro Run in Abhängigkeitsreihenfolge. Nutze die dort definierten Abnahmekriterien und dokumentiere echte Testergebnisse. Die bisherige UGC-Plattform-Roadmap bleibt erhalten, wird aber während dieses Zyklus nicht parallel abgearbeitet. Bei Blockern unabhängige Punkte bearbeiten und offene Gates ausdrücklich dokumentieren. Nach Abschluss der Gates anhalten und den Stand zusammenfassen; keine automatische Rückkehr zur alten Roadmap ohne neue Priorisierung.
 
 ## Bisheriges Plattformziel (zurückgestellt)
 

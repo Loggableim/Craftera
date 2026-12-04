@@ -1,6 +1,6 @@
 # THE LAST 100 — Release readiness (Slice A demo)
 
-Status date: 2026-12-02. **Not** a store-final 1.0. This is a **Slice A demo release candidate**: shippable for internal/device playtests, honest about kernel authority.
+Status date: 2026-12-05. **Not** a store-final 1.0. This is a **Slice A demo release candidate**: shippable for internal/device playtests, honest about kernel authority. Binding open-point list: [`../../docs/PERSISTENT_GOAL.md`](../../docs/PERSISTENT_GOAL.md).
 
 ## What this build is
 
@@ -9,7 +9,8 @@ Status date: 2026-12-02. **Not** a store-final 1.0. This is a **Slice A demo rel
 | Main menu → Intro (The Sealing) → Crew → Bunker cutaway | Full economy / trade / refugees |
 | HUD chips from embedded/file host snapshot (phone) or desktop sidecar | Live kernel on Android |
 | Pause / 1x / Advance (sidecar or presentation clock) | Paid 2x/5x (SIM-13) |
-| Scavenge / Pipe Patch / Power Balance demos | Kernel-applied mini-game rewards |
+| Scavenge / Pipe Patch / Power Balance / Ruin Crawl / Cache Crack / Raid Hold demos | Full trade / refugee / defense UI loop |
+| Desktop kernel-applied mini-game rewards, Expand, Incident, Raid | Store-final polish |
 | Attack interstitial + Victory / Game over stubs | Playable tower defense |
 | Modular textured rooms + lighting | Final art pass / DCC meshes |
 
@@ -47,7 +48,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 | Pinch / mouse wheel / `=` `-` | Zoom |
 | Pause / 1x | Sidecar or presentation clock |
 | Advance / Accept crew | Desktop sidecar only when connected |
-| Scavenge / Pipe Patch / Power Balance | Offline presentation mini-loops |
+| Scavenge / Pipe / Power / Ruin / Cache / Raid | Presentation mini-loops; desktop rewards hit the kernel |
 | Attack / Victory / Game over | Presentation stubs |
 | Power / Water / Air toggles | Ghost overlay lines |
 
@@ -55,6 +56,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
+| Full Node suite | **695 pass / 0 fail** (`duration_ms` 12852.0809, 2026-12-05) |
 | Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
 | Device RC playtest | All 6 screens PASS — `godot/device-captures/release/PLAYTEST.md` (`a05c9b2`) |

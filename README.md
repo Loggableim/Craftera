@@ -57,7 +57,7 @@ npm start
 npm test
 ```
 
-Gemessener Stand 2026-12-02 (Node v22.22.3, Windows, `npm test`): 366 Tests, 359 bestanden, 7 fehlgeschlagen (`duration_ms` 12466.152). Sechs Fehler sind `spawn godot ENOENT`. Ein Fehler ist `ollamaFreeKey()` ohne gesetztes `OLLAMA_FREE_KEY_*` (`null`). Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **695 Tests, 695 bestanden, 0 fehlgeschlagen** (`duration_ms` 12852.0809). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ### Datenverzeichnis
 Alle lokalen Laufzeit-Daten liegen unter `.data/` (per `.gitignore` ausgeschlossen). Überschreibbar über die Umgebungsvariable `CRAFTERA_DATA_DIR`.
@@ -86,7 +86,7 @@ games/     → The Last 100: Design und nicht-autoritative Godot-Präsentation; 
 
 ## 🗺️ Projektstatus
 
-**UGC-MVP der Phasen 1–15 ist im Repository als abgeschlossen markiert.** Der aktive Zyklus ist die Simulation (`docs/SIMULATION_GOAL.md`). SIM-01 (2026-12-02) maß die historische 248/248-Angabe neu: Baseline **329 Tests, 322 bestanden, 7 fehlgeschlagen**; nach dem Nachrichtenvertrag **336 Tests, 329 bestanden, dieselben 7 Fehlschläge**. SIM-02: **366 Tests, 359 bestanden, dieselben 7 Fehlschläge** (`duration_ms` 12466.152). Stand: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+**UGC-MVP der Phasen 1–15 ist im Repository als abgeschlossen markiert.** Der aktive Zyklus ist die Simulation (`docs/SIMULATION_GOAL.md`). SIM-01 bis SIM-09 sind abgenommen; SIM-10 ist teilweise fertig (Sidecar-/Datei-Bridge und Desktop-Minigames, aber noch keine vollständige spielbare Godot-UI). Der aktuelle Gesamtstand und alle offenen Punkte stehen in [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md). Gemessen am 2026-12-05: **695 Tests, 695 bestanden, 0 fehlgeschlagen**. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 | Phase | Inhalt | Status |
 |-------|--------|--------|
@@ -97,7 +97,7 @@ games/     → The Last 100: Design und nicht-autoritative Godot-Präsentation; 
 | 4 | Projekt & Editor | ✅ |
 | 5 | WYSIWYG | ✅ |
 | 6 | Studio | ✅ |
-| 7 | Godot-Runtime | ⏭️ (Godot nicht installiert) |
+| 7 | Godot-Runtime | ✅ (Godot 4.7.1 lokal unter `craftera-tools`, nicht im PATH) |
 | 8 | AI-Provider | ⏭️ (kein API-Key / Ollama) |
 | 9 | Packaging | ✅ |
 | 10 | Local Registry | ✅ |
@@ -112,7 +112,7 @@ games/     → The Last 100: Design und nicht-autoritative Godot-Präsentation; 
 
 ## Aktiver Zyklus: Simulation / The Last 100
 
-Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_GOAL.md`](docs/SIMULATION_GOAL.md). SIM-02 liefert den autoritativen Simulationskern als host-agnostisches JavaScript (Takt, RNG, Entitäten, Befehle, Journal). Godot 4 ist nur Präsentation und Export. Entscheidung: [`docs/adr/ADR-SIM-001-simulation-kernel.md`](docs/adr/ADR-SIM-001-simulation-kernel.md). Fortschritt: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_GOAL.md`](docs/SIMULATION_GOAL.md). SIM-01 bis SIM-09 liefern den autoritativen Simulationskern als host-agnostisches JavaScript (Takt, RNG, Entitäten, Befehle, Journal, Ressourcen, Wissen, Beziehungen, Leben, Speichern/Replay, Plant, Exchange, Defense). Godot 4 ist nur Präsentation und Export. SIM-10 (spielbare Godot-UI, End-to-End-Smoke) ist der nächste offene Punkt. Entscheidung: [`docs/adr/ADR-SIM-001-simulation-kernel.md`](docs/adr/ADR-SIM-001-simulation-kernel.md). Fortschritt: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md) und [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md).
 
 ---
 
@@ -124,6 +124,7 @@ Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_G
 - [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) — Sicherheitsmodell
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Roadmap & Phasen
 - [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) — alle Phasen in konkrete Arbeitspunkte aufgelöst
+- [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md) — verbindliche Liste aller offenen Punkte mit Status und Evidenz
 - [`docs/CONSISTENT_GOAL.md`](docs/CONSISTENT_GOAL.md) — Zielbild für wiederkehrende autonome Runs (ein AP pro Run)
 - [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md) — nicht bearbeitbare Arbeitspunkte
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — Architektur-Entscheidungen
@@ -136,13 +137,14 @@ Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_G
 
 ## 🔧 Bekannte Einschränkungen
 
-Die folgenden externen Abhängigkeiten sind **nicht installiert**, daher sind die betroffenen Phasen dokumentiert übersprungen (Details in [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md)):
+Die folgenden externen Abhängigkeiten sind **nicht vollständig verfügbar**, daher sind die betroffenen Phasen dokumentiert eingeschränkt oder übersprungen (Details in [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md)):
 
 | Abhängigkeit | Betroffene Phasen | Nötig für |
 |--------------|-------------------|-----------|
-| **Godot 4.x** | 7, 10, 11, 13, 14 | Runtime, Play-Viewport, Android-Export |
+| **Godot 4.x** | 7, 10, 11, 13, 14 | ✅ installiert unter `%USERPROFILE%\craftera-tools\godot\`; nicht im PATH. Für Mobile-Autorität und Android-Export bleibt die Integration offen. |
 | **AI-API-Key / Ollama** | 8, 12, 13 | AI-Provider, Game Director, Worker-Agents, Repair |
-| **Android-SDK** | 14 | Mobile-Export (APK/AAB) |
+| **Android-SDK / Gerät** | 14 | Mobile-Export (APK/AAB), Geräte-Verifikation |
+| **macOS / Xcode** | 11 | iOS-Export und -Verifikation |
 
 Die **Remote Registry** ist als lokaler HTTP-Server + Client voll funktionsfähig verifiziert. Für eine echte Cloud-Deployment (Cloudflare Workers/R2) ist ein gültiger Cloudflare-API-Token nötig.
 

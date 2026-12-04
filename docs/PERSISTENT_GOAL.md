@@ -1,0 +1,106 @@
+# Persistentes Ziel — Craftera / The Last 100
+
+> Angelegt: 2026-12-05. Dieses Dokument ist die verbindliche Arbeitsliste für
+> wiederkehrende Runs. Es ersetzt keine Gate-Dokumente, sondern bündelt alle
+> offenen Punkte aus [`SIMULATION_GOAL.md`](SIMULATION_GOAL.md),
+> [`SIMULATION_STATUS.md`](SIMULATION_STATUS.md),
+> [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md),
+> [`../games/the-last-100/RELEASE.md`](../games/the-last-100/RELEASE.md) und
+> [`../games/the-last-100/godot/PRESENTATION_STATUS.md`](../games/the-last-100/godot/PRESENTATION_STATUS.md).
+
+## Regeln
+
+1. **Ein Punkt pro Run.** Der niedrigste offene, nicht blockierte Punkt wird
+   bearbeitet. Kein Scope-Creep.
+2. **Evidenz vor Status.** Ein Punkt wird nur auf `DONE` gesetzt, wenn ein
+   reproduzierbarer Lauf, Test oder Screenshot vorliegt. Die Evidenz wird in
+   der Tabelle unten verlinkt.
+3. **Ehrliche Blocker.** Nicht bearbeitbare Punkte bleiben `BLOCKED` und
+   nennen die fehlende Ressource (Gerät, SDK, Store-Zugang, Entscheidung).
+4. **Docs mitziehen.** Jeder Punkt aktualisiert die betroffenen Statusdateien
+   im selben Commit.
+5. **Commit + Push.** Jeder abgeschlossene Punkt wird als eigener Commit auf
+   `main` gepusht. Commit-Präfix: `PG-xx:`.
+6. **Keine Fake-Implementierungen.** Kein Button ohne Backend, kein
+   Test-Pass ohne echten Lauf, keine Release-Behauptung ohne Nachweis.
+
+## Statuslegende
+
+| Status | Bedeutung |
+| --- | --- |
+| `OPEN` | bearbeitbar, noch nicht begonnen |
+| `WIP` | in Arbeit |
+| `DONE` | implementiert und mit Evidenz verifiziert |
+| `BLOCKED` | benötigt externe Ressource oder Entscheidung |
+| `ONGOING` | dauerhafte Qualitätsarbeit ohne endgültigen Endpunkt |
+
+## Arbeitsliste
+
+### A. Wahrheit und Reproduzierbarkeit
+
+| ID | Punkt | Abnahme | Status | Evidenz |
+| --- | --- | --- | --- | --- |
+| PG-01 | Doku-Drift beseitigen: README, SIMULATION_STATUS, DEVELOPMENT_STATUS, CONTENT_STATUS, RELEASE und PRESENTATION_STATUS auf den gemessenen Stand bringen | Testzahlen, Daten, Kernel-/Host-Aussagen stimmen mit dem Repo überein; keine veralteten "nicht implementiert"-Aussagen | DONE | Commit `PG-01`; `node --test "tests/**/*.test.js"` |
+| PG-02 | Nicht-hermetischen `ollamaFreeKey`-Test fixen | Test setzt/entfernt die Env-Variable selbst; voller Lauf 695/695 | DONE | Commit `PG-01`; Testlauf unten |
+| PG-03 | Persistenz dieses Ziels: Checkliste, Evidenzlog und Fortschritt bei jedem Run aktualisieren | Datei existiert, ist verlinkt und wird gepflegt | ONGOING | diese Datei |
+
+### B. SIM-10 — spielbarer vertikaler Slice
+
+| ID | Punkt | Abnahme | Status | Evidenz |
+| --- | --- | --- | --- | --- |
+| PG-04 | Sidecar um echte Trade-, Refugee- und Defense-Kommandos erweitern und an den Live-Kernel binden | HTTP-Kommandos verändern Kernel-Stocks/Trust/Integrity; `appliedToKernel: true`; Tests | OPEN | — |
+| PG-05 | Save/Load im Sidecar: Snapshot speichern, neu laden, Tick/StateHash fortsetzen | Save-Datei + Reload-Test; gleicher StateHash bei gleicher Befehlsfolge | OPEN | — |
+| PG-06 | End-to-End-Gameflow-Smoke über den gesamten Slice-A-Loop (Crew → Job → Lehre → Build → Trade → Refugee → Defense → Advance → Save/Reload) | Ein reproduzierbarer CLI-Lauf mit Assertions und JSON-Report | OPEN | — |
+| PG-07 | Voller Editor-Playthrough-Smoke für die UGC-Plattform (Projekt → Szene → Entity/Component → Save → Package → Publish → Install → Runtime-Vorbereitung) | CLI-Smoke gegen die echten Server-/Plattform-APIs; exit 0 | OPEN | — |
+| PG-08 | Spielbare Godot-UI für Trade, Refugees, Defense und Save/Reload an die Sidecar-Kommandos binden | Szenen vorhanden; Desktop-Smoke belegt POSTs; Geräte-/Headless-Lauf | OPEN | — |
+| PG-09 | Kernel-Autorität in Godot/APK lösen (Godot spawnt Node nicht) | dokumentierte Entscheidung + funktionierender Pfad für Desktop **und** Mobile, ohne zweite Simulation | BLOCKED | braucht Architekturentscheidung: gebündelter Host vs. Remote-Sidecar vs. GDScript-Port |
+
+### C. Mobile und Release
+
+| ID | Punkt | Abnahme | Status | Evidenz |
+| --- | --- | --- | --- | --- |
+| PG-10 | Android-Gate: Layout, Performance und kompletter Slice-A-Lauf auf Gerät/Emulator | Screenshots + Messwerte + Crash-freier Lauf; dokumentierte Geräte-ID | BLOCKED | Gerät `00166157Q000249` war zuletzt nicht verfügbar; SDK/ADB prüfen |
+| PG-11 | iOS-Gate vorbereiten und auf macOS/Xcode verifizieren | Export-Anleitung + verifizierter Build | BLOCKED | macOS/Xcode fehlt (Windows-Host) |
+| PG-12 | Release-Signing, Store-Listing, Datenschutz, IAP | signierter Release-Build + Store-Checkliste | BLOCKED | Keystore/Store-Zugang/Produktentscheidung nötig |
+| PG-13 | CC0-/Asset-Hygiene und visueller Polish gegen die freigegebenen Mockups | Review-Protokoll + Screenshot-Vergleich; keine temporären Assets im Export | ONGOING | `DESIGN_SYSTEM.md` Qualitäts-Gate |
+
+### D. Post-Vertical-Slice-Produktgates
+
+| ID | Punkt | Abnahme | Status | Evidenz |
+| --- | --- | --- | --- | --- |
+| PG-14 | SIM-13: 1x frei, 2x/5x-Entitlements, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | OPEN | — |
+| PG-15 | SIM-14: lokale Survival-Records und optionales verifiziertes Leaderboard | lokale Records + Replay-Validierung; globaler Dienst separat | OPEN | — |
+| PG-16 | SIM-15: Difficulty-Escalation über Zeit/Bunker-Stärke, faire Vorwarnung, vergleichbare Scores | Langlauf-Simulation + Report über mehrere Seeds | OPEN | — |
+
+### E. Aufräumarbeiten
+
+| ID | Punkt | Abnahme | Status | Evidenz |
+| --- | --- | --- | --- | --- |
+| PG-17 | `DEVELOPMENT_PLAN.md`/`SKIPPED_POINTS.md` an die Realität angleichen (Godot-Phase, Testzahlen) | keine widersprüchlichen Checkmarks mehr | DONE | Commit `PG-01` |
+| PG-18 | Tote/veraltete Aussagen in `games/the-last-100/` Statusdateien entfernen (z. B. "Kernel lädt Content nicht") | Statusdateien beschreiben den aktuellen Host | DONE | Commit `PG-01` |
+
+## Arbeitsreihenfolge
+
+1. **PG-04 → PG-05 → PG-06** (Kern des vertikalen Slice, alles headless testbar)
+2. **PG-07** (UGC-Plattform-Regression, unabhängig)
+3. **PG-08** (Godot-UI-Anbindung; setzt PG-04/05 voraus)
+4. **PG-09** (Architekturentscheidung; blockiert Mobile-Autorität)
+5. **PG-10** (Android, sobald Gerät verfügbar)
+6. **PG-14 → PG-16** (Produktgates, nach dem ersten vertikalen Slice)
+7. **PG-11/12/13** parallel, sobald externe Ressourcen vorliegen
+
+## Evidenzlog
+
+| Datum | Punkt | Ergebnis | Nachweis |
+| --- | --- | --- | --- |
+| 2026-12-05 | PG-01, PG-02, PG-17, PG-18 | Doku synchronisiert; Testsuite hermetisch; Godot-Präsenz und Android-SDK/Device korrigiert | `node --test "tests/**/*.test.js"` → 695 Tests, 695 pass, 0 fail, `duration_ms` 12852.0809 |
+
+## Bekannte Gate-Widersprüche (vor PG-01)
+
+- `README.md` nannte 366 Tests; gemessen waren 694.
+- `SIMULATION_STATUS.md` war auf 2026-12-02 / 634 Tests stehen geblieben.
+- `CONTENT_STATUS.md` behauptete, der Kernel lade den Content nicht (SIM-08).
+- `DEVELOPMENT_PLAN.md` markierte die Godot-Phase als erledigt, obwohl
+  maschinenabhängige Punkte übersprungen waren.
+- `RELEASE.md` listete nur drei Minigames, obwohl sechs plus Expand/Incident/
+  Raid angebunden sind.

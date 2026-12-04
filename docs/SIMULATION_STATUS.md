@@ -1,10 +1,12 @@
 # Simulation development status
 
-Last updated: 2026-12-02. This file records measured state. Checkboxes in `docs/SIMULATION_GOAL.md` are updated only for packages verified here.
+Last updated: 2026-12-05. This file records measured state. Checkboxes in `docs/SIMULATION_GOAL.md` are updated only for packages verified here. The binding list of all open points is [`PERSISTENT_GOAL.md`](PERSISTENT_GOAL.md).
 
 ## Current milestone
 
-SIM-10 Node bridge smoke is in (`games/the-last-100/host/smoke/`, `node scripts/smoke-last100-bridge.js`): ephemeral sidecar + file export, positive food/water/power/gold chips, resume/advance/accept-crew (tick 41→42), optional Godot headless `--quit-after 2` exit 0. Focused bridge suite 16 pass, `duration_ms` 8294.7741. Parallel SIM-09 survival follow-up: harness day stepper (`survivalStep.js`) and host day cycle (`dayCycle.js`) issue real `consume` / `age` / `strike-wave` around kernel `advance`; focused day-cycle suite 10 pass, `duration_ms` 8071.6302; harness `meets365DaySurvivalGate` true for 20×100×365. Seeded HUD/`sim_accept_report.json` still reports the gate false. Kernel `advance` remains a pure clock bump. Playable Godot UI and a full editor playthrough smoke stay open — do not mark SIM-10 complete.
+Measured 2026-12-05 on Node v22.22.3: `node --test "tests/**/*.test.js"` → **695 tests, 695 pass, 0 fail, `duration_ms` 12852.0809**. The former non-hermetic `ollamaFreeKey` test is now hermetic (sets and restores its own `OLLAMA_FREE_KEY_*` value). Godot 4.7.1 is installed at `%USERPROFILE%\craftera-tools\godot\` and the six spawn tests pass; `godot` itself is not on `PATH`.
+
+SIM-10 Node bridge smoke is in (`games/the-last-100/host/smoke/`, `node scripts/smoke-last100-bridge.js`): ephemeral sidecar + file export, positive food/water/power/gold chips, resume/advance/accept-crew (tick 41→42), optional Godot headless `--quit-after 2` exit 0. Focused bridge suite 16 pass, `duration_ms` 8294.7741. Parallel SIM-09 survival follow-up: harness day stepper (`survivalStep.js`) and host day cycle (`dayCycle.js`) issue real `consume` / `age` / `strike-wave` around kernel `advance`; focused day-cycle suite 10 pass, `duration_ms` 8071.6302; harness `meets365DaySurvivalGate` true for 20×100×365. Seeded HUD/`sim_accept_report.json` still reports the gate false. Kernel `advance` remains a pure clock bump. The sidecar currently exposes advance, pause/resume, accept-crew, minigame-reward, event-draw/choose/advance-day, expand-spend, and reset — but not trade, refugees, defense, or save/load. Playable Godot UI and a full editor playthrough smoke stay open — do not mark SIM-10 complete.
 
 ## Completed and verified
 
@@ -199,12 +201,12 @@ Not reusable as simulation state:
 
 ## Test and runtime results
 
-Environment: Windows 10, Node v22.22.3, shell PowerShell. `godot` is not on `PATH`. `GODOT_BIN` is unset. Earlier SIM notes recorded the craftera-tools Godot binaries as absent. On the 2026-12-02 bridge-smoke run they were present:
+Environment: Windows 10, Node v22.22.3, shell PowerShell. `godot` is not on `PATH`; `GODOT_BIN` is unset. Godot 4.7.1 is installed under `%USERPROFILE%\craftera-tools\godot\` and the adapter resolves it:
 
 - `%USERPROFILE%\craftera-tools\godot\Godot_v4.7.1-stable_win64_console.exe`
 - `%USERPROFILE%\craftera-tools\godot\Godot_v4.7.1-stable_win64.exe`
 
-Optional headless `--path games/the-last-100/godot --quit-after 2` exited 0. Command: `npm test` (`node --test "tests/**/*.test.js"`).
+`Godot_v4.7.1-stable_win64_console.exe --version` prints `4.7.1.stable.official.a13da4feb`. Optional headless `--path games/the-last-100/godot --quit-after 2` exited 0. Command: `node --test "tests/**/*.test.js"`.
 
 | Run | Tests | Pass | Fail | Duration |
 | --- | --- | --- | --- | --- |
@@ -221,6 +223,7 @@ Optional headless `--path games/the-last-100/godot --quit-after 2` exited 0. Com
 | SIM-08B exchange, current `main` plus these files | 610 | 602 | 8 | 54548.3825 ms |
 | SIM-08C defense, current `main` plus these files | 627 | 626 | 1 | 73740.1229 ms |
 | SIM-09 harness, `--test-force-exit` on the current tree | 634 | 632 | 2 | 101369.0867 ms |
+| PG-02 hermetic suite, current tree (2026-12-05) | 695 | 695 | 0 | 12852.0809 ms |
 
 The step from 336 to 366 is 30 tests: 8 already on `main` in `tests/theLast100Presentation.test.js` (TAP `ok 329` through `ok 336` in this run) and 22 new tests in `tests/simulationKernel.test.js`. Pass count 359 = 329 + 8 + 22. Fail count stayed 7. After that run, `dc91f0f` changed only `games/the-last-100/design/DESIGN_GRILL.md`. That file is not part of `npm test`.
 
@@ -244,20 +247,20 @@ SIM-08C measured `npm test` on Node v22.22.3: 627 tests, 626 pass, 1 fail, `dura
 
 SIM-09 original harness measure used `node --test --test-force-exit "tests/**/*.test.js"` on Node v22.22.3: 634 tests, 632 pass, 2 fail. Survival follow-up 2026-12-02 focused `node --test tests/simulationHarness.test.js tests/theLast100DayCycle.test.js tests/theLast100Sidecar.test.js`: 10 pass, 0 fail, `duration_ms` 8071.6302. `meets365DaySurvivalGate` is true for the acceptance clock stress.
 
-Failing tests, same set as SIM-01:
+Historical failure set (all rows resolved by 2026-12-05):
 
-| Test | Cause |
+| Test | Former cause / resolution |
 | --- | --- |
-| `launch startet installierte Experience real (Godot startet)` | `spawn godot ENOENT` |
-| `play baut das Projekt und startet Godot real (Exit 0)` | `spawn godot ENOENT` |
-| `RuntimeSession start/stop steuert Godot real` | `spawn godot ENOENT` |
-| `RuntimeSession restart startet neu` | `spawn godot ENOENT` |
-| `RuntimeSession pause setzt Zustand paused` | `spawn godot ENOENT` |
-| `testAsPublished baut Package und startet Godot real (Exit 0)` | `spawn godot ENOENT` |
-| `ollamaFreeKey liest OLLAMA_FREE_KEY_* aus der Umgebung` | No `OLLAMA_FREE_KEY_*` in the environment. `ollamaFreeKey()` returns `null`, and `typeof null` is `object`. The test expects a string. It is not hermetic. |
-| `project.godot is Godot 4.7 with orthographic cutaway main scene` | Seen in the SIM-08B run only. `run/main_scene` is `res://scenes/main_menu.tscn`. The presentation project was not edited for SIM-08B. |
+| `launch startet installierte Experience real (Godot startet)` | Former `spawn godot ENOENT`; Godot 4.7.1 now found under `craftera-tools`. |
+| `play baut das Projekt und startet Godot real (Exit 0)` | Former `spawn godot ENOENT`; now passes. |
+| `RuntimeSession start/stop steuert Godot real` | Former `spawn godot ENOENT`; now passes. |
+| `RuntimeSession restart startet neu` | Former `spawn godot ENOENT`; now passes. |
+| `RuntimeSession pause setzt Zustand paused` | Former `spawn godot ENOENT`; now passes. |
+| `testAsPublished baut Package und startet Godot real (Exit 0)` | Former `spawn godot ENOENT`; now passes. |
+| `ollamaFreeKey liest OLLAMA_FREE_KEY_* aus der Umgebung` | Was non-hermetic; the test now sets and restores its own env value, and a second test covers the `null` path. |
+| `project.godot is Godot 4.7 with orthographic cutaway main scene` | Seen in the SIM-08B run only; not reproduced since. |
 
-The SIM-08C run did not reproduce the six Godot `ENOENT` rows or the presentation main-scene row. Its only failure was `ollamaFreeKey` (TAP `not ok 166`).
+The 2026-12-05 suite has no failing tests.
 
 Static check: `node --check` on each `simulation/kernel/*.js` file and on `tests/simulationContract.test.js` exited 0 before the final suite. The final `npm test` loaded the updated `tests/simulationKernel.test.js` (the uint32-wrap xoshiro assertion) and that test passed.
 
@@ -265,10 +268,10 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 
 ## Known defects and technical debt
 
-- Earlier runs on this machine failed every test that starts a real Godot process with `spawn godot ENOENT`. The SIM-08C `npm test` passed those six spawn tests. Project-file generation tests that do not spawn Godot still pass.
-- `docs/DEVELOPMENT_PLAN.md` marks the Godot phase done. That claim is not true on this machine.
-- The Ollama key test depends on the developer environment. It is not a prompt to add providers. Early authoring tools are Codex and OpenCode Go only.
-- D-003 still says the Godot adapter is pending, while `runtime/godot/` now contains a compiler. The compiler cannot be executed here.
+- Earlier runs on this machine failed every test that starts a real Godot process with `spawn godot ENOENT`. Godot 4.7.1 is now present under `%USERPROFILE%\craftera-tools\godot\`, the adapter resolves it without a PATH entry, and the six spawn tests pass.
+- `docs/DEVELOPMENT_PLAN.md` now records that Godot is installed locally but not on `PATH`; AP-7.1's terminal check is satisfied by the adapter candidate path, not by `godot --version`.
+- The Ollama key test is hermetic as of 2026-12-05. Early authoring tools remain Codex and OpenCode Go only; do not add providers for SIM-10.
+- D-003 still says the Godot adapter is pending, while `runtime/godot/` contains a compiler and the local Godot runs it.
 - There is no in-process JavaScript host for Godot. The presentation shell does not load `simulation/kernel/`. Mobile export therefore cannot run the kernel yet. That is an open gate, not a second implementation.
 - The kernel uses CommonJS relative imports, like the contract. A later Godot host has to load that format. No second copy of the kernel was added.
 - The kernel returns a save document and does not write it. A host that wants a file stores `saveJson()` itself. Older world schemas are rejected rather than migrated.
@@ -282,4 +285,4 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 
 ## Next actionable task
 
-The rest of SIM-10. The bunker can already load `data/live/sim_accept_report.json`, and `node scripts/smoke-last100-bridge.js` proves sidecar + file chips + advance. Playable Godot UI and a full editor playthrough smoke are still open. The harness 365-day survival gate can pass; the seeded HUD file is still not a survival claim. Godot still does not spawn Node. SIM-10 is not complete.
+The rest of SIM-10, tracked as PG-04 through PG-09 in [`PERSISTENT_GOAL.md`](PERSISTENT_GOAL.md). The sidecar still needs trade, refugee, defense, and save/load commands bound to the live kernel, plus an end-to-end gameflow smoke that covers the full Slice A loop. The bunker can already load `data/live/sim_accept_report.json`, and `node scripts/smoke-last100-bridge.js` proves sidecar + file chips + advance. Playable Godot UI and a full editor playthrough smoke are still open. The harness 365-day survival gate can pass; the seeded HUD file is still not a survival claim. Godot still does not spawn Node. SIM-10 is not complete.
