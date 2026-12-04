@@ -51,8 +51,8 @@
 
 ## D-003 — Godot als Runtime-Backend
 
-**Datum:** Phase 0
-**Status:** ⏳ Offen (nicht installiert)
+**Datum:** Phase 0, aktualisiert 2026-12-05
+**Status:** ✅ Installiert (Godot 4.7.1 unter `%USERPROFILE%\craftera-tools\godot\`, nicht im PATH)
 
 **Entscheidung:** Godot wird technische Basis der Runtime (Master Prompt §58), aber **nicht** öffentliche Produktarchitektur.
 
@@ -104,3 +104,16 @@ experience-package/
 **Begründung und Verträge:** [`docs/adr/ADR-SIM-001-simulation-kernel.md`](adr/ADR-SIM-001-simulation-kernel.md). Ausführbarer Nachrichtenvertrag: `simulation/contract.js`.
 
 **Konsequenzen:** D-001 gilt weiter für das UGC-Studio. Die Spieleroberfläche von The Last 100 wird ein Godot-Projekt, keine neue Client-Page. Solange kein In-Process-JavaScript-Host in Godot existiert, bleibt das Mobile-Gate offen.
+
+---
+
+## D-007 — Godot-/Mobile-Kernel-Autorität
+
+**Datum:** 2026-12-05
+**Status:** ✅ Entscheidung getroffen; Umsetzung blockiert (Toolchain)
+
+**Entscheidung:** Der Kernel unter `simulation/kernel/` bleibt die einzige autoritative Simulation. Desktop nutzt den Localhost-Sidecar. Android bleibt bis zu einem erfolgreichen Bundled-Host-Spike eine Offline-Präsentationsdemo. Ein GDScript-Port der Regeln ist verworfen. Der langfristige Mobile-Pfad ist ein GDExtension-Bundled-JS-Host mit demselben Kernel und `apply`/`save`/`load`-Adapter.
+
+**Begründung und Abnahmekriterien:** [`docs/adr/ADR-SIM-002-godot-kernel-authority.md`](adr/ADR-SIM-002-godot-kernel-authority.md).
+
+**Konsequenzen:** PG-09 bleibt blockiert, bis ein GDExtension-/NDK-Toolchain-Spike die Parität (gleicher Seed + Befehle → gleicher `stateHash`) auf einem echten Gerät offline belegt. Keine zweite Simulation.

@@ -276,7 +276,8 @@ Runtime note from SIM-01, not re-run for SIM-02: `node server/src/index.js` with
 - The Ollama key test is hermetic as of 2026-12-05. Early authoring tools remain Codex and OpenCode Go only; do not add providers for SIM-10.
 - D-003 still says the Godot adapter is pending, while `runtime/godot/` contains a compiler and the local Godot runs it.
 - There is no in-process JavaScript host for Godot. The presentation shell does not load `simulation/kernel/`. Mobile export therefore cannot run the kernel yet. That is an open gate, not a second implementation.
-- The kernel uses CommonJS relative imports, like the contract. A later Godot host has to load that format. No second copy of the kernel was added.
+- The kernel uses CommonJS relative imports, like the contract. A later Godot host has to load that format. No second copy of the kernel was added. The mobile-authority decision is `docs/adr/ADR-SIM-002-godot-kernel-authority.md` (D-007): bundled JS host spike, no GDScript port, desktop sidecar remains the reference.
+- Android build 2026-12-05 (`1b456e9b`, Redmi 2201117TY, Android 13): APK export/install passed (68,090,012 bytes), but a launch while the device was locked/sleeping failed Vulkan surface creation and crashed in `VkThread`; the secure keyguard blocked visual verification. See `games/the-last-100/godot/DEVICE_TEST.md`.
 - The kernel returns a save document and does not write it. A host that wants a file stores `saveJson()` itself. Older world schemas are rejected rather than migrated.
 
 ## External blockers

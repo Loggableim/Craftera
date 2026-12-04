@@ -65,6 +65,21 @@ Flow: **Main menu → Crew builder → Bunker cutaway** (landscape taps). Serial
 
 Pause/1x on device = presentation clock only (not Node). Live Advance needs desktop sidecar.
 
+## 2026-12-05 build attempt — Redmi 2201117TY (blocked by secure lock)
+
+Device: `2201117TY` (Xiaomi/Redmi), Android 13, serial `1b456e9b`, arm64-v8a. The Nothing Phone was not connected.
+
+| Check | Result |
+| --- | --- |
+| Export templates / JDK / keystore | Present |
+| `android-deploy.ps1 -DeviceSerial 1b456e9b` export | **PASS** — APK 68,090,012 bytes, signed debug |
+| `adb install -r` | **PASS** |
+| Launch while device asleep/locked | **FAIL** — `Failed to create vulkan window`, `Unable to create DisplayServer`, then `SIGSEGV` in `VkThread` (pid died) |
+| Relaunch with screen on | Process survives (`pid 19240`), Vulkan driver initializes, but the device stays on the secure keyguard (“Nur Notrufe”); no game screenshot is possible |
+| Visual / layout / performance verification | **BLOCKED** — manual PIN unlock required |
+
+The first launch crash is a real locked/sleeping-surface defect, not a missing asset. Before release, retest an unlocked launch and decide whether the Android export should fall back to `gl_compatibility` for resume/surface-loss safety. Do not claim SIM-11/device PASS from this run.
+
 ## Honest limits
 
 - No live kernel tick on device. The desktop sidecar cannot run on Android.

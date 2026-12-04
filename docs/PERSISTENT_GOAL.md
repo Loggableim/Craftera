@@ -53,13 +53,13 @@
 | PG-06 | End-to-End-Gameflow-Smoke über den gesamten Sidecar-Loop (Baseline → Tageszyklus → Trade → Refugee/Saboteur → Sabotage → Raid → Repair → Save/Load → Continue) | Ein reproduzierbarer CLI-Lauf mit Assertions und JSON-Report | DONE | `host/smoke/gameflowSmoke.js`; `scripts/smoke-last100-loop.js`; `tests/theLast100GameflowSmoke.test.js` |
 | PG-07 | Voller Editor-Playthrough-Smoke für die UGC-Plattform (Projekt → Szene → Entity/Component → Save → Package → Publish → Install → Test-as-Published mit Godot) | CLI-Smoke gegen die echten Server-/Plattform-APIs; exit 0 | DONE | `platform/smoke/editorPlaythrough.js`; `scripts/smoke-editor-playthrough.js`; `tests/editorPlaythroughSmoke.test.js` |
 | PG-08 | Spielbare Godot-UI für Trade, Refugees, Defense und Save/Reload an die Sidecar-Kommandos binden | Szenen vorhanden; Desktop-Smoke belegt POSTs; Geräte-/Headless-Lauf | DONE | `scenes/council_panel.tscn`, `scripts/council_panel.gd`, `tools/council_smoke.gd`; `tests/theLast100CouncilUi.test.js` (Godot + Live-Sidecar) |
-| PG-09 | Kernel-Autorität in Godot/APK lösen (Godot spawnt Node nicht) | dokumentierte Entscheidung + funktionierender Pfad für Desktop **und** Mobile, ohne zweite Simulation | BLOCKED | braucht Architekturentscheidung: gebündelter Host vs. Remote-Sidecar vs. GDScript-Port |
+| PG-09 | Kernel-Autorität in Godot/APK lösen (Godot spawnt Node nicht) | dokumentierte Entscheidung + funktionierender Pfad für Desktop **und** Mobile, ohne zweite Simulation | BLOCKED | Entscheidung in `docs/adr/ADR-SIM-002-godot-kernel-authority.md` (D-007): Bundled-JS-Host als Mobile-Pfad, GDScript-Port verworfen. Umsetzung braucht GDExtension/NDK + JS-Engine-Spike; Desktop-Sidecar bleibt Referenz |
 
 ### C. Mobile und Release
 
 | ID | Punkt | Abnahme | Status | Evidenz |
 | --- | --- | --- | --- | --- |
-| PG-10 | Android-Gate: Layout, Performance und kompletter Slice-A-Lauf auf Gerät/Emulator | Screenshots + Messwerte + Crash-freier Lauf; dokumentierte Geräte-ID | BLOCKED | Gerät `00166157Q000249` war zuletzt nicht verfügbar; SDK/ADB prüfen |
+| PG-10 | Android-Gate: Layout, Performance und kompletter Slice-A-Lauf auf Gerät/Emulator | Screenshots + Messwerte + Crash-freier Lauf; dokumentierte Geräte-ID | BLOCKED | Redmi `2201117TY` (`1b456e9b`, Android 13) verbunden; APK 68,090,012 Bytes signiert + installiert. Start im gesperrten Zustand crasht (Vulkan/SIGSEGV); Keyguard-PIN verhindert visuelle Verifikation. Details: `godot/DEVICE_TEST.md` |
 | PG-11 | iOS-Gate vorbereiten und auf macOS/Xcode verifizieren | Export-Anleitung + verifizierter Build | BLOCKED | macOS/Xcode fehlt (Windows-Host) |
 | PG-12 | Release-Signing, Store-Listing, Datenschutz, IAP | signierter Release-Build + Store-Checkliste | BLOCKED | Keystore/Store-Zugang/Produktentscheidung nötig |
 | PG-13 | CC0-/Asset-Hygiene und visueller Polish gegen die freigegebenen Mockups | Review-Protokoll + Screenshot-Vergleich; keine temporären Assets im Export | ONGOING | `DESIGN_SYSTEM.md` Qualitäts-Gate |
@@ -97,6 +97,8 @@
 | 2026-12-05 | PG-04, PG-05 | Trade/Refugee/Sabotage/Defense an den Live-Kernel gebunden; Save/Load mit Hash-Prüfung | `node --test tests/theLast100CouncilSidecar.test.js` → 4 pass; voller Lauf → 699 Tests, 699 pass, 0 fail, `duration_ms` 19481.4865 |
 | 2026-12-05 | PG-06, PG-07 | Voller Sidecar-Gameflow und voller Editor-Playthrough als reproduzierbare Smokes | `node scripts/smoke-last100-loop.js` → ok; `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0; voller Lauf → 701 Tests, 701 pass, 0 fail, `duration_ms` 29731.1153 |
 | 2026-12-05 | PG-08 | Godot-Council-Panel an Live-Sidecar gebunden; Trade, Refugee, Defense, Save im echten Godot-Headless-Smoke geprüft | `tests/theLast100CouncilUi.test.js` → `COUNCIL_SMOKE_OK`; voller Lauf → 702 Tests, 702 pass, 0 fail, `duration_ms` 51781.0353 |
+| 2026-12-05 | PG-10 (Teil) | Android-APK gebaut und installiert; Gerät gesperrt, Start im Sperrzustand crasht | `android-deploy.ps1` → APK 68,090,012 Bytes, `adb install` Success; `DEVICE_TEST.md`; visuelle Verifikation blockiert |
+| 2026-12-05 | PG-09 (Entscheidung) | Mobile-Autorität entschieden: ein Kernel, Bundled-JS-Host als Spike, kein GDScript-Port | `docs/adr/ADR-SIM-002-godot-kernel-authority.md`, `DECISIONS.md` D-007 |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 
