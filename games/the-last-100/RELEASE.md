@@ -56,7 +56,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
-| Full Node suite | **695 pass / 0 fail** (`duration_ms` 12852.0809, 2026-12-05) |
+| Full Node suite | **699 pass / 0 fail** (`duration_ms` 19481.4865, 2026-12-05) |
 | Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
 | Device RC playtest | All 6 screens PASS — `godot/device-captures/release/PLAYTEST.md` (`a05c9b2`) |

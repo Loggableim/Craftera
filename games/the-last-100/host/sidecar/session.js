@@ -12,8 +12,14 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { runSliceAScenario, acceptCrew, replay } = require('../index');
+const { runSliceAScenario, acceptCrew, replay, loadKernel } = require('../index');
 const { runIntroFlow } = require('../intro');
+const {
+  createCouncil,
+  CouncilError,
+  SAVE_FORMAT,
+  savePathFor,
+} = require('./council');
 const { applyMinigameResult } = require('../minigames');
 const { advanceWithDayCycle } = require('../dayCycle');
 const { projectHostReport } = require('../../presentation');
@@ -41,6 +47,20 @@ const EXPANDABLE_ROOM_IDS = Object.freeze([
   'room.hydroponics',
   'room.clinic',
   'room.security',
+]);
+const COUNCIL_COMMANDS = Object.freeze([
+  'trade-offer',
+  'trade-generate',
+  'trade-accept',
+  'trade-reject',
+  'refugee-arrive',
+  'refugee-admit',
+  'refugee-deny',
+  'refugee-decide',
+  'defense-status',
+  'defense-alert',
+  'defense-raid',
+  'defense-repair',
 ]);
 /**
  * Kernel inventory keys exposed on snapshot.materials for Godot loot inventory sync.
@@ -281,6 +301,8 @@ function createSidecarSession(options) {
   let commandCount = 0;
   let eventJournal = eventRules.createJournal({ seed: journalSeedFrom(seed) });
   let builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
+  let council = createCouncil({ kernel, scenario, seed });
+  let lastSave = null;
 
   function syncResourcesFromKernel() {
     const stocks = readKernelStocks(kernel, scenario.stockId);
@@ -408,6 +430,11 @@ function createSidecarSession(options) {
       features: scenario.features,
       pendingEvent,
       eventJournal: journalView(),
+      council: council.snapshot(),
+      save: lastSave || {
+        path: savePathFor(),
+        exists: fs.existsSync(savePathFor()),
+      },
     };
   }
 
@@ -518,6 +545,129 @@ function createSidecarSession(options) {
     return persistPendingEvent();
   }
 
+  function handleCouncilCommand(type, body) {
+    const chipsBefore = chipBagFromKernel();
+    let detail;
+    try {
+      detail = council.command(type, body);
+    } catch (err) {
+      if (err instanceof CouncilError) {
+        fail(err.code || 'council-error', err.message);
+      }
+      throw err;
+    }
+    const chipsAfter = chipBagFromKernel();
+    detail.chipDeltas = diffChipValues(chipsBefore, chipsAfter);
+    return detail;
+  }
+
+  function handleSave(body) {
+    const filePath = savePathFor(body && body.slot);
+    const document = {
+      format: SAVE_FORMAT,
+      kind: 'last100-sidecar-save',
+      savedAtTick: kernel.tick,
+      stateHash: kernel.stateHash(),
+      kernel: kernel.save(),
+      council: council.saveState(),
+      host: {
+        scenario,
+        eventJournal,
+        builtRoomIds: builtRoomIds.slice(),
+        lastMinigame,
+        lastExpand,
+        intro,
+        paused,
+        commandCount,
+      },
+    };
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
+    lastSave = {
+      path: filePath,
+      exists: true,
+      tick: document.savedAtTick,
+      stateHash: document.stateHash,
+    };
+    return {
+      saved: true,
+      path: filePath,
+      tick: document.savedAtTick,
+      stateHash: document.stateHash,
+      appliedToKernel: true,
+    };
+  }
+
+  function handleLoad(body) {
+    const filePath = savePathFor(body && body.slot);
+    if (!fs.existsSync(filePath)) fail('save-not-found', `no save at ${filePath}`);
+    let document;
+    try {
+      document = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    } catch (err) {
+      fail('invalid-save', `cannot read save: ${err.message}`);
+    }
+    if (!document || document.format !== SAVE_FORMAT || document.kind !== 'last100-sidecar-save') {
+      fail('invalid-save', 'save format or kind does not match');
+    }
+    let loadedKernel;
+    try {
+      loadedKernel = loadKernel(document.kernel);
+    } catch (err) {
+      fail('invalid-save', `kernel state rejected: ${err.message}`);
+    }
+    const stateHash = loadedKernel.stateHash();
+    if (document.stateHash !== stateHash) {
+      fail('hash-mismatch', 'save state hash does not match the loaded kernel');
+    }
+    const host = document.host;
+    if (!host || !host.scenario || typeof host.scenario.stockId !== 'string') {
+      fail('invalid-save', 'save host payload is missing the scenario');
+    }
+    if (!loadedKernel.exportState().entities[host.scenario.stockId]) {
+      fail('invalid-save', 'save scenario stock entity is missing from the kernel');
+    }
+    if (!host.eventJournal || typeof host.eventJournal !== 'object') {
+      fail('invalid-save', 'save host payload is missing the event journal');
+    }
+    let loadedCouncil;
+    try {
+      loadedCouncil = createCouncil({
+        kernel: loadedKernel,
+        scenario: host.scenario,
+        seed: host.scenario.seed,
+        state: document.council,
+      });
+    } catch (err) {
+      fail('invalid-save', `council state rejected: ${err.message}`);
+    }
+
+    kernel = loadedKernel;
+    scenario = host.scenario;
+    council = loadedCouncil;
+    eventJournal = host.eventJournal;
+    builtRoomIds = Array.isArray(host.builtRoomIds) ? host.builtRoomIds.slice() : [];
+    lastMinigame = host.lastMinigame || null;
+    lastExpand = host.lastExpand || null;
+    intro = host.intro || runIntroFlow({ seed: scenario.seed, templateId: scenario.crew.templateId });
+    paused = host.paused === true;
+    commandCount = Number.isInteger(host.commandCount) ? host.commandCount : 0;
+    syncResourcesFromKernel();
+    lastSave = {
+      path: filePath,
+      exists: true,
+      tick: kernel.tick,
+      stateHash: kernel.stateHash(),
+    };
+    return {
+      loaded: true,
+      path: filePath,
+      tick: kernel.tick,
+      stateHash: kernel.stateHash(),
+      appliedToKernel: true,
+    };
+  }
+
   function handleAdvance(body) {
     if (paused) {
       fail('paused', 'session is paused; resume or unpause before advancing');
@@ -529,6 +679,7 @@ function createSidecarSession(options) {
       stockId: scenario.stockId,
       ticksPerDay: time.ticksPerDay,
     });
+    const sabotage = council.onAdvance(ticks);
     const chipsAfter = chipBagFromKernel();
     const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
 
@@ -555,6 +706,7 @@ function createSidecarSession(options) {
       struck: stepped.struck,
       shortages: stepped.shortages,
       chipDeltas,
+      sabotage: sabotage || null,
       eventDay: eventDay
         ? {
           day: eventDay.day,
@@ -615,9 +767,11 @@ function createSidecarSession(options) {
     };
     scenario = runSliceAScenario(scenarioOpts);
     kernel = buildKernel(scenario);
+    council = createCouncil({ kernel, scenario, seed: scenario.seed });
     paused = true;
     lastMinigame = null;
     lastExpand = null;
+    lastSave = null;
     builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
     resetEventJournal();
     return {
@@ -869,15 +1023,27 @@ function createSidecarSession(options) {
       case 'reset':
         scenario = runSliceAScenario({ seed, templateId, difficultyId });
         kernel = buildKernel(scenario);
+        council = createCouncil({ kernel, scenario, seed: scenario.seed });
         intro = runIntroFlow({ seed, templateId });
         paused = true;
         lastMinigame = null;
         lastExpand = null;
+        lastSave = null;
         builtRoomIds = readBuiltRoomsFromKernel(kernel, scenario.stockId, scenario);
         resetEventJournal();
         detail = { reset: true };
         break;
+      case 'save':
+        detail = handleSave(body);
+        break;
+      case 'load':
+        detail = handleLoad(body);
+        break;
       default:
+        if (COUNCIL_COMMANDS.indexOf(type) !== -1) {
+          detail = handleCouncilCommand(type, body);
+          break;
+        }
         fail('unknown-command', `unknown command ${type}`);
     }
     commandCount += 1;

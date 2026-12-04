@@ -10,6 +10,12 @@ const {
 } = require('./session');
 const { createSidecarServer, DEFAULT_HOST, DEFAULT_PORT } = require('./server');
 const {
+  createCouncil,
+  CouncilError,
+  SAVE_FORMAT,
+  savePathFor,
+} = require('./council');
+const {
   readChipValues,
   diffChipValues,
   formatChipDeltas,
@@ -28,6 +34,10 @@ module.exports = {
   DEFAULT_EVENT_DRAW_CHANCE,
   EXPANDABLE_ROOM_IDS,
   EVENT_TAG_STOCK_DELTAS,
+  createCouncil,
+  CouncilError,
+  SAVE_FORMAT,
+  savePathFor,
   readChipValues,
   diffChipValues,
   formatChipDeltas,

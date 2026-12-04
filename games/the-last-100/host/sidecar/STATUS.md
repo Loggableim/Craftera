@@ -14,11 +14,18 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 - `expand-spend`: consumes bay `build.materials` into the live kernel and appends `builtRooms` (`appliedToKernel: true`). Godot Expand posts after a local bag spend; missing construction stocks are seeded so the host consume is authoritative.
 - `event-draw` / `event-choose` / `event-advance-day`: consequential incidents via `rules/events` (flags, attraction, morale, pendingConsequences). **`event-choose` also applies stock tags into the live kernel** (`appliedToKernel: true`). Draw / advance-day stay journal-only (`appliedToKernel` false).
 - GET `/event`: pending incident payload for Godot (also written to `godot/data/live/pending_event.json` when drawn)
+- `trade-offer` / `trade-accept` / `trade-reject`: host-side honesty roll before accept; accept records one atomic kernel deal (`propose-deal` + `settle-deal` + `reveal-deal`). Gold comes from the shared kernel stock, delivered goods come from a clan inventory, trust moves in the kernel. Public preview omits honesty.
+- `refugee-arrive` / `refugee-admit` / `refugee-deny` / `refugee-decide`: hidden intent rolled before the decision; preview is interview + health only. Admission records a kernel arrival and life; a saboteur schedules a delayed kernel sabotage.
+- `defense-status` / `defense-alert` / `defense-raid` / `defense-repair`: kernel alert, threat director, wave, integrity, sabotage, and repair. Repair consumes `spare-parts` from the live stock.
+- `save` / `load`: full host + kernel save under `godot/data/live/sidecar_save[_slot].json`; load verifies `stateHash` and restores tick, council desks, event journal, builtRooms, and pending sabotage.
+- Snapshot carries a `council` block (trade/refugee/defense public state) and a `save` block.
 - Readable command errors: `{ ok:false, error:{ code, message } }` → Godot `[code] message`
 
 ## Honest limits
 
-- No 2x/5x, trade, refugees, tower defense, or leaderboard
+- No 2x/5x, leaderboard, or finished playable tower-defense UI
+- Trade, refugee, defense, and save/load are live **API** commands. Godot panels for them are not wired yet; the desktop UI remains the earlier crew/bunker/minigame/expand/incident/raid surface.
+- Android cannot run the sidecar and therefore none of these council commands.
 - Economy drain is not re-simulated each tick beyond what Slice A already baked in
 - Godot Loot inventory syncs bag stocks from snapshot `materials` (conditioned item cards stay presentation-only)
 - Host minigame tables wired for kernel grants: `minigame.scavenge`, `minigame.pipe-patch`, `minigame.power-balance`, `minigame.ruin-crawl`, `minigame.cache-crack`, `minigame.raid`

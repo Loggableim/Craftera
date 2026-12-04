@@ -141,8 +141,8 @@ test('pack does not claim gameplay and CONTENT_STATUS lists stubs', () => {
   );
   assert.match(status, /Playable: no/i);
   assert.match(status, /stubs remaining/i);
-  assert.match(status, /kernel does not load/i);
-  assert.match(status, /no live teaching/i);
+  assert.match(status, /not a complete playable bunker/i);
+  assert.match(status, /not a finished playable bunker/i);
   assert.doesNotMatch(status, /playable vertical slice is done/i);
 });
 

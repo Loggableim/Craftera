@@ -12,16 +12,17 @@ Directories: `index.js` (Slice A), `slice-b/`, `tower-defense/`, `attack/`, `int
 | --- | --- | --- | --- | --- | --- |
 | `runSliceAScenario` | `index.js` | false | yes | Load Slice A pack + rules, mirror crew/gold/build/labor/teach/infra into the generic kernel. Returns `playable: false`, `kernelBound: true`. | `tests/theLast100Scenario.test.js` |
 | `acceptCrew` | `index.js` | false | no | Founding-crew template or selection only. Does not start a world. | `tests/theLast100Scenario.test.js` |
-| `runSliceBSmoke` | `slice-b/index.js` | false | no | Compose trade, refugees, sabotage, and Gold at the call site. Tags stay off the kernel. Slice B is not complete. | `tests/theLast100SliceBSmoke.test.js` |
+| `runSliceBSmoke` | `slice-b/index.js` | false | no | Compose trade, refugees, sabotage, and Gold at the call site. This smoke keeps tags off the kernel; the desktop sidecar council applies them to the live kernel. Slice B UI is not complete. | `tests/theLast100SliceBSmoke.test.js` |
 | `runTdSmoke` | `tower-defense/index.js` | false | no | Start Dust Gate and record an explicit victory or defeat. Combat is not simulated. | `tests/theLast100TowerDefenseSmoke.test.js` |
 | `runAttackInterstitial` | `attack/index.js` | false | no | Sequence cinematic path strings, `runTdSmoke`, then a raid-scare morale tag. Bytes are not loaded. | `tests/theLast100AttackInterstitial.test.js` |
 | `runIntroFlow` | `intro/index.js` | false | no | Cinematic path strings, founding-crew accept (mixed or expert-heavy), optional crew snapshot. Does not step a world. | `tests/theLast100IntroFlow.test.js` |
 | `applyMinigameResult` | `minigames/index.js` | false | no | Map a scavenge score onto resource and Gold bags. Not a playable UI. | `tests/theLast100Minigames.test.js` |
 | `scoreInputsFromRun` | `minigames/index.js` | false | no | Copy survival-ranking fields only so minigame rewards stay off score inputs. | `tests/theLast100Minigames.test.js` |
 | `runVerticalNarrative` | `vertical/index.js` | false | yes | Chain intro, Slice A kernel scenario, attack interstitial, then `projectHostReport`. Not Godot-playable. | `tests/theLast100VerticalNarrative.test.js` |
-| `createSidecarSession` / `createSidecarServer` | `sidecar/` | desktop demo | yes | Localhost HTTP (127.0.0.1) so desktop Godot can snapshot / advance / accept crew / apply minigame rewards. Android cannot run it. Incomplete bunker. | `tests/theLast100Sidecar.test.js` |
+| `createSidecarSession` / `createSidecarServer` | `sidecar/` | desktop demo | yes | Localhost HTTP (127.0.0.1) so desktop Godot can snapshot / advance / accept crew / apply minigame rewards / trade / refugees / defense / save / load. Android cannot run it. Incomplete bunker. | `tests/theLast100Sidecar.test.js`, `tests/theLast100CouncilSidecar.test.js` |
+| `createCouncil` | `sidecar/council.js` | desktop demo | yes | Bind trade honesty/deals, hidden refugee intents, sabotage, alert/wave/integrity/repair, and host save state to the live kernel. Not a second simulation. | `tests/theLast100CouncilSidecar.test.js` |
 
-Counts: 11 exported entry points across 8 modules. Kernel used: `runSliceAScenario`, `runVerticalNarrative` (via Slice A), and the desktop sidecar session.
+Counts: 12 exported entry points across 9 modules. Kernel used: `runSliceAScenario`, `runVerticalNarrative` (via Slice A), the desktop sidecar session, and the sidecar council.
 
 ## Also exported (not separate flows)
 

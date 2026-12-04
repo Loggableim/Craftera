@@ -31,7 +31,7 @@ Last updated: 2026-12-05.
 
 Loader tests: `tests/theLast100ContentPack.test.js`.
 
-Game-rules factories that consume this pack live under `games/the-last-100/rules/` (`rules/STATUS.md`). The host in `games/the-last-100/host/` binds the Slice A rules and content to the generic kernel. The harness (`games/the-last-100/harness/`) is a separate headless smoke path. Neither is a finished playable bunker.
+Game-rules factories that consume this pack live under `games/the-last-100/rules/` (`rules/STATUS.md`). The host in `games/the-last-100/host/` binds the Slice A rules and content to the generic kernel. The harness (`games/the-last-100/harness/`) is a separate headless smoke path. This is not a finished playable bunker.
 
 ## Encoded grill answers (data, not engine code)
 
@@ -64,4 +64,4 @@ Numbers are **unplaytested balance parameters**, not commitments.
 
 ## Not claimed
 
-No playable loop, no fake UI, no store, no leaderboard, no kernel resource ledger, no Godot snapshot binding, no working electronics craft, no live teaching.
+No complete playable loop, no fake UI, no store, no leaderboard, no claim of finished live teaching or a finished Godot UI. Desktop sidecar stocks and snapshots are real; Android stays an offline presentation demo.

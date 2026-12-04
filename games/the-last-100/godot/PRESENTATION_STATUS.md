@@ -23,7 +23,7 @@ Autoload **`CrafteraAudio`** (`addons/craftera_audio/` ← mirror of `runtime/au
 
 ### Blockers (ordered)
 
-1. **Kernel authority** — Desktop loot mini-games (scavenge / pipe / power / ruin / cache), expand, incident, raid, and inventory bag sync are kernel-authoritative via sidecar. Conditioned item cards and phone stay presentation-only (offline-demo stance).
+1. **Kernel authority** — Desktop loot mini-games (scavenge / pipe / power / ruin / cache), expand, incident, raid, inventory bag sync, and the new trade / refugee / defense / save-load commands are kernel-authoritative via sidecar. The Godot UI for trade / refugees / defense / save-load is still missing. Conditioned item cards and phone stay presentation-only (offline-demo stance).
 2. **Android live authority** — deferred by design for Slice A marketing (`docs/ANDROID_AUTHORITY.md`). Phone cannot Accept crew or live-tick; Phase 2 remote spike / Phase 3 bundled host are post-desktop-parity.
 3. **Release signing + store checklist** — debug keystore only; no production keystore, Play listing, privacy policy, IAP (SIM-13+).
 4. **CC0 ship polish** — Slice A no longer loads AI/unclear cinematics; optional authored CC0 replacements for solid panels; keep `SHIP_EXCLUDE` export filter + restricted/MIT tools out of release.
@@ -48,6 +48,10 @@ Autoload **`CrafteraAudio`** (`addons/craftera_audio/` ← mirror of `runtime/au
 | Expand bay spend | **Yes (desktop sidecar)** | Build POSTs `expand-spend`; host consumes materials + appends `builtRooms`; local bag still spends for bay lights |
 | Incident / event-choose | **Yes (desktop sidecar)** | Choice POSTs `event-choose`; journal resolve + stock tags write the live kernel |
 | Accept crew / Advance tick | Yes (desktop) | Existing sidecar commands |
+| Trade | **Yes (desktop API)** | `trade-offer` / `trade-accept` / `trade-reject`; atomic kernel deal, hidden honesty in preview. Godot panel not wired yet |
+| Refugees / sabotage | **Yes (desktop API)** | `refugee-arrive` / `refugee-decide`; hidden intent, kernel arrival/life, delayed kernel sabotage. Godot panel not wired yet |
+| Defense / repair | **Yes (desktop API)** | `defense-alert` / `defense-raid` / `defense-repair`; kernel alert, director, wave, integrity, repair. Godot panel not wired yet |
+| Save / load | **Yes (desktop API)** | `save` / `load`; verifies state hash and restores kernel + council + event journal + built rooms |
 | Loot inventory bag | **Yes (desktop read sync)** | Opens GET `/snapshot`; overlays `Last100RunState.materials` from kernel `materials` after minigame grants (`appliedToKernel: true`). Conditioned `itemInstances` cards stay presentation |
 | Android all of the above | No | No Node sidecar on device |
 
