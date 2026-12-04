@@ -331,3 +331,12 @@ offset_bottom = 588.0
 auto_translate_mode = 2
 text = "Expand"
 tooltip_text = "Spend looted materials to expand dim bays. Presentation only — appliedToKernel false."
+
+[node name="CouncilButton" type="Button" parent="ScavengeDemo"]
+offset_left = 16.0
+offset_top = 596.0
+offset_right = 220.0
+offset_bottom = 644.0
+auto_translate_mode = 2
+text = "Council"
+tooltip_text = "Trade, refugee gate, defense, and save/load. Desktop sidecar commands write the live kernel."

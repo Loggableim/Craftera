@@ -22,11 +22,11 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') out.help = true;
-    else if (arg === '--seed') out.seed = Number(takeValue(argv, i, arg));
-    else if (arg === '--port') out.port = Number(takeValue(argv, i, arg));
-    else if (arg === '--host') out.host = takeValue(argv, i, arg);
-    else if (arg === '--template') out.templateId = takeValue(argv, i, arg);
-    else if (arg === '--difficulty') out.difficultyId = takeValue(argv, i, arg);
+    else if (arg === '--seed') { out.seed = Number(takeValue(argv, i, arg)); i += 1; }
+    else if (arg === '--port') { out.port = Number(takeValue(argv, i, arg)); i += 1; }
+    else if (arg === '--host') { out.host = takeValue(argv, i, arg); i += 1; }
+    else if (arg === '--template') { out.templateId = takeValue(argv, i, arg); i += 1; }
+    else if (arg === '--difficulty') { out.difficultyId = takeValue(argv, i, arg); i += 1; }
     else throw new Error(`unknown argument ${arg}`);
   }
   return out;
@@ -43,7 +43,12 @@ Endpoints:
   GET  /snapshot
   GET  /event
   POST /snapshot
-  POST /command   { "type": "advance"|"pause"|"resume"|"accept-crew"|"minigame-reward"|"event-draw"|"event-choose"|"event-advance-day", ... }
+  POST /command   { "type": "advance"|"pause"|"resume"|"accept-crew"|"minigame-reward"|
+                          "event-draw"|"event-choose"|"event-advance-day"|
+                          "trade-offer"|"trade-accept"|"trade-reject"|
+                          "refugee-arrive"|"refugee-decide"|
+                          "defense-alert"|"defense-raid"|"defense-repair"|
+                          "save"|"load", ... }
 
 Advance responses include day-cycle consume/age detail, chipDeltas, and a feedback string
 for the Godot bridge label. Accept-crew rebuilds Slice A and refreshes HUD chips.

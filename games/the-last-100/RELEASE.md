@@ -56,8 +56,10 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
-| Full Node suite | **701 pass / 0 fail** (`duration_ms` 29731.1153, 2026-12-05) |
+| Full Node suite | **702 pass / 0 fail** (`duration_ms` 51781.0353, 2026-12-05) |
 | End-to-end sidecar loop | `node scripts/smoke-last100-loop.js` → ok, 8 asserted steps |
+| Council UI (Godot → sidecar → kernel) | `tests/theLast100CouncilUi.test.js` → trade + refugee + defense + save, `COUNCIL_SMOKE_OK` |
+| Editor playthrough (server → Godot) | `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0 |
 | Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
 | Device RC playtest | All 6 screens PASS — `godot/device-captures/release/PLAYTEST.md` (`a05c9b2`) |
@@ -67,7 +69,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 ## Known limitations (do not market as finished)
 
 1. Godot never spawns Node; Android never runs the sidecar.
-2. SIM-10 playable vertical slice (jobs/trade/defense loop) unfinished — checkbox open.
+2. SIM-10 full playable vertical slice (jobs/trade/refugee/defense loop, complete Godot UI) unfinished — checkbox open. The council panel now covers trade, refugee admission, defense, and save/load on desktop.
 3. SIM-11 iOS/Xcode not verified (Windows + Android device only here).
 4. SIM-13–15 monetization / leaderboard / long-run escalation not started.
 5. Seeded `sim_accept_report.json` still reports `meets365DaySurvivalGate: false` (not a survival run file).
@@ -80,6 +82,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 - [x] Honest scope table (this file)
 - [ ] Store listing / IAP / privacy policy (blocked on SIM-13+)
 - [ ] iOS export on macOS (SIM-11)
+- [x] Full editor playthrough as headless smoke (`scripts/smoke-editor-playthrough.js`)
 - [ ] Full editor playthrough recorded as video evidence
 
 ## Architecture pointers

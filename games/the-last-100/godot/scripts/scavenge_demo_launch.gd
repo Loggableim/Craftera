@@ -10,6 +10,7 @@ const SCENE_CACHE := "res://scenes/cache_crack.tscn"
 const SCENE_EVENT := "res://scenes/event_decision.tscn"
 const SCENE_LOOT := "res://scenes/loot_inventory.tscn"
 const SCENE_EXPAND := "res://scenes/expand_bay.tscn"
+const SCENE_COUNCIL := "res://scenes/council_panel.tscn"
 const BUTTON_LABEL := "Scavenge"
 const PIPE_LABEL := "Pipe Patch"
 const POWER_LABEL := "Power Balance"
@@ -18,6 +19,7 @@ const CACHE_LABEL := "Cache Crack"
 const INCIDENT_LABEL := "Incident"
 const LOOT_LABEL := "Inventory"
 const EXPAND_LABEL := "Expand"
+const COUNCIL_LABEL := "Council"
 ## Left column sits under compact HUD (~120px) and above network toggles.
 const COLUMN_TOP := 148.0
 const BUTTON_HEIGHT := 48.0
@@ -40,6 +42,7 @@ const ACTION_GRID_NAME := "ActionGrid"
 @onready var incident_button: Button = $IncidentButton
 @onready var loot_button: Button = $LootButton
 @onready var expand_button: Button = $ExpandButton
+@onready var council_button: Button = get_node_or_null("CouncilButton") as Button
 @onready var goal_label: Label = get_node_or_null("GoalLabel")
 
 var _action_scroll: ScrollContainer
@@ -59,12 +62,15 @@ func _ready() -> void:
 	_wire_button(incident_button, INCIDENT_LABEL, _on_incident_pressed)
 	_wire_button(loot_button, LOOT_LABEL, _on_loot_pressed)
 	_wire_button(expand_button, EXPAND_LABEL, _on_expand_pressed)
+	_wire_button(council_button, COUNCIL_LABEL, _on_council_pressed)
 	if incident_button:
 		incident_button.tooltip_text = "Opens fire/wear Incident when gear fails. Desktop posts event-choose (appliedToKernel true when sidecar is up)."
 	if loot_button:
 		loot_button.tooltip_text = "Opens the loot inventory panel. Desktop syncs kernel stocks from sidecar (appliedToKernel true); conditioned cards stay presentation. Android / sidecar-down stay local."
 	if expand_button:
 		expand_button.tooltip_text = "Spend looted materials to expand dim bays. Desktop posts expand-spend (appliedToKernel true when sidecar is up)."
+	if council_button:
+		council_button.tooltip_text = "Trade, refugee gate, defense, and save/load. Desktop sidecar commands write the live kernel; Android stays offline."
 	_refresh_goal_label()
 	refresh_device_status(false)
 	_layout_column()
@@ -178,7 +184,7 @@ func _uses_phone_action_layout(size: Vector2) -> bool:
 func _buttons() -> Array[Button]:
 	return [
 		scavenge_button, pipe_button, power_button, ruin_button, cache_button,
-		incident_button, loot_button, expand_button,
+		incident_button, loot_button, expand_button, council_button,
 	]
 
 
@@ -407,6 +413,10 @@ func _on_loot_pressed() -> void:
 
 func _on_expand_pressed() -> void:
 	_open(SCENE_EXPAND)
+
+
+func _on_council_pressed() -> void:
+	_open(SCENE_COUNCIL)
 
 
 func _open(scene_path: String) -> void:

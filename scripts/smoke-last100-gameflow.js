@@ -119,6 +119,8 @@ async function main() {
     'scenes/expand_bay.tscn',
     'scenes/loot_inventory.tscn',
     'scenes/event_decision.tscn',
+    'scenes/council_panel.tscn',
+    'scripts/council_panel.gd',
     'scenes/attack_interstitial.tscn',
     'scenes/raid_hold.tscn',
     'scenes/victory.tscn',
@@ -140,7 +142,8 @@ async function main() {
   if (!/INCIDENT_LABEL := "Incident"/.test(launch)) fail('Incident button missing');
   if (!/LOOT_LABEL := "Inventory"/.test(launch)) fail('Inventory button missing');
   if (/LOOT_LABEL := "Loot"/.test(launch)) fail('LOOT_LABEL must be Inventory, not Loot');
-  ok('bunker column: Expand / Incident / Inventory');
+  if (!/COUNCIL_LABEL := "Council"/.test(launch)) fail('Council button missing');
+  ok('bunker column: Expand / Incident / Inventory / Council');
 
   // 2) Export host snapshot
   await runNode('scripts/export-last100-host.js');

@@ -24,8 +24,8 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 ## Honest limits
 
 - No 2x/5x, leaderboard, or finished playable tower-defense UI
-- Trade, refugee, defense, and save/load are live **API** commands. Godot panels for them are not wired yet; the desktop UI remains the earlier crew/bunker/minigame/expand/incident/raid surface.
-- Android cannot run the sidecar and therefore none of these council commands.
+- Trade, refugee, defense, and save/load are live **API** commands and are wired to `scenes/council_panel.tscn` (Council button in the bunker). The panel is a functional desktop UI, not a finished commercial game screen.
+- Android cannot run the sidecar and therefore none of these council commands. The panel shows an offline-demo message there.
 - Economy drain is not re-simulated each tick beyond what Slice A already baked in
 - Godot Loot inventory syncs bag stocks from snapshot `materials` (conditioned item cards stay presentation-only)
 - Host minigame tables wired for kernel grants: `minigame.scavenge`, `minigame.pipe-patch`, `minigame.power-balance`, `minigame.ruin-crawl`, `minigame.cache-crack`, `minigame.raid`

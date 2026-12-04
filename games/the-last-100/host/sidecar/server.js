@@ -109,6 +109,9 @@ function createSidecarServer(options) {
           completeGame: false,
           androidSidecar: false,
           host: bindHost,
+          port: server.address() && typeof server.address() === 'object'
+            ? server.address().port
+            : null,
           paused: session.paused,
           tick: session.tick,
         });

@@ -1,0 +1,319 @@
+extends Control
+## Last 100 council panel: live desktop sidecar trade, refugee gate,
+## defense, and save/load. Presentation only; the Node sidecar remains
+## authoritative. Android shows the offline-demo message.
+
+const SCENE_BUNKER := "res://scenes/bunker_cutaway.tscn"
+const SAVE_SLOT := "ui"
+
+var _sidecar: Last100HostSidecarClient
+var _status: Label
+var _feedback: Label
+var _trade_info: Label
+var _refugee_info: Label
+var _defense_info: Label
+var _save_info: Label
+var _column: VBoxContainer
+var _actions: Array[Button] = []
+var _open_trade: Button
+var _close_trade: Button
+var _admit: Button
+var _deny: Button
+
+
+func _ready() -> void:
+	_column = get_node("Center/Panel/Margin/Scroll/Column")
+	_build_ui()
+	_sidecar = Last100HostSidecarClient.new()
+	_sidecar.name = "CouncilSidecarClient"
+	_sidecar.snapshot_received.connect(_on_snapshot)
+	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
+	_sidecar.command_failed.connect(_on_command_failed)
+	add_child(_sidecar)
+	if not _sidecar.is_desktop():
+		_status.text = "Desktop sidecar required. Android uses the offline presentation demo."
+		_set_actions_enabled(false)
+
+
+func _build_ui() -> void:
+	_add_title("Clan & Gate")
+	_status = _add_label("Connecting to desktop sidecar…", 13, Last100ThemeTokens.GOLD_TEXT)
+	_feedback = _add_label("", 12, Last100ThemeTokens.MUTED)
+
+	_add_separator()
+	_add_section("Trade")
+	_trade_info = _add_label("No clan offer yet.", 13, Last100ThemeTokens.INK)
+	var trade_row := _add_row()
+	_open_trade = _add_button(trade_row, "Request offer", func() -> void: _send("trade-offer"))
+	_close_trade = _add_button(trade_row, "Accept", func() -> void: _send("trade-accept"))
+	_add_button(trade_row, "Reject", func() -> void: _send("trade-reject"))
+
+	_add_separator()
+	_add_section("Refugee gate")
+	_refugee_info = _add_label("No arrival waiting.", 13, Last100ThemeTokens.INK)
+	var gate_row := _add_row()
+	_add_button(gate_row, "Next arrival", func() -> void: _send("refugee-arrive"))
+	_admit = _add_button(gate_row, "Admit", func() -> void: _send("refugee-decide", {"decision": "admit"}))
+	_deny = _add_button(gate_row, "Deny", func() -> void: _send("refugee-decide", {"decision": "deny"}))
+
+	_add_separator()
+	_add_section("Defense")
+	_defense_info = _add_label("Bunker integrity —", 13, Last100ThemeTokens.INK)
+	var defense_row := _add_row()
+	_add_button(defense_row, "Raise alert", func() -> void: _send("defense-alert", {"delta": 1}))
+	_add_button(defense_row, "Raid (20)", func() -> void: _send("defense-raid", {"pressure": 20}))
+	_add_button(defense_row, "Repair 2", func() -> void: _send("defense-repair", {"amount": 2}))
+
+	_add_separator()
+	_add_section("Save / load")
+	_save_info = _add_label("No save yet.", 13, Last100ThemeTokens.INK)
+	var save_row := _add_row()
+	_add_button(save_row, "Save", func() -> void: _send("save", {"slot": SAVE_SLOT}))
+	_add_button(save_row, "Load", func() -> void: _send("load", {"slot": SAVE_SLOT}))
+
+	_add_separator()
+	var close_row := _add_row()
+	_add_button(close_row, "Back to bunker", _on_close)
+
+
+func _add_title(text: String) -> void:
+	var title := Label.new()
+	title.text = text
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	title.add_theme_color_override("font_color", Last100ThemeTokens.GOLD_TEXT)
+	title.add_theme_font_size_override("font_size", 24)
+	_column.add_child(title)
+
+
+func _add_section(text: String) -> void:
+	var title := Label.new()
+	title.text = text
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	title.add_theme_color_override("font_color", Last100ThemeTokens.GOLD)
+	title.add_theme_font_size_override("font_size", 17)
+	_column.add_child(title)
+
+
+func _add_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", font_size)
+	_column.add_child(label)
+	return label
+
+
+func _add_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_column.add_child(row)
+	return row
+
+
+func _add_button(row: HBoxContainer, text: String, handler: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.custom_minimum_size = Last100ThemeTokens.TOUCH_ACTION_SIZE
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(handler)
+	row.add_child(button)
+	_actions.append(button)
+	return button
+
+
+func _add_separator() -> void:
+	var line := HSeparator.new()
+	_column.add_child(line)
+
+
+func _set_actions_enabled(enabled: bool) -> void:
+	for button in _actions:
+		button.disabled = not enabled
+
+
+func _set_trade_actions(has_offer: bool, decided: bool) -> void:
+	if _close_trade:
+		_close_trade.disabled = not has_offer or decided
+
+
+func _set_gate_actions(pending: bool) -> void:
+	if _admit:
+		_admit.disabled = not pending
+	if _deny:
+		_deny.disabled = not pending
+
+
+func _send(type: String, payload: Dictionary = {}) -> void:
+	if _sidecar == null:
+		return
+	if not _sidecar.is_desktop():
+		_status.text = "Desktop sidecar required for council commands."
+		return
+	_feedback.text = "Posting %s…" % type
+	_sidecar.post_command(type, payload)
+
+
+func _as_dict(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
+
+
+func _num(value: Variant) -> String:
+	if value is int:
+		return str(value)
+	if value is float and value == floor(value):
+		return str(int(value))
+	return str(value)
+
+
+func _on_snapshot(snapshot: Dictionary) -> void:
+	_set_actions_enabled(true)
+	var tick: int = int(snapshot.get("tick", 0))
+	_status.text = "Sidecar connected · tick %s · %s" % [_num(tick), str(snapshot.get("stateHash", "")).substr(0, 12)]
+	var feedback: String = str(snapshot.get("feedback", ""))
+	_feedback.text = feedback if feedback != "" else ""
+	var council := _as_dict(snapshot.get("council", {}))
+	_update_trade(_as_dict(council.get("trade", {})))
+	_update_refugee(_as_dict(council.get("refugees", {})))
+	_update_defense(_as_dict(council.get("defense", {})))
+	_update_save(_as_dict(snapshot.get("save", {})), snapshot)
+
+
+func _update_trade(trade: Dictionary) -> void:
+	var offer := _as_dict(trade.get("lastOffer", {}))
+	var result := _as_dict(trade.get("lastResult", {}))
+	var trust: Variant = trade.get("trust", 0)
+	if offer.is_empty():
+		_trade_info.text = "No clan offer yet. Request one; honesty is rolled before you accept."
+		_set_trade_actions(false, false)
+		return
+	var lines: Array[String] = []
+	lines.append("%s · %s" % [str(offer.get("clanName", "Clan")), str(offer.get("terms", ""))])
+	lines.append("Asks %s Gold for: %s" % [
+		_num(offer.get("askingGold", "?")),
+		_format_offering(offer.get("offering", [])),
+	])
+	lines.append("Clan trust: %s" % _num(trust))
+	if not result.is_empty():
+		if result.get("rejected", false) == true:
+			lines.append("Rejected.")
+		elif result.get("delivered", false) == true:
+			lines.append("Accepted · goods delivered. Deal %s." % str(result.get("dealId", "")))
+		else:
+			lines.append("Accepted · BETRAYED. Gold left, goods never arrived. Deal %s." % str(result.get("dealId", "")))
+	_trade_info.text = "\n".join(lines)
+	_set_trade_actions(true, not result.is_empty() and result.get("rejected", false) != true)
+
+
+func _update_refugee(refugees: Dictionary) -> void:
+	var pending := _as_dict(refugees.get("pending", {}))
+	var result := _as_dict(refugees.get("lastResult", {}))
+	if not pending.is_empty():
+		var sentences_raw = pending.get("interviewSentences", [])
+		var sentences: Array = sentences_raw if sentences_raw is Array else []
+		var lines: Array[String] = []
+		for sentence_raw in sentences:
+			var sentence := _as_dict(sentence_raw)
+			lines.append("“%s”" % str(sentence.get("text", "")))
+		var medical := _as_dict(pending.get("medical", {}))
+		var health := _as_dict(medical.get("health", {}))
+		lines.append("Medical: %s" % str(health.get("band", "unknown")))
+		lines.append("Hidden intent is already rolled; the interview is not proof.")
+		_refugee_info.text = "\n".join(lines)
+		_set_gate_actions(true)
+		return
+	if not result.is_empty():
+		var intent := str(result.get("intentId", ""))
+		var outcome := "Admitted" if result.get("admitted", false) == true else "Denied"
+		var sabotage := " · sabotage scheduled" if result.get("sabotageScheduled", false) == true else ""
+		_refugee_info.text = "%s · intent %s%s" % [outcome, intent, sabotage]
+	else:
+		_refugee_info.text = "No arrival waiting. The hidden intent is rolled on arrival."
+	_set_gate_actions(false)
+
+
+func _update_defense(defense: Dictionary) -> void:
+	var integrity := _as_dict(defense.get("integrity", {}))
+	var director := _as_dict(defense.get("director", {}))
+	var alert := _as_dict(defense.get("alert", {}))
+	var lines: Array[String] = []
+	lines.append("Integrity: %s / %s" % [_num(integrity.get("value", "—")), _num(integrity.get("max", "—"))])
+	lines.append("Alert: %s · director level %s (cap %s)" % [
+		_num(alert.get("value", "—")),
+		_num(director.get("level", "—")),
+		_num(director.get("ceiling", "—")),
+	])
+	var raid := _as_dict(defense.get("lastRaid", {}))
+	if not raid.is_empty():
+		lines.append("Last raid: %s damage at pressure %s" % [
+			_format_hits(raid.get("hits", [])),
+			_num(raid.get("pressure", "?")),
+		])
+	var sabotage := _as_dict(defense.get("lastSabotage", {}))
+	if not sabotage.is_empty():
+		lines.append("Last sabotage: %s" % str(sabotage.get("appliedToKernel", false)))
+	var pending_raw = defense.get("pendingSabotage", [])
+	var pending: Array = pending_raw if pending_raw is Array else []
+	if not pending.is_empty():
+		lines.append("Sabotage pending: %s" % str(pending.size()))
+	_defense_info.text = "\n".join(lines)
+
+
+func _update_save(save: Dictionary, snapshot: Dictionary) -> void:
+	var lines: Array[String] = []
+	if save.is_empty():
+		lines.append("No save yet. Save writes godot/data/live/sidecar_save_ui.json.")
+	else:
+		lines.append("Path: %s" % str(save.get("path", "")))
+		lines.append("Saved tick: %s" % _num(save.get("tick", "—")))
+	var command := _as_dict(snapshot.get("command", {}))
+	var detail := _as_dict(command.get("detail", {}))
+	if command.get("type", "") == "load" and detail.get("loaded", false) == true:
+		lines.append("Loaded tick %s · hash %s" % [
+			_num(detail.get("tick", "—")),
+			str(detail.get("stateHash", "")).substr(0, 12),
+		])
+	_save_info.text = "\n".join(lines)
+
+
+func _format_offering(offering: Variant) -> String:
+	if not (offering is Array):
+		return "—"
+	var parts: Array[String] = []
+	for line_raw in offering:
+		if not (line_raw is Dictionary):
+			continue
+		var line: Dictionary = line_raw
+		parts.append("%s × %s" % [_num(line.get("quantity", "?")), str(line.get("resourceId", "?"))])
+	return ", ".join(parts) if not parts.is_empty() else "—"
+
+
+func _format_hits(hits: Variant) -> String:
+	if not (hits is Array):
+		return "—"
+	var parts: Array[String] = []
+	for hit_raw in hits:
+		if hit_raw is Dictionary:
+			parts.append("%s → %s" % [_num(hit_raw.get("applied", "?")), _num(hit_raw.get("value", "?"))])
+	return ", ".join(parts) if not parts.is_empty() else "—"
+
+
+func _on_sidecar_unavailable(message: String) -> void:
+	_status.text = "Sidecar unavailable · %s" % message
+	_feedback.text = "Start: node scripts/last100-sidecar.js"
+	_set_actions_enabled(false)
+
+
+func _on_command_failed(message: String) -> void:
+	_feedback.text = "Command failed: %s" % message
+
+
+func _on_close() -> void:
+	get_tree().change_scene_to_file(SCENE_BUNKER)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_close()
