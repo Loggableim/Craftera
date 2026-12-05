@@ -32,7 +32,8 @@ commercial acceptance.
 | 3D environments / characters | Modular rooms, Kenney CC0 portraits/props, lighting rigs; no final DCC pass | Partial |
 | Animation / juice | HUD chip deltas, raid scars, fire/wear beats, reward stings; no final animation pass | Partial |
 | Audio | CC0 cue map, ambience beds, mute persistence; no music score | Partial |
-| Mobile layout / performance | 2026-12-05 APK built/installed; device keyguard blocked visual verification; locked launch crashed Vulkan | Blocked |
+| Phone layout (960×540 viewport) | `godot/device-captures/phone-flow/` — 2-column action grid with Council, council panel scrolls; Goals/Gear and crew-strip overlaps remain | Partial |
+| Mobile layout / performance on real hardware | 2026-12-05 APK built/installed; device keyguard blocked visual verification; locked launch crashed Vulkan | Blocked |
 | Stability | 713 Node tests + Godot headless smoke; Android locked-launch SIGSEGV open | Partial |
 | Tutorial / accessibility | Intro, rotating goals, action hints; no accessibility settings/options audit | Partial |
 | Store readiness | Debug keystore only; no signing/store/privacy/IAP | Blocked |
@@ -43,12 +44,15 @@ commercial acceptance.
    flow at phone size; recheck the Vulkan locked/sleep resume crash.
 2. Record one uninterrupted desktop playthrough video (crew → job → teach →
    build → trade → refugee → defense → save/load). The still flow is in
-   `godot/device-captures/desktop-flow/`.
+   `godot/device-captures/desktop-flow/`; phone-layout stills are in
+   `godot/device-captures/phone-flow/`.
 3. Replace or explicitly ship-exclude remaining temporary AI/unclear art
    (`assets/SHIP_EXCLUDE.md`).
 4. Add a music/ambience pass and a simple accessibility checklist (font scale,
    contrast, touch targets, reduced motion).
 5. Refine the bunker status strip over the 3D cutaway (the current bridge text
    is readable but would benefit from a dedicated translucent panel).
+6. Fix the remaining cramped phone overlaps: Goals/Gear over the alert strip,
+   and the crew strip over the bottom scene-flow buttons.
 
 Until these have evidence, do not market the build as commercially finished.

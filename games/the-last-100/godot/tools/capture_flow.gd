@@ -13,14 +13,18 @@ const SCENES := [
 ]
 
 var _current: Node
+var _out_dir: String = OUT_DIR
 
 
 func _initialize() -> void:
+	var override := OS.get_environment("LAST100_CAPTURE_DIR").strip_edges()
+	if override != "":
+		_out_dir = override
 	_run()
 
 
 func _run() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
 	for row in SCENES:
 		if not await _show(row.path, row.file, row.wait):
 			quit(1)
@@ -64,7 +68,7 @@ func _capture(file: String) -> bool:
 	if image == null:
 		print("FLOW_CAPTURE_FAIL image %s" % file)
 		return false
-	var out := "%s/%s" % [OUT_DIR, file]
+	var out := "%s/%s" % [_out_dir, file]
 	var absolute := ProjectSettings.globalize_path(out)
 	var err := image.save_png(absolute)
 	print("CAPTURE %s err=%s size=%sx%s" % [out, str(err), str(image.get_width()), str(image.get_height())])

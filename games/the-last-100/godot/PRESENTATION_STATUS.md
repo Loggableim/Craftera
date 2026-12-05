@@ -4,7 +4,7 @@ Status date: 2026-12-05 (verified against the 713-test suite; Slice A audio + ke
 
 ### Desktop visual flow (2026-12-05)
 
-Real Godot viewport captures are in [`device-captures/desktop-flow/`](device-captures/desktop-flow/README.md): main menu, founding crew (sidecar connected), bunker cutaway, council panel, and council after a live trade offer. The ninth action (`Council`) now fits above the Power/Water/Air toggles; Goals/Gear and the sidecar bridge strip moved below the HUD alert strip; the toggles moved right of the action rail. Reproduce with `tools/capture_flow.gd` and `node scripts/last100-sidecar.js`. Phone-size capture remains blocked by the locked Redmi (see `DEVICE_TEST.md`).
+Real Godot viewport captures are in [`device-captures/desktop-flow/`](device-captures/desktop-flow/README.md): main menu, founding crew (sidecar connected), bunker cutaway, council panel, and council after a live trade offer. The ninth action (`Council`) now fits above the Power/Water/Air toggles; Goals/Gear and the sidecar bridge strip moved below the HUD alert strip; the toggles moved right of the action rail. The 960×540 phone-layout flow is in [`device-captures/phone-flow/`](device-captures/phone-flow/README.md): 9 actions stay in a two-column grid and the council panel scrolls instead of clipping. Reproduce with `tools/capture_flow.gd` and `node scripts/last100-sidecar.js`. Real-device capture remains blocked by the locked Redmi (see `DEVICE_TEST.md`).
 
 ## RELEASE_READY: no
 

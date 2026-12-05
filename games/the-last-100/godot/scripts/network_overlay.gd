@@ -61,8 +61,8 @@ func _layout_toggles() -> void:
 	var flow_pad := 76.0
 	var toggle_h := 160.0
 	if phone:
-		# Match scavenge_demo_launch phone grid: top 152, 4×48 + gaps ≈ 366, width ≈ 368.
-		var grid_bottom := 366.0
+		# Match scavenge_demo_launch phone grid: top 152, 5 rows (9 actions) ≈ 424.
+		var grid_bottom := 424.0
 		var grid_right := 376.0
 		var below_top := grid_bottom + 8.0
 		if below_top + toggle_h <= size.y - flow_pad:

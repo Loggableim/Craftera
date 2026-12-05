@@ -64,7 +64,7 @@
 | PG-10 | Android-Gate: Layout, Performance und kompletter Slice-A-Lauf auf Gerät/Emulator | Screenshots + Messwerte + Crash-freier Lauf; dokumentierte Geräte-ID | BLOCKED | Redmi `2201117TY` (`1b456e9b`, Android 13): APK 68,090,012 Bytes signiert + installiert, aber gesperrter Start crasht (Vulkan/SIGSEGV) und Keyguard-PIN blockiert visuelle Verifikation. Emulatoren: `fictionforge-api35` (System-UI-ANR/schwarz) und `craftera-api35` 1280×720 (Vulkan-Present error 5; GL-Compatibility scheitert an `GL_MAX_FRAGMENT_UNIFORM_VECTORS=261`) → kein verwertbarer Flow-Capture. Details: `godot/DEVICE_TEST.md` |
 | PG-11 | iOS-Gate vorbereiten und auf macOS/Xcode verifizieren | Export-Anleitung + verifizierter Build | BLOCKED | Export-Anleitung in `games/the-last-100/godot/docs/IOS_EXPORT.md`; macOS/Xcode/Apple-Team fehlen (Windows-Host) |
 | PG-12 | Release-Signing, Store-Listing, Datenschutz, IAP | signierter Release-Build + Store-Checkliste | BLOCKED | Keystore/Store-Zugang/Produktentscheidung nötig |
-| PG-13 | CC0-/Asset-Hygiene und visueller Polish gegen die freigegebenen Mockups | Review-Protokoll + Screenshot-Vergleich; keine temporären Assets im Export | ONGOING | `games/the-last-100/design/QUALITY_GATE.md`; echte Desktop-Viewport-Captures `godot/device-captures/desktop-flow/` (Menu/Crew/Bunker/Council/Council-Trade); Layout-Overlaps behoben; `assets/SHIP_EXCLUDE.md` |
+| PG-13 | CC0-/Asset-Hygiene und visueller Polish gegen die freigegebenen Mockups | Review-Protokoll + Screenshot-Vergleich; keine temporären Assets im Export | ONGOING | `games/the-last-100/design/QUALITY_GATE.md`; echte Desktop-Viewport-Captures `godot/device-captures/desktop-flow/` und Phone-Layout `phone-flow/`; HUD-/Rail-/Toggle-Overlaps + 9-Button-Phone-Grid + Council-Panel-Fit behoben; `assets/SHIP_EXCLUDE.md` |
 
 ### D. Post-Vertical-Slice-Produktgates
 
@@ -106,6 +106,7 @@
 | 2026-12-05 | PG-13, PG-11 (Doku) | Kommerzielles Quality-Gate-Protokoll und iOS-Exportanleitung angelegt | `games/the-last-100/design/QUALITY_GATE.md`, `games/the-last-100/godot/docs/IOS_EXPORT.md` |
 | 2026-12-05 | PG-10 (Emulator) | Zwei Emulator-Flows getestet: Vulkan/SwiftShader present error 5, GL-Compatibility Uniform-Limit 261; beide ohne nutzbaren Flow | `godot/DEVICE_TEST.md`; `emulator-5558` 1280×720; x86_64-APK 96,799,025 Bytes; keine Game-Screenshots |
 | 2026-12-05 | PG-13 (Desktop-Visual) | Echte Godot-Viewport-Captures für Menu→Crew→Bunker→Council inkl. Live-Trade; HUD-/Rail-/Toggle-Overlaps behoben | `godot/tools/capture_flow.gd` → `FLOW_CAPTURE_OK`; 5 PNGs in `godot/device-captures/desktop-flow/`; `tools/council_smoke.gd` weiter grün |
+| 2026-12-05 | PG-13/PG-10 (Phone-Layout) | 960×540-Viewport: 9-Button-Grid bleibt zweispaltig, Council-Panel scrollt statt zu clippen | `godot/device-captures/phone-flow/` (5 PNGs + README); `scavenge_demo_launch.gd` + `council_panel.gd` + `network_overlay.gd`; echte Geräte-Performance bleibt blockiert |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 

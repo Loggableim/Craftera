@@ -28,6 +28,10 @@ var _deny: Button
 func _ready() -> void:
 	_column = get_node("Center/Panel/Margin/Scroll/Column")
 	_build_ui()
+	_fit_panel()
+	var viewport := get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_fit_panel):
+		viewport.size_changed.connect(_fit_panel)
 	_sidecar = Last100HostSidecarClient.new()
 	_sidecar.name = "CouncilSidecarClient"
 	_sidecar.snapshot_received.connect(_on_snapshot)
@@ -116,6 +120,26 @@ func _build_ui() -> void:
 	_add_separator()
 	var close_row := _add_row()
 	_add_button(close_row, "Back to bunker", _on_close)
+
+
+func _fit_panel() -> void:
+	# Keep the panel inside a 960×540 phone-landscape viewport; the inner
+	# ScrollContainer handles the long council content.
+	var panel := get_node_or_null("Center/Panel") as Control
+	if panel == null:
+		return
+	var size := get_viewport().get_visible_rect().size
+	panel.custom_minimum_size = Vector2(
+		minf(660.0, maxf(320.0, size.x - 24.0)),
+		minf(620.0, maxf(320.0, size.y - 24.0)),
+	)
+	var margin := get_node_or_null("Center/Panel/Margin") as MarginContainer
+	if margin:
+		var pad: int = 12 if size.y < 600.0 else 20
+		margin.add_theme_constant_override("margin_left", pad)
+		margin.add_theme_constant_override("margin_right", pad)
+		margin.add_theme_constant_override("margin_top", 10 if size.y < 600.0 else 16)
+		margin.add_theme_constant_override("margin_bottom", 10 if size.y < 600.0 else 16)
 
 
 func _add_title(text: String) -> void:

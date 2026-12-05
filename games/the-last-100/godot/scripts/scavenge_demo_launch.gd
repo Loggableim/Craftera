@@ -256,7 +256,8 @@ func _layout_desktop_column(buttons: Array[Button], top: float) -> void:
 
 
 func _layout_phone_columns(buttons: Array[Button], top: float, safe_bottom: float) -> void:
-	var rows: int = 4
+	# Keep a true two-column grid; 9 buttons need 5 rows, not 3 columns.
+	var rows: int = maxi(1, int(ceil(float(buttons.size()) / 2.0)))
 	var available: float = maxf(96.0, safe_bottom - top)
 	var gap: float = 6.0
 	var h: float = clampf((available - gap * float(rows - 1)) / float(rows), PHONE_BTN_MIN_H, PHONE_BTN_MAX_H)
@@ -318,9 +319,14 @@ func _host_buttons_in_grid(buttons: Array[Button], col_w: float, h: float, gap: 
 		return
 	_action_grid.add_theme_constant_override("v_separation", int(gap))
 	# Grid fills column-major visual order: left column then right.
-	# Godot GridContainer is row-major, so place as [0,4], [1,5], [2,6], [3,7].
-	# GridContainer is row-major; feed left/right pairs so columns read Scavenge→Ruin | Cache→Expand.
-	var order: Array[int] = [0, 4, 1, 5, 2, 6, 3, 7]
+	# GridContainer is row-major; feed left/right pairs so the 9th action
+	# (Council) stays in column two and no third column is created.
+	var rows: int = maxi(1, int(ceil(float(buttons.size()) / 2.0)))
+	var order: Array[int] = []
+	for row in range(rows):
+		order.append(row)
+		if row + rows < buttons.size():
+			order.append(row + rows)
 	var child_i: int = 0
 	for index in order:
 		if index >= buttons.size():
