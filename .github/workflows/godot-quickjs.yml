@@ -1,0 +1,170 @@
+name: Godot QuickJS Host (UB-009)
+
+on:
+  push:
+    branches: [main, 'feat/ub-009-*']
+    paths:
+      - 'simulation/kernel/**'
+      - 'simulation/hosts/godot/**'
+      - 'tests/godotJsHostContract.test.js'
+      - '.github/workflows/godot-quickjs.yml'
+  pull_request:
+    paths:
+      - 'simulation/kernel/**'
+      - 'simulation/hosts/godot/**'
+      - 'tests/godotJsHostContract.test.js'
+      - '.github/workflows/godot-quickjs.yml'
+  workflow_dispatch:
+
+jobs:
+  bundle-and-vm-parity:
+    name: Bundle Determinism & Isolated VM Parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run UB-009 host contract & VM parity tests
+        run: node --test tests/godotJsHostContract.test.js
+
+      - name: Build deterministic single-file kernel bundle and verify SHA-256 repeatability
+        run: |
+          node simulation/hosts/godot/bundleKernel.js --out build/craftera-kernel-a.bundle.js --json
+          node simulation/hosts/godot/bundleKernel.js --out build/craftera-kernel-b.bundle.js --json
+          cmp build/craftera-kernel-a.bundle.js build/craftera-kernel-b.bundle.js
+          mv build/craftera-kernel-a.bundle.js build/craftera-kernel.bundle.js
+          rm -f build/craftera-kernel-b.bundle.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craftera-kernel-bundle
+          path: build/craftera-kernel.bundle.js
+
+  build-desktop-gdextension:
+    name: Build GDExtension (${{ matrix.name }} / ${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: template_debug
+            build_type: Debug
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: template_release
+            build_type: Release
+          - name: windows-x86_64
+            os: windows-latest
+            target: template_debug
+            build_type: Debug
+          - name: windows-x86_64
+            os: windows-latest
+            target: template_release
+            build_type: Release
+          - name: macos-universal
+            os: macos-latest
+            target: template_release
+            build_type: Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake (quickjs-ng + godot-cpp)
+        shell: bash
+        run: |
+          EXTRA_ARGS=()
+          if [ "${{ matrix.name }}" = "macos-universal" ]; then
+            EXTRA_ARGS+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64")
+          fi
+          cmake -S simulation/hosts/godot/gdextension -B build/gdext \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DGODOTCPP_TARGET=${{ matrix.target }} \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Build craftera_quickjs GDExtension
+        shell: bash
+        run: cmake --build build/gdext --config ${{ matrix.build_type }} --parallel
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craftera-quickjs-${{ matrix.name }}-${{ matrix.target }}
+          path: |
+            build/gdext/**/*craftera_quickjs*.dll
+            build/gdext/**/*craftera_quickjs*.so
+            build/gdext/**/*craftera_quickjs*.dylib
+
+  build-android-gdextension:
+    name: Build Android GDExtension (arm64-v8a & x86_64)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure Android NDK CMake build (${{ matrix.abi }})
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          test -n "$NDK"
+          cmake -S simulation/hosts/godot/gdextension -B build/android-${{ matrix.abi }} \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=${{ matrix.abi }} \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGODOTCPP_TARGET=template_release
+
+      - name: Build Android GDExtension (${{ matrix.abi }})
+        run: cmake --build build/android-${{ matrix.abi }} --parallel
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craftera-quickjs-android-${{ matrix.abi }}
+          path: build/android-${{ matrix.abi }}/**/*craftera_quickjs*.so
+
+  build-ios-gdextension:
+    name: Build iOS Static GDExtension (Zero-JIT XCFramework)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build iOS Device (arm64) static library
+        run: |
+          cmake -S simulation/hosts/godot/gdextension -B build/ios-device \
+            -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCRAFTERA_BUILD_STATIC=ON \
+            -DGODOTCPP_TARGET=template_release
+          cmake --build build/ios-device --config Release --parallel
+
+      - name: Build iOS Simulator (arm64) static library
+        run: |
+          cmake -S simulation/hosts/godot/gdextension -B build/ios-sim \
+            -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCRAFTERA_BUILD_STATIC=ON \
+            -DGODOTCPP_TARGET=template_release
+          cmake --build build/ios-sim --config Release --parallel
+
+      - name: Package XCFramework
+        run: |
+          DEVICE_LIB=$(find build/ios-device -name "libcraftera_quickjs*.a" | head -n 1)
+          SIM_LIB=$(find build/ios-sim -name "libcraftera_quickjs*.a" | head -n 1)
+          xcodebuild -create-xcframework \
+            -library "$DEVICE_LIB" \
+            -library "$SIM_LIB" \
+            -output build/libcraftera_quickjs.ios.template_release.xcframework
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craftera-quickjs-ios-xcframework
+          path: build/libcraftera_quickjs.ios.template_release.xcframework
