@@ -460,7 +460,18 @@ test('GDExtension scaffold matches CrafteraJsRuntime class, entry symbol, and ze
   assert.ok(cmake.includes('godot::cpp'));
   assert.ok(cmake.includes('quickjs-ng/quickjs.git'));
 
-  // Multi-platform manifest targets
+  // Multi-platform manifest targets and Godot ConfigFile syntax (; comments only, no BOM)
+  const manifestBytes = fs.readFileSync(path.join(gdextDir, 'craftera_quickjs.gdextension'));
+  assert.strictEqual(
+    manifestBytes[0] === 0xef && manifestBytes[1] === 0xbb && manifestBytes[2] === 0xbf,
+    false,
+    'craftera_quickjs.gdextension must not contain a UTF-8 BOM',
+  );
+  assert.strictEqual(
+    /^\s*#/m.test(manifest),
+    false,
+    'craftera_quickjs.gdextension must use semicolon (;) comments for Godot ConfigFile compatibility',
+  );
   for (const target of ['windows.release.x86_64', 'linux.release.x86_64', 'macos.release', 'android.release.arm64', 'ios.release']) {
     assert.ok(manifest.includes(target), `manifest missing ${target}`);
   }

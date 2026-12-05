@@ -6,31 +6,31 @@ reloadable = true
 
 [libraries]
 
-# Desktop: Windows (x86_64) — also shared ABI family for Xbox GDK builds using the GDK toolchain
+; Desktop: Windows (x86_64) - also shared ABI family for Xbox GDK builds using the GDK toolchain
 windows.debug.x86_64 = "res://bin/craftera_quickjs/windows/craftera_quickjs.windows.template_debug.x86_64.dll"
 windows.release.x86_64 = "res://bin/craftera_quickjs/windows/craftera_quickjs.windows.template_release.x86_64.dll"
 
-# Desktop: Linux (x86_64 & arm64)
+; Desktop: Linux (x86_64 & arm64)
 linux.debug.x86_64 = "res://bin/craftera_quickjs/linux/libcraftera_quickjs.linux.template_debug.x86_64.so"
 linux.release.x86_64 = "res://bin/craftera_quickjs/linux/libcraftera_quickjs.linux.template_release.x86_64.so"
 linux.debug.arm64 = "res://bin/craftera_quickjs/linux/libcraftera_quickjs.linux.template_debug.arm64.so"
 linux.release.arm64 = "res://bin/craftera_quickjs/linux/libcraftera_quickjs.linux.template_release.arm64.so"
 
-# Desktop: macOS (universal arm64 + x86_64)
+; Desktop: macOS (universal arm64 + x86_64)
 macos.debug = "res://bin/craftera_quickjs/macos/libcraftera_quickjs.macos.template_debug.universal.dylib"
 macos.release = "res://bin/craftera_quickjs/macos/libcraftera_quickjs.macos.template_release.universal.dylib"
 
-# Mobile: Android (arm64-v8a device + x86_64 emulator)
+; Mobile: Android (arm64-v8a device + x86_64 emulator)
 android.debug.arm64 = "res://bin/craftera_quickjs/android/libcraftera_quickjs.android.template_debug.arm64.so"
 android.release.arm64 = "res://bin/craftera_quickjs/android/libcraftera_quickjs.android.template_release.arm64.so"
 android.debug.x86_64 = "res://bin/craftera_quickjs/android/libcraftera_quickjs.android.template_debug.x86_64.so"
 android.release.x86_64 = "res://bin/craftera_quickjs/android/libcraftera_quickjs.android.template_release.x86_64.so"
 
-# Mobile: iOS (static xcframework, zero JIT — App Store W^X compliant)
+; Mobile: iOS (static xcframework, zero JIT - App Store W^X compliant)
 ios.debug = "res://bin/craftera_quickjs/ios/libcraftera_quickjs.ios.template_debug.xcframework"
 ios.release = "res://bin/craftera_quickjs/ios/libcraftera_quickjs.ios.template_release.xcframework"
 
-# Console: Xbox Series X|S / Xbox One (GDK / W4 Console export template; zero JIT)
-# Map your NDA-protected GDK artifact here when exporting with W4 Games / Xbox GDK templates:
-# xbox.debug.x86_64 = "res://bin/craftera_quickjs/xbox/craftera_quickjs.xbox.template_debug.x86_64.dll"
-# xbox.release.x86_64 = "res://bin/craftera_quickjs/xbox/craftera_quickjs.xbox.template_release.x86_64.dll"
+; Console: Xbox Series X|S / Xbox One (GDK / W4 Console export template; zero JIT)
+; Map your NDA-protected GDK artifact here when exporting with W4 Games / Xbox GDK templates:
+; xbox.debug.x86_64 = "res://bin/craftera_quickjs/xbox/craftera_quickjs.xbox.template_debug.x86_64.dll"
+; xbox.release.x86_64 = "res://bin/craftera_quickjs/xbox/craftera_quickjs.xbox.template_release.x86_64.dll"

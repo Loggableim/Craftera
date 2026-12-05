@@ -194,19 +194,26 @@ required because QuickJS-NG executes purely as interpreted C99.
 
 ## 5. Verification Status & Honest Toolchain Record
 
-- **Verified in CI & locally via `npm test` (`tests/godotJsHostContract.test.js`):**
-  - Bundler produces a deterministic pure-ES2020 single file with zero Node
-    builtins (`require`, `process`, `Buffer`, `fs`, `crypto`, etc.).
+- **Verified locally & in CI via `npm test` (`tests/godotJsHostContract.test.js`):**
+  - Bundler produces a deterministic pure-ES2020 single file (`195,277` bytes,
+    25 modules, SHA-256 `100134fe0407afade47acf42509e64eb2c7d916a7a02805da0d9878b9c8da96d`)
+    with zero Node builtins (`require`, `process`, `Buffer`, `fs`, `crypto`, etc.).
   - Executing the generated bundle inside an isolated `node:vm` sandbox (with
     no Node globals) produces **bit-identical `stateHash` and `saveJson`** to
     the reference Node.js kernel across multi-tick command batches, command
     envelopes, error rollbacks, save/load roundtrips, and bundled game rule
     modules + JSON content packs.
-- **Local Windows developer host status (recorded 2026-12-05):**
+- **Verified native multi-platform builds on GitHub Actions (`.github/workflows/godot-quickjs.yml`, Run `47563216608` — 9/9 jobs green):**
+  - Windows `x86_64` (`template_debug` + `template_release`, release DLL `1.42 MiB` / `1,487,872` bytes, static `/MT` CRT)
+  - Linux `x86_64` (`template_debug` + `template_release`)
+  - macOS Universal (`arm64` + `x86_64`, `template_release`)
+  - Android NDK (`arm64-v8a` + `x86_64`, `template_release`)
+  - iOS Static Zero-JIT `.xcframework` (Device `arm64` + Simulator `arm64`, merged with `libtool`)
+- **Verified live inside `Godot_v4.7.1-stable_win64_console.exe --headless` (using the CI-built Windows GDExtension DLL + `craftera-kernel.bundle.js`):**
+  - `ClassDB.class_exists(&"CrafteraJsRuntime") == true`
+  - `engine = "quickjs-ng"`, `jit = false`, `sandboxed = true`, `loaded = true`
+  - Bit-exact `stateHash` and `saveJson` (`1,667` bytes on seed `7`, `byteForByteIdentical === true`, `loadedHashMatchesNode === true`) across seeds `7`, `42`, and `"harbor-city-seed-alpha"` with zero Node subprocess.
+- **Local Windows developer host note (recorded 2026-12-05):**
   - Available locally: `node` v22.22.3, `python` 3.11, `Godot_v4.7.1-stable_win64_console.exe` (`4.7.1.stable.official.a13da4feb`).
-  - Not installed locally: `cl` (Visual Studio C++ Build Tools), `clang`, `gcc`, `cmake`, `ninja`, `scons`.
-  - Therefore, native binary compilation and headless Godot `.dll`/`.so`
-    loading are wired into `.github/workflows/godot-quickjs.yml` and remain
-    pending native toolchain execution on CI or a C++-equipped developer host.
-    Do not claim native mobile/desktop `.dll`/`.so` verification until a real
-    compiled artifact passes the Godot headless parity smoke test.
+  - Not installed locally: `cl` (Visual Studio C++ Build Tools), `clang`, `gcc`, `cmake`, `ninja`, `scons`; native binaries were therefore compiled on GitHub Actions and verified locally in Godot 4.7.1 headless.
+  - Real on-device Android APK / iOS IPA / Xbox GDK runtime checks remain the final device-level gate (`ADR-SIM-002`).
