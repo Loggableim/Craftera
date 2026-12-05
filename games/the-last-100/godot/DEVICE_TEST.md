@@ -80,9 +80,14 @@ Device: `2201117TY` (Xiaomi/Redmi), Android 13, serial `1b456e9b`, arm64-v8a. Th
 
 The first launch crash is a real locked/sleeping-surface defect, not a missing asset. Before release, retest an unlocked launch and decide whether the Android export should fall back to `gl_compatibility` for resume/surface-loss safety. Do not claim SIM-11/device PASS from this run.
 
-### Emulator attempt (2026-12-05, no usable visual)
+### Emulator attempts (2026-12-05, no usable visual)
 
-AVD `fictionforge-api35` (x86_64, API 35) booted. A temporary x86_64 debug APK was built (96,799,025 bytes), installed, and the Godot process stayed alive (`pid 5375`). The emulator's System UI repeatedly ANR'd under software rendering and the game window rendered a black frame; no menu/crew/bunker screenshot was usable. The temporary x86_64 export flag was reverted. This is not a device/emulator PASS and does not replace the locked Redmi run.
+| AVD | Result |
+| --- | --- |
+| `fictionforge-api35` (x86_64, 1080×2400, software GPU) | Booted. Temporary x86_64 APK (96,799,025 bytes) installed; Godot process stayed alive (`pid 5375`). System UI repeatedly ANR'd; game frame was black. |
+| `craftera-api35` (x86_64, 1280×720, 4 cores, 2 GB) | Booted in 152 s. Vulkan/SwiftShader present failed (`VkResult error 5`) → black. Rebuilt with mobile `gl_compatibility`; Godot started and played audio, but `CanvasShaderGLES3` failed: `GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)` exceeded, leaving a grey frame. |
+
+The temporary x86_64 export flag, the `gl_compatibility` mobile renderer experiment, and all generated captures were reverted. This is not a device/emulator PASS and does not replace the locked Redmi run. A real unlocked device (or a host GPU with working Vulkan) is required for the visual flow capture.
 
 ## Honest limits
 
