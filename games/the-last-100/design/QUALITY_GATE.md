@@ -27,7 +27,7 @@ commercial acceptance.
 | Gate | Evidence | Status |
 | --- | --- | --- |
 | Slice A desktop loop | Sidecar gameflow smoke + Godot council smoke (`jobs`, `teach`, `trade`, `refugee`, `defense`, `speed`, `record`, `save`) | Pass (headless) |
-| Menu → crew → bunker → council | Real desktop viewport captures: `godot/device-captures/desktop-flow/` (menu, crew, bunker, council, council-trade) | Pass (desktop visual flow) |
+| Menu → crew → bunker → council | Real desktop viewport captures: `godot/device-captures/desktop-flow/` (menu, crew, bunker, council, trade offer/result, defense/speed/records) | Pass (desktop visual flow) |
 | Visual consistency vs mockups | Desktop flow captures + Slice A room panels/lighting from 2026-12-02; phone capture still blocked | Partial |
 | 3D environments / characters | Modular rooms, Kenney CC0 portraits/props, lighting rigs; no final DCC pass | Partial |
 | Animation / juice | HUD chip deltas, raid scars, fire/wear beats, reward stings; no final animation pass | Partial |

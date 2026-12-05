@@ -70,8 +70,8 @@
 
 | ID | Punkt | Abnahme | Status | Evidenz |
 | --- | --- | --- | --- | --- |
-| PG-14 | SIM-13: 1x frei, 2x/5x-Entitlements, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | PARTIAL | Sidecar `speed-select` + `tests/theLast100SpeedSidecar.test.js` (4 Tests); 1x vs. 5x gleicher `stateHash`. Store-Kauf/Restore bleibt extern blockiert (`speed.storeIntegrated=false`). |
-| PG-15 | SIM-14: lokale Survival-Records und optionales verifiziertes Leaderboard | lokale Records + Replay-Validierung; globaler Dienst separat | PARTIAL | `platform/records/localSurvivalRecords.js`, `tests/theLast100Records.test.js`, Sidecar `record-run`/`records`. Globales Leaderboard/Backend absichtlich nicht gebaut (kein Fake-Ranking). |
+| PG-14 | SIM-13: 1x frei, 2x/5x-Entitlements, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | PARTIAL | Sidecar `speed-select` + `tests/theLast100SpeedSidecar.test.js` (4 Tests); 1x vs. 5x gleicher `stateHash`; Council-UI zeigt 1x/2x/5x mit Locks (`desktop-flow/07-council-defense.png`). Store-Kauf/Restore bleibt extern blockiert (`speed.storeIntegrated=false`). |
+| PG-15 | SIM-14: lokale Survival-Records und optionales verifiziertes Leaderboard | lokale Records + Replay-Validierung; globaler Dienst separat | PARTIAL | `platform/records/localSurvivalRecords.js`, `tests/theLast100Records.test.js`, Sidecar `record-run`/`records`; Council-UI zeigt „Local records“ (`desktop-flow/07-council-defense.png`). Globales Leaderboard/Backend absichtlich nicht gebaut (kein Fake-Ranking). |
 | PG-16 | SIM-15: Difficulty-Escalation über Zeit/Bunker-Stärke, faire Vorwarnung, vergleichbare Scores | Langlauf-Simulation + Report über mehrere Seeds | PARTIAL | `scripts/sim-difficulty-report.js` + `tests/theLast100DifficultyReport.test.js`: 365 Tage, 3 Profile, sanfte Bandwechsel, Damage-Recovery, Speed-Unabhängigkeit. Global vergleichbare Scores hängen an PG-15. |
 
 ### E. Aufräumarbeiten
@@ -105,7 +105,7 @@
 | 2026-12-05 | PG-19 | Jobs/Teaching live im Sidecar und im Godot-Council-Panel | `tests/theLast100CrewSidecar.test.js` → 3 pass; UI-Smoke mit `job=job.operate-generator`, `teach=1`; voller Lauf → 713 Tests, 713 pass, 0 fail, `duration_ms` 54763.6061 |
 | 2026-12-05 | PG-13, PG-11 (Doku) | Kommerzielles Quality-Gate-Protokoll und iOS-Exportanleitung angelegt | `games/the-last-100/design/QUALITY_GATE.md`, `games/the-last-100/godot/docs/IOS_EXPORT.md` |
 | 2026-12-05 | PG-10 (Emulator) | Zwei Emulator-Flows getestet: Vulkan/SwiftShader present error 5, GL-Compatibility Uniform-Limit 261; beide ohne nutzbaren Flow | `godot/DEVICE_TEST.md`; `emulator-5558` 1280×720; x86_64-APK 96,799,025 Bytes; keine Game-Screenshots |
-| 2026-12-05 | PG-13 (Desktop-Visual) | Echte Godot-Viewport-Captures für Menu→Crew→Bunker→Council inkl. Live-Trade; HUD-/Rail-/Toggle-Overlaps behoben | `godot/tools/capture_flow.gd` → `FLOW_CAPTURE_OK`; 5 PNGs in `godot/device-captures/desktop-flow/`; `tools/council_smoke.gd` weiter grün |
+| 2026-12-05 | PG-13 (Desktop-Visual) | Echte Godot-Viewport-Captures für Menu→Crew→Bunker→Council inkl. Live-Trade, Trade-Ergebnis und Defense/Speed/Records; HUD-/Rail-/Toggle-Overlaps behoben | `godot/tools/capture_flow.gd` → `FLOW_CAPTURE_OK`; 7 PNGs in `godot/device-captures/desktop-flow/`; `tools/council_smoke.gd` weiter grün |
 | 2026-12-05 | PG-13/PG-10 (Phone-Layout) | 960×540-Viewport: 9-Button-Grid bleibt zweispaltig, Council-Panel scrollt statt zu clippen | `godot/device-captures/phone-flow/` (5 PNGs + README); `scavenge_demo_launch.gd` + `council_panel.gd` + `network_overlay.gd`; echte Geräte-Performance bleibt blockiert |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)

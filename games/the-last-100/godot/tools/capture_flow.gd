@@ -60,6 +60,16 @@ func _capture_council_trade() -> void:
 	_current.call("_send", "trade-offer", {})
 	await create_timer(2.0).timeout
 	await _capture("05-council-trade.png")
+	_current.call("_send", "trade-accept", {})
+	await create_timer(2.0).timeout
+	await _capture("06-council-trade-result.png")
+	_current.call("_send", "defense-raid", {"pressure": 20})
+	await create_timer(2.0).timeout
+	var scroll := _current.get_node_or_null("Center/Panel/Margin/Scroll") as ScrollContainer
+	if scroll:
+		scroll.scroll_vertical = 620
+		await create_timer(1.0).timeout
+	await _capture("07-council-defense.png")
 
 
 func _capture(file: String) -> bool:
@@ -68,6 +78,9 @@ func _capture(file: String) -> bool:
 	if image == null:
 		print("FLOW_CAPTURE_FAIL image %s" % file)
 		return false
+	if image.get_width() > 1920:
+		var height: int = int(round(1920.0 * float(image.get_height()) / float(image.get_width())))
+		image.resize(1920, height, Image.INTERPOLATE_LANCZOS)
 	var out := "%s/%s" % [_out_dir, file]
 	var absolute := ProjectSettings.globalize_path(out)
 	var err := image.save_png(absolute)

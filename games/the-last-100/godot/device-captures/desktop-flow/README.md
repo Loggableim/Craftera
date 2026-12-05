@@ -11,6 +11,8 @@ and a live `node scripts/last100-sidecar.js`. Images were downscaled from the
 | `03-bunker.png` | Bunker cutaway after layout cleanup |
 | `04-council.png` | Council panel live from the sidecar |
 | `05-council-trade.png` | Council panel after a clan trade offer |
+| `06-council-trade-result.png` | Council panel after accepting the trade (trust changed) |
+| `07-council-defense.png` | Scrolled panel: refugee gate, defense integrity 80/100, speed locks, local records |
 
 Reproduce:
 
@@ -22,7 +24,8 @@ node scripts/last100-sidecar.js
 ```
 
 The capture script renders the real scenes and saves the viewport texture, so
-it works even when OS-level screenshots cannot access the desktop.
+it works even when OS-level screenshots cannot access the desktop. It also
+resizes captures to 1920×1080 before saving.
 
 ## Layout fixes proven by these captures
 
