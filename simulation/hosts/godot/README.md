@@ -139,7 +139,7 @@ Exposed methods on `CrafteraJsRuntime` (`RefCounted`):
 cmake -S simulation/hosts/godot/gdextension -B build/godot-quickjs \
   -DCMAKE_BUILD_TYPE=Release \
   -DGODOTCPP_TARGET=template_release
-cmake --build build/godot-quickjs --config Release --parallel
+cmake --build build/godot-quickjs --target craftera_quickjs --config Release --parallel
 ```
 
 To use pre-checked-out local dependencies offline (no network fetch):
@@ -168,7 +168,7 @@ cmake -S simulation/hosts/godot/gdextension -B build/android-arm64 \
   -DANDROID_PLATFORM=android-24 \
   -DCMAKE_BUILD_TYPE=Release \
   -DGODOTCPP_TARGET=template_release
-cmake --build build/android-arm64 --parallel
+cmake --build build/android-arm64 --target craftera_quickjs --parallel
 ```
 
 ### iOS (Static `.xcframework`, Zero JIT)
@@ -180,9 +180,10 @@ cmake -S simulation/hosts/godot/gdextension -B build/ios-device \
   -DCMAKE_SYSTEM_NAME=iOS \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+  -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
   -DCRAFTERA_BUILD_STATIC=ON \
   -DGODOTCPP_TARGET=template_release
-cmake --build build/ios-device --config Release
+cmake --build build/ios-device --target craftera_quickjs --config Release
 ```
 
 ### Xbox (GDK / W4 Console Export Templates)

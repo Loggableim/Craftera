@@ -33,9 +33,6 @@ public:
 	CrafteraJsRuntime();
 	~CrafteraJsRuntime() override;
 
-	CrafteraJsRuntime(const CrafteraJsRuntime &) = delete;
-	CrafteraJsRuntime &operator=(const CrafteraJsRuntime &) = delete;
-
 	bool load_bundle(const String &p_bundle_js, const String &p_filename = "craftera-bundle.js");
 	bool load_bundle_file(const String &p_resource_path);
 	bool is_loaded() const;

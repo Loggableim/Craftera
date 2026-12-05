@@ -2,7 +2,7 @@ name: Godot QuickJS Host (UB-009)
 
 on:
   push:
-    branches: [main, 'feat/ub-009-*']
+    branches: [main]
     paths:
       - 'simulation/kernel/**'
       - 'simulation/hosts/godot/**'
@@ -15,6 +15,10 @@ on:
       - 'tests/godotJsHostContract.test.js'
       - '.github/workflows/godot-quickjs.yml'
   workflow_dispatch:
+
+concurrency:
+  group: godot-quickjs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   bundle-and-vm-parity:
@@ -54,22 +58,27 @@ jobs:
             os: ubuntu-latest
             target: template_debug
             build_type: Debug
+            jobs: 2
           - name: linux-x86_64
             os: ubuntu-latest
             target: template_release
             build_type: Release
+            jobs: 2
           - name: windows-x86_64
             os: windows-latest
             target: template_debug
             build_type: Debug
+            jobs: 4
           - name: windows-x86_64
             os: windows-latest
             target: template_release
             build_type: Release
+            jobs: 4
           - name: macos-universal
             os: macos-latest
             target: template_release
             build_type: Release
+            jobs: 4
     steps:
       - uses: actions/checkout@v4
 
@@ -87,7 +96,7 @@ jobs:
 
       - name: Build craftera_quickjs GDExtension
         shell: bash
-        run: cmake --build build/gdext --config ${{ matrix.build_type }} --parallel
+        run: cmake --build build/gdext --target craftera_quickjs --config ${{ matrix.build_type }} --parallel ${{ matrix.jobs }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -98,7 +107,7 @@ jobs:
             build/gdext/**/*craftera_quickjs*.dylib
 
   build-android-gdextension:
-    name: Build Android GDExtension (arm64-v8a & x86_64)
+    name: Build Android GDExtension (${{ matrix.abi }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -119,7 +128,7 @@ jobs:
             -DGODOTCPP_TARGET=template_release
 
       - name: Build Android GDExtension (${{ matrix.abi }})
-        run: cmake --build build/android-${{ matrix.abi }} --parallel
+        run: cmake --build build/android-${{ matrix.abi }} --target craftera_quickjs --parallel 2
 
       - uses: actions/upload-artifact@v4
         with:
@@ -139,9 +148,10 @@ jobs:
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
             -DCRAFTERA_BUILD_STATIC=ON \
             -DGODOTCPP_TARGET=template_release
-          cmake --build build/ios-device --config Release --parallel
+          cmake --build build/ios-device --target craftera_quickjs --config Release --parallel 4
 
       - name: Build iOS Simulator (arm64) static library
         run: |
@@ -151,14 +161,16 @@ jobs:
             -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
             -DCRAFTERA_BUILD_STATIC=ON \
             -DGODOTCPP_TARGET=template_release
-          cmake --build build/ios-sim --config Release --parallel
+          cmake --build build/ios-sim --target craftera_quickjs --config Release --parallel 4
 
       - name: Package XCFramework
         run: |
           DEVICE_LIB=$(find build/ios-device -name "libcraftera_quickjs*.a" | head -n 1)
           SIM_LIB=$(find build/ios-sim -name "libcraftera_quickjs*.a" | head -n 1)
+          test -n "$DEVICE_LIB" && test -n "$SIM_LIB"
           xcodebuild -create-xcframework \
             -library "$DEVICE_LIB" \
             -library "$SIM_LIB" \

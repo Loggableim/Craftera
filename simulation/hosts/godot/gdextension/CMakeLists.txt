@@ -102,7 +102,7 @@ if(WIN32)
 endif()
 
 if(MSVC)
-    target_compile_options(craftera_quickjs PRIVATE /W4 /utf-8)
+    target_compile_options(craftera_quickjs PRIVATE /W4 /wd4100 /utf-8)
 else()
     target_compile_options(craftera_quickjs PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
