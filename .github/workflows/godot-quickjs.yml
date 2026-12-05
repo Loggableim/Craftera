@@ -166,14 +166,24 @@ jobs:
             -DGODOTCPP_TARGET=template_release
           cmake --build build/ios-sim --target craftera_quickjs --config Release --parallel 4
 
-      - name: Package XCFramework
+      - name: Package self-contained XCFramework (merging quickjs-ng + godot-cpp)
         run: |
-          DEVICE_LIB=$(find build/ios-device -name "libcraftera_quickjs*.a" | head -n 1)
-          SIM_LIB=$(find build/ios-sim -name "libcraftera_quickjs*.a" | head -n 1)
-          test -n "$DEVICE_LIB" && test -n "$SIM_LIB"
+          mkdir -p build/ios-merged/device build/ios-merged/sim
+          DEV_EXT=$(find build/ios-device -name "libcraftera_quickjs*.a" | head -n 1)
+          DEV_QJS=$(find build/ios-device -name "libqjs.a" | head -n 1)
+          DEV_GCPP=$(find build/ios-device -name "libgodot-cpp*.a" | head -n 1)
+          test -n "$DEV_EXT" && test -n "$DEV_QJS" && test -n "$DEV_GCPP"
+          libtool -static -o build/ios-merged/device/libcraftera_quickjs.a "$DEV_EXT" "$DEV_QJS" "$DEV_GCPP"
+
+          SIM_EXT=$(find build/ios-sim -name "libcraftera_quickjs*.a" | head -n 1)
+          SIM_QJS=$(find build/ios-sim -name "libqjs.a" | head -n 1)
+          SIM_GCPP=$(find build/ios-sim -name "libgodot-cpp*.a" | head -n 1)
+          test -n "$SIM_EXT" && test -n "$SIM_QJS" && test -n "$SIM_GCPP"
+          libtool -static -o build/ios-merged/sim/libcraftera_quickjs.a "$SIM_EXT" "$SIM_QJS" "$SIM_GCPP"
+
           xcodebuild -create-xcframework \
-            -library "$DEVICE_LIB" \
-            -library "$SIM_LIB" \
+            -library build/ios-merged/device/libcraftera_quickjs.a \
+            -library build/ios-merged/sim/libcraftera_quickjs.a \
             -output build/libcraftera_quickjs.ios.template_release.xcframework
 
       - uses: actions/upload-artifact@v4

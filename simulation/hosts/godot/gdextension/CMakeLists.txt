@@ -24,7 +24,24 @@ option(CRAFTERA_BUILD_STATIC "Build static library (required for iOS .xcframewor
 include(FetchContent)
 
 # ------------------------------------------------------------------------------
-# 1. QuickJS-NG (C99, zero JIT, zero libc/os/filesystem sandbox)
+# 1. godot-cpp (Godot 4.x GDExtension bindings)
+#    Configured FIRST so godot-cpp's CMAKE_MSVC_RUNTIME_LIBRARY (/MT by default
+#    on Windows) is in effect before quickjs-ng creates its static `qjs` target.
+# ------------------------------------------------------------------------------
+if(CRAFTERA_GODOT_CPP_DIR)
+    add_subdirectory("${CRAFTERA_GODOT_CPP_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/godot-cpp" EXCLUDE_FROM_ALL)
+else()
+    FetchContent_Declare(
+        godot_cpp
+        GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
+        GIT_TAG "${CRAFTERA_GODOT_CPP_TAG}"
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(godot_cpp)
+endif()
+
+# ------------------------------------------------------------------------------
+# 2. QuickJS-NG (C99, zero JIT, zero libc/os/filesystem sandbox)
 # ------------------------------------------------------------------------------
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(QJS_BUILD_LIBC OFF CACHE BOOL "" FORCE)
@@ -42,21 +59,6 @@ else()
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(quickjs_ng)
-endif()
-
-# ------------------------------------------------------------------------------
-# 2. godot-cpp (Godot 4.x GDExtension bindings)
-# ------------------------------------------------------------------------------
-if(CRAFTERA_GODOT_CPP_DIR)
-    add_subdirectory("${CRAFTERA_GODOT_CPP_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/godot-cpp" EXCLUDE_FROM_ALL)
-else()
-    FetchContent_Declare(
-        godot_cpp
-        GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
-        GIT_TAG "${CRAFTERA_GODOT_CPP_TAG}"
-        GIT_SHALLOW TRUE
-    )
-    FetchContent_MakeAvailable(godot_cpp)
 endif()
 
 # ------------------------------------------------------------------------------
