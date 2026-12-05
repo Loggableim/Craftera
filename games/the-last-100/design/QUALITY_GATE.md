@@ -52,7 +52,7 @@ commercial acceptance.
    contrast, touch targets, reduced motion).
 5. Refine the bunker status strip over the 3D cutaway (the current bridge text
    is readable but would benefit from a dedicated translucent panel).
-6. Fix the remaining cramped phone overlaps: Goals/Gear over the alert strip,
-   and the crew strip over the bottom scene-flow buttons.
+6. Fix the remaining cramped phone overlaps: Goals/Gear now sit over the 3D
+   cutaway, and the crew strip still overlaps the bottom scene-flow buttons.
 
 Until these have evidence, do not market the build as commercially finished.

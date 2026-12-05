@@ -23,9 +23,11 @@ Revert the viewport size afterwards.
   uses five rows instead of creating a clipped third column.
 - The council panel shrinks to the viewport height and scrolls instead of
   clipping its title and content at 540 px.
+- Goals/Gear moved right of the Power/Water/Air toggles, below the alert strip.
 
 ## Remaining phone gaps
 
-- Goals/Gear still overprint the alert/bunker area in the cramped phone layout.
+- Goals/Gear now sit over the 3D cutaway (readable, but a translucent strip
+  would be cleaner).
 - The crew strip and bottom scene-flow buttons overlap on 960×540.
 - Performance and real touch behavior remain a device gate (`DEVICE_TEST.md`).

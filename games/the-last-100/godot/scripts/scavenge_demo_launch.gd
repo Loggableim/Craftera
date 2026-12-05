@@ -199,10 +199,12 @@ func _layout_column() -> void:
 		# Sit to the right of the action rail on phone so the alert strip does not cover Goals.
 		if phone:
 			var grid_right: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
-			goal_label.offset_left = grid_right + 12.0
-			goal_label.offset_top = 96.0
-			goal_label.offset_right = minf(size.x - 200.0, grid_right + 420.0)
-			goal_label.offset_bottom = 148.0
+			# Park Goals/Gear to the right of the toggles, below the alert strip.
+			var info_left: float = grid_right + 208.0
+			goal_label.offset_left = info_left
+			goal_label.offset_top = 160.0
+			goal_label.offset_right = minf(size.x - 16.0, info_left + 360.0)
+			goal_label.offset_bottom = 220.0
 		else:
 			# Keep goals/gear below the HUD alert strip and right of the action rail.
 			goal_label.offset_left = 240.0
@@ -212,10 +214,11 @@ func _layout_column() -> void:
 	if _device_status_label:
 		if phone:
 			var grid_right2: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
-			_device_status_label.offset_left = grid_right2 + 12.0
-			_device_status_label.offset_top = 148.0
-			_device_status_label.offset_right = minf(size.x - 16.0, grid_right2 + 520.0)
-			_device_status_label.offset_bottom = 188.0
+			var info_left2: float = grid_right2 + 208.0
+			_device_status_label.offset_left = info_left2
+			_device_status_label.offset_top = 228.0
+			_device_status_label.offset_right = minf(size.x - 16.0, info_left2 + 360.0)
+			_device_status_label.offset_bottom = 268.0
 		else:
 			_device_status_label.offset_left = 240.0
 			_device_status_label.offset_top = 176.0
