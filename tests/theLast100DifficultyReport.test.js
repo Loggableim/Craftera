@@ -24,8 +24,14 @@ test('365-day difficulty report passes escalation, recovery, and speed checks', 
     damageRecovery: true,
     speedIndependent: true,
     everyProfileReachesWatchOrHigher: true,
+    multiSeedEscalation: true,
+    multiSeedOrdering: true,
+    multiSeedRecovery: true,
+    multiSeedSmoothTransitions: true,
   });
   assert.strictEqual(new Set(Object.values(report.speedFingerprints)).size, 1);
+  assert.strictEqual(report.seeds, 20);
+  assert.strictEqual(report.multiSeed.seeds, 20);
 
   for (const profileId of PROFILES) {
     const profile = report.profiles[profileId];
@@ -45,4 +51,14 @@ test('365-day difficulty report passes escalation, recovery, and speed checks', 
 
   assert.ok(report.profiles.harsh.day365 >= report.profiles.standard.day365);
   assert.ok(report.profiles.standard.day365 >= report.profiles.calm.day365);
+
+  for (const profileId of PROFILES) {
+    const aggregate = report.multiSeed.profiles[profileId];
+    assert.ok(aggregate.day365Min > 0);
+    assert.ok(aggregate.day365Max >= aggregate.day365Min);
+    assert.ok(aggregate.recoveryMin > 0);
+    assert.ok(aggregate.maxDailyJump <= 0.03);
+    assert.ok(report.profiles[profileId].day365 >= aggregate.day365Min);
+    assert.ok(report.profiles[profileId].day365 <= aggregate.day365Max);
+  }
 });

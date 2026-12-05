@@ -62,7 +62,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 | Editor playthrough (server → Godot) | `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0 |
 | Speed equivalence | `tests/theLast100SpeedSidecar.test.js` → 1x vs. 5x same `stateHash` |
 | Local records | `tests/theLast100Records.test.js` → persisted best + replay verification, no global ranking |
-| 365-day difficulty | `node scripts/sim-difficulty-report.js` → `ok: true` |
+| 365-day difficulty | `node scripts/sim-difficulty-report.js` → `ok: true` (20 seeds, 3 profiles) |
 | Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |
 | Device RC playtest | All 6 screens PASS — `godot/device-captures/release/PLAYTEST.md` (`a05c9b2`) |
