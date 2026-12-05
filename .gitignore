@@ -33,4 +33,5 @@ venv/
 
 # Desktop host files written by scripts/export-last100-host.js
 games/the-last-100/godot/data/live/*.json
+games/the-last-100/godot/data/live/replays/
 node_modules/
