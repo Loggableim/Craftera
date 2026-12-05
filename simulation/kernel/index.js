@@ -4,7 +4,8 @@
  * Simulation kernel.
  *
  * Host-agnostic world: deterministic tick, seeded RNG, stable entity ids,
- * ordered command application, and an append-only event journal.
+ * ordered command application, and an append-only event journal with explicit
+ * deterministic checkpoint compaction.
  * Resource inventories, needs, and health change only when a command says so.
  * A tick does not consume stock or move stats.
  * Proficiency changes only through grant, forget, teach, or study.
@@ -20,8 +21,8 @@
  * A hidden intention stays out of the journal until a reveal command.
  * Alerts, waves, and integrity change only through their commands.
  * A strike uses the stored alert and director level. The tick does not strike.
- * A save is a versioned document. The kernel does not write files.
- * Scenario rules and presentation stay outside.
+ * A save is a versioned document with deterministic N->N+1 schema migrations.
+ * The kernel does not write files. Scenario rules and presentation stay outside.
  *
  * Committed state is replaced only after a whole `apply` or `applyEnvelope`
  * call returns. A thrown KernelError leaves the previous state in place.
@@ -32,10 +33,15 @@ const { canonicalJson, cloneCanonical, deepFreeze, isPlainObject } = require('./
 const { sha256Hex } = require('./sha256');
 const { ID_STRATEGY } = require('./ids');
 const { RNG_ALGORITHM, createInitialRngState, nextUint32 } = require('./rng');
-const { SCHEMA_VERSION, STATE_FIELDS, initialState } = require('./state');
+const { SCHEMA_VERSION, STATE_FIELDS, copyState, initialState } = require('./state');
 const { COMMAND_TYPES, applyCommands } = require('./commands');
+const { JOURNAL_CHECKPOINT_TYPE, compactJournal: compactJournalState } = require('./journal');
 const {
   SAVE_FORMAT,
+  MIN_MIGRATABLE_SCHEMA,
+  BUILTIN_MIGRATIONS,
+  createMigrationRegistry,
+  migrateSaveDocument,
   createSaveDocument,
   saveToJson,
   readSaveDocument,
@@ -74,11 +80,26 @@ function normalizeSeed(seed) {
 
 function wrap(initial) {
   let state = deepFreeze(initial);
+  let cachedCanonical = null;
+  let cachedHash = null;
+
+  function commit(nextState) {
+    state = deepFreeze(nextState);
+    cachedCanonical = null;
+    cachedHash = null;
+  }
+
+  function encodedState() {
+    if (cachedCanonical === null) {
+      cachedCanonical = canonicalJson(state);
+    }
+    return cachedCanonical;
+  }
 
   function apply(commands) {
     const before = state.journal.length;
     const next = applyCommands(state, commands);
-    state = deepFreeze(next);
+    commit(next);
     return state.journal.slice(before).map((event) => cloneCanonical(event));
   }
 
@@ -108,19 +129,44 @@ function wrap(initial) {
     return apply(envelope.commands);
   }
 
+  function compactJournal(options) {
+    const result = compactJournalState(state, options);
+    if (result.compacted) {
+      commit(result.state);
+    }
+    return {
+      compacted: result.compacted,
+      droppedCount: result.droppedCount,
+      compactedCount: result.compactedCount,
+      compactedThroughSeq: result.compactedThroughSeq,
+      retainedCount: result.retainedCount,
+      journalLength: result.journalLength,
+      checkpoint: result.checkpoint,
+      previousStateHash: result.previousStateHash,
+      stateHash: result.stateHash,
+    };
+  }
+
   function exportState() {
-    return cloneCanonical(state);
+    return JSON.parse(encodedState());
   }
 
   function stateHash() {
-    return sha256Hex(canonicalJson(state));
+    if (cachedHash === null) {
+      cachedHash = sha256Hex(encodedState());
+    }
+    return cachedHash;
+  }
+
+  function worldHash() {
+    return sha256Hex(canonicalJson(copyState(state, { journal: [] })));
   }
 
   function snapshot() {
     const copy = exportState();
     return {
       tick: copy.tick,
-      stateHash: sha256Hex(canonicalJson(copy)),
+      stateHash: stateHash(),
       state: copy,
       events: cloneCanonical(copy.journal),
     };
@@ -142,8 +188,10 @@ function wrap(initial) {
     },
     apply,
     applyEnvelope,
+    compactJournal,
     exportState,
     stateHash,
+    worldHash,
     snapshot,
     save,
     saveJson,
@@ -164,12 +212,11 @@ function createKernel(options = {}) {
   return wrap(initialState(seed, createInitialRngState(seed)));
 }
 
-function loadKernel(input) {
-  return wrap(readSaveDocument(input));
+function loadKernel(input, options) {
+  return wrap(readSaveDocument(input, options));
 }
 
-function replay(seed, batches) {
-  const kernel = createKernel({ seed });
+function applyBatches(kernel, batches) {
   if (!Array.isArray(batches)) {
     fail('invalid-replay', 'batches must be an array');
   }
@@ -182,6 +229,14 @@ function replay(seed, batches) {
   return kernel;
 }
 
+function replay(seed, batches) {
+  return applyBatches(createKernel({ seed }), batches);
+}
+
+function replayFromCheckpoint(saveDocument, batches, options) {
+  return applyBatches(loadKernel(saveDocument, options), batches);
+}
+
 function replayLog(input) {
   const log = readReplayLog(input);
   return replay(log.seed, log.batches);
@@ -189,15 +244,21 @@ function replayLog(input) {
 
 module.exports = {
   SCHEMA_VERSION,
+  MIN_MIGRATABLE_SCHEMA,
   ID_STRATEGY,
   RNG_ALGORITHM,
   STATE_FIELDS,
   COMMAND_TYPES,
   SAVE_FORMAT,
+  JOURNAL_CHECKPOINT_TYPE,
+  BUILTIN_MIGRATIONS,
   KernelError,
   createKernel,
   loadKernel,
+  createMigrationRegistry,
+  migrateSaveDocument,
   replay,
+  replayFromCheckpoint,
   replayLog,
   createReplayLog,
   canonicalJson,
