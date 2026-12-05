@@ -137,13 +137,17 @@ func _verify_layout(view: Variant) -> bool:
 		var scale_factor := minf(factors.x, factors.y)
 		if not _require(view._operator_art.size.y * scale_factor <= 50.0, "Operator portrait should stay small at " + str(extent)):
 			return false
-		for control: Control in [view._back, view._operator]:
+		view._snapshot["upgradeLevel"] = 0
+		view.apply_snapshot(view._snapshot)
+		for control: Control in [view._back, view._operator, view._upgrade]:
 			var box := control.get_global_rect()
 			if not _require(bounds.encloses(box) and minf(box.size.x, box.size.y) * scale_factor >= 48.0, "Touch control clipped or under 48px at " + str(extent)):
 				return false
 		for label: Label in [view._stock, view._need, view._cost, view._readiness, view._result]:
 			if not _require(bounds.encloses(label.get_global_rect()), "Required ventilation text clipped at " + str(extent)):
 				return false
+		if not _require(not view._upgrade.get_global_rect().intersects((view.get_node("Screen/Console") as Control).get_global_rect()), "Upgrade control overlaps console at " + str(extent)):
+			return false
 		if not _require(not view._back.get_global_rect().intersects(view._operator.get_global_rect()), "Touch controls overlap at " + str(extent)):
 			return false
 	return true

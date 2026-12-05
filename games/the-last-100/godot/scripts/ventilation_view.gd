@@ -4,6 +4,7 @@ extends CanvasLayer
 signal operator_requested(id: String)
 signal generation_requested(revision: int)
 signal fuel_requested
+signal upgrade_requested
 
 const ART_PATH := "res://assets/bunker/rooms/ventilation-base.png"
 const WATER_ART_PATH := "res://assets/bunker/rooms/water-treatment-base.png"
@@ -35,6 +36,8 @@ const BLOCKED_INK := Color("#ffcd98")
 @onready var _run_button: Button = $Screen/Console/Fields/GeneratorActions/Run
 @onready var _fuel_button: Button = $Screen/Console/Fields/GeneratorActions/Fuel
 
+var _upgrade := Button.new()
+var _upgrade_art: Array[TextureRect] = []
 var _snapshot: Dictionary = {}
 var _confirmed_selection := 0
 var _resource := "air"
@@ -43,6 +46,26 @@ var _history_scroll_offset := 0.0
 
 
 func _ready() -> void:
+	_screen.add_child(_upgrade)
+	for index in 3:
+		var overlay := TextureRect.new()
+		overlay.name = "UpgradeOverlay%d" % (index + 1)
+		overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.anchor_left = 0.05 + float(index) * 0.19
+		overlay.anchor_right = 0.25 + float(index) * 0.19
+		overlay.anchor_top = 0.35
+		overlay.anchor_bottom = 0.86
+		_art.add_child(overlay)
+		_upgrade_art.append(overlay)
+	_upgrade.anchor_top = 1.0
+	_upgrade.anchor_bottom = 1.0
+	_upgrade.offset_left = 18.0
+	_upgrade.offset_right = 540.0
+	_upgrade.offset_top = -76.0
+	_upgrade.offset_bottom = -18.0
+	_upgrade.pressed.connect(_request_upgrade)
 	_refresh_station()
 	_back.pressed.connect(close)
 	_operator.item_selected.connect(_request_operator)
@@ -126,6 +149,21 @@ func _input(event: InputEvent) -> void:
 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot.duplicate(true)
+	var rooms := {"air": "room.ventilation", "water": "room.water-treatment", "food": "room.hydroponics", "power": "room.generator"}
+	var stage := int(snapshot.get("upgradeLevel", 0))
+	for index in _upgrade_art.size():
+		var texture := Last100BunkerProps.support_upgrade_texture(rooms[_resource], index + 1) if index < stage else null
+		_upgrade_art[index].texture = texture
+		_upgrade_art[index].visible = texture != null
+	_upgrade.visible = snapshot.has("upgradeLevel") and int(snapshot.upgradeLevel) < 3
+	if _upgrade.visible:
+		var level := int(snapshot.upgradeLevel)
+		var cost: Dictionary = Last100RunState.SUPPLY_UPGRADE_COSTS[level]
+		var parts: Array[String] = []
+		for material in cost:
+			parts.append("%d %s" % [cost[material], str(material).replace("construction-material", "supplies")])
+		_upgrade.text = "Upgrade %d → %d · %s" % [level, level + 1, " + ".join(parts)]
+		_upgrade.disabled = not Last100RunState.can_afford(cost)
 	if _resource == "power":
 		_render_generator()
 		return
@@ -159,6 +197,13 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_render_result(_snapshot.get("lastShift"))
 
 
+func _request_upgrade() -> void:
+	if _upgrade.disabled:
+		return
+	_upgrade.disabled = true
+	upgrade_requested.emit()
+
+
 func _request_generation() -> void:
 	if _run_button.disabled:
 		return
@@ -170,7 +215,7 @@ func _render_generator() -> void:
 	var reserve := Last100RunState.ANDROID_GENERATOR_RESERVE
 	_stock.text = "Power %s/%d   ·   Fuel %s" % [_amount(_snapshot.get("power")), reserve, _amount(_snapshot.get("fuel"))]
 	_need.text = "Condition %s%%" % _amount(_snapshot.get("condition"))
-	_cost.text = "+%d power / −1 fuel  ·  Wear %d" % [Last100RunState.ANDROID_GENERATOR_POWER, Last100RunState.ANDROID_GENERATOR_WEAR]
+	_cost.text = "+%d power / −1 fuel  ·  Wear %d" % [int(_snapshot.get("output", Last100RunState.ANDROID_GENERATOR_POWER)), Last100RunState.ANDROID_GENERATOR_WEAR]
 	var ready: bool = _snapshot.has("revision") and _snapshot.get("blocker", "") == ""
 	_run_button.disabled = not ready
 	_readiness.text = str(_snapshot.get("message", ""))
@@ -341,6 +386,7 @@ func _layout_touch_targets() -> void:
 	var scale_factor := maxf(0.01, minf(physical.x / extent.x, physical.y / extent.y))
 	var touch_height := maxf(60.0, ceilf(49.0 / scale_factor))
 	_back.offset_bottom = _back.offset_top + touch_height
+	_upgrade.offset_top = _upgrade.offset_bottom - touch_height
 	_operator.custom_minimum_size.y = touch_height
 	_run_button.custom_minimum_size.y = touch_height
 	_fuel_button.custom_minimum_size.y = touch_height

@@ -91,8 +91,8 @@ static func apply_bay_progress(root: Node, built_room_ids: Array) -> void:
 			continue
 		var room_id := str(room.name)
 		if room_id == CLASSROOM_ROOM_ID:
-			# The annex belongs to the desktop build path and is hidden until built.
-			room.visible = built.has(room_id) and not OS.has_feature("mobile")
+			# Android can now construct the annex as well as the desktop host.
+			room.visible = built.has(room_id) and (not OS.has_feature("mobile") or OS.has_feature("android"))
 			_set_room_contents(room, room.visible)
 			continue
 		if STARTER_ROOM_IDS.has(room_id) or EXPANDABLE_ROOM_IDS.has(room_id) or room_id.begins_with("room."):

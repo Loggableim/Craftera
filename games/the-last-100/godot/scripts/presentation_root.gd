@@ -24,6 +24,7 @@ func _ready() -> void:
 	refresh_from_run_state()
 	# Curated CC0 Kenney/KayKit meshes + CSG albedo retints (presentation only).
 	call_deferred("_apply_looted_props")
+	call_deferred("_apply_room_backdrops")
 	if OS.has_feature("android"):
 		_attach_dormitory_view()
 		_attach_ventilation_view()
@@ -117,8 +118,10 @@ func _attach_supply_shift_view(resource: String, room: Node3D, action: Signal) -
 	if resource == "power":
 		view.generation_requested.connect(_run_offline_generator.bind(view))
 		view.fuel_requested.connect($ScavengeDemo._on_power_pressed)
+		view.upgrade_requested.connect(_upgrade_supply_room.bind(resource, view))
 	else:
 		view.operator_requested.connect(_assign_supply_operator.bind(resource, view))
+		view.upgrade_requested.connect(_upgrade_supply_room.bind(resource, view))
 	var open_view := func() -> void: view.open(_supply_shift_snapshot(resource))
 	var rig := $CameraRig
 	var camera: Camera3D = $CameraRig/Camera3D
@@ -171,6 +174,20 @@ func _assign_supply_operator(id: String, resource: String, view: CanvasLayer) ->
 		_merge_run_state_hud_summary()
 
 
+func _upgrade_supply_room(resource: String, view: CanvasLayer) -> void:
+	var rooms := {"air": "room.ventilation", "water": "room.water-treatment", "food": "room.hydroponics", "power": "room.generator"}
+	if not rooms.has(resource):
+		return
+	if Last100RunState.upgrade_supply_room(rooms[resource]):
+		await Last100BunkerProps.preload_support_upgrade_art(self)
+		if not is_inside_tree() or not is_instance_valid(view):
+			return
+		Last100BunkerProps.apply_support_upgrades(self)
+	view.apply_snapshot(_supply_shift_snapshot(resource))
+	_refresh_device_status_ui()
+	_merge_run_state_hud_summary()
+
+
 func _attach_shift_history(last_day: Dictionary, snapshot: Dictionary) -> void:
 	var name: Variant = last_day.get("operatorNameAtShift")
 	if name is String and not name.strip_edges().is_empty():
@@ -182,9 +199,14 @@ func _attach_shift_history(last_day: Dictionary, snapshot: Dictionary) -> void:
 
 func _supply_shift_snapshot(resource: String) -> Dictionary:
 	if resource == "power":
-		return _generator_snapshot()
+		var generator := _generator_snapshot()
+		generator["upgradeLevel"] = Last100RunState.supply_room_level("room.generator")
+		return generator
 	if resource == "food":
-		return _hydroponics_snapshot()
+		var food_snapshot := _hydroponics_snapshot()
+		food_snapshot["upgradeLevel"] = Last100RunState.supply_room_level("room.hydroponics")
+		food_snapshot["ratedOutput"] = Last100RunState.supply_room_output("room.hydroponics", Last100RunState.HYDROPONICS_FOOD_OUTPUT)
+		return food_snapshot
 	var water := resource == "water"
 	var shift := Last100RunState.water_treatment_state() if water else Last100RunState.ventilation_state()
 	var chips := Last100RunState.get_survival_chips()
@@ -195,7 +217,8 @@ func _supply_shift_snapshot(resource: String) -> Dictionary:
 		"crew": Last100RunState.get_crew_roster(), "operatorId": shift.operatorId,
 		"resourceStock": chips.get(resource, 0), "powerStock": chips.get("power", 0),
 		"resourceDemand": projected["waterNeeded" if water else "airNeeded"], "active": shift.active,
-		"ratedOutput": Last100RunState.WATER_TREATMENT_OUTPUT if water else Last100RunState.VENTILATION_AIR_OUTPUT,
+		"upgradeLevel": Last100RunState.supply_room_level("room.water-treatment" if water else "room.ventilation"),
+		"ratedOutput": Last100RunState.supply_room_output("room.water-treatment" if water else "room.ventilation", Last100RunState.WATER_TREATMENT_OUTPUT if water else Last100RunState.VENTILATION_AIR_OUTPUT),
 		"ratedPowerCost": Last100RunState.WATER_TREATMENT_POWER_COST if water else Last100RunState.VENTILATION_POWER_COST,
 		"ratedWear": Last100RunState.WATER_TREATMENT_SHIFT_WEAR if water else Last100RunState.VENTILATION_SHIFT_WEAR,
 		"condition": device.get("maintenance"),
@@ -236,6 +259,7 @@ func _generator_snapshot(rejection: String = "") -> Dictionary:
 	if message == "Ready to charge the power reserve." and state.condition < Last100RoomDevices.FAILING_MAINTENANCE:
 		message = "Low condition. Service in Incident to reduce fire risk."
 	state["message"] = message
+	state["upgradeLevel"] = Last100RunState.supply_room_level("room.generator")
 	return state
 
 
@@ -294,10 +318,16 @@ func _supply_shift_blocker(reason: String, water: bool, reserved_power: int = -1
 		_: return ""
 
 
+func _apply_room_backdrops() -> void:
+	await Last100BunkerProps.apply_room_backdrops(self)
+
+
 func _apply_looted_props() -> void:
 	if not is_inside_tree():
 		return
-	Last100BunkerProps.apply(self)
+	await Last100BunkerProps.apply_incremental(self)
+	if not is_inside_tree():
+		return
 	Last100BunkerProps.attach_ambient_spark(self)
 	Last100BunkerProps.attach_ambient_vent_haze(self)
 	# Deferred meshes land under Props after the first bay pass — re-sync so
@@ -338,12 +368,20 @@ func refresh_from_run_state() -> void:
 	call_deferred("_apply_raid_scar_fx")
 	call_deferred("_refresh_device_status_ui")
 	call_deferred("_apply_sealed_inhabitants")
+	if OS.has_feature("android"):
+		call_deferred("_apply_support_upgrade_art")
 
 
 func _refresh_device_status_ui() -> void:
 	var demo := get_node_or_null("ScavengeDemo")
 	if demo and demo.has_method("refresh_device_status"):
 		demo.call("refresh_device_status", false)
+
+
+func _apply_support_upgrade_art() -> void:
+	await Last100BunkerProps.preload_support_upgrade_art(self)
+	if is_inside_tree():
+		Last100BunkerProps.apply_support_upgrades(self)
 
 
 func _apply_sealed_inhabitants() -> void:

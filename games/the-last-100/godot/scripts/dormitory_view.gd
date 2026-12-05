@@ -19,11 +19,15 @@ const AISLE_POSITIONS := [
 var _screen := ColorRect.new()
 var _art := TextureRect.new()
 var _residents := Control.new()
+var _upgrade_art: Array[TextureRect] = []
 var _bed_markers := Control.new()
 var _count := Label.new()
 var _feedback := Label.new()
 var _back := Button.new()
 var _upgrade := Button.new()
+var _previous_page := Button.new()
+var _next_page := Button.new()
+var _page := 0
 var _chooser := PopupMenu.new()
 var _names: Dictionary = {}
 var _resident_ids: Array[String] = []
@@ -48,6 +52,18 @@ func _ready() -> void:
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_fallback_room()
+	for index in 2:
+		var bed := TextureRect.new()
+		bed.name = "UpgradeBed%d" % (index + 2)
+		bed.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bed.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		bed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bed.anchor_left = 0.30 + float(index) * 0.22
+		bed.anchor_right = 0.52 + float(index) * 0.22
+		bed.anchor_top = 0.23
+		bed.anchor_bottom = 0.75
+		_art.add_child(bed)
+		_upgrade_art.append(bed)
 	for overlay in [_residents, _bed_markers]:
 		_art.add_child(overlay)
 		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,6 +77,14 @@ func _ready() -> void:
 	_place(_screen, _count, Vector2(1, 0), Rect2(-315, 16, 295, 56))
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(_art, _feedback, Vector2(0.5, 1), Rect2(-340, -125, 680, 44))
+	_previous_page.text = "◀ Beds"
+	_next_page.text = "Beds ▶"
+	_previous_page.pressed.connect(_change_page.bind(-1))
+	_next_page.pressed.connect(_change_page.bind(1))
+	for button in [_previous_page, _next_page]:
+		_skin_button(button)
+	_place(_screen, _previous_page, Vector2(0, 0.5), Rect2(12, -30, 125, 60))
+	_place(_screen, _next_page, Vector2(1, 0.5), Rect2(-137, -30, 125, 60))
 	_upgrade.pressed.connect(_build_bunks)
 	_skin_button(_upgrade)
 	_place(_art, _upgrade, Vector2(0.5, 1), Rect2(-217, -75, 434, 58))
@@ -156,6 +180,9 @@ func _layout_touch_controls() -> void:
 	var touch_height := maxf(58.0, ceilf(49.0 / scale))
 	var font_size := maxi(22, ceili(13.0 / scale))
 	_back.offset_bottom = _back.offset_top + touch_height
+	for button in [_previous_page, _next_page]:
+		button.offset_top = -touch_height / 2.0
+		button.offset_bottom = touch_height / 2.0
 	_upgrade.offset_top = _upgrade.offset_bottom - touch_height
 	_feedback.offset_bottom = _upgrade.offset_top - 6.0
 	_feedback.offset_top = _feedback.offset_bottom - 44.0
@@ -216,29 +243,49 @@ func _refresh() -> void:
 			child.queue_free()
 
 	var occupied := 0
-	for slot in range(beds.size()):
+	for bed in beds:
+		if not str(bed).is_empty():
+			occupied += 1
+	_page = clampi(_page, 0, (beds.size() - 1) / 6)
+	_previous_page.visible = _page > 0
+	_next_page.visible = (_page + 1) * 6 < beds.size()
+	for slot in range(_page * 6, mini(beds.size(), (_page + 1) * 6)):
 		var marker := Button.new()
 		_skin_button(marker)
 		var resident: Dictionary = _names.get(beds[slot], {})
-		marker.text = "Free bed" if resident.is_empty() else str(resident.get("displayName", "Resident"))
+		marker.text = "Bed %d · %s" % [slot + 1, "Free" if resident.is_empty() else str(resident.get("displayName", "Resident"))]
 		marker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		marker.pressed.connect(_select_bed.bind(slot, marker))
-		_place(_bed_markers, marker, BED_POSITIONS[slot], Rect2(-68, -26, 136, 52))
+		_place(_bed_markers, marker, BED_POSITIONS[slot % 6], Rect2(-68, -26, 136, 52))
 		if not resident.is_empty():
-			occupied += 1
 			_add_resident(resident, slot)
 	var art_path := BUNKS_ART if state["upgraded"] else STARTER_ART
 	_set_room_art(load(art_path) as Texture2D if ResourceLoader.exists(art_path, "Texture2D") else null, bool(state["upgraded"]))
+	for index in _upgrade_art.size():
+		var texture := Last100BunkerProps.support_upgrade_texture("room.dormitory", index + 2) if int(state["level"]) >= index + 2 else null
+		_upgrade_art[index].texture = texture
+		_upgrade_art[index].visible = texture != null
 	_count.text = "Sleep bay   %d / %d beds" % [occupied, beds.size()]
-	_upgrade.visible = not state["upgraded"]
-	_upgrade.disabled = Last100RunState.material_amount("wood") < 4 or Last100RunState.material_amount("metal") < 2
-	_upgrade.text = "Add two beds  ·  4 wood + 2 metal"
+	var level: int = state["level"]
+	_upgrade.visible = level < 3
+	if level < 3:
+		var cost: Dictionary = Last100RunState.DORMITORY_COSTS[level]
+		_upgrade.disabled = not Last100RunState.can_afford(cost)
+		var parts: Array[String] = []
+		for material in cost:
+			parts.append("%d %s" % [cost[material], str(material).replace("construction-material", "supplies")])
+		_upgrade.text = "Upgrade to %d beds · %s" % [Last100RunState.DORMITORY_CAPACITIES[level + 1], " + ".join(parts)]
 	_layout_touch_controls()
+
+
+func _change_page(delta: int) -> void:
+	_page += delta
+	_refresh()
 
 
 func _add_resident(resident: Dictionary, slot: int) -> void:
 	var figure := RESIDENT_ACTOR.new()
-	_place(_residents, figure, AISLE_POSITIONS[slot], Rect2(-51, -132, 102, 132))
+	_place(_residents, figure, AISLE_POSITIONS[slot % 6], Rect2(-51, -132, 102, 132))
 	figure.bind_person(resident, slot)
 
 
@@ -314,6 +361,6 @@ func _build_bunks() -> void:
 	if not Last100RunState.upgrade_dormitory():
 		_feedback.text = "The new bunks could not be installed."
 		return
-	_feedback.text = "Two extra beds. Locker privileges under review."
+	_feedback.text = "Sleep bay upgraded to %d beds." % Last100RunState.dormitory_state()["capacity"]
 	_refresh()
 	bunks_built.emit()

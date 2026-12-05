@@ -161,13 +161,13 @@ test('paid upgrades expose and enforce worker slots, persist and replay', () => 
   assert.equal(session.command({type:'upgrade-supply',roomId:base.roomId,expectedLevel:1}).stateHash,upgraded.stateHash);
 });
 
-test('tier four produces for nine actual living workers and consumes power per slot', () => {
+test('tier four supports eighteen actual workers and consumes power per slot', () => {
   const entities={bunker:{components:{supplyShiftsEnabled:true,supplyStationLevels:{'room.water-treatment':4}}}};
   const lives={};
-  for(let i=0;i<10;i++){entities['w'+i]={components:{job:'job.treat-water'}};lives['w'+i]={alive:i!==9};}
-  const state={entities,lives,inventories:{bunker:{power:18}}};
+  for(let i=0;i<19;i++){entities['w'+i]={components:{job:'job.treat-water'}};lives['w'+i]={alive:i!==18};}
+  const state={entities,lives,inventories:{bunker:{power:36}}};
   assert.deepEqual(planDay(state,'bunker',['room.water-treatment']).completed,
-    [{resource:'water',produced:108,powerSpent:18}]);
+    [{resource:'water',produced:216,powerSpent:36}]);
   state.inventories.bunker.power=4;
   assert.deepEqual(planDay(state,'bunker',['room.water-treatment']).completed,
     [{resource:'water',produced:24,powerSpent:4}]);

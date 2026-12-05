@@ -18,6 +18,12 @@ func _run():
  var pos: Vector3=before.global_position
  Last100BunkerInhabitants._render_crew(scene,roster,water,true)
  var moving=shell.get_node('InhabitantBodies').get_child(0)
+ var filter: Sprite3D=scene.get_node('BunkerShell/Rooms/room.water-treatment/Props/ForegroundFilter')
+ var filter_x=filter.global_position.x
+ var water_target: Vector3=moving.get_meta('home_pos')
+ water_target=(moving.get_parent() as Node3D).to_global(water_target)
+ check(pos.x > filter_x and water_target.x < filter_x,'air-to-water route must cross behind the filter')
+ check(filter.global_position.z > moving.global_position.z,'filter must stand between gallery actor and camera')
  check(moving.global_position.distance_to(pos)<0.001,'cross-bay start must not jump')
  await create_timer(0.35).timeout
  var moving_sprite: Sprite3D=moving.get_node('Sprite')

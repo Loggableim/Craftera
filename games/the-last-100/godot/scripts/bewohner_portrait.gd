@@ -66,7 +66,69 @@ static var _pilot_load_attempted := false
 static var _walk_frame_cache: Dictionary = {}
 static var _field_atlas_cache: Dictionary = {}
 static var _field_active_pixels: Dictionary = {}
+static var _field_active_mutex := Mutex.new()
 static var _field_frame_cache: Dictionary = {}
+static var _field_base_textures: Dictionary = {}
+static var _field_jobs: Dictionary = {}
+static var _field_ready: Array = []
+static var _field_waiting: Array = []
+static var _field_inflight := 0
+const MAX_PALETTE_WORKERS := 1
+static var _field_job_serial := 0
+
+
+class FieldPaletteJob extends RefCounted:
+	var id: int
+	var task_id: int
+	var atlas: Image
+	var mask: Image
+	var reference: Vector2
+	var skin: Color
+	var hair: Color
+	var outfit: Color
+	var family: String
+	var frames: Array[Texture2D]
+
+	func work() -> void:
+		var active := Last100BewohnerPortrait._field_active_for(family, atlas, mask)
+		var recolored := Last100BewohnerPortrait._apply_field_palette(atlas, mask, reference, skin, hair, outfit, active)
+		call_deferred("finish", recolored)
+
+	func finish(recolored: Image) -> void:
+		Last100BewohnerPortrait._field_ready.append([self, recolored])
+		if Last100BewohnerPortrait._field_ready.size() == 1:
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree:
+				tree.process_frame.connect(drain, CONNECT_ONE_SHOT)
+
+	func drain() -> void:
+		var ready := Last100BewohnerPortrait._field_ready
+		for i in range(mini(1, ready.size())):
+			var entry: Array = ready.pop_front()
+			var job: FieldPaletteJob = entry[0]
+			var texture := ImageTexture.create_from_image(entry[1])
+			for frame in job.frames:
+				(frame as AtlasTexture).atlas = texture
+			WorkerThreadPool.wait_for_task_completion(job.task_id)
+			Last100BewohnerPortrait._field_jobs.erase(job.id)
+			Last100BewohnerPortrait._field_inflight -= 1
+			Last100BewohnerPortrait._start_palette_jobs()
+		if not ready.is_empty():
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree:
+				var next_job: FieldPaletteJob = ready[0][0]
+				tree.process_frame.connect(next_job.drain, CONNECT_ONE_SHOT)
+
+
+static func field_pending_count() -> int:
+	return _field_jobs.size()
+
+
+static func _start_palette_jobs() -> void:
+	while _field_inflight < MAX_PALETTE_WORKERS and not _field_waiting.is_empty():
+		var job: FieldPaletteJob = _field_waiting.pop_front()
+		_field_inflight += 1
+		job.task_id = WorkerThreadPool.add_task(job.work, false, "Crew palette")
 
 
 static func walk_frames_for(person: Dictionary) -> Array[Texture2D]:
@@ -155,27 +217,52 @@ static func _field_frames_for(person: Dictionary) -> Array[Texture2D]:
 		var strip := _load_field_strip(FIELD_ROOT + family + ".png")
 		var mask := _load_field_strip(FIELD_ROOT + family + "-mask.png")
 		_field_atlas_cache[family] = [strip, mask] if strip != null and mask != null else []
-		if strip != null and mask != null:
-			var pixels := strip.get_data()
-			var weights := mask.get_data()
-			var active := PackedInt32Array()
-			for i in range(0, pixels.size(), 4):
-				if pixels[i + 3] != 0 and (weights[i] != 0 or weights[i + 1] != 0 or weights[i + 2] != 0):
-					active.append(i)
-			_field_active_pixels[family] = active
+
 	var assets: Array = _field_atlas_cache[family]
 	if assets.is_empty():
 		return frames
 	var skin := Last100RunState.skin_tone_color(skin_index)
 	var hair := Last100RunState.hair_tone_color(hair_index)
-	var atlas := _apply_field_palette(assets[0], assets[1], FIELD_SOURCE_LIGHT[family], skin, hair, FIELD_OUTFITS[outfit_index], _field_active_pixels[family])
+	if not _field_base_textures.has(family):
+		_field_base_textures[family] = ImageTexture.create_from_image(assets[0])
 	for i in range(FIELD_FRAME_COUNT):
-		var crop := Rect2i(Vector2i(i * FIELD_FRAME.x, 0), FIELD_FRAME)
-		frames.append(ImageTexture.create_from_image(atlas.get_region(crop)))
+		var frame := AtlasTexture.new()
+		frame.atlas = _field_base_textures[family]
+		frame.region = Rect2(Vector2(i * FIELD_FRAME.x, 0), Vector2(FIELD_FRAME))
+		frames.append(frame)
+	_field_job_serial += 1
+	var job := FieldPaletteJob.new()
+	job.id = _field_job_serial
+	job.atlas = assets[0]
+	job.mask = assets[1]
+	job.reference = FIELD_SOURCE_LIGHT[family]
+	job.skin = skin
+	job.hair = hair
+	job.outfit = FIELD_OUTFITS[outfit_index]
+	job.family = family
+	job.frames = frames
+	_field_jobs[job.id] = job
+	_field_waiting.append(job)
+	_start_palette_jobs()
 	if _field_frame_cache.size() >= MAX_FIELD_VARIANTS:
 		_field_frame_cache.erase(_field_frame_cache.keys()[0])
 	_field_frame_cache[key] = frames
 	return frames
+
+
+static func _field_active_for(family: String, atlas: Image, mask: Image) -> PackedInt32Array:
+	_field_active_mutex.lock()
+	if not _field_active_pixels.has(family):
+		var pixels := atlas.get_data()
+		var weights := mask.get_data()
+		var active := PackedInt32Array()
+		for i in range(0, pixels.size(), 4):
+			if pixels[i + 3] != 0 and (weights[i] != 0 or weights[i + 1] != 0 or weights[i + 2] != 0):
+				active.append(i)
+		_field_active_pixels[family] = active
+	var result: PackedInt32Array = _field_active_pixels[family]
+	_field_active_mutex.unlock()
+	return result
 
 
 static func _load_field_strip(path: String) -> Image:

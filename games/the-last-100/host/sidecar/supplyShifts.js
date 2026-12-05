@@ -11,7 +11,7 @@ const TIERS = Object.freeze([
   {slots:1,cost:null},
   {slots:3,cost:{metal:8,'construction-material':4}},
   {slots:6,cost:{metal:16,'construction-material':8}},
-  {slots:9,cost:{metal:24,'construction-material':12}},
+  {slots:18,cost:{metal:80,'construction-material':40}},
 ]);
 const STATIONS = Object.freeze([
   Object.freeze({ roomId: 'room.water-treatment', jobId: 'job.treat-water', resource: 'water', output: 12, power: 2 }),

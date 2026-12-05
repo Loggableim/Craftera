@@ -34,12 +34,20 @@ func phase(actor: Node, working: bool) -> void:
   return
  if is_instance_valid(_filter) and not get_tree().paused and working:
   _filter.material = _working
+  var room := _filter.get_parent().get_parent()
+  var backdrop := room.get_node_or_null("RoomBackdrop") as Sprite3D
+  if backdrop:
+   backdrop.modulate = Color(0.90, 1.12, 1.12)
  else:
   reset()
 
 func reset() -> void:
  if is_instance_valid(_filter):
   _filter.material = _original
+  var room := _filter.get_parent().get_parent()
+  var backdrop := room.get_node_or_null("RoomBackdrop") as Sprite3D
+  if backdrop:
+   backdrop.modulate = Color.WHITE
 
 func _notification(what: int) -> void:
  if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_EXIT_TREE:

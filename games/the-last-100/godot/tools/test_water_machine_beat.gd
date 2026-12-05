@@ -7,6 +7,8 @@ func run():
  var scene = load("res://scenes/bunker_cutaway.tscn").instantiate()
  root.add_child(scene)
  for i in range(5): await process_frame
+ await Last100BunkerProps.apply_room_backdrops(scene)
+ var backdrop: Sprite3D = scene.get_node("BunkerShell/Rooms/room.water-treatment/RoomBackdrop")
  var prop: CSGBox3D = scene.get_node("BunkerShell/Rooms/room.water-treatment/Props/FilterUnit")
  var original := prop.material
  var assignment := {"a":{"room":"room.water-treatment","label":"Water","active":true}}
@@ -14,13 +16,13 @@ func run():
  var body: Node3D = scene.find_child("BewohnerBody1",true,false)
  var sprite: Sprite3D = body.get_node("Sprite")
  Last100BunkerInhabitants._set_sprite_pose(sprite,roster[0],"work")
- if prop.material == original:
-  push_error("RED confirmed water work did not activate machine")
+ if prop.material == original or backdrop.modulate == Color.WHITE:
+  push_error("RED confirmed water work did not activate machine and backdrop")
   quit(1)
   return
  Last100BunkerInhabitants._set_sprite_pose(sprite,roster[0],"idle")
- if prop.material != original:
-  push_error("work end did not restore original material")
+ if prop.material != original or backdrop.modulate != Color.WHITE:
+  push_error("work end did not restore original material and backdrop")
   quit(1)
   return
  Last100BunkerInhabitants._set_sprite_pose(sprite,roster[0],"work")

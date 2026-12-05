@@ -1774,6 +1774,113 @@ const HYDROPONICS_FOOD_OUTPUT := 6
 const HYDROPONICS_WATER_COST := 2
 const HYDROPONICS_POWER_COST := 2
 
+const SUPPLY_UPGRADE_FLAG := "supply-room-upgrades-v1"
+const SUPPLY_ROOMS := ["room.ventilation", "room.water-treatment", "room.hydroponics", "room.generator"]
+const SUPPLY_UPGRADE_COSTS := [{"wood": 4, "metal": 3, "construction-material": 4}, {"wood": 12, "metal": 12, "construction-material": 10}, {"wood": 30, "metal": 80, "construction-material": 60}]
+const SUPPLY_OUTPUT_MULTIPLIERS := [2, 3, 4, 8]
+
+
+static func supply_room_level(room: String) -> int:
+	ensure_loaded()
+	if not room in SUPPLY_ROOMS:
+		return 0
+	var raw: Variant = flags.get(SUPPLY_UPGRADE_FLAG, {})
+	if not raw is Dictionary:
+		return 0
+	return clampi(int(raw.get(room, 0)), 0, 3)
+
+
+static func supply_room_output(room: String, base: int) -> int:
+	return base * SUPPLY_OUTPUT_MULTIPLIERS[supply_room_level(room)] / 2
+
+
+static func upgrade_supply_room(room: String) -> bool:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging or not room in SUPPLY_ROOMS:
+		return false
+	if room == HYDROPONICS_ROOM_ID and not has_built_room(room):
+		return false
+	var level := supply_room_level(room)
+	if level >= 3 or not can_afford(SUPPLY_UPGRADE_COSTS[level]):
+		return false
+	var before_flags := flags.duplicate(true)
+	var before_materials := materials.duplicate(true)
+	var before_chips := survival_chips.duplicate(true)
+	var before_seeded := survival_chips_seeded
+	var before_deltas := last_chip_deltas.duplicate(true)
+	if not spend_materials(SUPPLY_UPGRADE_COSTS[level]):
+		return false
+	var raw: Variant = flags.get(SUPPLY_UPGRADE_FLAG, {})
+	var upgrades: Dictionary = raw.duplicate(true) if raw is Dictionary else {}
+	upgrades[room] = level + 1
+	flags[SUPPLY_UPGRADE_FLAG] = upgrades
+	if not save():
+		flags = before_flags
+		materials = before_materials
+		survival_chips = before_chips
+		survival_chips_seeded = before_seeded
+		last_chip_deltas = before_deltas
+		return false
+	return true
+
+
+const SUPPORT_UPGRADE_FLAG := "support-room-upgrades-v1"
+const SUPPORT_ROOMS := ["room.storage", "room.workshop", "room.canteen", "room.clinic", "room.security", "room.classroom"]
+const SUPPORT_BONUS_AMOUNTS := [0, 1, 2, 6]
+
+
+static func support_room_level(room: String) -> int:
+	ensure_loaded()
+	if not room in SUPPORT_ROOMS:
+		return 0
+	var raw: Variant = flags.get(SUPPORT_UPGRADE_FLAG, {})
+	if not raw is Dictionary:
+		return 0
+	return clampi(int(raw.get(room, 0)), 0, 3)
+
+
+static func upgrade_support_room(room: String) -> bool:
+	ensure_loaded()
+	if kernel_materials_synced or _scavenge_staging or not room in SUPPORT_ROOMS or not has_built_room(room):
+		return false
+	var level := support_room_level(room)
+	if level >= 3 or not can_afford(SUPPLY_UPGRADE_COSTS[level]):
+		return false
+	var old := {"flags": flags.duplicate(true), "materials": materials.duplicate(true),
+		"chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded, "deltas": last_chip_deltas.duplicate(true)}
+	if not spend_materials(SUPPLY_UPGRADE_COSTS[level]):
+		return false
+	var raw: Variant = flags.get(SUPPORT_UPGRADE_FLAG, {})
+	var upgrades: Dictionary = raw.duplicate(true) if raw is Dictionary else {}
+	upgrades[room] = level + 1
+	flags[SUPPORT_UPGRADE_FLAG] = upgrades
+	if not save():
+		flags = old.flags
+		materials = old.materials
+		survival_chips = old.chips
+		survival_chips_seeded = old.seeded
+		last_chip_deltas = old.deltas
+		return false
+	return true
+
+
+static func _apply_support_room_bonuses() -> Dictionary:
+	var bonuses := {}
+	var burning := burning_room_ids()
+	for room in SUPPORT_ROOMS:
+		if not has_built_room(room) or room in burning:
+			continue
+		var amount: int = SUPPORT_BONUS_AMOUNTS[support_room_level(room)]
+		if amount <= 0:
+			continue
+		match room:
+			"room.storage": add_material("construction-material", amount)
+			"room.workshop": add_material("spare-parts", amount)
+			"room.canteen": bump_survival_chip("food", amount * 2)
+			"room.clinic", "room.security", "room.classroom": morale = minf(100.0, morale + float(amount) * 0.5)
+		bonuses[room] = amount * 2 if room == "room.canteen" else amount
+	return bonuses
+
 
 static func _unique_crew_member(id: String) -> Dictionary:
 	if id.is_empty():
@@ -1815,7 +1922,7 @@ static func ventilation_state() -> Dictionary:
 	return {
 		"operatorId": id, "operatorName": str(person.get("displayName", "")) if not person.is_empty() else "",
 		"active": active, "blocker": blocker,
-		"projected": {"airProduced": VENTILATION_AIR_OUTPUT if active else 0,
+		"projected": {"airProduced": supply_room_output("room.ventilation", VENTILATION_AIR_OUTPUT) if active else 0,
 			"powerSpent": VENTILATION_POWER_COST if active else 0,
 			"airNeeded": mouths, "foodNeeded": mouths * ADVANCE_FOOD_PER_MOUTH,
 			"waterNeeded": mouths * ADVANCE_WATER_PER_MOUTH, "basePowerNeeded": ADVANCE_POWER_DRAIN},
@@ -1888,7 +1995,7 @@ static func water_treatment_state() -> Dictionary:
 	return {
 		"operatorId": id, "operatorName": str(person.get("displayName", "")) if not person.is_empty() else "",
 		"active": active, "blocker": blocker,
-		"projected": {"waterProduced": WATER_TREATMENT_OUTPUT if active else 0,
+		"projected": {"waterProduced": supply_room_output("room.water-treatment", WATER_TREATMENT_OUTPUT) if active else 0,
 			"powerSpent": WATER_TREATMENT_POWER_COST if active else 0,
 			"waterNeeded": presentation_mouths() * ADVANCE_WATER_PER_MOUTH,
 			"basePowerNeeded": ADVANCE_POWER_DRAIN, "ventPowerReserved": vent_power},
@@ -1959,7 +2066,7 @@ static func hydroponics_state() -> Dictionary:
 	return {
 		"operatorId": id, "operatorName": str(person.get("displayName", "")) if not person.is_empty() else "",
 		"active": active, "blocker": blocker,
-		"projected": {"foodProduced": HYDROPONICS_FOOD_OUTPUT if active else 0,
+		"projected": {"foodProduced": supply_room_output(HYDROPONICS_ROOM_ID, HYDROPONICS_FOOD_OUTPUT) if active else 0,
 			"powerSpent": HYDROPONICS_POWER_COST if active else 0, "waterSpent": HYDROPONICS_WATER_COST if active else 0,
 			"foodNeeded": presentation_mouths() * ADVANCE_FOOD_PER_MOUTH,
 			"waterNeeded": presentation_mouths() * ADVANCE_WATER_PER_MOUTH,
@@ -2108,6 +2215,7 @@ static func android_generator_state() -> Dictionary:
 	var condition := float(device.get("maintenance", 0))
 	var fuel := material_amount("fuel")
 	var power := int(get_survival_chips().get("power", 0))
+	var output := supply_room_output("room.generator", ANDROID_GENERATOR_POWER)
 	var blocker := ""
 	if kernel_materials_synced or _scavenge_staging:
 		blocker = "unavailable"
@@ -2117,10 +2225,10 @@ static func android_generator_state() -> Dictionary:
 		blocker = "condition"
 	elif fuel < 1:
 		blocker = "fuel"
-	elif power > ANDROID_GENERATOR_RESERVE - ANDROID_GENERATOR_POWER:
+	elif power > ANDROID_GENERATOR_RESERVE - output:
 		blocker = "reserve"
 	return {"revision": _coerce_nonneg_int(last_run.get("revision", 0)), "lastRun": last_run,
-		"condition": condition, "fuel": fuel, "power": power, "blocker": blocker}
+		"condition": condition, "fuel": fuel, "power": power, "blocker": blocker, "output": output}
 
 
 static func run_android_generator(expected_revision: int) -> Dictionary:
@@ -2135,7 +2243,7 @@ static func run_android_generator(expected_revision: int) -> Dictionary:
 		return {"ok": false, "reason": state.blocker}
 	add_material("fuel", -1)
 	last_chip_deltas = {}
-	bump_survival_chip("power", ANDROID_GENERATOR_POWER)
+	bump_survival_chip("power", int(state.output))
 	var revision := expected_revision + 1
 	room_devices = Last100RoomDevices.record_manual_use(room_devices, ANDROID_GENERATOR_DEVICE,
 		ANDROID_GENERATOR_WEAR, "manual-generator:%d" % revision, built_room_ids)
@@ -2144,7 +2252,7 @@ static func run_android_generator(expected_revision: int) -> Dictionary:
 		flags["flag.room-fire"] = true
 		morale = clampf(morale - 2.0, 0.0, 100.0)
 	var receipt := {"revision": revision, "day": day, "fuelSpent": 1,
-		"powerProduced": ANDROID_GENERATOR_POWER, "ignited": ignited}
+		"powerProduced": int(state.output), "ignited": ignited}
 	flags[ANDROID_GENERATOR_FLAG] = receipt
 	if not save():
 		materials = before.mats
@@ -2166,7 +2274,7 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 		return {"ok": false, "reason": "stale-day"}
 	var before := {"day": day, "chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
 		"deltas": last_chip_deltas.duplicate(true), "devices": room_devices.duplicate(true),
-		"flags": flags.duplicate(true), "morale": morale, "attraction": attraction}
+		"flags": flags.duplicate(true), "morale": morale, "attraction": attraction, "materials": materials.duplicate(true)}
 	ensure_survival_chips()
 	last_chip_deltas = {}
 	var radio_delivery := {}
@@ -2185,14 +2293,15 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 	var active := bool(shift.active)
 	if active:
 		bump_survival_chip("power", -VENTILATION_POWER_COST)
-		bump_survival_chip("air", VENTILATION_AIR_OUTPUT)
+		bump_survival_chip("air", int(shift.projected.airProduced))
 	if water_shift.active:
 		bump_survival_chip("power", -WATER_TREATMENT_POWER_COST)
-		bump_survival_chip("water", WATER_TREATMENT_OUTPUT)
+		bump_survival_chip("water", int(water_shift.projected.waterProduced))
 	if food_shift.active:
 		bump_survival_chip("power", -HYDROPONICS_POWER_COST)
 		bump_survival_chip("water", -HYDROPONICS_WATER_COST)
-		bump_survival_chip("food", HYDROPONICS_FOOD_OUTPUT)
+		bump_survival_chip("food", int(food_shift.projected.foodProduced))
+	var support_bonuses := _apply_support_room_bonuses()
 	var mouths := presentation_mouths()
 	var needs := {"food": mouths * ADVANCE_FOOD_PER_MOUTH, "water": mouths * ADVANCE_WATER_PER_MOUTH,
 		"air": mouths, "power": ADVANCE_POWER_DRAIN}
@@ -2210,23 +2319,23 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 	var ignited := tick_room_devices(1, wear)
 	var water_receipt := {"day": day, "operatorId": water_shift.operatorId, "active": water_shift.active,
 		"operatorNameAtShift": str(water_shift.get("operatorName", "")),
-		"blocker": water_shift.blocker, "waterProduced": WATER_TREATMENT_OUTPUT if water_shift.active else 0,
+		"blocker": water_shift.blocker, "waterProduced": int(water_shift.projected.waterProduced),
 		"powerSpent": WATER_TREATMENT_POWER_COST if water_shift.active else 0,
 		"waterNeeded": int(needs.water), "waterDelta": int(last_chip_deltas.get("water", 0)),
 		"waterShortage": int(shortages.water)}
 	var food_receipt := {"day": day, "operatorId": food_shift.operatorId, "active": food_shift.active,
 		"operatorNameAtShift": str(food_shift.get("operatorName", "")),
-		"blocker": food_shift.blocker, "foodProduced": HYDROPONICS_FOOD_OUTPUT if food_shift.active else 0,
+		"blocker": food_shift.blocker, "foodProduced": int(food_shift.projected.foodProduced),
 		"powerSpent": HYDROPONICS_POWER_COST if food_shift.active else 0,
 		"waterSpent": HYDROPONICS_WATER_COST if food_shift.active else 0,
 		"foodNeeded": int(needs.food), "foodDelta": int(last_chip_deltas.get("food", 0)),
 		"foodShortage": int(shortages.food)}
 	var receipt := {"day": day, "operatorId": shift.operatorId, "active": active,
 		"operatorNameAtShift": str(shift.get("operatorName", "")),
-		"blocker": shift.blocker, "airProduced": VENTILATION_AIR_OUTPUT if active else 0,
+		"blocker": shift.blocker, "airProduced": supply_room_output("room.ventilation", VENTILATION_AIR_OUTPUT) if active else 0,
 		"powerSpent": VENTILATION_POWER_COST if active else 0,
 		"deltas": last_chip_deltas.duplicate(true), "shortages": shortages, "ignited": ignited.duplicate(),
-		"waterShift": water_receipt.duplicate(true), "foodShift": food_receipt.duplicate(true), "radioDelivery": radio_delivery.duplicate(true)}
+		"waterShift": water_receipt.duplicate(true), "foodShift": food_receipt.duplicate(true), "radioDelivery": radio_delivery.duplicate(true), "supportBonuses": support_bonuses.duplicate(true)}
 	var raw: Variant = flags.get(VENTILATION_SHIFT_FLAG, {})
 	var current: Dictionary = raw if raw is Dictionary else {}
 	flags[VENTILATION_SHIFT_FLAG] = {"operatorId": str(current.get("operatorId", "")), "lastDay": receipt.duplicate(true)}
@@ -2245,10 +2354,11 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 		flags = before.flags
 		morale = before.morale
 		attraction = before.attraction
+		materials = before.materials
 		return {"ok": false, "reason": "save-failed"}
 	return {"ok": true, "reason": "", "day": day, "blocker": shift.blocker,
 		"deltas": receipt.deltas.duplicate(true), "shortages": shortages.duplicate(true),
-		"ignited": ignited.duplicate(), "shift": receipt.duplicate(true), "waterShift": water_receipt.duplicate(true), "foodShift": food_receipt.duplicate(true), "radioDelivery": radio_delivery.duplicate(true)}
+		"ignited": ignited.duplicate(), "shift": receipt.duplicate(true), "waterShift": water_receipt.duplicate(true), "foodShift": food_receipt.duplicate(true), "radioDelivery": radio_delivery.duplicate(true), "supportBonuses": support_bonuses}
 
 
 ## Ages the presentation day + roomDevices. Returns ignited device ids this step.
@@ -2809,14 +2919,18 @@ static func founding_accept_payload(fallback_template: String = "crew.shape.mixe
 
 const DORMITORY_FLAG := "dormitory-v1"
 const DORMITORY_UPGRADE_COST := {"wood": 4, "metal": 2}
+const DORMITORY_COSTS := [{"wood": 4, "metal": 2}, {"wood": 12, "metal": 8, "construction-material": 8}, {"wood": 30, "metal": 60, "construction-material": 40}]
+const DORMITORY_CAPACITIES := [4, 6, 10, 20]
 
 
 static func dormitory_state() -> Dictionary:
 	ensure_loaded()
 	var raw: Variant = flags.get(DORMITORY_FLAG, {})
 	var data: Dictionary = raw if raw is Dictionary else {}
-	var upgraded: bool = data.get("upgraded", false) == true
-	var capacity := 6 if upgraded else 4
+	var legacy_level := 1 if data.get("upgraded", false) == true else 0
+	var level := clampi(int(data.get("level", legacy_level)), 0, 3)
+	var upgraded := level > 0
+	var capacity: int = DORMITORY_CAPACITIES[level]
 	var source: Variant = data.get("beds", [])
 	var beds: Array[String] = []
 	var counts := {}
@@ -2835,7 +2949,7 @@ static func dormitory_state() -> Dictionary:
 		else:
 			assigned[id] = true
 		beds.append(id)
-	return {"capacity": capacity, "beds": beds, "upgraded": upgraded}
+	return {"capacity": capacity, "beds": beds, "upgraded": upgraded, "level": level}
 
 
 static func set_dormitory_bed(slot: int, resident_id: String) -> bool:
@@ -2859,7 +2973,7 @@ static func set_dormitory_bed(slot: int, resident_id: String) -> bool:
 				beds[i] = ""
 	beds[slot] = id
 	var old_flags := flags.duplicate(true)
-	flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "beds": beds.duplicate()}
+	flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "level": state["level"], "beds": beds.duplicate()}
 	if not save():
 		flags = old_flags
 		return false
@@ -2871,19 +2985,26 @@ static func upgrade_dormitory() -> bool:
 	if _scavenge_staging:
 		return false
 	var state := dormitory_state()
-	if bool(state["upgraded"]) or not can_afford(DORMITORY_UPGRADE_COST):
+	var level: int = state["level"]
+	if level >= 3 or not can_afford(DORMITORY_COSTS[level]):
 		return false
 	var old_flags := flags.duplicate(true)
 	var old_materials := materials.duplicate(true)
-	if not spend_materials(DORMITORY_UPGRADE_COST):
+	var old_chips := survival_chips.duplicate(true)
+	var old_seeded := survival_chips_seeded
+	var old_deltas := last_chip_deltas.duplicate(true)
+	if not spend_materials(DORMITORY_COSTS[level]):
 		return false
 	var beds: Array = state["beds"]
-	beds.append("")
-	beds.append("")
-	flags[DORMITORY_FLAG] = {"upgraded": true, "beds": beds}
+	while beds.size() < DORMITORY_CAPACITIES[level + 1]:
+		beds.append("")
+	flags[DORMITORY_FLAG] = {"upgraded": true, "level": level + 1, "beds": beds}
 	if not save():
 		flags = old_flags
 		materials = old_materials
+		survival_chips = old_chips
+		survival_chips_seeded = old_seeded
+		last_chip_deltas = old_deltas
 		return false
 	return true
 
@@ -2896,7 +3017,7 @@ static func _reconcile_dormitory(clear_assignments: bool = false) -> void:
 	if clear_assignments:
 		for i in range(beds.size()):
 			beds[i] = ""
-	flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "beds": beds}
+	flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "level": state["level"], "beds": beds}
 
 
 static func set_crew_roster(roster: Array, keep_leader: bool = true) -> void:
@@ -2933,7 +3054,7 @@ static func set_crew_roster(roster: Array, keep_leader: bool = true) -> void:
 		for i in range(beds.size()):
 			if str(beds[i]) != "" and not explicit_ids.has(str(beds[i])):
 				beds[i] = ""
-		flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "beds": beds}
+		flags[DORMITORY_FLAG] = {"upgraded": state["upgraded"], "level": state["level"], "beds": beds}
 	if not save():
 		crew_roster = previous_roster
 		crew_leader_id = previous_leader

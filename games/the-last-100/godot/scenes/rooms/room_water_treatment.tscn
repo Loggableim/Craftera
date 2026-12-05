@@ -101,7 +101,7 @@ material = ExtResource("2_steel")
 
 [node name="ForegroundFilter" type="Sprite3D" parent="Props"]
 visible = false
-position = Vector3(0.35, -0.75, 4.0)
+position = Vector3(1.5, -0.75, 4.0)
 texture = ExtResource("8_filter_art")
 pixel_size = 0.0015
 shaded = false

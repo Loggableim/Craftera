@@ -58,6 +58,7 @@ const ROOM_ART := {
 	"room.hydroponics": "res://assets/bunker/rooms/hydroponics-base.png",
 	"room.clinic": "res://assets/bunker/rooms/clinic-base.png",
 	"room.security": "res://assets/bunker/rooms/security-base.png",
+	"room.classroom": "res://assets/bunker/rooms/classroom-base.png",
 }
 const CATALOG_DETAILS := {
 	FLOOR_PROJECT_ID: ["Build stairs to open another bunker level. Existing rooms stay available.", "Infrastructure · stairs", "tools/pipe_wrench.png", "Open another level"],
@@ -367,7 +368,7 @@ func _rebuild_room_rows() -> void:
 	if not classroom.is_empty():
 		available_rooms.append(classroom)
 	for room: Dictionary in available_rooms:
-		if not built.has(room["id"]):
+		if not built.has(room["id"]) or _can_upgrade_support(str(room["id"])):
 			room_column.add_child(_make_room_row(room))
 	if room_column.get_child_count() == 0:
 		var empty := Label.new()
@@ -383,6 +384,8 @@ func _make_room_row(room: Dictionary) -> Button:
 	_size_room_row(button)
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.text = "%s\n%s" % [str(room.get("name", room_id)), CATALOG_DETAILS[room_id][3]]
+	if _can_upgrade_support(room_id):
+		button.text = "%s\nUpgrade %d / 3" % [str(room.get("name", room_id)), Last100RunState.support_room_level(room_id)]
 	button.icon = _room_icon(room_id)
 	button.add_theme_constant_override("icon_max_width", 32)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -414,8 +417,12 @@ func _room_icon(room_id: String) -> Texture2D:
 	return icon
 
 
+func _can_upgrade_support(room_id: String) -> bool:
+	return _android_economy and _use_run_state and not _host_required and not _checking_host and room_id in Last100RunState.SUPPORT_ROOMS and _built_room_ids().has(room_id)
+
+
 func _select_room(room_id: String) -> void:
-	if _pending_room_id != "" or _find_room(room_id).is_empty() or _project_is_built(room_id):
+	if _pending_room_id != "" or _find_room(room_id).is_empty() or (_project_is_built(room_id) and not _can_upgrade_support(room_id)):
 		return
 	_selected_room_id = room_id
 	_refresh_selection()
@@ -424,7 +431,7 @@ func _select_room(room_id: String) -> void:
 func _refresh_selection() -> void:
 	var room := _find_room(_selected_room_id)
 	var built := _built_room_ids()
-	if _project_is_built(_selected_room_id) or room.is_empty():
+	if (_project_is_built(_selected_room_id) and not _can_upgrade_support(_selected_room_id)) or room.is_empty():
 		_selected_room_id = ""
 		room = {}
 	for card in room_column.get_children():
@@ -434,6 +441,7 @@ func _refresh_selection() -> void:
 	confirm_button.disabled = true
 	var art_path := str(ROOM_ART.get(_selected_room_id, ""))
 	room_preview.texture = load(art_path) as Texture2D if not art_path.is_empty() and ResourceLoader.exists(art_path) else null
+	_refresh_upgrade_preview(_selected_room_id)
 	if room.is_empty():
 		selected_icon.texture = null
 		selected_icon.hide()
@@ -446,15 +454,25 @@ func _refresh_selection() -> void:
 		confirm_button.text = "Confirm build"
 	else:
 		var details: Array = CATALOG_DETAILS[_selected_room_id]
-		var cost: Dictionary = room.get("materials", {})
+		var support_upgrade := _can_upgrade_support(_selected_room_id)
+		var support_level := Last100RunState.support_room_level(_selected_room_id) if support_upgrade else 0
+		var cost: Dictionary = Last100RunState.SUPPLY_UPGRADE_COSTS[support_level] if support_upgrade and support_level < 3 else ({} if support_upgrade else room.get("materials", {}))
 		var affordable := not cost.is_empty() and _can_afford(cost)
 		selected_icon.texture = _room_icon(_selected_room_id)
 		selected_icon.visible = selected_icon.texture != null
 		selected_name.text = str(room["name"])
 		selected_function.text = details[0]
+		if support_upgrade:
+			var effects := {"room.storage": "building materials", "room.workshop": "spare parts", "room.canteen": "food", "room.clinic": "morale", "room.security": "morale", "room.classroom": "morale"}
+			var amount: int = Last100RunState.SUPPORT_BONUS_AMOUNTS[mini(3, support_level + 1)]
+			var shown: float = amount * 2 if _selected_room_id == "room.canteen" else (float(amount) * 0.5 if _selected_room_id in ["room.clinic", "room.security", "room.classroom"] else amount)
+			selected_function.text = "Level %d / 3 · Next: +%s %s per day" % [support_level, str(shown), effects[_selected_room_id]] if support_level < 3 else "Level 3 / 3 · +%s %s per day" % [str(shown), effects[_selected_room_id]]
+			selected_function.text += " · stops during fire"
 		selected_function.tooltip_text = ""
 		if _android_economy and _selected_room_id in ["room.workshop", "room.hydroponics"]:
 			selected_function.tooltip_text = "A good Ruin Crawl can yield 1 metal, 1 wood and 2 building material."
+		if _android_economy and _selected_room_id == "room.classroom" and not support_upgrade:
+			selected_function.text = "Build a classroom that can be upgraded to improve morale."
 		if _android_economy and _selected_room_id == "room.hydroponics":
 			selected_function.text = "Assign a grower to turn water and power into food."
 		plan_caption.text = details[1]
@@ -467,15 +485,42 @@ func _refresh_selection() -> void:
 				for resource in cost:
 					if Last100RunState._material_to_survival_chip(str(resource)) == "power":
 						power_cost += maxi(0, int(cost[resource]))
-				after = maxi(0, power - power_cost) + 1
-			selected_cost.text += "\nOn build: Power %d → %d." % [power, after]
+				after = maxi(0, power - power_cost) + (0 if support_upgrade else 1)
+			selected_cost.text += "\nOn %s: Power %d → %d." % ["upgrade" if support_upgrade else "build", power, after]
 		selected_cost.modulate = Color.WHITE if affordable else Color(1.0, 0.68, 0.54)
-		confirm_button.text = "Build %s" % room["name"] if affordable or _checking_host else "Need more materials"
+		confirm_button.text = ("Upgrade %s" % room["name"] if support_upgrade else "Build %s" % room["name"]) if affordable or _checking_host else ("Fully upgraded" if support_upgrade and support_level >= 3 else "Need more materials")
 		confirm_button.disabled = not affordable or _checking_host or _pending_room_id != "" or _host_identity_changed or (
 			_host_required and not _sidecar.connected
 		)
 	_refresh_bay_map(built)
 	_refresh_construction_plan()
+
+
+func _refresh_upgrade_preview(room_id: String) -> void:
+	for child in room_preview.get_children():
+		if child.name.begins_with("UpgradeOverlay"):
+			room_preview.remove_child(child)
+			child.queue_free()
+	if not _can_upgrade_support(room_id):
+		return
+	var level := Last100RunState.support_room_level(room_id)
+	if level <= 0 or not Last100BunkerProps.SUPPORT_UPGRADE_ART.has(room_id):
+		return
+	for index in level:
+		var texture := Last100BunkerProps.support_upgrade_texture(room_id, index + 1)
+		if texture == null:
+			continue
+		var overlay := TextureRect.new()
+		overlay.name = "UpgradeOverlay%d" % (index + 1)
+		overlay.texture = texture
+		overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.anchor_left = float(index) / 3.0
+		overlay.anchor_right = float(index + 1) / 3.0
+		overlay.anchor_top = 0.35
+		overlay.anchor_bottom = 0.95
+		room_preview.add_child(overlay)
 
 
 func _refresh_construction_plan() -> void:
@@ -586,7 +631,22 @@ func _on_build_pressed(room_id: String) -> void:
 	if _checking_host or _pending_room_id != "" or _host_identity_changed:
 		return
 	var room: Dictionary = _find_room(room_id)
-	if room.is_empty() or _project_is_built(room_id):
+	if room.is_empty():
+		return
+	if _can_upgrade_support(room_id):
+		if Last100RunState.upgrade_support_room(room_id):
+			status_label.text = "%s upgraded to level %d." % [room.get("name", room_id), Last100RunState.support_room_level(room_id)]
+			_pending_room_id = room_id
+			confirm_button.disabled = true
+			await Last100BunkerProps.preload_support_upgrade_art(self)
+			if not is_inside_tree():
+				return
+			_pending_room_id = ""
+		else:
+			status_label.text = "Upgrade could not be saved or materials are missing."
+		_refresh()
+		return
+	if _project_is_built(room_id):
 		return
 	var cost: Dictionary = room.get("materials", {})
 	if cost.is_empty() or not _can_afford(cost):
@@ -729,6 +789,8 @@ func _find_room(room_id: String) -> Dictionary:
 
 
 func _classroom_room() -> Dictionary:
+	if _android_economy and _use_run_state and not _host_required and not _checking_host:
+		return {"id": "room.classroom", "name": "Classroom", "materials": {"wood": 8, "construction-material": 6}}
 	if not _host_required or not _sidecar.connected or _host_snapshot.get("live") != true:
 		return {}
 	var offer: Variant = _host_snapshot.get("classroomBuild")

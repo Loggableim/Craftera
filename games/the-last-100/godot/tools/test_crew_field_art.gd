@@ -17,11 +17,15 @@ func _check(condition: bool, message: String) -> void:
 func _palette_check() -> void:
 	var person := {"id": "palette-test", "roleTag": "repair", "skinTone": 1, "hairTone": 0}
 	var base := Last100BewohnerPortrait.texture_for(person)
-	var original := base.get_image()
 	person.skinTone = 6
-	var darker := Last100BewohnerPortrait.texture_for(person).get_image()
+	var dark_texture := Last100BewohnerPortrait.texture_for(person)
 	person.hairTone = 6
-	var lighter_hair := Last100BewohnerPortrait.texture_for(person).get_image()
+	var hair_texture := Last100BewohnerPortrait.texture_for(person)
+	while Last100BewohnerPortrait.field_pending_count() > 0:
+		await process_frame
+	var original := base.get_image()
+	var darker := dark_texture.get_image()
+	var lighter_hair := hair_texture.get_image()
 	var mask := Last100BewohnerPortrait._load_field_strip(Last100BewohnerPortrait.FIELD_ROOT + "repair-mask.png")
 	if mask == null:
 		_check(false, "Missing palette mask")
@@ -92,6 +96,8 @@ func _run() -> void:
 		_check(sprite.texture == actor.idle, "Idle did not restore the same character")
 		actor.body.queue_free()
 	await process_frame
-	_palette_check()
+	await _palette_check()
+	while Last100BewohnerPortrait.field_pending_count() > 0:
+		await process_frame
 	print("FIELD CREW families=", actors.size(), " failures=", failures)
 	quit(0 if failures.is_empty() else 1)
