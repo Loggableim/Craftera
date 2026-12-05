@@ -336,6 +336,35 @@ func _update_refugee(refugees: Dictionary) -> void:
 	_set_gate_actions(false)
 
 
+func _update_records(records: Dictionary) -> void:
+	var best := _as_dict(records.get("best", {}))
+	var top_raw = records.get("top", [])
+	var top: Array = top_raw if top_raw is Array else []
+	if best.is_empty():
+		_records_info.text = "No local record yet. Local only; no global leaderboard."
+		return
+	var lines: Array[String] = []
+	lines.append("Best: %s days (%s ticks) · population %s · %s local record(s) · no global leaderboard" % [
+		_num(best.get("survivalDays", 0)),
+		_num(best.get("survivalTicks", 0)),
+		_num(best.get("population", 0)),
+		_num(records.get("count", 0)),
+	])
+	var rank: int = 1
+	for row_raw in top:
+		var row := _as_dict(row_raw)
+		var seed_value: Variant = row.get("seed", "?")
+		var seed_text: String = _num(seed_value) if (seed_value is int or seed_value is float) else str(seed_value)
+		lines.append("%s. %s days · seed %s · %s" % [
+			_num(rank),
+			_num(row.get("survivalDays", 0)),
+			seed_text,
+			str(row.get("stateHash", "")).substr(0, 8),
+		])
+		rank += 1
+	_records_info.text = "\n".join(lines)
+
+
 func _update_defense(defense: Dictionary) -> void:
 	var integrity := _as_dict(defense.get("integrity", {}))
 	var director := _as_dict(defense.get("director", {}))
@@ -380,20 +409,6 @@ func _update_speed(speed: Dictionary) -> void:
 		_speed_buttons[2].disabled = not (unlocked2x or unlocked5x)
 	if _speed_buttons.has(5):
 		_speed_buttons[5].disabled = not unlocked5x
-
-
-func _update_records(records: Dictionary) -> void:
-	var best := _as_dict(records.get("best", {}))
-	var count: int = int(records.get("count", 0))
-	if best.is_empty():
-		_records_info.text = "No local record yet. Local only; no global leaderboard."
-		return
-	_records_info.text = "Best: %s days (%s ticks) · population %s · %s local record(s) · no global leaderboard" % [
-		_num(best.get("survivalDays", 0)),
-		_num(best.get("survivalTicks", 0)),
-		_num(best.get("population", 0)),
-		_num(count),
-	]
 
 
 func _update_save(save: Dictionary, snapshot: Dictionary) -> void:

@@ -12,7 +12,7 @@ and a live `node scripts/last100-sidecar.js`. Images were downscaled from the
 | `04-council.png` | Council panel live from the sidecar |
 | `05-council-trade.png` | Council panel after a clan trade offer |
 | `06-council-trade-result.png` | Council panel after accepting the trade (trust changed) |
-| `07-council-defense.png` | Scrolled panel: refugee gate, defense integrity 80/100, speed locks, local records |
+| `07-council-defense.png` | Scrolled panel: refugee gate, defense integrity 80/100, speed locks, local top-record list |
 
 Reproduce:
 

@@ -626,6 +626,7 @@ function createSidecarSession(options) {
       records: {
         count: localRecords.list().length,
         best: localRecords.best(),
+        top: localRecords.list().slice(0, 5),
         rulesVersion: localRecords.rulesVersion,
         globalLeaderboard: false,
       },

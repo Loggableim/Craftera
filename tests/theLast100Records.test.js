@@ -159,6 +159,9 @@ test('sidecar record-run stores a local record without changing the kernel hash'
     assert.strictEqual(after.stateHash, before.stateHash);
     assert.strictEqual(after.records.count, 1);
     assert.strictEqual(after.records.best.recordId, 'run-1');
+    assert.strictEqual(after.records.top.length, 1);
+    assert.strictEqual(after.records.top[0].recordId, 'run-1');
+    assert.strictEqual(after.records.globalLeaderboard, false);
 
     const list = session.command({ type: 'records' }).command.detail;
     assert.strictEqual(list.records.length, 1);

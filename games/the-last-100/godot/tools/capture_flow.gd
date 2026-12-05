@@ -65,6 +65,8 @@ func _capture_council_trade() -> void:
 	await _capture("06-council-trade-result.png")
 	_current.call("_send", "defense-raid", {"pressure": 20})
 	await create_timer(2.0).timeout
+	_current.call("_send", "record-run", {})
+	await create_timer(1.5).timeout
 	var scroll := _current.get_node_or_null("Center/Panel/Margin/Scroll") as ScrollContainer
 	if scroll:
 		scroll.scroll_vertical = 620
