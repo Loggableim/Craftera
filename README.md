@@ -135,6 +135,7 @@ Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_G
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Roadmap & Phasen
 - [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) — alle Phasen in konkrete Arbeitspunkte aufgelöst
 - [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md) — verbindliche Liste aller offenen Punkte mit Status und Evidenz
+- [`games/the-last-100/design/QUALITY_GATE.md`](games/the-last-100/design/QUALITY_GATE.md) — kommerzielles Qualitäts-Gate mit Evidenzpflicht
 - [`docs/CONSISTENT_GOAL.md`](docs/CONSISTENT_GOAL.md) — Zielbild für wiederkehrende autonome Runs (ein AP pro Run)
 - [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md) — nicht bearbeitbare Arbeitspunkte
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — Architektur-Entscheidungen

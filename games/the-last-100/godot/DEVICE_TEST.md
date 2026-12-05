@@ -80,6 +80,10 @@ Device: `2201117TY` (Xiaomi/Redmi), Android 13, serial `1b456e9b`, arm64-v8a. Th
 
 The first launch crash is a real locked/sleeping-surface defect, not a missing asset. Before release, retest an unlocked launch and decide whether the Android export should fall back to `gl_compatibility` for resume/surface-loss safety. Do not claim SIM-11/device PASS from this run.
 
+### Emulator attempt (2026-12-05, no usable visual)
+
+AVD `fictionforge-api35` (x86_64, API 35) booted. A temporary x86_64 debug APK was built (96,799,025 bytes), installed, and the Godot process stayed alive (`pid 5375`). The emulator's System UI repeatedly ANR'd under software rendering and the game window rendered a black frame; no menu/crew/bunker screenshot was usable. The temporary x86_64 export flag was reverted. This is not a device/emulator PASS and does not replace the locked Redmi run.
+
 ## Honest limits
 
 - No live kernel tick on device. The desktop sidecar cannot run on Android.

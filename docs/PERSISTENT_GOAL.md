@@ -61,10 +61,10 @@
 
 | ID | Punkt | Abnahme | Status | Evidenz |
 | --- | --- | --- | --- | --- |
-| PG-10 | Android-Gate: Layout, Performance und kompletter Slice-A-Lauf auf Gerät/Emulator | Screenshots + Messwerte + Crash-freier Lauf; dokumentierte Geräte-ID | BLOCKED | Redmi `2201117TY` (`1b456e9b`, Android 13) verbunden; APK 68,090,012 Bytes signiert + installiert. Start im gesperrten Zustand crasht (Vulkan/SIGSEGV); Keyguard-PIN verhindert visuelle Verifikation. Details: `godot/DEVICE_TEST.md` |
-| PG-11 | iOS-Gate vorbereiten und auf macOS/Xcode verifizieren | Export-Anleitung + verifizierter Build | BLOCKED | macOS/Xcode fehlt (Windows-Host) |
+| PG-10 | Android-Gate: Layout, Performance und kompletter Slice-A-Lauf auf Gerät/Emulator | Screenshots + Messwerte + Crash-freier Lauf; dokumentierte Geräte-ID | BLOCKED | Redmi `2201117TY` (`1b456e9b`, Android 13): APK 68,090,012 Bytes signiert + installiert, aber gesperrter Start crasht (Vulkan/SIGSEGV) und Keyguard-PIN blockiert visuelle Verifikation. Emulator `fictionforge-api35`: x86_64-Build lief, aber System-UI-ANR + schwarzes Bild. Details: `godot/DEVICE_TEST.md` |
+| PG-11 | iOS-Gate vorbereiten und auf macOS/Xcode verifizieren | Export-Anleitung + verifizierter Build | BLOCKED | Export-Anleitung in `games/the-last-100/godot/docs/IOS_EXPORT.md`; macOS/Xcode/Apple-Team fehlen (Windows-Host) |
 | PG-12 | Release-Signing, Store-Listing, Datenschutz, IAP | signierter Release-Build + Store-Checkliste | BLOCKED | Keystore/Store-Zugang/Produktentscheidung nötig |
-| PG-13 | CC0-/Asset-Hygiene und visueller Polish gegen die freigegebenen Mockups | Review-Protokoll + Screenshot-Vergleich; keine temporären Assets im Export | ONGOING | `DESIGN_SYSTEM.md` Qualitäts-Gate |
+| PG-13 | CC0-/Asset-Hygiene und visueller Polish gegen die freigegebenen Mockups | Review-Protokoll + Screenshot-Vergleich; keine temporären Assets im Export | ONGOING | `games/the-last-100/design/QUALITY_GATE.md` (Protokoll + aktuelle Lücken); `assets/SHIP_EXCLUDE.md` |
 
 ### D. Post-Vertical-Slice-Produktgates
 
@@ -103,6 +103,7 @@
 | 2026-12-05 | PG-09 (Entscheidung) | Mobile-Autorität entschieden: ein Kernel, Bundled-JS-Host als Spike, kein GDScript-Port | `docs/adr/ADR-SIM-002-godot-kernel-authority.md`, `DECISIONS.md` D-007 |
 | 2026-12-05 | PG-14, PG-15, PG-16 | Speed-Entitlements, lokale Records und 365-Tage-Difficulty-Report | `node --test tests/theLast100SpeedSidecar.test.js tests/theLast100Records.test.js tests/theLast100DifficultyReport.test.js` → 8 pass; voller Lauf → 710 Tests, 710 pass, 0 fail, `duration_ms` 52467.1365 |
 | 2026-12-05 | PG-19 | Jobs/Teaching live im Sidecar und im Godot-Council-Panel | `tests/theLast100CrewSidecar.test.js` → 3 pass; UI-Smoke mit `job=job.operate-generator`, `teach=1`; voller Lauf → 713 Tests, 713 pass, 0 fail, `duration_ms` 54763.6061 |
+| 2026-12-05 | PG-13, PG-11 (Doku) | Kommerzielles Quality-Gate-Protokoll und iOS-Exportanleitung angelegt | `games/the-last-100/design/QUALITY_GATE.md`, `games/the-last-100/godot/docs/IOS_EXPORT.md` |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 

@@ -87,10 +87,14 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 - [ ] iOS export on macOS (SIM-11)
 - [x] Full editor playthrough as headless smoke (`scripts/smoke-editor-playthrough.js`)
 - [ ] Full editor playthrough recorded as video evidence
+- [ ] One uninterrupted desktop playthrough video (crew → job → teach → build → trade → refugee → defense → save/load)
+- [ ] Commercial quality gate evidence (`design/QUALITY_GATE.md`)
 
 ## Architecture pointers
 
 - Kernel: `simulation/kernel/` (ADR-SIM-001)
 - Host: `games/the-last-100/host/`
 - Godot presentation: `games/the-last-100/godot/`
+- Quality gate: `games/the-last-100/design/QUALITY_GATE.md`
+- iOS prerequisites: `games/the-last-100/godot/docs/IOS_EXPORT.md`
 - Goal checkboxes: `docs/SIMULATION_GOAL.md`
