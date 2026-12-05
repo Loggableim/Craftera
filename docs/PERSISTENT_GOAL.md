@@ -54,6 +54,7 @@
 | PG-06 | End-to-End-Gameflow-Smoke über den gesamten Sidecar-Loop (Baseline → Tageszyklus → Trade → Refugee/Saboteur → Sabotage → Raid → Repair → Save/Load → Continue) | Ein reproduzierbarer CLI-Lauf mit Assertions und JSON-Report | DONE | `host/smoke/gameflowSmoke.js`; `scripts/smoke-last100-loop.js`; `tests/theLast100GameflowSmoke.test.js` |
 | PG-07 | Voller Editor-Playthrough-Smoke für die UGC-Plattform (Projekt → Szene → Entity/Component → Save → Package → Publish → Install → Test-as-Published mit Godot) | CLI-Smoke gegen die echten Server-/Plattform-APIs; exit 0 | DONE | `platform/smoke/editorPlaythrough.js`; `scripts/smoke-editor-playthrough.js`; `tests/editorPlaythroughSmoke.test.js` |
 | PG-08 | Spielbare Godot-UI für Trade, Refugees, Defense und Save/Reload an die Sidecar-Kommandos binden | Szenen vorhanden; Desktop-Smoke belegt POSTs; Geräte-/Headless-Lauf | DONE | `scenes/council_panel.tscn`, `scripts/council_panel.gd`, `tools/council_smoke.gd`; `tests/theLast100CouncilUi.test.js` (Godot + Live-Sidecar) |
+| PG-19 | Desktop-Vertical-Slice: Crew-Status, Job-Zuweisung/-Lock, Teach-Run und Godot-UI | Sidecar-Kommandos ändern Kernel-Komponenten/Proficiency; Godot-Smoke zeigt sie | DONE | `crew-status`/`job-assign`/`job-lock`/`job-unassign`/`teach-run` in `host/sidecar/session.js`; Council-Panel; `tests/theLast100CrewSidecar.test.js` (3 Tests); UI-Smoke |
 | PG-09 | Kernel-Autorität in Godot/APK lösen (Godot spawnt Node nicht) | dokumentierte Entscheidung + funktionierender Pfad für Desktop **und** Mobile, ohne zweite Simulation | BLOCKED | Entscheidung in `docs/adr/ADR-SIM-002-godot-kernel-authority.md` (D-007): Bundled-JS-Host als Mobile-Pfad, GDScript-Port verworfen. Umsetzung braucht GDExtension/NDK + JS-Engine-Spike; Desktop-Sidecar bleibt Referenz |
 
 ### C. Mobile und Release
@@ -101,6 +102,7 @@
 | 2026-12-05 | PG-10 (Teil) | Android-APK gebaut und installiert; Gerät gesperrt, Start im Sperrzustand crasht | `android-deploy.ps1` → APK 68,090,012 Bytes, `adb install` Success; `DEVICE_TEST.md`; visuelle Verifikation blockiert |
 | 2026-12-05 | PG-09 (Entscheidung) | Mobile-Autorität entschieden: ein Kernel, Bundled-JS-Host als Spike, kein GDScript-Port | `docs/adr/ADR-SIM-002-godot-kernel-authority.md`, `DECISIONS.md` D-007 |
 | 2026-12-05 | PG-14, PG-15, PG-16 | Speed-Entitlements, lokale Records und 365-Tage-Difficulty-Report | `node --test tests/theLast100SpeedSidecar.test.js tests/theLast100Records.test.js tests/theLast100DifficultyReport.test.js` → 8 pass; voller Lauf → 710 Tests, 710 pass, 0 fail, `duration_ms` 52467.1365 |
+| 2026-12-05 | PG-19 | Jobs/Teaching live im Sidecar und im Godot-Council-Panel | `tests/theLast100CrewSidecar.test.js` → 3 pass; UI-Smoke mit `job=job.operate-generator`, `teach=1`; voller Lauf → 713 Tests, 713 pass, 0 fail, `duration_ms` 54763.6061 |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 

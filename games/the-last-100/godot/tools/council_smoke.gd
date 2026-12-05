@@ -33,6 +33,43 @@ func _run() -> void:
 		_fail("not a desktop feature set")
 		return
 
+	_panel.call("_send", "job-assign", {"jobId": "job.operate-generator"})
+	if not await _wait_for_command(sidecar, "job-assign"):
+		_fail("job-assign timeout")
+		return
+	var job_snapshot: Dictionary = sidecar.get("last_snapshot")
+	var job_command := _as_dict(job_snapshot.get("command", {}))
+	var job_detail := _as_dict(job_command.get("detail", {}))
+	if job_detail.get("assigned", false) != true:
+		_fail("job-assign failed: %s" % str(job_detail))
+		return
+	var labor_label: Label = _panel.get("_labor_info")
+	if labor_label == null or not ("generator" in labor_label.text.to_lower()):
+		_fail("labor label did not render")
+		return
+
+	_panel.call("_send", "job-lock", {"locked": true})
+	if not await _wait_for_command(sidecar, "job-lock"):
+		_fail("job-lock timeout")
+		return
+	var lock_snapshot: Dictionary = sidecar.get("last_snapshot")
+	var lock_command := _as_dict(lock_snapshot.get("command", {}))
+	var lock_detail := _as_dict(lock_command.get("detail", {}))
+	if lock_detail.get("locked", false) != true:
+		_fail("job-lock failed: %s" % str(lock_detail))
+		return
+
+	_panel.call("_send", "teach-run", {})
+	if not await _wait_for_command(sidecar, "teach-run"):
+		_fail("teach-run timeout")
+		return
+	var teach_snapshot: Dictionary = sidecar.get("last_snapshot")
+	var teach_command := _as_dict(teach_snapshot.get("command", {}))
+	var teach_detail := _as_dict(teach_command.get("detail", {}))
+	if int(teach_detail.get("levelGain", 0)) < 1:
+		_fail("teach-run did not raise the learner: %s" % str(teach_detail))
+		return
+
 	_panel.call("_send", "trade-offer", {})
 	if not await _wait_for_command(sidecar, "trade-offer"):
 		_fail("trade-offer timeout")
@@ -145,7 +182,7 @@ func _run() -> void:
 		_fail("save label did not render")
 		return
 
-	print("COUNCIL_SMOKE_OK tick=%s deal=%s betrayed=%s refugee=%s integrity=%s speed=%s record=%s save=%s label=%s" % [
+	print("COUNCIL_SMOKE_OK tick=%s deal=%s betrayed=%s refugee=%s integrity=%s speed=%s record=%s save=%s job=%s teach=%s label=%s" % [
 		str(accepted.get("tick", "?")),
 		str(detail.get("dealId", "?")),
 		str(detail.get("betrayed", "?")),
@@ -154,6 +191,8 @@ func _run() -> void:
 		str(speed_detail.get("selected", "?")),
 		str(record_detail.get("recordId", "?")),
 		str(save_detail.get("saved", "?")),
+		str(job_detail.get("jobId", "?")),
+		_num(teach_detail.get("levelGain", "?")),
 		label.text.replace("\n", " | "),
 	])
 	quit(0)

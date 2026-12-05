@@ -143,6 +143,8 @@ test('Godot council panel loads, posts trade, and renders the result', async (t)
     assert.match(result.stdout, /speed=1/);
     assert.match(result.stdout, /record=run-1/);
     assert.match(result.stdout, /save=true/);
+    assert.match(result.stdout, /job=job\.operate-generator/);
+    assert.match(result.stdout, /teach=1/);
     assert.doesNotMatch(result.stdout, /COUNCIL_SMOKE_FAIL/);
   } finally {
     try {

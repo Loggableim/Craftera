@@ -12,6 +12,7 @@ var _feedback: Label
 var _trade_info: Label
 var _refugee_info: Label
 var _defense_info: Label
+var _labor_info: Label
 var _speed_info: Label
 var _records_info: Label
 var _save_info: Label
@@ -42,6 +43,18 @@ func _build_ui() -> void:
 	_add_title("Clan & Gate")
 	_status = _add_label("Connecting to desktop sidecar…", 13, Last100ThemeTokens.GOLD_TEXT)
 	_feedback = _add_label("", 12, Last100ThemeTokens.MUTED)
+
+	_add_separator()
+	_add_section("Crew & jobs")
+	_labor_info = _add_label("No crew loaded.", 13, Last100ThemeTokens.INK)
+	var job_row := _add_row()
+	_add_button(job_row, "Generator", func() -> void: _send("job-assign", {"jobId": "job.operate-generator"}))
+	_add_button(job_row, "Water", func() -> void: _send("job-assign", {"jobId": "job.treat-water"}))
+	_add_button(job_row, "Food", func() -> void: _send("job-assign", {"jobId": "job.grow-food"}))
+	var crew_row := _add_row()
+	_add_button(crew_row, "Lock job", func() -> void: _send("job-lock", {"locked": true}))
+	_add_button(crew_row, "Unlock job", func() -> void: _send("job-lock", {"locked": false}))
+	_add_button(crew_row, "Teach electrical", func() -> void: _send("teach-run"))
 
 	_add_separator()
 	_add_section("Trade")
@@ -208,12 +221,42 @@ func _on_snapshot(snapshot: Dictionary) -> void:
 	var feedback: String = str(snapshot.get("feedback", ""))
 	_feedback.text = feedback if feedback != "" else ""
 	var council := _as_dict(snapshot.get("council", {}))
+	_update_labor(_as_dict(snapshot.get("labor", {})))
 	_update_trade(_as_dict(council.get("trade", {})))
 	_update_refugee(_as_dict(council.get("refugees", {})))
 	_update_defense(_as_dict(council.get("defense", {})))
 	_update_speed(_as_dict(snapshot.get("speed", {})))
 	_update_records(_as_dict(snapshot.get("records", {})))
 	_update_save(_as_dict(snapshot.get("save", {})), snapshot)
+
+
+func _update_labor(labor: Dictionary) -> void:
+	var founders_raw = labor.get("founders", [])
+	var founders: Array = founders_raw if founders_raw is Array else []
+	if founders.is_empty():
+		_labor_info.text = "No crew loaded."
+		return
+	var lines: Array[String] = []
+	for row_raw in founders:
+		var row := _as_dict(row_raw)
+		var job_text := str(row.get("jobName", "unassigned"))
+		var lock_text := " · locked" if row.get("locked", false) == true else ""
+		lines.append("%s · %s · %s%s" % [
+			str(row.get("id", "?")),
+			str(row.get("archetype", "?")),
+			job_text,
+			lock_text,
+		])
+	var teaching := _as_dict(labor.get("teaching", {}))
+	if not teaching.is_empty():
+		lines.append("Teach: %s → %s · %s %s → %s" % [
+			str(teaching.get("teacherId", "?")),
+			str(teaching.get("learnerId", "?")),
+			str(teaching.get("skill", "skill")),
+			_num(teaching.get("learnerLevel", "?")),
+			_num(int(teaching.get("learnerLevel", 0)) + 1),
+		])
+	_labor_info.text = "\n".join(lines)
 
 
 func _update_trade(trade: Dictionary) -> void:

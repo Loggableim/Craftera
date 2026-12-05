@@ -31,6 +31,7 @@ const manifest = require('../../content/manifest.json');
 const eventsTable = require('../../content/events.json');
 const roomsTable = require('../../content/rooms.json');
 const resourcesTable = require('../../content/resources.json');
+const skills = require('../../content/skills.json');
 const {
   readChipValues,
   diffChipValues,
@@ -349,6 +350,112 @@ function createSidecarSession(options) {
     scenario.stateHash = kernel.stateHash();
   }
 
+  function founderIds() {
+    const state = kernel.exportState();
+    return Object.keys(state.lives || {})
+      .filter((id) => {
+        const life = state.lives[id];
+        const entity = state.entities[id];
+        return life && life.alive === true
+          && entity && entity.components
+          && typeof entity.components.archetype === 'string';
+      })
+      .sort();
+  }
+
+  function residentJob(id) {
+    const state = kernel.exportState();
+    const entity = state.entities[id];
+    return entity && entity.components && typeof entity.components.job === 'string'
+      ? entity.components.job
+      : null;
+  }
+
+  function residentLocked(id) {
+    const state = kernel.exportState();
+    const entity = state.entities[id];
+    return entity && entity.components && entity.components.locked === true;
+  }
+
+  function jobName(jobId) {
+    for (let i = 0; i < skills.jobs.length; i += 1) {
+      if (skills.jobs[i].id === jobId) return skills.jobs[i].name;
+    }
+    return null;
+  }
+
+  function defaultFounder(predicate) {
+    const ids = founderIds();
+    if (predicate) {
+      for (let i = 0; i < ids.length; i += 1) {
+        if (predicate(ids[i])) return ids[i];
+      }
+    }
+    return ids.length > 0 ? ids[0] : null;
+  }
+
+  function teacherAndLearner(body) {
+    const ids = founderIds();
+    const state = kernel.exportState();
+    let teacher = body && typeof body.teacherId === 'string' ? body.teacherId : null;
+    let learner = body && typeof body.learnerId === 'string' ? body.learnerId : null;
+    if (!teacher) {
+      teacher = defaultFounder((id) => state.entities[id].components.archetype === 'expert');
+    }
+    if (!learner) {
+      for (let i = ids.length - 1; i >= 0; i -= 1) {
+        if (ids[i] !== teacher && state.entities[ids[i]].components.archetype !== 'expert') {
+          learner = ids[i];
+          break;
+        }
+      }
+    }
+    if (!teacher || !learner || teacher === learner) {
+      fail('teaching-pair', 'teaching needs an expert and a different non-expert founder');
+    }
+    return { teacher, learner };
+  }
+
+  function laborView() {
+    const state = kernel.exportState();
+    const ids = founderIds();
+    const pair = (() => {
+      try {
+        return teacherAndLearner({});
+      } catch (_err) {
+        return { teacher: null, learner: null };
+      }
+    })();
+    const skill = 'electrical';
+    const teacherLevel = pair.teacher && state.proficiency[pair.teacher]
+      ? (state.proficiency[pair.teacher][skill] || 0)
+      : 0;
+    const learnerLevel = pair.learner && state.proficiency[pair.learner]
+      ? (state.proficiency[pair.learner][skill] || 0)
+      : 0;
+    return {
+      founders: ids.map((id) => {
+        const job = residentJob(id);
+        return {
+          id,
+          archetype: state.entities[id].components.archetype,
+          jobId: job,
+          jobName: job ? jobName(job) : null,
+          locked: residentLocked(id),
+        };
+      }),
+      jobs: skills.jobs.map((job) => ({ id: job.id, name: job.name, roomId: job.roomId })),
+      teaching: {
+        teacherId: pair.teacher,
+        learnerId: pair.learner,
+        skill,
+        teacherLevel,
+        learnerLevel,
+      },
+      appliedToKernel: true,
+    };
+  }
+
   function runEvents(fn) {
     try {
       return fn();
@@ -456,6 +563,7 @@ function createSidecarSession(options) {
         storeIntegrated: false,
         appliedToKernel: false,
       },
+      labor: laborView(),
       records: {
         count: localRecords.list().length,
         best: localRecords.best(),
@@ -1073,6 +1181,118 @@ function createSidecarSession(options) {
         resetEventJournal();
         detail = { reset: true };
         break;
+      case 'crew-status':
+      case 'labor-status':
+        detail = laborView();
+        break;
+      case 'job-assign': {
+        const jobId = typeof body.jobId === 'string' ? body.jobId : '';
+        if (!jobId || !skills.jobs.some((job) => job.id === jobId)) {
+          fail('unknown-job', 'jobId must be a known Slice A job');
+        }
+        const residentId = typeof body.residentId === 'string' && body.residentId
+          ? body.residentId
+          : defaultFounder((id) => residentJob(id) === null);
+        if (!residentId || founderIds().indexOf(residentId) === -1) {
+          fail('unknown-resident', 'residentId must be a living founder');
+        }
+        kernel.apply([
+          { type: 'set-component', payload: { id: residentId, name: 'job', value: jobId } },
+          { type: 'set-component', payload: { id: residentId, name: 'locked', value: false } },
+        ]);
+        detail = {
+          assigned: true,
+          residentId,
+          jobId,
+          jobName: jobName(jobId),
+          labor: laborView(),
+          appliedToKernel: true,
+        };
+        break;
+      }
+      case 'job-lock': {
+        const residentId = typeof body.residentId === 'string' && body.residentId
+          ? body.residentId
+          : defaultFounder((id) => residentJob(id) !== null && !residentLocked(id));
+        if (!residentId || founderIds().indexOf(residentId) === -1) {
+          fail('unknown-resident', 'residentId must be a living founder');
+        }
+        if (residentJob(residentId) === null) fail('no-job', 'resident has no job to lock');
+        const locked = body.locked !== false;
+        kernel.apply([{
+          type: 'set-component',
+          payload: { id: residentId, name: 'locked', value: locked },
+        }]);
+        detail = {
+          locked,
+          residentId,
+          jobId: residentJob(residentId),
+          labor: laborView(),
+          appliedToKernel: true,
+        };
+        break;
+      }
+      case 'job-unassign': {
+        const residentId = typeof body.residentId === 'string' && body.residentId
+          ? body.residentId
+          : defaultFounder((id) => residentJob(id) !== null);
+        if (!residentId || founderIds().indexOf(residentId) === -1) {
+          fail('unknown-resident', 'residentId must be a living founder');
+        }
+        if (residentJob(residentId) === null) fail('no-job', 'resident has no job to remove');
+        kernel.apply([
+          { type: 'remove-component', payload: { id: residentId, name: 'job' } },
+          { type: 'set-component', payload: { id: residentId, name: 'locked', value: false } },
+        ]);
+        detail = {
+          unassigned: true,
+          residentId,
+          labor: laborView(),
+          appliedToKernel: true,
+        };
+        break;
+      }
+      case 'teach-run': {
+        const pair = teacherAndLearner(body);
+        const founderList = founderIds();
+        if (founderList.indexOf(pair.teacher) === -1 || founderList.indexOf(pair.learner) === -1) {
+          fail('unknown-resident', 'teacher and learner must be living founders');
+        }
+        const state = kernel.exportState();
+        const skill = typeof body.skill === 'string' && body.skill ? body.skill : 'electrical';
+        if (!state.skills || !Object.prototype.hasOwnProperty.call(state.skills, skill)) {
+          fail('unknown-skill', `skill ${skill} is not defined in the kernel`);
+        }
+        const before = state.proficiency[pair.learner]
+          ? (state.proficiency[pair.learner][skill] || 0)
+          : 0;
+        const teacherLevel = state.proficiency[pair.teacher]
+          ? (state.proficiency[pair.teacher][skill] || 0)
+          : 0;
+        if (teacherLevel <= before) {
+          fail('teaching-pair', 'teacher must be strictly above the learner');
+        }
+        kernel.apply([{
+          type: 'teach',
+          payload: { teacher: pair.teacher, learner: pair.learner, skill, ticks: 1 },
+        }]);
+        const afterState = kernel.exportState();
+        const after = afterState.proficiency[pair.learner]
+          ? (afterState.proficiency[pair.learner][skill] || 0)
+          : 0;
+        detail = {
+          taught: true,
+          teacherId: pair.teacher,
+          learnerId: pair.learner,
+          skill,
+          fromLevel: before,
+          toLevel: after,
+          levelGain: after - before,
+          labor: laborView(),
+          appliedToKernel: true,
+        };
+        break;
+      }
       case 'speed-status':
         detail = {
           ...entitlements,

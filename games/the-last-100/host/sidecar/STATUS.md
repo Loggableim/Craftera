@@ -17,6 +17,8 @@ Status: **desktop-only playable demo**. Incomplete. Not a finished bunker.
 - `trade-offer` / `trade-accept` / `trade-reject`: host-side honesty roll before accept; accept records one atomic kernel deal (`propose-deal` + `settle-deal` + `reveal-deal`). Gold comes from the shared kernel stock, delivered goods come from a clan inventory, trust moves in the kernel. Public preview omits honesty.
 - `refugee-arrive` / `refugee-admit` / `refugee-deny` / `refugee-decide`: hidden intent rolled before the decision; preview is interview + health only. Admission records a kernel arrival and life; a saboteur schedules a delayed kernel sabotage.
 - `defense-status` / `defense-alert` / `defense-raid` / `defense-repair`: kernel alert, threat director, wave, integrity, sabotage, and repair. Repair consumes `spare-parts` from the live stock.
+- `crew-status` / `job-assign` / `job-lock` / `job-unassign`: live founder job components. `teach-run` raises the learner one skill level through the kernel `teach` command and moves the tick.
+- `speed-status` / `speed-select`: 1x/2x/5x flags from `rules/speed`; wall-clock only, never kernel state. `record-run` / `records`: local survival records with the kernel hash, no global ranking.
 - `save` / `load`: full host + kernel save under `godot/data/live/sidecar_save[_slot].json`; load verifies `stateHash` and restores tick, council desks, event journal, builtRooms, and pending sabotage.
 - Snapshot carries a `council` block (trade/refugee/defense public state) and a `save` block.
 - Readable command errors: `{ ok:false, error:{ code, message } }` → Godot `[code] message`
