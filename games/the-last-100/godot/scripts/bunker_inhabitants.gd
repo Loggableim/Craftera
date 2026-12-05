@@ -148,7 +148,38 @@ static func _ensure_strip(root: Node) -> CanvasLayer:
 	column.add_child(list)
 	strip.add_child(panel)
 	root.add_child(strip)
+	_layout_strip(panel)
+	var viewport := panel.get_viewport()
+	if viewport and not viewport.size_changed.is_connected(_layout_strip.bind(panel)):
+		viewport.size_changed.connect(_layout_strip.bind(panel))
 	return strip
+
+
+static func _layout_strip(panel: PanelContainer) -> void:
+	if panel == null or not is_instance_valid(panel):
+		return
+	var viewport := panel.get_viewport()
+	var size: Vector2 = viewport.get_visible_rect().size if viewport else Vector2(1280.0, 720.0)
+	if size.x <= 0.0 or size.y <= 0.0:
+		size = Vector2(1280.0, 720.0)
+	var phone := (
+		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+	)
+	if phone:
+		# Park the decorative crew strip on the right, clear of the bottom
+		# scene-flow buttons and the Power/Water/Air toggles.
+		panel.offset_left = size.x - 584.0
+		panel.offset_top = -220.0
+		panel.offset_right = size.x - 12.0
+		panel.offset_bottom = -104.0
+	else:
+		# Desktop: also keep the decorative strip clear of the bottom flow bar.
+		panel.offset_left = size.x - 480.0
+		panel.offset_top = -220.0
+		panel.offset_right = size.x - 12.0
+		panel.offset_bottom = -104.0
 
 
 static func _clear_bodies(root: Node) -> void:

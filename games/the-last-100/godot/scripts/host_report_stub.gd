@@ -18,10 +18,12 @@ var _hud: Node
 var _presentation_paused: bool = true
 var _presentation_tick: int = 0
 var _using_sidecar: bool = false
+var _status_strip: ColorRect
 
 
 func _ready() -> void:
 	_hud = get_parent().get_node_or_null("HUD") if get_parent() else null
+	_ensure_status_strip()
 	_sidecar = Last100HostSidecarClient.new()
 	_sidecar.name = "HostSidecarClient"
 	add_child(_sidecar)
@@ -55,8 +57,40 @@ func _is_phone_landscape() -> bool:
 	return Last100ThemeTokens.layout_profile(size) == "phone_landscape" or OS.has_feature("mobile") or OS.has_feature("android")
 
 
+func _ensure_status_strip() -> void:
+	if _status_strip != null and is_instance_valid(_status_strip):
+		return
+	_status_strip = ColorRect.new()
+	_status_strip.name = "StatusStrip"
+	_status_strip.color = Color(0.07, 0.08, 0.09, 0.62)
+	_status_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_strip.anchor_left = 1.0
+	_status_strip.anchor_right = 1.0
+	_status_strip.anchor_top = 0.0
+	_status_strip.anchor_bottom = 0.0
+	_status_strip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_status_strip)
+	move_child(_status_strip, 0)
+
+
+func _layout_status_strip() -> void:
+	if _status_strip == null or not is_instance_valid(_status_strip):
+		return
+	if _is_phone_landscape():
+		_status_strip.offset_left = -300.0
+		_status_strip.offset_top = 48.0
+		_status_strip.offset_right = -8.0
+		_status_strip.offset_bottom = 152.0
+	else:
+		_status_strip.offset_left = -432.0
+		_status_strip.offset_top = 128.0
+		_status_strip.offset_right = -8.0
+		_status_strip.offset_bottom = 236.0
+
+
 func _layout_bridge_chrome() -> void:
 	# Advance / Accept stay top-right (RC layout). Short bridge strip above them on phone.
+	_layout_status_strip()
 	if bridge_label:
 		bridge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if _is_phone_landscape():

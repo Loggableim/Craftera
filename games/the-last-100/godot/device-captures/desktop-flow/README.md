@@ -32,7 +32,10 @@ resizes captures to 1920×1080 before saving.
 - The ninth action (`Council`) no longer collides with the Power/Water/Air
   toggles; the desktop rail is fitted above them.
 - Goals/Gear and the sidecar bridge strip moved below the HUD alert strip.
-- Network toggles moved to the right of the action rail, clear of the crew strip.
+- Both status areas now sit on translucent strips; the bridge/Advance row is
+  readable over the 3D cutaway.
+- Network toggles moved right of the action rail; the crew strip moved to the
+  bottom-right, clear of the bottom scene-flow buttons.
 
 ## Remaining visual gaps
 

@@ -32,7 +32,7 @@ commercial acceptance.
 | 3D environments / characters | Modular rooms, Kenney CC0 portraits/props, lighting rigs; no final DCC pass | Partial |
 | Animation / juice | HUD chip deltas, raid scars, fire/wear beats, reward stings; no final animation pass | Partial |
 | Audio | CC0 cue map, ambience beds, mute persistence; no music score | Partial |
-| Phone layout (960×540 viewport) | `godot/device-captures/phone-flow/` — 2-column action grid with Council, council panel scrolls; Goals/Gear and crew-strip overlaps remain | Partial |
+| Phone layout (960×540 viewport) | `godot/device-captures/phone-flow/` — 2-column action grid, scrolling council panel, crew strip moved right, translucent Goals/Gear strip | Pass (viewport) |
 | Mobile layout / performance on real hardware | 2026-12-05 APK built/installed; device keyguard blocked visual verification; locked launch crashed Vulkan | Blocked |
 | Stability | 713 Node tests + Godot headless smoke; Android locked-launch SIGSEGV open | Partial |
 | Tutorial / accessibility | Intro, rotating goals, action hints; no accessibility settings/options audit | Partial |
@@ -51,7 +51,7 @@ commercial acceptance.
    contrast, touch targets, reduced motion).
 5. Refine the bunker status strip over the 3D cutaway (the current bridge text
    is readable but would benefit from a dedicated translucent panel).
-6. Fix the remaining cramped phone overlaps: Goals/Gear now sit over the 3D
-   cutaway, and the crew strip still overlaps the bottom scene-flow buttons.
+6. Phone/desktop status strips and the right-side crew strip are in; the
+   remaining mobile work is real-device rendering/performance (PG-10).
 
 Until these have evidence, do not market the build as commercially finished.

@@ -11,6 +11,8 @@ exercise the phone-landscape layout. Downscaled from 5120×2880 to 1920×1080.
 | `03-bunker.png` | Bunker cutaway, two-column action grid with Council |
 | `04-council.png` | Council panel fitted to 540 px height with scroll |
 | `05-council-trade.png` | Council panel after a live trade offer |
+| `06-council-trade-result.png` | Council panel after accepting the trade |
+| `07-council-defense.png` | Scrolled panel: defense, speed, local top-record list |
 
 Reproduce: temporarily set `window/size/viewport_width=960` and
 `window/size/viewport_height=540` in `project.godot`, then run
@@ -23,11 +25,11 @@ Revert the viewport size afterwards.
   uses five rows instead of creating a clipped third column.
 - The council panel shrinks to the viewport height and scrolls instead of
   clipping its title and content at 540 px.
-- Goals/Gear moved right of the Power/Water/Air toggles, below the alert strip.
+- Goals/Gear moved right of the Power/Water/Air toggles, below the alert strip,
+  on a translucent status strip.
+- The crew strip moved to the right side, clear of the bottom scene-flow
+  buttons and the Power/Water/Air toggles.
 
 ## Remaining phone gaps
 
-- Goals/Gear now sit over the 3D cutaway (readable, but a translucent strip
-  would be cleaner).
-- The crew strip and bottom scene-flow buttons overlap on 960×540.
 - Performance and real touch behavior remain a device gate (`DEVICE_TEST.md`).

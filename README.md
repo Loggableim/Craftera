@@ -59,7 +59,7 @@ npm start
 npm test
 ```
 
-Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **717 Tests, 717 bestanden, 0 fehlgeschlagen** (`duration_ms` 26691.7224). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
+Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.test.js"`): **717 Tests, 717 bestanden, 0 fehlgeschlagen** (`duration_ms` 23622.3656). Godot 4.7.1 liegt unter `%USERPROFILE%\craftera-tools\godot\`; der Adapter findet es ohne PATH-Eintrag. Details: [`docs/SIMULATION_STATUS.md`](docs/SIMULATION_STATUS.md).
 
 ### End-to-End-Smokes
 

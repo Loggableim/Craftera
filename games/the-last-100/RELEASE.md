@@ -56,7 +56,7 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
-| Full Node suite | **717 pass / 0 fail** (`duration_ms` 26691.7224, 2026-12-05) |
+| Full Node suite | **717 pass / 0 fail** (`duration_ms` 23622.3656, 2026-12-05) |
 | End-to-end sidecar loop | `node scripts/smoke-last100-loop.js` → ok, 8 asserted steps |
 | Council UI (Godot → sidecar → kernel) | `tests/theLast100CouncilUi.test.js` → jobs + teach + trade + refugee + defense + speed + record + save, `COUNCIL_SMOKE_OK` |
 | Editor playthrough (server → Godot) | `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0 |

@@ -48,10 +48,12 @@ const ACTION_GRID_NAME := "ActionGrid"
 var _action_scroll: ScrollContainer
 var _action_grid: GridContainer
 var _device_status_label: Label
+var _info_strip: ColorRect
 var _incident_pulse: Tween
 
 
 func _ready() -> void:
+	_ensure_info_strip()
 	_ensure_goal_label()
 	_ensure_device_status_label()
 	_wire_button(scavenge_button, BUTTON_LABEL, _on_scavenge_pressed)
@@ -78,6 +80,17 @@ func _ready() -> void:
 	if viewport and not viewport.size_changed.is_connected(_layout_column):
 		viewport.size_changed.connect(_layout_column)
 	call_deferred("_pulse_goal_toast_if_needed")
+
+
+func _ensure_info_strip() -> void:
+	if _info_strip != null and is_instance_valid(_info_strip):
+		return
+	_info_strip = ColorRect.new()
+	_info_strip.name = "InfoStrip"
+	_info_strip.color = Color(0.07, 0.08, 0.09, 0.55)
+	_info_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_info_strip)
+	move_child(_info_strip, 0)
 
 
 func _ensure_goal_label() -> void:
@@ -205,12 +218,22 @@ func _layout_column() -> void:
 			goal_label.offset_top = 160.0
 			goal_label.offset_right = minf(size.x - 16.0, info_left + 360.0)
 			goal_label.offset_bottom = 220.0
+			if _info_strip:
+				_info_strip.offset_left = info_left - 8.0
+				_info_strip.offset_top = 152.0
+				_info_strip.offset_right = size.x - 8.0
+				_info_strip.offset_bottom = 276.0
 		else:
 			# Keep goals/gear below the HUD alert strip and right of the action rail.
 			goal_label.offset_left = 240.0
 			goal_label.offset_top = 136.0
 			goal_label.offset_right = minf(size.x - 200.0, 760.0)
 			goal_label.offset_bottom = 172.0
+			if _info_strip:
+				_info_strip.offset_left = 232.0
+				_info_strip.offset_top = 128.0
+				_info_strip.offset_right = minf(size.x - 8.0, 768.0)
+				_info_strip.offset_bottom = 220.0
 	if _device_status_label:
 		if phone:
 			var grid_right2: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
