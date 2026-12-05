@@ -10,4 +10,4 @@ Hosts may pass `content/time.json`. This folder does not import `simulation/kern
 
 Tests: `tests/theLast100Speed.test.js`.
 
-Sidecar integration (2026-12-05): `createSidecarSession({ entitlements })` carries the flags; snapshot `speed` exposes selected/unlocked/wallClockFactor; commands `speed-status` and `speed-select`. `tests/theLast100SpeedSidecar.test.js` proves 1x vs. 5x produce the same kernel `stateHash`. No store purchase/restore is wired; CLI `--unlock-2x/--unlock-5x` exists only for internal demo QA.
+Sidecar integration (2026-12-05): `createSidecarSession({ entitlements })` carries the flags; snapshot `speed` exposes selected/unlocked/wallClockFactor/persisted; commands `speed-status`, `speed-select`, and `speed-restore`. With `persistEntitlements: true` (the CLI) the selected speed and unlocks live in `platform/entitlements/localEntitlements.js` (`entitlements.json`) and survive sessions/save-load. `tests/theLast100SpeedSidecar.test.js` proves 1x vs. 5x produce the same kernel `stateHash`; `tests/theLast100LocalEntitlements.test.js` proves local restore. No store purchase is wired; CLI `--unlock-2x/--unlock-5x` is internal demo QA only.

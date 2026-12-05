@@ -27,6 +27,7 @@ const { createEventRules, EventError } = require('../../rules/events');
 const { createConstructionRules, ConstructionError } = require('../../rules/construction');
 const { createSpeedRules, SpeedError } = require('../../rules/speed');
 const { createLocalSurvivalRecords } = require('../../../../platform/records/localSurvivalRecords');
+const { createLocalEntitlements } = require('../../../../platform/entitlements/localEntitlements');
 const manifest = require('../../content/manifest.json');
 const eventsTable = require('../../content/events.json');
 const roomsTable = require('../../content/rooms.json');
@@ -344,7 +345,21 @@ function createSidecarSession(options) {
       ? speedRules.unlock5x(created)
       : created;
   }
-  let entitlements = normalizeEntitlements(opts.entitlements);
+  const persistEntitlements = opts.persistEntitlements === true;
+  const entitlementsDir = opts.entitlementsDir
+    || path.join(__dirname, '..', '..', 'godot', 'data', 'live');
+  const localEntitlements = createLocalEntitlements({ dir: entitlementsDir });
+  const storedEntitlements = persistEntitlements
+    ? normalizeEntitlements(localEntitlements.read())
+    : normalizeEntitlements(undefined);
+  let entitlements = normalizeEntitlements(opts.entitlements || storedEntitlements);
+  if (persistEntitlements) {
+    localEntitlements.write({
+      selected: entitlements.selected,
+      unlocked2x: entitlements.unlocked2x,
+      unlocked5x: entitlements.unlocked5x,
+    });
+  }
   const recordsDir = opts.recordsDir || path.join(__dirname, '..', '..', 'godot', 'data', 'live');
   const localRecords = createLocalSurvivalRecords({
     dir: recordsDir,
@@ -604,6 +619,7 @@ function createSidecarSession(options) {
         wallClockFactor: speedRules.wallClockFactor(entitlements),
         affects: 'wall-clock-pacing-only',
         storeIntegrated: false,
+        persisted: persistEntitlements,
         appliedToKernel: false,
       },
       labor: laborView(),
@@ -845,6 +861,13 @@ function createSidecarSession(options) {
       } catch (err) {
         fail('invalid-save', `entitlements rejected: ${err.message}`);
       }
+    }
+    if (persistEntitlements) {
+      localEntitlements.write({
+        selected: entitlements.selected,
+        unlocked2x: entitlements.unlocked2x,
+        unlocked5x: entitlements.unlocked5x,
+      });
     }
     syncResourcesFromKernel();
     lastSave = {
@@ -1349,6 +1372,7 @@ function createSidecarSession(options) {
           wallClockFactor: speedRules.wallClockFactor(entitlements),
           affects: 'wall-clock-pacing-only',
           storeIntegrated: false,
+          persisted: persistEntitlements,
           appliedToKernel: false,
         };
         break;
@@ -1360,11 +1384,35 @@ function createSidecarSession(options) {
           if (err instanceof SpeedError) fail(err.code || 'speed-error', err.message);
           throw err;
         }
+        if (persistEntitlements) localEntitlements.select(entitlements.selected);
         detail = {
           ...entitlements,
           wallClockFactor: speedRules.wallClockFactor(entitlements),
           affects: 'wall-clock-pacing-only',
           storeIntegrated: false,
+          persisted: persistEntitlements,
+          appliedToKernel: false,
+        };
+        break;
+      case 'speed-restore':
+        if (!persistEntitlements) {
+          detail = {
+            restored: false,
+            reason: 'not-persistent',
+            ...entitlements,
+            wallClockFactor: speedRules.wallClockFactor(entitlements),
+            storeIntegrated: false,
+            appliedToKernel: false,
+          };
+          break;
+        }
+        entitlements = normalizeEntitlements(localEntitlements.read());
+        detail = {
+          restored: true,
+          ...entitlements,
+          wallClockFactor: speedRules.wallClockFactor(entitlements),
+          storeIntegrated: false,
+          persisted: true,
           appliedToKernel: false,
         };
         break;

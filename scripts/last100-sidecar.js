@@ -83,11 +83,14 @@ async function main() {
       host: args.host,
       templateId: args.templateId,
       difficultyId: args.difficultyId,
-      entitlements: {
-        selected: 1,
-        unlocked2x: args.unlock2x || args.unlock5x,
-        unlocked5x: args.unlock5x,
-      },
+      entitlements: (args.unlock2x || args.unlock5x)
+        ? {
+          selected: 1,
+          unlocked2x: args.unlock2x || args.unlock5x,
+          unlocked5x: args.unlock5x,
+        }
+        : undefined,
+      persistEntitlements: true,
     });
     const info = await sidecar.listen();
     const snap = sidecar.session.snapshot();

@@ -157,6 +157,7 @@ test('Godot council panel loads, posts trade, and renders the result', async (t)
       fs.rmSync(path.join(GODOT_PROJECT, 'data', 'live', 'sidecar_save_ui.json'), { force: true });
       fs.rmSync(path.join(GODOT_PROJECT, 'data', 'live', 'survival-records.json'), { force: true });
       fs.rmSync(path.join(GODOT_PROJECT, 'data', 'live', 'replays'), { recursive: true, force: true });
+      fs.rmSync(path.join(GODOT_PROJECT, 'data', 'live', 'entitlements.json'), { force: true });
     } catch (_err) {
       // ignore cleanup errors
     }
