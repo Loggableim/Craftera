@@ -230,8 +230,49 @@ function crewDocFromIntro(intro) {
   };
 }
 
-function buildKernel(scenario) {
-  return replay(scenario.seed, scenario.batches);
+/**
+ * Wrap the kernel so every live command batch is kept for a local replay
+ * record. Scenario initialization is already stored in scenario.batches.
+ */
+function makeLoggedKernel(realKernel, initialLog) {
+  const log = Array.isArray(initialLog) ? initialLog.slice() : [];
+  const kernel = {
+    get tick() {
+      return realKernel.tick;
+    },
+    get schemaVersion() {
+      return realKernel.schemaVersion;
+    },
+    get idStrategy() {
+      return realKernel.idStrategy;
+    },
+    apply(commands) {
+      const events = realKernel.apply(commands);
+      log.push(JSON.parse(JSON.stringify(commands)));
+      return events;
+    },
+    applyEnvelope(envelope) {
+      const events = realKernel.applyEnvelope(envelope);
+      log.push(JSON.parse(JSON.stringify(envelope.commands)));
+      return events;
+    },
+    exportState() {
+      return realKernel.exportState();
+    },
+    stateHash() {
+      return realKernel.stateHash();
+    },
+    snapshot() {
+      return realKernel.snapshot();
+    },
+    save() {
+      return realKernel.save();
+    },
+    saveJson() {
+      return realKernel.saveJson();
+    },
+  };
+  return { kernel, log };
 }
 
 /** Prefer kernel builtRooms component; fall back to Slice A construction list. */
@@ -311,7 +352,9 @@ function createSidecarSession(options) {
   });
 
   let scenario = runSliceAScenario({ seed, templateId, difficultyId });
-  let kernel = buildKernel(scenario);
+  const builtKernel = makeLoggedKernel(replay(scenario.seed, scenario.batches));
+  let kernel = builtKernel.kernel;
+  let commandLog = builtKernel.log;
   let intro = runIntroFlow({ seed, templateId });
   let paused = true;
   let lastMinigame = null;
@@ -720,6 +763,7 @@ function createSidecarSession(options) {
         paused,
         commandCount,
         entitlements,
+        commandLog,
       },
     };
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -771,10 +815,11 @@ function createSidecarSession(options) {
     if (!host.eventJournal || typeof host.eventJournal !== 'object') {
       fail('invalid-save', 'save host payload is missing the event journal');
     }
+    const loggedLoaded = makeLoggedKernel(loadedKernel, host.commandLog);
     let loadedCouncil;
     try {
       loadedCouncil = createCouncil({
-        kernel: loadedKernel,
+        kernel: loggedLoaded.kernel,
         scenario: host.scenario,
         seed: host.scenario.seed,
         state: document.council,
@@ -783,7 +828,8 @@ function createSidecarSession(options) {
       fail('invalid-save', `council state rejected: ${err.message}`);
     }
 
-    kernel = loadedKernel;
+    kernel = loggedLoaded.kernel;
+    commandLog = loggedLoaded.log;
     scenario = host.scenario;
     council = loadedCouncil;
     eventJournal = host.eventJournal;
@@ -914,7 +960,9 @@ function createSidecarSession(options) {
       },
     };
     scenario = runSliceAScenario(scenarioOpts);
-    kernel = buildKernel(scenario);
+    const rebuilt = makeLoggedKernel(replay(scenario.seed, scenario.batches));
+    kernel = rebuilt.kernel;
+    commandLog = rebuilt.log;
     council = createCouncil({ kernel, scenario, seed: scenario.seed });
     paused = true;
     lastMinigame = null;
@@ -1170,7 +1218,9 @@ function createSidecarSession(options) {
         break;
       case 'reset':
         scenario = runSliceAScenario({ seed, templateId, difficultyId });
-        kernel = buildKernel(scenario);
+        const rebuilt = makeLoggedKernel(replay(scenario.seed, scenario.batches));
+        kernel = rebuilt.kernel;
+        commandLog = rebuilt.log;
         council = createCouncil({ kernel, scenario, seed: scenario.seed });
         intro = runIntroFlow({ seed, templateId });
         paused = true;
@@ -1330,6 +1380,10 @@ function createSidecarSession(options) {
           stateHash: kernel.stateHash(),
           difficultyId: scenario.difficultyId,
           createdAt: body && typeof body.createdAt === 'string' ? body.createdAt : undefined,
+          replay: {
+            seed: scenario.seed,
+            batches: scenario.batches.concat(commandLog),
+          },
         });
         detail = {
           recorded: true,
@@ -1349,6 +1403,54 @@ function createSidecarSession(options) {
           appliedToKernel: false,
         };
         break;
+      case 'verify-record': {
+        const recordId = body && typeof body.recordId === 'string' ? body.recordId : '';
+        const row = localRecords.get(recordId);
+        if (!row) fail('record-not-found', `unknown local record ${recordId || '(missing)'}`);
+        let replayDoc = null;
+        try {
+          replayDoc = localRecords.readReplay(recordId);
+        } catch (err) {
+          fail('invalid-replay', err.message);
+        }
+        if (!replayDoc) {
+          detail = {
+            verified: false,
+            reason: 'no-replay',
+            recordId,
+            expectedStateHash: row.stateHash,
+            globalLeaderboard: false,
+            appliedToKernel: false,
+          };
+          break;
+        }
+        let replayed;
+        try {
+          replayed = replay(replayDoc.seed, replayDoc.batches);
+        } catch (err) {
+          detail = {
+            verified: false,
+            reason: 'replay-failed',
+            message: err.message,
+            recordId,
+            expectedStateHash: row.stateHash,
+            globalLeaderboard: false,
+            appliedToKernel: false,
+          };
+          break;
+        }
+        const actualStateHash = replayed.stateHash();
+        detail = {
+          verified: actualStateHash === row.stateHash,
+          recordId,
+          expectedStateHash: row.stateHash,
+          actualStateHash,
+          replayBatches: Array.isArray(replayDoc.batches) ? replayDoc.batches.length : 0,
+          globalLeaderboard: false,
+          appliedToKernel: false,
+        };
+        break;
+      }
       case 'save':
         detail = handleSave(body);
         break;

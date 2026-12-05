@@ -56,12 +56,12 @@ Package: `com.craftera.thelast100`. Phone uses embedded host JSON + presentation
 
 | Check | Result |
 | --- | --- |
-| Full Node suite | **713 pass / 0 fail** (`duration_ms` 54763.6061, 2026-12-05) |
+| Full Node suite | **714 pass / 0 fail** (`duration_ms` 49248.3376, 2026-12-05) |
 | End-to-end sidecar loop | `node scripts/smoke-last100-loop.js` → ok, 8 asserted steps |
 | Council UI (Godot → sidecar → kernel) | `tests/theLast100CouncilUi.test.js` → jobs + teach + trade + refugee + defense + speed + record + save, `COUNCIL_SMOKE_OK` |
 | Editor playthrough (server → Godot) | `node scripts/smoke-editor-playthrough.js` → ok, Godot exit 0 |
 | Speed equivalence | `tests/theLast100SpeedSidecar.test.js` → 1x vs. 5x same `stateHash` |
-| Local records | `tests/theLast100Records.test.js` → persisted best, no global ranking |
+| Local records | `tests/theLast100Records.test.js` → persisted best + replay verification, no global ranking |
 | 365-day difficulty | `node scripts/sim-difficulty-report.js` → `ok: true` |
 | Focused Node suite (presentation + harness + day cycle + sidecar + export + bridge smoke) | **39 pass / 0 fail** (`duration_ms` ~7.3s, 2026-12-02) |
 | 365-day harness gate | Passes with host-side consume/age/strike (`9cd0892`) |

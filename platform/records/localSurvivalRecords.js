@@ -104,6 +104,7 @@ function createLocalSurvivalRecords(options) {
     fail('invalid-options', 'rulesVersion is required');
   }
   const filePath = path.join(opts.dir, opts.file || DEFAULT_FILE);
+  const replaysDir = path.join(opts.dir, 'replays');
   let document = load();
 
   function load() {
@@ -158,8 +159,27 @@ function createLocalSurvivalRecords(options) {
       ? input.createdAt
       : new Date().toISOString();
     const seq = document.nextRecordSeq;
+    const recordId = `run-${seq}`;
+    let replayFile = null;
+    if (input.replay !== undefined && input.replay !== null) {
+      if (typeof input.replay !== 'object' || Array.isArray(input.replay)
+        || !Array.isArray(input.replay.batches)) {
+        fail('invalid-record', 'replay must be an object with a batches array');
+      }
+      const replaySeed = assertSeed(input.replay.seed);
+      fs.mkdirSync(replaysDir, { recursive: true });
+      const replayName = `${recordId}.json`;
+      const replayPath = path.join(replaysDir, replayName);
+      fs.writeFileSync(replayPath, `${JSON.stringify({
+        format: FORMAT,
+        recordId,
+        seed: replaySeed,
+        batches: input.replay.batches,
+      }, null, 2)}\n`, 'utf8');
+      replayFile = `replays/${replayName}`;
+    }
     const row = {
-      recordId: `run-${seq}`,
+      recordId,
       seed,
       rulesVersion: opts.rulesVersion,
       difficultyId: input.difficultyId.trim(),
@@ -167,6 +187,7 @@ function createLocalSurvivalRecords(options) {
       survivalDays: Math.floor(survivalTicks / 24),
       population,
       stateHash,
+      replayFile,
       createdAt,
     };
     const next = {
@@ -180,10 +201,34 @@ function createLocalSurvivalRecords(options) {
     return { ...row, best: best() };
   }
 
+  function get(recordId) {
+    if (typeof recordId !== 'string' || recordId.trim() === '') return null;
+    for (let i = 0; i < document.records.length; i += 1) {
+      if (document.records[i].recordId === recordId) return { ...document.records[i] };
+    }
+    return null;
+  }
+
+  function readReplay(recordId) {
+    const row = get(recordId);
+    if (!row || typeof row.replayFile !== 'string' || row.replayFile === '') return null;
+    const replayPath = path.join(opts.dir, row.replayFile);
+    try {
+      return JSON.parse(fs.readFileSync(replayPath, 'utf8'));
+    } catch (err) {
+      fail('invalid-replay', `cannot read replay for ${recordId}: ${err.message}`);
+    }
+  }
+
   function clear() {
     const next = emptyDocument(opts.rulesVersion);
     persist(next);
     document = next;
+    try {
+      fs.rmSync(replaysDir, { recursive: true, force: true });
+    } catch (_err) {
+      // Replay cleanup is best-effort.
+    }
     return { cleared: true, path: filePath };
   }
 
@@ -191,8 +236,11 @@ function createLocalSurvivalRecords(options) {
     format: FORMAT,
     rulesVersion: opts.rulesVersion,
     filePath,
+    replaysDir,
     list,
     best,
+    get,
+    readReplay,
     record,
     clear,
   };

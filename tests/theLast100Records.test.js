@@ -82,6 +82,48 @@ test('local records reject invalid hashes, ticks, and seeds', () => {
   }
 });
 
+test('replay verification survives a sidecar save/load roundtrip', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'craftera-replay-save-'));
+  const slot = `pg15-${process.pid}`;
+  const saveFile = path.join(
+    path.resolve(__dirname, '..', 'games', 'the-last-100', 'godot', 'data', 'live'),
+    `sidecar_save_${slot}.json`,
+  );
+  try {
+    if (fs.existsSync(saveFile)) fs.unlinkSync(saveFile);
+    const session = createSidecarSession({ seed: 7, writeLiveEvent: false, recordsDir: dir });
+    session.command({ type: 'job-assign', payload: { jobId: 'job.operate-generator' } });
+    session.command({ type: 'teach-run' });
+    session.command({ type: 'trade-offer' });
+    session.command({ type: 'trade-accept' });
+    session.command({ type: 'defense-raid', payload: { pressure: 20 } });
+    const saved = session.command({ type: 'save', payload: { slot } }).command.detail;
+    assert.strictEqual(saved.saved, true);
+
+    session.command({ type: 'job-lock', payload: { locked: true } });
+    session.command({ type: 'resume' });
+    session.command({ type: 'advance', payload: { ticks: 1 } });
+    const loaded = session.command({ type: 'load', payload: { slot } }).command.detail;
+    assert.strictEqual(loaded.loaded, true);
+
+    const run = session.command({ type: 'record-run' }).command.detail;
+    const verified = session.command({
+      type: 'verify-record',
+      payload: { recordId: run.recordId },
+    }).command.detail;
+    assert.strictEqual(verified.verified, true);
+    assert.strictEqual(verified.expectedStateHash, run.stateHash);
+    assert.strictEqual(verified.actualStateHash, run.stateHash);
+  } finally {
+    try {
+      if (fs.existsSync(saveFile)) fs.unlinkSync(saveFile);
+    } catch (_err) {
+      // ignore cleanup errors
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('sidecar record-run stores a local record without changing the kernel hash', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'craftera-sidecar-records-'));
   try {
@@ -101,6 +143,17 @@ test('sidecar record-run stores a local record without changing the kernel hash'
     assert.strictEqual(run.survivalTicks, before.tick);
     assert.strictEqual(run.stateHash, before.stateHash);
     assert.strictEqual(run.globalLeaderboard, false);
+    assert.ok(run.replayFile.endsWith('run-1.json'));
+    assert.strictEqual(fs.existsSync(path.join(dir, run.replayFile)), true);
+
+    const verified = session.command({
+      type: 'verify-record',
+      payload: { recordId: 'run-1' },
+    }).command.detail;
+    assert.strictEqual(verified.verified, true);
+    assert.strictEqual(verified.expectedStateHash, run.stateHash);
+    assert.strictEqual(verified.actualStateHash, run.stateHash);
+    assert.strictEqual(verified.globalLeaderboard, false);
 
     const after = session.snapshot();
     assert.strictEqual(after.stateHash, before.stateHash);
@@ -111,6 +164,17 @@ test('sidecar record-run stores a local record without changing the kernel hash'
     assert.strictEqual(list.records.length, 1);
     assert.strictEqual(list.globalLeaderboard, false);
     assert.strictEqual(fs.existsSync(path.join(dir, 'survival-records.json')), true);
+
+    // Tamper the replay and prove local verification catches it.
+    const replayPath = path.join(dir, run.replayFile);
+    const replayDoc = JSON.parse(fs.readFileSync(replayPath, 'utf8'));
+    replayDoc.seed = 'tampered';
+    fs.writeFileSync(replayPath, JSON.stringify(replayDoc, null, 2), 'utf8');
+    const tampered = session.command({
+      type: 'verify-record',
+      payload: { recordId: 'run-1' },
+    }).command.detail;
+    assert.strictEqual(tampered.verified, false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
