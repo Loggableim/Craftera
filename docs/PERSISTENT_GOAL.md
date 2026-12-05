@@ -107,6 +107,7 @@
 | 2026-12-05 | PG-13, PG-11 (Doku) | Kommerzielles Quality-Gate-Protokoll und iOS-Exportanleitung angelegt | `games/the-last-100/design/QUALITY_GATE.md`, `games/the-last-100/godot/docs/IOS_EXPORT.md` |
 | 2026-12-05 | PG-10 (Emulator) | Zwei Emulator-Flows getestet: Vulkan/SwiftShader present error 5, GL-Compatibility Uniform-Limit 261; beide ohne nutzbaren Flow | `godot/DEVICE_TEST.md`; `emulator-5558` 1280×720; x86_64-APK 96,799,025 Bytes; keine Game-Screenshots |
 | 2026-12-05 | PG-13 (Desktop-Visual) | Echte Godot-Viewport-Captures für Menu→Crew→Bunker→Council inkl. Live-Trade, Trade-Ergebnis und Defense/Speed/Records; HUD-/Rail-/Toggle-Overlaps behoben | `godot/tools/capture_flow.gd` → `FLOW_CAPTURE_OK`; 7 PNGs in `godot/device-captures/desktop-flow/`; `tools/council_smoke.gd` weiter grün |
+| 2026-12-05 | PG-13 (Button-Flow) | Echter Button-Flow: Main-Menu Next → Crew Next → Bunker Council → Request offer, inkl. Transitionen | `godot/tools/capture_button_flow.gd` → `BUTTON_FLOW_OK`; 4 PNGs in `godot/device-captures/button-flow/` |
 | 2026-12-05 | PG-13/PG-10 (Phone-Layout) | 960×540-Viewport: 9-Button-Grid bleibt zweispaltig, Council-Panel scrollt statt zu clippen | `godot/device-captures/phone-flow/` (5 PNGs + README); `scavenge_demo_launch.gd` + `council_panel.gd` + `network_overlay.gd`; echte Geräte-Performance bleibt blockiert |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)

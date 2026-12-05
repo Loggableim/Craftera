@@ -27,7 +27,7 @@ commercial acceptance.
 | Gate | Evidence | Status |
 | --- | --- | --- |
 | Slice A desktop loop | Sidecar gameflow smoke + Godot council smoke (`jobs`, `teach`, `trade`, `refugee`, `defense`, `speed`, `record`, `save`) | Pass (headless) |
-| Menu → crew → bunker → council | Real desktop viewport captures: `godot/device-captures/desktop-flow/` (menu, crew, bunker, council, trade offer/result, defense/speed/records) | Pass (desktop visual flow) |
+| Menu → crew → bunker → council | Button-driven captures: `godot/device-captures/button-flow/` (Next → Next → Council → Request offer); stills: `desktop-flow/` | Pass (desktop button flow) |
 | Visual consistency vs mockups | Desktop flow captures + Slice A room panels/lighting from 2026-12-02; phone capture still blocked | Partial |
 | 3D environments / characters | Modular rooms, Kenney CC0 portraits/props, lighting rigs; no final DCC pass | Partial |
 | Animation / juice | HUD chip deltas, raid scars, fire/wear beats, reward stings; no final animation pass | Partial |
@@ -43,9 +43,8 @@ commercial acceptance.
 1. Unlock the Redmi and capture the real main menu → crew → bunker → council
    flow at phone size; recheck the Vulkan locked/sleep resume crash.
 2. Record one uninterrupted desktop playthrough video (crew → job → teach →
-   build → trade → refugee → defense → save/load). The still flow is in
-   `godot/device-captures/desktop-flow/`; phone-layout stills are in
-   `godot/device-captures/phone-flow/`.
+   build → trade → refugee → defense → save/load). Button/still evidence is in
+   `godot/device-captures/button-flow/`, `desktop-flow/`, and `phone-flow/`.
 3. Replace or explicitly ship-exclude remaining temporary AI/unclear art
    (`assets/SHIP_EXCLUDE.md`).
 4. Add a music/ambience pass and a simple accessibility checklist (font scale,
