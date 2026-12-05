@@ -1,0 +1,71 @@
+extends SceneTree
+## Desktop visual-flow capture for quality evidence.
+## Run windowed (not --headless) with the sidecar up:
+##   Godot_v4.7.1 ... --path games/the-last-100/godot --script res://tools/capture_flow.gd
+## Saves real viewport images under res://device-captures/desktop-flow/.
+
+const OUT_DIR := "res://device-captures/desktop-flow"
+const SCENES := [
+	{ "path": "res://scenes/main_menu.tscn", "file": "01-menu.png", "wait": 1.0 },
+	{ "path": "res://scenes/crew_builder.tscn", "file": "02-crew.png", "wait": 1.0 },
+	{ "path": "res://scenes/bunker_cutaway.tscn", "file": "03-bunker.png", "wait": 2.0 },
+	{ "path": "res://scenes/council_panel.tscn", "file": "04-council.png", "wait": 3.0 },
+]
+
+var _current: Node
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	for row in SCENES:
+		if not await _show(row.path, row.file, row.wait):
+			quit(1)
+			return
+		if row.path.ends_with("council_panel.tscn"):
+			await _capture_council_trade()
+	print("FLOW_CAPTURE_OK")
+	quit(0)
+
+
+func _show(path: String, file: String, wait_seconds: float) -> bool:
+	if _current != null and is_instance_valid(_current):
+		_current.queue_free()
+		await process_frame
+	var packed: PackedScene = load(path)
+	if packed == null:
+		print("FLOW_CAPTURE_FAIL load %s" % path)
+		return false
+	_current = packed.instantiate()
+	if _current == null:
+		print("FLOW_CAPTURE_FAIL instantiate %s" % path)
+		return false
+	get_root().add_child(_current)
+	await process_frame
+	await process_frame
+	await create_timer(wait_seconds).timeout
+	return await _capture(file)
+
+
+func _capture_council_trade() -> void:
+	if _current == null or not is_instance_valid(_current):
+		return
+	_current.call("_send", "trade-offer", {})
+	await create_timer(2.0).timeout
+	await _capture("05-council-trade.png")
+
+
+func _capture(file: String) -> bool:
+	await RenderingServer.frame_post_draw
+	var image := get_root().get_texture().get_image()
+	if image == null:
+		print("FLOW_CAPTURE_FAIL image %s" % file)
+		return false
+	var out := "%s/%s" % [OUT_DIR, file]
+	var absolute := ProjectSettings.globalize_path(out)
+	var err := image.save_png(absolute)
+	print("CAPTURE %s err=%s size=%sx%s" % [out, str(err), str(image.get_width()), str(image.get_height())])
+	return err == OK

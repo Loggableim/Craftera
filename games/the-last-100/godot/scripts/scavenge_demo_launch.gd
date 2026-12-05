@@ -204,10 +204,11 @@ func _layout_column() -> void:
 			goal_label.offset_right = minf(size.x - 200.0, grid_right + 420.0)
 			goal_label.offset_bottom = 148.0
 		else:
-			goal_label.offset_left = 16.0
-			goal_label.offset_top = top - 40.0
-			goal_label.offset_right = 380.0
-			goal_label.offset_bottom = top - 4.0
+			# Keep goals/gear below the HUD alert strip and right of the action rail.
+			goal_label.offset_left = 240.0
+			goal_label.offset_top = 136.0
+			goal_label.offset_right = minf(size.x - 200.0, 760.0)
+			goal_label.offset_bottom = 172.0
 	if _device_status_label:
 		if phone:
 			var grid_right2: float = 16.0 + PHONE_COL_WIDTH * 2.0 + PHONE_COL_GAP
@@ -217,9 +218,9 @@ func _layout_column() -> void:
 			_device_status_label.offset_bottom = 188.0
 		else:
 			_device_status_label.offset_left = 240.0
-			_device_status_label.offset_top = top - 4.0
-			_device_status_label.offset_right = minf(size.x - 220.0, 760.0)
-			_device_status_label.offset_bottom = top + 28.0
+			_device_status_label.offset_top = 176.0
+			_device_status_label.offset_right = minf(size.x - 200.0, 760.0)
+			_device_status_label.offset_bottom = 212.0
 	var buttons: Array[Button] = _buttons()
 	if phone:
 		_layout_phone_columns(buttons, top, safe_bottom)
@@ -230,18 +231,28 @@ func _layout_column() -> void:
 
 func _layout_desktop_column(buttons: Array[Button], top: float) -> void:
 	_restore_buttons_to_layer(buttons)
-	for i in range(buttons.size()):
+	# Keep the now-9-button rail above the Power/Water/Air toggles at y=600.
+	var count: int = buttons.size()
+	var gap: float = 6.0
+	var rail_bottom: float = 596.0
+	var available: float = maxf(120.0, rail_bottom - top)
+	var height: float = clampf(
+		(available - gap * float(maxi(0, count - 1))) / float(maxi(1, count)),
+		36.0,
+		BUTTON_HEIGHT,
+	)
+	for i in range(count):
 		var button: Button = buttons[i]
 		if button == null:
 			continue
 		button.custom_minimum_size = Vector2.ZERO
 		button.size_flags_horizontal = Control.SIZE_FILL
 		button.size_flags_vertical = Control.SIZE_FILL
-		var y: float = top + float(i) * (BUTTON_HEIGHT + BUTTON_GAP)
+		var y: float = top + float(i) * (height + gap)
 		button.offset_left = 16.0
 		button.offset_top = y
 		button.offset_right = 220.0
-		button.offset_bottom = y + BUTTON_HEIGHT
+		button.offset_bottom = y + height
 
 
 func _layout_phone_columns(buttons: Array[Button], top: float, safe_bottom: float) -> void:

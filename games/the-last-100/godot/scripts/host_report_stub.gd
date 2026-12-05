@@ -66,18 +66,19 @@ func _layout_bridge_chrome() -> void:
 			bridge_label.offset_bottom = 88.0
 			bridge_label.add_theme_font_size_override("font_size", 10)
 		else:
+			# Keep the bridge strip below the HUD chips + alert strip on desktop.
 			bridge_label.offset_left = -420.0
-			bridge_label.offset_top = 72.0
+			bridge_label.offset_top = 136.0
 			bridge_label.offset_right = -16.0
-			bridge_label.offset_bottom = 112.0
+			bridge_label.offset_bottom = 176.0
 			bridge_label.add_theme_font_size_override("font_size", 11)
 	if advance_button and accept_button:
 		var row: Control = advance_button.get_parent() as Control
 		if row:
 			row.offset_left = -360.0
-			row.offset_top = 96.0 if _is_phone_landscape() else 116.0
+			row.offset_top = 96.0 if _is_phone_landscape() else 180.0
 			row.offset_right = -16.0
-			row.offset_bottom = 144.0 if _is_phone_landscape() else 164.0
+			row.offset_bottom = 144.0 if _is_phone_landscape() else 228.0
 
 
 func _set_bridge_text(text: String) -> void:

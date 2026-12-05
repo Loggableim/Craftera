@@ -67,6 +67,12 @@ Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.te
 node scripts/smoke-last100-loop.js       # kompletter Sidecar-Loop inkl. Trade/Refugee/Defense/Save-Load
 node scripts/smoke-editor-playthrough.js # UGC-Editor: Projekt -> Publish -> Install -> Godot-Test
 node scripts/sim-difficulty-report.js    # 365-Tage-Eskalation, Recovery, Speed-Unabhängigkeit
+
+# Echte Desktop-Viewport-Screenshots (Sidecar läuft auf 8765)
+node scripts/last100-sidecar.js
+& "$env:USERPROFILE\craftera-tools\godot\Godot_v4.7.1-stable_win64_console.exe" `
+  --path games/the-last-100/godot --script res://tools/capture_flow.gd
+# -> games/the-last-100/godot/device-captures/desktop-flow/
 ```
 
 ### Datenverzeichnis

@@ -77,10 +77,11 @@ func _layout_toggles() -> void:
 			toggles.offset_right = toggles.offset_left + 184.0
 			toggles.offset_bottom = toggles.offset_top + toggle_h
 	else:
-		toggles.offset_left = 12.0
-		toggles.offset_top = 600.0
-		toggles.offset_right = 196.0
-		toggles.offset_bottom = 760.0
+		# Right of the action rail, below Goals/Gear, clear of the crew strip.
+		toggles.offset_left = 240.0
+		toggles.offset_top = 220.0
+		toggles.offset_right = 424.0
+		toggles.offset_bottom = 380.0
 
 
 func apply_network_overlay(graph: Dictionary) -> void:

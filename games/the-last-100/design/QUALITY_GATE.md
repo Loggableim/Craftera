@@ -27,8 +27,8 @@ commercial acceptance.
 | Gate | Evidence | Status |
 | --- | --- | --- |
 | Slice A desktop loop | Sidecar gameflow smoke + Godot council smoke (`jobs`, `teach`, `trade`, `refugee`, `defense`, `speed`, `record`, `save`) | Pass (headless) |
-| Menu → crew → bunker → council | Scene files + headless panel load; no uninterrupted interactive capture yet | Partial |
-| Visual consistency vs mockups | Slice A room panels/lighting captures from 2026-12-02; council panel has no visual capture yet | Partial |
+| Menu → crew → bunker → council | Real desktop viewport captures: `godot/device-captures/desktop-flow/` (menu, crew, bunker, council, council-trade) | Pass (desktop visual flow) |
+| Visual consistency vs mockups | Desktop flow captures + Slice A room panels/lighting from 2026-12-02; phone capture still blocked | Partial |
 | 3D environments / characters | Modular rooms, Kenney CC0 portraits/props, lighting rigs; no final DCC pass | Partial |
 | Animation / juice | HUD chip deltas, raid scars, fire/wear beats, reward stings; no final animation pass | Partial |
 | Audio | CC0 cue map, ambience beds, mute persistence; no music score | Partial |
@@ -40,14 +40,15 @@ commercial acceptance.
 ## Next review actions
 
 1. Unlock the Redmi and capture the real main menu → crew → bunker → council
-   flow; recheck the Vulkan locked/sleep resume crash.
-2. Capture the council panel at desktop and phone sizes; compare typography,
-   spacing, and state legibility to `DESIGN_SYSTEM.md`.
-3. Record one uninterrupted desktop playthrough video (crew → job → teach →
-   build → trade → refugee → defense → save/load).
-4. Replace or explicitly ship-exclude remaining temporary AI/unclear art
+   flow at phone size; recheck the Vulkan locked/sleep resume crash.
+2. Record one uninterrupted desktop playthrough video (crew → job → teach →
+   build → trade → refugee → defense → save/load). The still flow is in
+   `godot/device-captures/desktop-flow/`.
+3. Replace or explicitly ship-exclude remaining temporary AI/unclear art
    (`assets/SHIP_EXCLUDE.md`).
-5. Add a music/ambience pass and a simple accessibility checklist (font scale,
+4. Add a music/ambience pass and a simple accessibility checklist (font scale,
    contrast, touch targets, reduced motion).
+5. Refine the bunker status strip over the 3D cutaway (the current bridge text
+   is readable but would benefit from a dedicated translucent panel).
 
 Until these have evidence, do not market the build as commercially finished.
