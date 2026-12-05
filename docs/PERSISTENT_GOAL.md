@@ -35,6 +35,14 @@
 | `BLOCKED` | benötigt externe Ressource oder Entscheidung |
 | `ONGOING` | dauerhafte Qualitätsarbeit ohne endgültigen Endpunkt |
 
+## Aktueller Stand (2026-12-05)
+
+| Status | Punkte |
+| --- | --- |
+| `DONE` | PG-01, PG-02, PG-04, PG-05, PG-06, PG-07, PG-08, PG-14, PG-15, PG-16, PG-17, PG-18, PG-19 |
+| `ONGOING` | PG-03 (Zielpflege), PG-13 (kommerzieller Polish) |
+| `BLOCKED` | PG-09 (Mobile-Kernel-Autorität), PG-10 (entsperrtes Android-Gerät), PG-11 (macOS/Xcode), PG-12 (Release-Signing/Store), PG-20 (IAP), PG-21 (globales Leaderboard), PG-22 (globale Score-Gleichheit) |
+
 ## Arbeitsliste
 
 ### A. Wahrheit und Reproduzierbarkeit
@@ -70,9 +78,12 @@
 
 | ID | Punkt | Abnahme | Status | Evidenz |
 | --- | --- | --- | --- | --- |
-| PG-14 | SIM-13: 1x frei, 2x/5x-Entitlements, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | PARTIAL | `platform/entitlements/localEntitlements.js` persistiert Flags + Auswahl; Sidecar `speed-select`/`speed-restore`; `tests/theLast100LocalEntitlements.test.js` (3 Tests) + `tests/theLast100SpeedSidecar.test.js` (4 Tests); 1x vs. 5x gleicher `stateHash`; Council-UI zeigt 1x/2x/5x mit Locks (`desktop-flow/07-council-defense.png`). Store-Kauf bleibt extern blockiert (`speed.storeIntegrated=false`). |
-| PG-15 | SIM-14: lokale Survival-Records und optionales verifiziertes Leaderboard | lokale Records + Replay-Validierung; globaler Dienst separat | PARTIAL | `platform/records/localSurvivalRecords.js`, `tests/theLast100Records.test.js` (4 Tests), Sidecar `record-run`/`records`/`verify-record`; jeder Record speichert einen Replay-Log, `verify-record` reproduziert den `stateHash` (auch nach Save/Load); Council-UI zeigt „Local records“ (`desktop-flow/07-council-defense.png`). Globales Leaderboard/Backend absichtlich nicht gebaut. |
-| PG-16 | SIM-15: Difficulty-Escalation über Zeit/Bunker-Stärke, faire Vorwarnung, vergleichbare Scores | Langlauf-Simulation + Report über mehrere Seeds | PARTIAL | `scripts/sim-difficulty-report.js` + `tests/theLast100DifficultyReport.test.js`: 365 Tage, 3 Profile, **20 deterministische Wachstumsseeds** mit Min/Median/Max, sanfte Bandwechsel, Damage-Recovery, Speed-Unabhängigkeit. Global vergleichbare Scores hängen an PG-15. |
+| PG-14 | SIM-13 lokal: 1x frei, 2x/5x-Entitlements, Persistenz/Restore, deterministische Speed-Äquivalenz | Entitlement-Modell + Tests, dass Speed nur Wanduhr, nicht Ergebnis ändert | DONE | `platform/entitlements/localEntitlements.js` persistiert Flags + Auswahl; Sidecar `speed-select`/`speed-restore`; `tests/theLast100LocalEntitlements.test.js` (3 Tests) + `tests/theLast100SpeedSidecar.test.js` (4 Tests); 1x vs. 5x gleicher `stateHash`; Council-UI zeigt 1x/2x/5x mit Locks (`desktop-flow/07-council-defense.png`) |
+| PG-15 | SIM-14 lokal: Survival-Records + Replay-Validierung | lokale Records + Replay-Validierung; globaler Dienst separat | DONE | `platform/records/localSurvivalRecords.js`, `tests/theLast100Records.test.js` (4 Tests), Sidecar `record-run`/`records`/`verify-record`; jeder Record speichert einen Replay-Log, `verify-record` reproduziert den `stateHash` (auch nach Save/Load); Council-UI zeigt Bestwert + lokale Top-Liste (`desktop-flow/07-council-defense.png`) |
+| PG-16 | SIM-15 lokal: Difficulty-Escalation über Zeit/Bunker-Stärke, Vorwarnung, Recovery | Langlauf-Simulation + Report über mehrere Seeds | DONE | `scripts/sim-difficulty-report.js` + `tests/theLast100DifficultyReport.test.js`: 365 Tage, 3 Profile, **20 deterministische Wachstumsseeds** mit Min/Median/Max, sanfte Bandwechsel, Damage-Recovery, Speed-Unabhängigkeit |
+| PG-20 | SIM-13 Plattform-Rest: Store-Kauf/Restore für 2x/5x | echter IAP-/Restore-Pfad mit Entitlement-Prüfung | BLOCKED | benötigt Store-/Produktentscheidung, Keystore/Store-Zugang und Plattform-Billing; lokal existiert nur der Restore-Speicher |
+| PG-21 | SIM-14 Plattform-Rest: verifiziertes globales Leaderboard | Backend, Auth, Anti-Cheat/Replay-Validierung, Privacy, versionierte Regeln | BLOCKED | bewusst nicht gebaut; kein Fake-Ranking. Lokale Records sind die Vorstufe. |
+| PG-22 | SIM-15 Plattform-Rest: global vergleichbare Scores/Versionen | Ranking über Geräte/Versionen mit nachvollziehbarer Gleichheit | BLOCKED | hängt an PG-21 |
 
 ### E. Aufräumarbeiten
 
@@ -106,6 +117,7 @@
 | 2026-12-05 | PG-16 (Multi-Seed) | 365-Tage-Report über 20 deterministische Bunker-Wachstumskurven; Min/Median/Max + Recovery pro Profil | `node scripts/sim-difficulty-report.js` → `ok:true`, alle `multiSeed*`-Checks true; `tests/theLast100DifficultyReport.test.js` grün |
 | 2026-12-05 | PG-14 (Local Restore) | Entitlements werden lokal persistiert und über Sessions/Save-Load wiederhergestellt; Store-IAP bleibt offen | `tests/theLast100LocalEntitlements.test.js` → 3 pass; `speed-restore` liest `entitlements.json`; voller Lauf → 717 Tests, 717 pass, 0 fail, `duration_ms` 46382.5113 |
 | 2026-12-05 | PG-15 (Local Top List) | Council-UI zeigt lokale Top-Records (seed, days, hash prefix) neben dem Bestwert; kein globales Ranking | `desktop-flow/07-council-defense.png`; `tests/theLast100Records.test.js` prüft `records.top` |
+| 2026-12-05 | Lokaler Abschluss | Alle lokal prüfbaren Punkte sind umgesetzt; nur externe Plattform-/Geräte-/Store-Gates bleiben blockiert | `node --test "tests/**/*.test.js"` → 717 Tests, 717 pass, 0 fail; `BUTTON_FLOW_OK`; `FLOW_CAPTURE_OK`; `git status` clean |
 | 2026-12-05 | PG-19 | Jobs/Teaching live im Sidecar und im Godot-Council-Panel | `tests/theLast100CrewSidecar.test.js` → 3 pass; UI-Smoke mit `job=job.operate-generator`, `teach=1`; voller Lauf → 713 Tests, 713 pass, 0 fail, `duration_ms` 54763.6061 |
 | 2026-12-05 | PG-13, PG-11 (Doku) | Kommerzielles Quality-Gate-Protokoll und iOS-Exportanleitung angelegt | `games/the-last-100/design/QUALITY_GATE.md`, `games/the-last-100/godot/docs/IOS_EXPORT.md` |
 | 2026-12-05 | PG-10 (Emulator) | Zwei Emulator-Flows getestet: Vulkan/SwiftShader present error 5, GL-Compatibility Uniform-Limit 261; beide ohne nutzbaren Flow | `godot/DEVICE_TEST.md`; `emulator-5558` 1280×720; x86_64-APK 96,799,025 Bytes; keine Game-Screenshots |
