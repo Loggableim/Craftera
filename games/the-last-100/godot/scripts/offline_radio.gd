@@ -280,7 +280,7 @@ func _layout() -> void:
 	_safe.offset_bottom = -maxf(6.0, physical.y - safe.end.y if valid else 0.0) * sy
 	var touch := maxf(48.0, ceilf(48.0 * sy))
 	var font := maxi(18, ceili(13.0 * sy))
-	_console.custom_minimum_size.x = clampf(physical.x * 0.32, 150.0, 370.0) * sx
+	_console.custom_minimum_size.x = clampf(logical.x * 0.30, 220.0, 380.0)
 	for button in [_back] + _buttons.values():
 		button.custom_minimum_size = Vector2(touch, touch)
 		button.add_theme_font_size_override("font_size", font)
@@ -296,6 +296,7 @@ func _layout() -> void:
 func open(projected: Dictionary) -> void:
 	if _screen == null:
 		return
+	_layout()
 	_screen.show()
 	apply_state(projected)
 

@@ -200,6 +200,9 @@ func _layout_bridge_chrome() -> void:
 	# Keep the bridge actions top-right and clear of the HUD AlertStrip.
 	if bridge_label:
 		bridge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		bridge_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		bridge_label.clip_text = true
+		bridge_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if phone:
 			bridge_label.offset_left = -280.0
 			bridge_label.offset_top = 56.0
@@ -228,6 +231,7 @@ func _set_bridge_text(text: String) -> void:
 	if bridge_label == null:
 		return
 	bridge_label.text = _decorate_label(text)
+	bridge_label.tooltip_text = bridge_label.text
 
 
 func _short_clock_status(extra: String = "") -> String:

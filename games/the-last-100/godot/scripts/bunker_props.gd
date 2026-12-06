@@ -1205,10 +1205,32 @@ static func attach_room_fire(root: Node, burning_room_ids: Array = []) -> void:
 		var fx := Node3D.new()
 		fx.name = "Fire_%s" % str(room_id).replace(".", "_")
 		holder.add_child(fx)
+		# Place FX at z = 4.15 so it renders in front of RoomBackdrop (z=2.9),
+		# SupportUpgradeVisuals (z=3.0), and ForegroundFilter (z=4.0).
 		if room.is_inside_tree():
-			fx.global_position = room.global_position + Vector3(0.0, 0.35, 0.0)
+			fx.global_position = room.global_position + Vector3(0.0, -0.65, 4.15)
 		else:
-			fx.position = room.position + Vector3(0.0, 0.35, 0.0)
+			fx.position = room.position + Vector3(0.0, -0.65, 4.15)
+		var fire_glow := OmniLight3D.new()
+		fire_glow.name = "FireGlow"
+		fire_glow.light_color = Color(1.0, 0.46, 0.14)
+		fire_glow.light_energy = 2.6
+		fire_glow.omni_range = 4.6
+		fire_glow.position = Vector3(0.0, 0.8, -0.4)
+		fx.add_child(fire_glow)
+		var wash := MeshInstance3D.new()
+		wash.name = "FireWash"
+		var wash_mesh := QuadMesh.new()
+		wash_mesh.size = Vector2(6.2, 3.3)
+		wash.mesh = wash_mesh
+		wash.position = Vector3(0.0, 0.5, -0.05)
+		var wash_mat := StandardMaterial3D.new()
+		wash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		wash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wash_mat.albedo_color = Color(1.0, 0.34, 0.06, 0.24)
+		wash.material_override = wash_mat
+		fx.add_child(wash)
 		_add_fire_particles(fx)
 		_add_smoke_particles(fx)
 
@@ -1216,30 +1238,36 @@ static func attach_room_fire(root: Node, burning_room_ids: Array = []) -> void:
 static func _add_fire_particles(host: Node3D) -> void:
 	var particles := CPUParticles3D.new()
 	particles.name = "Flames"
-	particles.amount = 14
-	particles.lifetime = 0.85
-	particles.preprocess = 0.25
+	particles.amount = 24
+	particles.lifetime = 0.75
+	particles.preprocess = 0.35
 	particles.emitting = true
 	particles.explosiveness = 0.1
 	particles.randomness = 0.45
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = Vector3(1.55, 0.22, 0.08)
 	particles.direction = Vector3(0, 1, 0)
-	particles.spread = 28.0
-	particles.gravity = Vector3(0, 0.6, 0)
-	particles.initial_velocity_min = 0.25
-	particles.initial_velocity_max = 0.75
-	particles.scale_amount_min = 0.08
-	particles.scale_amount_max = 0.16
-	particles.color = Color(1.0, 0.45, 0.12, 0.85)
+	particles.spread = 22.0
+	particles.gravity = Vector3(0, 0.5, 0)
+	particles.initial_velocity_min = 0.7
+	particles.initial_velocity_max = 1.45
+	particles.scale_amount_min = 0.8
+	particles.scale_amount_max = 1.45
+	particles.color = Color(1.0, 0.55, 0.16, 0.95)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.1, 1.1)
+	particles.mesh = quad
 	var fire_path := "res://assets/effects/fire_01.png"
 	if not ResourceLoader.exists(fire_path):
 		fire_path = "res://assets/fx/particles/flame_01.png"
 	if ResourceLoader.exists(fire_path):
 		var mat := StandardMaterial3D.new()
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.vertex_color_use_as_albedo = true
 		mat.albedo_texture = load(fire_path) as Texture2D
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 		particles.material_override = mat
 	host.add_child(particles)
 
@@ -1247,21 +1275,27 @@ static func _add_fire_particles(host: Node3D) -> void:
 static func _add_smoke_particles(host: Node3D) -> void:
 	var particles := CPUParticles3D.new()
 	particles.name = "Smoke"
-	particles.amount = 10
-	particles.lifetime = 1.6
-	particles.preprocess = 0.4
+	particles.position = Vector3(0.0, 0.45, -0.02)
+	particles.amount = 16
+	particles.lifetime = 1.25
+	particles.preprocess = 0.45
 	particles.emitting = true
 	particles.explosiveness = 0.05
 	particles.randomness = 0.5
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = Vector3(1.45, 0.2, 0.08)
 	particles.direction = Vector3(0, 1, 0)
-	particles.spread = 40.0
-	particles.gravity = Vector3(0, 0.15, 0)
-	particles.initial_velocity_min = 0.1
-	particles.initial_velocity_max = 0.35
-	particles.scale_amount_min = 0.12
-	particles.scale_amount_max = 0.28
-	particles.color = Color(0.35, 0.35, 0.38, 0.55)
-	var smoke_tex := "res://assets/effects/smoke_07.png"
+	particles.spread = 30.0
+	particles.gravity = Vector3(0, 0.2, 0)
+	particles.initial_velocity_min = 0.55
+	particles.initial_velocity_max = 1.05
+	particles.scale_amount_min = 0.7
+	particles.scale_amount_max = 1.25
+	particles.color = Color(0.28, 0.26, 0.24, 0.42)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.15, 1.15)
+	particles.mesh = quad
+	var smoke_tex := "res://assets/effects/smokeGrey0.png"
 	if not ResourceLoader.exists(smoke_tex):
 		smoke_tex = "res://assets/effects/blackSmoke00.png"
 	if ResourceLoader.exists(smoke_tex):
@@ -1270,6 +1304,6 @@ static func _add_smoke_particles(host: Node3D) -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.vertex_color_use_as_albedo = true
 		mat.albedo_texture = load(smoke_tex) as Texture2D
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 		particles.material_override = mat
 	host.add_child(particles)

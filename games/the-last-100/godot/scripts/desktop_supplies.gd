@@ -37,24 +37,48 @@ var _unconfirmed := false
 
 
 func _ready() -> void:
+	apply_teal_dialog_theme(self, [overview, last_day, stations_label, status], [toggle, water_upgrade, food_upgrade, get_ok_button()])
+	last_day.add_theme_color_override("font_color", Color("8fe0ce"))
+
+
+static func style_teal_button(button: Button) -> void:
+	if button == null:
+		return
+	var specs := {
+		"normal": ["29454d", "57898a"],
+		"hover": ["345761", "6ea8a9"],
+		"pressed": ["233b42", "57898a"],
+		"disabled": ["1e2d34", "3b4f56"],
+	}
+	for state in specs:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(specs[state][0])
+		style.border_color = Color(specs[state][1])
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(5)
+		style.set_content_margin_all(8)
+		button.add_theme_stylebox_override(state, style)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, Color("eef8f7"))
+	button.add_theme_color_override("font_disabled_color", Color("8da0a6"))
+
+
+static func apply_teal_dialog_theme(dialog: AcceptDialog, labels: Array = [], buttons: Array = []) -> void:
+	if dialog == null:
+		return
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color("18252e")
 	panel.border_color = Color("52717b")
 	panel.set_border_width_all(1)
 	panel.set_corner_radius_all(8)
 	panel.set_content_margin_all(18)
-	add_theme_stylebox_override("panel", panel)
-	for label in [overview, last_day, stations_label, status]:
-		label.add_theme_color_override("font_color", Color("e4edf0"))
-	last_day.add_theme_color_override("font_color", Color("8fe0ce"))
-	for button in [toggle, water_upgrade, food_upgrade, get_ok_button()]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("29454d")
-		style.border_color = Color("57898a")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(5)
-		button.add_theme_stylebox_override("normal", style)
-		button.add_theme_color_override("font_color", Color("eef8f7"))
+	dialog.add_theme_stylebox_override("panel", panel)
+	for label in labels:
+		if label is Control:
+			label.add_theme_color_override("font_color", Color("e4edf0"))
+	for button in buttons:
+		if button is Button:
+			style_teal_button(button)
 
 
 func bind_client(source: Last100HostSidecarClient, work_dialog: ConfirmationDialog) -> void:

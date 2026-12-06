@@ -1,5 +1,7 @@
 extends AcceptDialog
 
+const DialogTheme := preload("res://scripts/desktop_supplies.gd")
+
 @onready var status: Label = $Fields/Status
 @onready var ranking_scroll: ScrollContainer = $Fields/RankingScroll
 @onready var ranking: Label = $Fields/RankingScroll/Ranking
@@ -42,6 +44,7 @@ func bind_client(source: Last100HostSidecarClient, work_dialog: ConfirmationDial
 	_launcher_sync(source.last_snapshot)
 
 func _ready() -> void:
+	DialogTheme.apply_teal_dialog_theme(self, [$Fields/Explanation, status, ranking], [submit, refresh, get_ok_button()])
 	_pending_poll.one_shot = true
 	_pending_poll.wait_time = 0.75
 	_pending_poll.timeout.connect(_refresh_pending_snapshot)

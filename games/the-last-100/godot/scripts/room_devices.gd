@@ -288,7 +288,9 @@ static func extinguish(state: Dictionary, room_id: String = "", device_id: Strin
 			continue
 		device["onFire"] = false
 		device["fireRisk"] = clampf(float(device.get("fireRisk", 0)) - 50.0, 0.0, 100.0)
-		device["maintenance"] = clampf(float(device.get("maintenance", 0)) + 10.0, 0.0, 100.0)
+		# Keep extinguished gear below FAILING_MAINTENANCE so guidance still prompts repair,
+		# while preventing immediate next-day forced re-ignition.
+		device["maintenance"] = clampf(maxf(42.0, float(device.get("maintenance", 0)) + 10.0), 0.0, 100.0)
 		_recompute_fire_risk(device, _catalog_entry(str(id)))
 		devices[id] = device
 		cleared.append(id)

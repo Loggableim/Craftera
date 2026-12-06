@@ -3,6 +3,7 @@ extends AcceptDialog
 signal trade_confirmed
 
 const PENDING_PATH := "user://rival_trade_pending.json"
+const DialogTheme := preload("res://scripts/desktop_supplies.gd")
 
 @onready var balance_label: Label = $Fields/Scroll/Content/Balance
 @onready var offers_column: VBoxContainer = $Fields/Scroll/Content/Offers
@@ -29,6 +30,10 @@ var _receipt_stale := false
 var _receipt_epoch := ""
 var _receipt_pending: Dictionary = {}
 var _receipt_note := ""
+
+
+func _ready() -> void:
+	DialogTheme.apply_teal_dialog_theme(self, [balance_label, status_label], [retry_button, get_ok_button()])
 
 
 func _exit_tree() -> void:
@@ -66,6 +71,9 @@ func bind_client(source: Last100HostSidecarClient, work_dialog: ConfirmationDial
 	$Fields.add_child(_receipt_button)
 	$Fields.move_child(_receipt_button, retry_button.get_index() + 1)
 	_receipt_button.pressed.connect(_check_receipt)
+	DialogTheme.style_teal_button(_discard_button)
+	DialogTheme.style_teal_button(_receipt_button)
+	DialogTheme.apply_teal_dialog_theme(_discard_confirmation, [], [_discard_confirmation.get_ok_button(), _discard_confirmation.get_cancel_button()])
 	_receipt_request = HTTPRequest.new()
 	_receipt_request.name = "ReceiptRequest"
 	_receipt_request.timeout = 5.0
@@ -210,7 +218,8 @@ func _render() -> void:
 				continue
 			var button := Button.new()
 			button.custom_minimum_size.y = 48
-			button.add_theme_color_override("font_disabled_color", Color("e4dfd1"))
+			DialogTheme.style_teal_button(button)
+			button.add_theme_color_override("font_disabled_color", Color("8da0a6"))
 			var resource := str(offer.get("resource", "")).replace("-", " ").capitalize()
 			var buying: bool = offer.get("direction") == "buy"
 			button.text = "%s %d %s · %d Gold" % [

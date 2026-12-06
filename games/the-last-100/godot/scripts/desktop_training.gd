@@ -1,6 +1,7 @@
 extends ConfirmationDialog
 
 const LESSON_DIALOG_SIZE := Vector2i(440, 300)
+const DialogTheme := preload("res://scripts/desktop_supplies.gd")
 
 @onready var teacher: OptionButton = $Fields/Teacher
 @onready var learner: OptionButton = $Fields/Learner
@@ -18,6 +19,10 @@ var _dialog_bunker_id := ""
 var _dialog_session_epoch := ""
 var _dialog_bound := false
 var _identity_changed := false
+
+
+func _ready() -> void:
+	DialogTheme.apply_teal_dialog_theme(self, [$Fields/TeacherLabel, $Fields/LearnerLabel, status], [teacher, learner, get_ok_button(), get_cancel_button()])
 
 
 func bind_client(client: Last100HostSidecarClient, work_dialog: ConfirmationDialog) -> void:

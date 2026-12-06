@@ -1,5 +1,7 @@
 extends AcceptDialog
 
+const DialogTheme := preload("res://scripts/desktop_supplies.gd")
+
 @onready var status: Label = $Fields/Status
 @onready var refresh: Button = $Fields/Refresh
 @onready var _buttons: Array[Button] = [$Fields/InviteOne, $Fields/InviteTwo, $Fields/InviteThree]
@@ -18,6 +20,7 @@ var _unconfirmed := false
 var _pending_group := 0
 
 func _ready() -> void:
+	DialogTheme.apply_teal_dialog_theme(self, [status] + _details, _buttons + [refresh, get_ok_button()])
 	refresh.pressed.connect(_refresh)
 	for index in _buttons.size():
 		_buttons[index].pressed.connect(_invite.bind(index + 1))
@@ -161,7 +164,25 @@ func _show_options(options: Variant, travelers_waiting: bool) -> void:
 			_buttons[index].disabled = not _client.connected
 			_details[index].text = "First full day: %d food and %d water in stock." % [int(supplies.get("food", 0)), int(supplies.get("water", 0))]
 		else:
-			_details[index].text = str(option.get("reason", "Resolve the current arrival first." if travelers_waiting else "Unavailable."))
+			_details[index].text = _humanize_room_ids(str(option.get("reason", "Resolve the current arrival first." if travelers_waiting else "Unavailable.")))
+
+
+func _humanize_room_ids(text: String) -> String:
+	var out := text
+	var idx := out.find("room.")
+	while idx != -1:
+		var end := idx + 5
+		while end < out.length():
+			var code := out.unicode_at(end)
+			var is_slug := (code >= 97 and code <= 122) or (code >= 48 and code <= 57) or code == 45
+			if not is_slug:
+				break
+			end += 1
+		var raw_id := out.substr(idx, end - idx)
+		var label := raw_id.trim_prefix("room.").replace("-", " ").capitalize()
+		out = out.substr(0, idx) + label + out.substr(end)
+		idx = out.find("room.", idx + label.length())
+	return out
 
 func _invite(group_size: int) -> void:
 	if _buttons[group_size - 1].disabled or _pending_group != 0 or not _client or not _client.connected:

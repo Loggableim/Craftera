@@ -414,6 +414,9 @@ func _style_incident_panel() -> void:
 	_fire_symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_fire_symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_fire_symbol.modulate = Color("#ffa250")
+	var fire_mat := CanvasItemMaterial.new()
+	fire_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_fire_symbol.material = fire_mat
 	_fire_symbol.texture = _encounter_texture("res://assets/effects/fire_01.png")
 	picture.add_child(_fire_symbol)
 	_fire_symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
