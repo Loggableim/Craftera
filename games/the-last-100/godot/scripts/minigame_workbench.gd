@@ -16,6 +16,7 @@ const PAPER := Color(0.92, 0.93, 0.88)
 
 var board_view: Dictionary = {}
 var _art: Texture2D
+var _mono_font: Font
 
 
 func _ready() -> void:
@@ -28,6 +29,8 @@ func _ready() -> void:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(file))
 		if img and not img.is_empty():
 			_art = ImageTexture.create_from_image(img)
+	if ResourceLoader.exists("res://assets/fonts/ShareTechMono-Regular.ttf", "FontFile"):
+		_mono_font = load("res://assets/fonts/ShareTechMono-Regular.ttf") as Font
 	resized.connect(queue_redraw)
 
 
@@ -173,7 +176,7 @@ func _state_color(state: String) -> Color:
 
 
 func _center_text(value: String, center: Vector2, font_size: int, color: Color) -> void:
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = _mono_font if _mono_font != null else ThemeDB.fallback_font
 	var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var baseline := center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
 	draw_string(font, Vector2(center.x - width * 0.5, baseline), value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

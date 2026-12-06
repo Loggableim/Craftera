@@ -1,23 +1,24 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ruin_crawl_play.gd" id="1_play"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/generated/gui/panel_bunker_frame.png" id="3_panel"]
+[ext_resource type="FontFile" path="res://assets/fonts/SairaStencilOne-Regular.ttf" id="4_stencil"]
+[ext_resource type="FontFile" path="res://assets/fonts/ShareTechMono-Regular.ttf" id="5_mono"]
 
-[sub_resource type="StyleBoxFlat" id="Details"]
+[sub_resource type="StyleBoxTexture" id="Details"]
 content_margin_left = 16.0
 content_margin_top = 14.0
 content_margin_right = 16.0
 content_margin_bottom = 14.0
-bg_color = Color(0.08, 0.105, 0.105, 0.97)
-border_width_left = 3
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.68, 0.52, 0.27, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+texture = ExtResource("3_panel")
+texture_margin_left = 26.0
+texture_margin_top = 26.0
+texture_margin_right = 26.0
+texture_margin_bottom = 26.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
+draw_center = true
 
 [node name="RuinCrawl" type="Control"]
 layout_mode = 3
@@ -63,13 +64,15 @@ theme_override_constants/separation = 14
 [node name="Title" type="Label" parent="Margin/Column/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9294, 0.8627, 0.6039, 1)
+theme_override_colors/font_color = Color(0.91, 0.75, 0.42, 1)
+theme_override_fonts/font = ExtResource("4_stencil")
 theme_override_font_sizes/font_size = 24
 text = "EXPEDITION  /  RUIN CRAWL"
 
 [node name="Progress" type="Label" parent="Margin/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_fonts/font = ExtResource("5_mono")
 theme_override_font_sizes/font_size = 18
 text = "Site 1 of 6"
 

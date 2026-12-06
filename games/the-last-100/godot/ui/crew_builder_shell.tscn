@@ -1,10 +1,11 @@
-[gd_scene load_steps=1 format=3]
+[gd_scene load_steps=2 format=3]
 
 ; Founding crew shell. Roster + creation-point budget (not gold).
 ; Buttons start disabled; crew_accept_stub enables them at runtime.
 ; Not wired to founding-crew JS rules. Not instanced by the cutaway.
 
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/SairaStencilOne-Regular.ttf" id="2_stencil"]
 
 [node name="CrewBuilderShell" type="PanelContainer"]
 custom_minimum_size = Vector2(280, 320)
@@ -19,8 +20,9 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="Body"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.831373, 0.686275, 0.215686, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.91, 0.75, 0.42, 1)
+theme_override_fonts/font = ExtResource("2_stencil")
+theme_override_font_sizes/font_size = 20
 text = "Founding crew"
 
 [node name="BudgetLabel" type="Label" parent="Body"]

@@ -117,6 +117,11 @@ func _ready() -> void:
 	if reward_label:
 		reward_label.text = Last100ScavengeDemoState.reward_preview("raid-hold")
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
+	var title := get_node_or_null("Margin/Column/Title") as Label
+	if title and ResourceLoader.exists("res://assets/fonts/SairaStencilOne-Regular.ttf", "FontFile"):
+		title.add_theme_font_override("font", load("res://assets/fonts/SairaStencilOne-Regular.ttf") as Font)
+	if progress_label and ResourceLoader.exists("res://assets/fonts/ShareTechMono-Regular.ttf", "FontFile"):
+		progress_label.add_theme_font_override("font", load("res://assets/fonts/ShareTechMono-Regular.ttf") as Font)
 	if victory_button:
 		victory_button.visible = false
 		victory_button.disabled = true

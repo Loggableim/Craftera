@@ -55,6 +55,11 @@ static func _resolve_run_seed() -> String:
 
 func _ready() -> void:
 	_install_backdrop_art()
+	var title := get_node_or_null("Margin/Column/Title") as Label
+	if title and ResourceLoader.exists("res://assets/fonts/SairaStencilOne-Regular.ttf", "FontFile"):
+		title.add_theme_font_override("font", load("res://assets/fonts/SairaStencilOne-Regular.ttf") as Font)
+	if progress_label and ResourceLoader.exists("res://assets/fonts/ShareTechMono-Regular.ttf", "FontFile"):
+		progress_label.add_theme_font_override("font", load("res://assets/fonts/ShareTechMono-Regular.ttf") as Font)
 	resized.connect(_fit_physical_controls)
 	get_viewport().size_changed.connect(_fit_physical_controls)
 	_fit_physical_controls()

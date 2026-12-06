@@ -59,19 +59,26 @@ func _apply_menu_presentation() -> void:
 
 	var panel := screen.get_node("BottomWash") as ColorRect
 	_place_control(panel, Rect2(0, 0, panel_width, extent.y))
-	panel.color = Color("#151a1b")
+	panel.color = Color("#121617")
+	_ensure_menu_bulkhead_art(panel)
 	var image_bounds := Rect2(panel_width, 0, extent.x - panel_width, extent.y)
 	_place_control(screen.get_node("BackgroundImage"), image_bounds)
 	_place_control(screen.get_node("HeroDim"), image_bounds)
 	_place_control(self, image_bounds)
 
 	var brand := screen.get_node("Brand") as VBoxContainer
-	_place_control(brand, Rect2(inset, 0, content_width, extent.y))
 	brand.alignment = BoxContainer.ALIGNMENT_CENTER
 	var title := brand.get_node("Title") as Label
 	var title_font := title.get_theme_font("font")
 	var title_width := title_font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x
-	title.add_theme_font_size_override("font_size", clampi(floori(100.0 * content_width / title_width), 24, 84))
+	var title_fs := clampi(floori(100.0 * (content_width - 14.0) / maxf(1.0, title_width)), 22, 84)
+	while title_fs > 20 and title_font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x > content_width - 10.0:
+		title_fs -= 1
+	title.add_theme_font_size_override("font_size", title_fs)
+	title.update_minimum_size()
+	brand.custom_minimum_size = Vector2.ZERO
+	_place_control(brand, Rect2(inset, 0, content_width, extent.y))
+	brand.set_deferred(&"size", Vector2(content_width, extent.y))
 	var menu_font_size := maxi(23, ceili(13.0 / physical_scale))
 	(brand.get_node("Kicker") as Label).add_theme_font_size_override("font_size", menu_font_size - 2)
 	(brand.get_node("Body") as Label).add_theme_font_size_override("font_size", menu_font_size)
@@ -95,23 +102,78 @@ func _place_control(control: Control, bounds: Rect2) -> void:
 func _apply_action_style(button: Button, primary: bool) -> void:
 	if button.has_theme_stylebox_override("normal"):
 		return
-	var normal := Color("#d9a854") if primary else Color("#151a1b")
-	var hover := Color("#edbc69") if primary else Color("#252e2f")
-	var pressed := Color("#b98842") if primary else Color("#303a3a")
-	var text_color := Color("#151a1b") if primary else Color("#e7e1d2")
+	var text_color := Color("#141716") if primary else Color("#ece5d4")
+	var hover_color := Color("#141716") if primary else Color("#ffd57a")
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_color_override("font_color", text_color)
-	button.add_theme_color_override("font_hover_color", text_color)
+	button.add_theme_color_override("font_hover_color", hover_color)
 	button.add_theme_color_override("font_pressed_color", text_color)
-	button.add_theme_color_override("font_focus_color", text_color)
-	button.add_theme_stylebox_override("normal", _action_style(normal))
-	button.add_theme_stylebox_override("hover", _action_style(hover))
-	button.add_theme_stylebox_override("pressed", _action_style(pressed))
-	var focus := _action_style(normal)
+	button.add_theme_color_override("font_focus_color", hover_color)
+	button.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0) if primary else Color(0.03, 0.04, 0.04, 0.92))
+	button.add_theme_constant_override("outline_size", 0 if primary else 2)
+	var normal_path := "res://assets/ui/generated/gui/btn_primary_amber.png" if primary else "res://assets/ui/generated/gui/btn_steel_normal.png"
+	var hover_path := "res://assets/ui/generated/gui/btn_primary_amber_hover.png" if primary else "res://assets/ui/generated/gui/btn_steel_hover.png"
+	var pressed_path := "res://assets/ui/generated/gui/btn_primary_amber_pressed.png" if primary else "res://assets/ui/generated/gui/btn_steel_pressed.png"
+	button.add_theme_stylebox_override("normal", _textured_action_style(normal_path, Color("#d9a854") if primary else Color("#151a1b")))
+	button.add_theme_stylebox_override("hover", _textured_action_style(hover_path, Color("#edbc69") if primary else Color("#252e2f")))
+	button.add_theme_stylebox_override("pressed", _textured_action_style(pressed_path, Color("#b98842") if primary else Color("#303a3a")))
+	var focus := _action_style(Color("#d9a854") if primary else Color("#151a1b"))
 	focus.draw_center = false
-	focus.border_color = Color("#9db5a1")
+	focus.border_color = Color("#ffd57a")
 	focus.set_border_width_all(2)
 	button.add_theme_stylebox_override("focus", focus)
+
+
+func _textured_action_style(tex_path: String, fallback_color: Color) -> StyleBox:
+	var tex: Texture2D = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path, "Texture2D") else null
+	if tex == null and FileAccess.file_exists(tex_path):
+		var img := Image.load_from_file(tex_path)
+		if img and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return _action_style(fallback_color)
+	var style := StyleBoxTexture.new()
+	style.texture = tex
+	style.texture_margin_left = 26.0
+	style.texture_margin_top = 16.0
+	style.texture_margin_right = 26.0
+	style.texture_margin_bottom = 16.0
+	style.content_margin_left = 18.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	return style
+
+
+func _ensure_menu_bulkhead_art(panel: ColorRect) -> void:
+	if panel == null or panel.get_node_or_null("MenuBulkheadArt") != null:
+		return
+	var tex_path := "res://assets/ui/generated/gui/menu_sidebar_plate.png"
+	var tex: Texture2D = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path, "Texture2D") else null
+	if tex == null and FileAccess.file_exists(tex_path):
+		var img := Image.load_from_file(tex_path)
+		if img and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	if tex != null:
+		var art := TextureRect.new()
+		art.name = "MenuBulkheadArt"
+		art.texture = tex
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(art)
+	var divider := ColorRect.new()
+	divider.name = "MenuBulkheadDivider"
+	divider.color = Color("#8a6c3a")
+	divider.anchor_left = 1.0
+	divider.anchor_right = 1.0
+	divider.anchor_top = 0.0
+	divider.anchor_bottom = 1.0
+	divider.offset_left = -2.0
+	divider.offset_right = 0.0
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(divider)
 
 
 func _action_style(color: Color) -> StyleBoxFlat:

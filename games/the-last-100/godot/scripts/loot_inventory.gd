@@ -133,6 +133,9 @@ func _ready() -> void:
 	_install_backdrop_art()
 	if title_label:
 		title_label.text = "Loot inventory"
+		var stencil := load("res://assets/fonts/SairaStencilOne-Regular.ttf") as Font if ResourceLoader.exists("res://assets/fonts/SairaStencilOne-Regular.ttf", "FontFile") else null
+		if stencil:
+			title_label.add_theme_font_override("font", stencil)
 		title_label.tooltip_text = (
 			"Desktop syncs materials from sidecar snapshot.materials after minigame-reward. "
 			+ "Conditioned item cards stay presentation-only."
@@ -246,13 +249,25 @@ func _build_workshop_recipe(parent: HBoxContainer) -> void:
 	panel.name = "WorkshopRecipe"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color(0.08, 0.11, 0.13, 0.92)
-	frame.border_color = Color("#68522b")
-	frame.set_border_width_all(1)
-	frame.set_corner_radius_all(4)
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		frame.set_content_margin(side, 16)
+	var panel_tex := _load_optional_texture("res://assets/ui/generated/gui/panel_bunker_frame.png")
+	var frame: StyleBox
+	if panel_tex != null:
+		var tex_frame := StyleBoxTexture.new()
+		tex_frame.texture = panel_tex
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			tex_frame.set_texture_margin(side, 28.0)
+			tex_frame.set_content_margin(side, 16.0)
+		tex_frame.modulate_color = Color(1, 1, 1, 0.96)
+		frame = tex_frame
+	else:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(0.08, 0.11, 0.13, 0.92)
+		flat.border_color = Color("#68522b")
+		flat.set_border_width_all(1)
+		flat.set_corner_radius_all(4)
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			flat.set_content_margin(side, 16)
+		frame = flat
 	panel.add_theme_stylebox_override("panel", frame)
 	parent.add_child(panel)
 	workshop.reparent(panel)
@@ -310,13 +325,33 @@ func _build_workshop_recipe(parent: HBoxContainer) -> void:
 
 
 func _style_workshop_action_button(button: Button) -> void:
+	var tex_paths := {
+		"normal": "res://assets/ui/generated/gui/btn_primary_amber.png",
+		"hover": "res://assets/ui/generated/gui/btn_primary_amber_hover.png",
+		"pressed": "res://assets/ui/generated/gui/btn_primary_amber_pressed.png",
+	}
 	for state in ["normal", "hover", "pressed"]:
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color("#d9a854") if state == "normal" else Color("#edbc69") if state == "hover" else Color("#be8c47")
-		fill.set_corner_radius_all(4)
-		button.add_theme_stylebox_override(state, fill)
+		var tex := _load_optional_texture(tex_paths[state])
+		if tex != null:
+			var sb := StyleBoxTexture.new()
+			sb.texture = tex
+			sb.texture_margin_left = 26.0
+			sb.texture_margin_top = 16.0
+			sb.texture_margin_right = 26.0
+			sb.texture_margin_bottom = 16.0
+			sb.content_margin_left = 22.0
+			sb.content_margin_right = 22.0
+			sb.content_margin_top = 8.0
+			sb.content_margin_bottom = 8.0
+			button.add_theme_stylebox_override(state, sb)
+		else:
+			var fill := StyleBoxFlat.new()
+			fill.bg_color = Color("#d9a854") if state == "normal" else Color("#edbc69") if state == "hover" else Color("#be8c47")
+			fill.set_corner_radius_all(4)
+			button.add_theme_stylebox_override(state, fill)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(color_name, Color("#151a1b"))
+	button.add_theme_constant_override("outline_size", 0)
 
 
 func _add_recipe_value(resource: String, description: String) -> void:

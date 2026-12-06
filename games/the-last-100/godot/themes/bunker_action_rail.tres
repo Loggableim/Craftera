@@ -1,28 +1,62 @@
-[gd_resource type="Theme" load_steps=6 format=3]
+[gd_resource type="Theme" load_steps=11 format=3]
 
-[sub_resource type="StyleBoxFlat" id="Normal"]
-bg_color = Color(0.09, 0.16, 0.19, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[ext_resource type="Texture2D" path="res://assets/ui/generated/gui/btn_steel_normal.png" id="1_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/generated/gui/btn_steel_hover.png" id="2_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/generated/gui/btn_steel_pressed.png" id="3_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/generated/gui/btn_steel_disabled.png" id="4_disabled"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="5_font_bold"]
 
-[sub_resource type="StyleBoxFlat" id="Hover"]
-bg_color = Color(0.14, 0.27, 0.3, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxTexture" id="Normal"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_normal")
+texture_margin_left = 24.0
+texture_margin_top = 16.0
+texture_margin_right = 24.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
 
-[sub_resource type="StyleBoxFlat" id="Pressed"]
-bg_color = Color(0.2, 0.37, 0.39, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxTexture" id="Hover"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("2_hover")
+texture_margin_left = 24.0
+texture_margin_top = 16.0
+texture_margin_right = 24.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
 
-[sub_resource type="StyleBoxFlat" id="Disabled"]
-bg_color = Color(0.08, 0.1, 0.1, 1)
+[sub_resource type="StyleBoxTexture" id="Pressed"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("3_pressed")
+texture_margin_left = 24.0
+texture_margin_top = 16.0
+texture_margin_right = 24.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="Disabled"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("4_disabled")
+texture_margin_left = 24.0
+texture_margin_top = 16.0
+texture_margin_right = 24.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
 
 [sub_resource type="StyleBoxFlat" id="Focus"]
 draw_center = false
@@ -30,18 +64,21 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.46, 0.83, 0.79, 1)
+border_color = Color(0.92, 0.72, 0.34, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [resource]
-Button/colors/font_color = Color(0.91, 0.88, 0.82, 1)
-Button/colors/font_disabled_color = Color(0.52, 0.53, 0.49, 1)
-Button/colors/font_focus_color = Color(0.95, 0.91, 0.84, 1)
-Button/colors/font_hover_color = Color(0.95, 0.91, 0.84, 1)
-Button/colors/font_pressed_color = Color(0.95, 0.91, 0.84, 1)
+Button/colors/font_color = Color(0.92, 0.89, 0.82, 1)
+Button/colors/font_disabled_color = Color(0.54, 0.54, 0.5, 1)
+Button/colors/font_focus_color = Color(1, 0.84, 0.48, 1)
+Button/colors/font_hover_color = Color(1, 0.84, 0.48, 1)
+Button/colors/font_outline_color = Color(0.04, 0.05, 0.05, 0.92)
+Button/colors/font_pressed_color = Color(0.96, 0.88, 0.72, 1)
+Button/constants/outline_size = 2
+Button/fonts/font = ExtResource("5_font_bold")
 Button/styles/disabled = SubResource("Disabled")
 Button/styles/focus = SubResource("Focus")
 Button/styles/hover = SubResource("Hover")

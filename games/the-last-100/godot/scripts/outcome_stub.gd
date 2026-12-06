@@ -9,6 +9,9 @@ const CREW_SCENE := "res://scenes/crew_builder.tscn"
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const VICTORY_ART := "res://assets/ui/generated/outcomes/victory_hundred_endures.png"
 const GAME_OVER_ART := "res://assets/ui/generated/outcomes/game_over_seal_failed.png"
+const PANEL_FRAME_ART := "res://assets/ui/generated/gui/panel_bunker_frame.png"
+const FONT_STENCIL := "res://assets/fonts/SairaStencilOne-Regular.ttf"
+const FONT_MONO := "res://assets/fonts/ShareTechMono-Regular.ttf"
 
 @export_enum("victory", "game_over") var outcome_kind: String = "victory"
 
@@ -37,15 +40,38 @@ func _ready() -> void:
 	_apply_safe_area_chrome()
 
 
-func _install_backdrop_art() -> void:
-	var path := GAME_OVER_ART if _resolved_outcome == "game_over" else VICTORY_ART
-	var tex: Texture2D = null
+func _load_outcome_tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
-	elif FileAccess.file_exists(path):
+		return load(path) as Texture2D
+	if FileAccess.file_exists(path):
 		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if img and not img.is_empty():
-			tex = ImageTexture.create_from_image(img)
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func _bunker_panel_style(content_margin: float) -> StyleBox:
+	var panel_tex := _load_outcome_tex(PANEL_FRAME_ART)
+	if panel_tex != null:
+		var st := StyleBoxTexture.new()
+		st.texture = panel_tex
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			st.set_texture_margin(side, 28.0)
+			st.set_content_margin(side, content_margin)
+		st.modulate_color = Color(0.95, 0.93, 0.90, 0.90) if _resolved_outcome == "victory" else Color(1.0, 0.85, 0.84, 0.90)
+		return st
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.05, 0.08, 0.10, 0.86)
+	box.border_color = Color("d9a854") if _resolved_outcome == "victory" else Color("d2665a")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(content_margin)
+	return box
+
+
+func _install_backdrop_art() -> void:
+	var path := GAME_OVER_ART if _resolved_outcome == "game_over" else VICTORY_ART
+	var tex := _load_outcome_tex(path)
 	if tex == null:
 		return
 	var art := TextureRect.new()
@@ -64,13 +90,11 @@ func _install_backdrop_art() -> void:
 		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		vignette.color = Color(0.02, 0.03, 0.04, 0.28)
 	if caption_bar is PanelContainer:
-		var bar_style := StyleBoxFlat.new()
-		bar_style.bg_color = Color(0.05, 0.08, 0.10, 0.86)
-		bar_style.border_color = Color("d9a854") if _resolved_outcome == "victory" else Color("d2665a")
-		bar_style.set_border_width_all(1)
-		bar_style.set_corner_radius_all(8)
-		bar_style.set_content_margin_all(16)
-		(caption_bar as PanelContainer).add_theme_stylebox_override("panel", bar_style)
+		(caption_bar as PanelContainer).add_theme_stylebox_override("panel", _bunker_panel_style(16.0))
+	if chapter and ResourceLoader.exists(FONT_STENCIL, "FontFile"):
+		chapter.add_theme_font_override("font", load(FONT_STENCIL) as Font)
+		chapter.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.04, 0.94))
+		chapter.add_theme_constant_override("outline_size", 3)
 
 
 func _apply_offline_raid_copy() -> void:
@@ -123,13 +147,7 @@ func _build_stats_card() -> void:
 	card.offset_left = -280.0
 	card.offset_right = 280.0
 	card.offset_bottom = 220.0
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.05, 0.08, 0.10, 0.86)
-	box.border_color = Color("d9a854") if _resolved_outcome == "victory" else Color("d2665a")
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(8)
-	box.set_content_margin_all(20)
-	card.add_theme_stylebox_override("panel", box)
+	card.add_theme_stylebox_override("panel", _bunker_panel_style(20.0))
 	add_child(card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -138,7 +156,10 @@ func _build_stats_card() -> void:
 	header.text = "BUNKER ARCHIVE · SUMMARY"
 	header.add_theme_color_override("font_color", Color("d4af37"))
 	header.add_theme_font_size_override("font_size", 18)
+	if ResourceLoader.exists(FONT_STENCIL, "FontFile"):
+		header.add_theme_font_override("font", load(FONT_STENCIL) as Font)
 	col.add_child(header)
+	var mono_font: Font = load(FONT_MONO) as Font if ResourceLoader.exists(FONT_MONO, "FontFile") else null
 	var chips := Last100RunState.get_survival_chips()
 	var rows := [
 		"Days survived: %d" % Last100RunState.day,
@@ -155,6 +176,8 @@ func _build_stats_card() -> void:
 		lbl.text = line
 		lbl.add_theme_color_override("font_color", Color("e4edf0"))
 		lbl.add_theme_font_size_override("font_size", 16)
+		if mono_font:
+			lbl.add_theme_font_override("font", mono_font)
 		col.add_child(lbl)
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 ; Compact resource readouts for the bunker HUD.
 
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_gold.svg" id="6_gold"]
 
 [ext_resource type="StyleBox" path="res://themes/resource_readout.tres" id="7_readout"]
+[ext_resource type="FontFile" path="res://assets/fonts/ShareTechMono-Regular.ttf" id="8_mono"]
 
 [node name="ResourceRowCompact" type="HBoxContainer"]
 alignment = 2
@@ -55,6 +56,7 @@ mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.521569, 0.788235, 0.45098, 1)
+theme_override_fonts/font = ExtResource("8_mono")
 theme_override_font_sizes/font_size = 22
 text = "—"
 
@@ -95,6 +97,7 @@ mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.45098, 0.788235, 0.909804, 1)
+theme_override_fonts/font = ExtResource("8_mono")
 theme_override_font_sizes/font_size = 22
 text = "—"
 
@@ -135,6 +138,7 @@ mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.627451, 0.862745, 0.968627, 1)
+theme_override_fonts/font = ExtResource("8_mono")
 theme_override_font_sizes/font_size = 22
 text = "—"
 
@@ -175,6 +179,7 @@ mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.968627, 0.768627, 0.309804, 1)
+theme_override_fonts/font = ExtResource("8_mono")
 theme_override_font_sizes/font_size = 22
 text = "—"
 
@@ -215,5 +220,6 @@ mouse_filter = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
+theme_override_fonts/font = ExtResource("8_mono")
 theme_override_font_sizes/font_size = 22
 text = "—"

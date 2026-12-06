@@ -3,10 +3,7 @@
 [ext_resource type="Script" path="res://scripts/scene_flow.gd" id="1_flow"]
 [ext_resource type="Script" path="res://scripts/main_menu_silhouette.gd" id="3_silhouette"]
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="2_theme"]
-
-[sub_resource type="SystemFont" id="SystemFont_title"]
-font_names = PackedStringArray("Bahnschrift", "Roboto Condensed", "DejaVu Sans")
-font_weight = 700
+[ext_resource type="FontFile" path="res://assets/fonts/SairaStencilOne-Regular.ttf" id="4_stencil"]
 
 [node name="MainMenu" type="CanvasLayer"]
 script = ExtResource("1_flow")
@@ -103,8 +100,10 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Screen/Brand"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.906, 0.882, 0.824, 1)
-theme_override_fonts/font = SubResource("SystemFont_title")
+theme_override_colors/font_color = Color(0.91, 0.75, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("4_stencil")
 theme_override_font_sizes/font_size = 56
 text = "THE LAST 100"
 horizontal_alignment = 0
