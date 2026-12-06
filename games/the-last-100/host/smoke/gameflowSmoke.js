@@ -170,10 +170,10 @@ function runGameflowSmoke(options) {
     // 5) Loot -> repair spends spare-parts in the kernel.
     const reward = session.command({
       type: 'minigame-reward',
-      result: { minigameId: 'minigame.raid', score: 80 },
+      result: { minigameId: 'minigame.cache-crack', score: 80 },
     }).command.detail;
     const spareParts = reward.rewards['spare-parts'] || 0;
-    assert(spareParts >= 2, 'raid reward did not grant spare-parts');
+    assert(spareParts >= 2, 'cache-crack reward did not grant spare-parts');
     const beforeRepair = session.snapshot().council.defense.integrity.value;
     const repair = session.command({
       type: 'defense-repair',

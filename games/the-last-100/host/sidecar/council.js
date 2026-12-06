@@ -170,6 +170,7 @@ function createCouncil(options) {
   const refugees = createRefugeeRules(refugeesTable);
   const sabotage = createSabotageRules();
 
+  let initialized = false;
   let ids = { clan: null, clanStock: null, gate: null, bunker: null };
   let tradeDesk = trade.createDesk();
   let refugeeDesk = refugees.createDesk();
@@ -186,6 +187,7 @@ function createCouncil(options) {
   let deniedRefugees = 0;
 
   function ensureSetup() {
+    if (initialized) return;
     for (let i = 0; i < TRADE_RESOURCES.length; i += 1) ensureResource(kernel, TRADE_RESOURCES[i]);
     ensureResource(kernel, REPAIR_RESOURCE);
 
@@ -216,6 +218,7 @@ function createCouncil(options) {
       });
     }
     kernel.apply(commands);
+    initialized = true;
   }
 
   function assertIdsPresent() {
@@ -232,12 +235,16 @@ function createCouncil(options) {
   function restore(saved) {
     if (!saved || typeof saved !== 'object') fail('invalid-council-state', 'council state must be an object');
     ids = {
-      clan: saved.ids && saved.ids.clan,
-      clanStock: saved.ids && saved.ids.clanStock,
-      gate: saved.ids && saved.ids.gate,
-      bunker: saved.ids && saved.ids.bunker,
+      clan: (saved.ids && saved.ids.clan) || null,
+      clanStock: (saved.ids && saved.ids.clanStock) || null,
+      gate: (saved.ids && saved.ids.gate) || null,
+      bunker: (saved.ids && saved.ids.bunker) || null,
     };
-    assertIdsPresent();
+    const hasIds = Object.values(ids).some((id) => typeof id === 'string' && id.length > 0);
+    initialized = saved.initialized === undefined ? hasIds : saved.initialized === true;
+    if (initialized) {
+      assertIdsPresent();
+    }
     tradeDesk = saved.tradeDesk || trade.createDesk();
     refugeeDesk = saved.refugeeDesk || refugees.createDesk();
     sabotagePlot = saved.sabotagePlot || sabotage.createPlot();
@@ -255,12 +262,11 @@ function createCouncil(options) {
 
   if (opts.state) {
     restore(opts.state);
-  } else {
-    ensureSetup();
   }
 
   function saveState() {
     return clone({
+      initialized,
       ids,
       tradeDesk,
       refugeeDesk,
@@ -279,6 +285,7 @@ function createCouncil(options) {
   }
 
   function trustValue() {
+    if (!initialized) return 0;
     return trustOf(kernel.exportState(), ids.clan, scenario.stockId, TRUST_NAME);
   }
 
@@ -302,9 +309,9 @@ function createCouncil(options) {
         denied: deniedRefugees,
       },
       defense: {
-        integrity: integrityOf(state, ids.bunker),
+        integrity: initialized ? integrityOf(state, ids.bunker) : { max: BUNKER_INTEGRITY, value: BUNKER_INTEGRITY },
         director: directorOf(state),
-        alert: alertOf(state, ALERT_NAME),
+        alert: initialized ? alertOf(state, ALERT_NAME) : { min: ALERT_MIN, max: ALERT_MAX, value: 1 },
         lastRaid: lastRaid,
         lastSabotage: lastSabotage,
         pendingSabotage: sabotagePlot.pending.map((row) => ({
@@ -742,6 +749,7 @@ function createCouncil(options) {
     saveState,
     command(type, body) {
       try {
+        ensureSetup();
         switch (type) {
           case 'trade-offer':
           case 'trade-generate':

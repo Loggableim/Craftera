@@ -1,6 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
-; Labeled resource row for viewports at least 1120 wide. Unbound dashes. Not a playable HUD.
+; Stacked resource readouts for the wider bunker HUD.
 
 [ext_resource type="Theme" path="res://themes/bunker_ui.tres" id="1_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_food.png" id="2_food"]
@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_air.svg" id="4_air"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_power.png" id="5_power"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_gold.svg" id="6_gold"]
+
+[ext_resource type="StyleBox" path="res://themes/resource_readout.tres" id="7_readout"]
 
 [node name="ResourceRowLabeled" type="HBoxContainer"]
 alignment = 2
@@ -20,7 +22,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(108, 56)
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"Last100ResourceChip"
+theme_override_styles/panel = ExtResource("7_readout")
 tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
 
 [node name="Row" type="HBoxContainer" parent="Food"]
@@ -49,22 +51,22 @@ theme_override_constants/separation = 0
 [node name="Name" type="Label" parent="Food/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 18
 text = "Food"
 
 [node name="Value" type="Label" parent="Food/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.521569, 0.788235, 0.45098, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "—"
 
 [node name="Water" type="PanelContainer" parent="."]
 custom_minimum_size = Vector2(108, 56)
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"Last100ResourceChip"
+theme_override_styles/panel = ExtResource("7_readout")
 tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
 
 [node name="Row" type="HBoxContainer" parent="Water"]
@@ -93,22 +95,22 @@ theme_override_constants/separation = 0
 [node name="Name" type="Label" parent="Water/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 18
 text = "Water"
 
 [node name="Value" type="Label" parent="Water/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.45098, 0.788235, 0.909804, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "—"
 
 [node name="Air" type="PanelContainer" parent="."]
 custom_minimum_size = Vector2(108, 56)
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"Last100ResourceChip"
+theme_override_styles/panel = ExtResource("7_readout")
 tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
 
 [node name="Row" type="HBoxContainer" parent="Air"]
@@ -137,22 +139,22 @@ theme_override_constants/separation = 0
 [node name="Name" type="Label" parent="Air/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 18
 text = "Air"
 
 [node name="Value" type="Label" parent="Air/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.627451, 0.862745, 0.968627, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "—"
 
 [node name="Power" type="PanelContainer" parent="."]
 custom_minimum_size = Vector2(108, 56)
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"Last100ResourceChip"
+theme_override_styles/panel = ExtResource("7_readout")
 tooltip_text = "Unbound. A kernel snapshot fills this. This HUD does not store the value."
 
 [node name="Row" type="HBoxContainer" parent="Power"]
@@ -181,22 +183,22 @@ theme_override_constants/separation = 0
 [node name="Name" type="Label" parent="Power/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 18
 text = "Power"
 
 [node name="Value" type="Label" parent="Power/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.968627, 0.768627, 0.309804, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "—"
 
 [node name="Gold" type="PanelContainer" parent="."]
 custom_minimum_size = Vector2(108, 56)
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"Last100ResourceChip"
+theme_override_styles/panel = ExtResource("7_readout")
 tooltip_text = "Unbound. Gold is a kernel inventory, not a client balance."
 
 [node name="Row" type="HBoxContainer" parent="Gold"]
@@ -225,13 +227,13 @@ theme_override_constants/separation = 0
 [node name="Name" type="Label" parent="Gold/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.54902, 0.541176, 0.517647, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 18
 text = "Gold"
 
 [node name="Value" type="Label" parent="Gold/Row/Text"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "—"

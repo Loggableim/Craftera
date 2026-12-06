@@ -1,5 +1,6 @@
 'use strict';
 
+const path = require('node:path');
 const { exportHostSnapshots } = require('../games/the-last-100/host/exportSnapshot');
 const { writeSeededHostReport } = require('../simulation/harness');
 
@@ -58,7 +59,7 @@ function main() {
   }
   try {
     const written = exportHostSnapshots(args);
-    const sim = writeSeededHostReport({ seed: args.seed, outDir: args.outDir });
+    const sim = writeSeededHostReport({ seed: args.seed, outDir: path.dirname(written.hostPath) });
     console.log(JSON.stringify({
       ok: true,
       playable: false,

@@ -193,7 +193,7 @@ static func _sting_modulate_and_scale(host: Node, target: CanvasItem) -> void:
 		tween.parallel().tween_property(target as Control, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-static func spawn_floating_label(host: Node, text: String, color: Color = GOLD_TEXT, offset: Vector2 = Vector2.ZERO) -> void:
+static func spawn_floating_label(host: Node, text: String, color: Color = GOLD_TEXT, offset: Vector2 = Vector2.ZERO, contrast_panel: bool = false) -> void:
 	if host == null or text.strip_edges() == "":
 		return
 	var parent: Control = _canvas_host(host)
@@ -205,17 +205,114 @@ static func spawn_floating_label(host: Node, text: String, color: Color = GOLD_T
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", 22)
+	if contrast_panel:
+		var visible := host.get_viewport().get_visible_rect().size
+		var physical := Vector2(host.get_window().size)
+		var scale := maxf(0.01, minf(physical.x / maxf(visible.x, 1.0), physical.y / maxf(visible.y, 1.0)))
+		label.add_theme_font_size_override("font_size", clampi(ceili(14.0 / scale), 22, 32))
+		var panel := StyleBoxFlat.new()
+		panel.bg_color = Color(0.035, 0.035, 0.035, 0.96)
+		panel.content_margin_left = 10.0
+		panel.content_margin_right = 10.0
+		panel.content_margin_top = 4.0
+		panel.content_margin_bottom = 4.0
+		label.add_theme_stylebox_override("normal", panel)
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+		label.add_theme_constant_override("outline_size", 3)
 	label.z_index = 40
 	label.position = Vector2(parent.size.x * 0.5 - 40.0, parent.size.y * 0.28) + offset
+	if contrast_panel:
+		# Below the action rows and above the crew strip on a phone.
+		label.position = Vector2(16.0, parent.size.y * 0.68) + offset
 	label.modulate = Color(1, 1, 1, 0)
 	parent.add_child(label)
+	if contrast_panel:
+		_avoid_extra_actions(label, parent)
 	var tween: Tween = host.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(label, "modulate:a", 1.0, 0.12)
-	tween.tween_property(label, "position:y", label.position.y - 36.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if label.has_meta("stationary_delta"):
+		tween.tween_interval(0.85)
+	else:
+		tween.tween_property(label, "position:y", label.position.y - 36.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.set_parallel(false)
 	tween.tween_property(label, "modulate:a", 0.0, 0.28)
 	tween.tween_callback(label.queue_free)
+
+
+## Keep daily deltas out of the entire crew panel, HUD and mobile controls.
+static func _avoid_extra_actions(label: Label, parent: Control) -> void:
+	var hud := parent.get_parent()
+	var bunker := hud.get_parent() if hud else null
+	if bunker == null:
+		return
+	var actions := bunker.get_node_or_null("ScavengeDemo")
+	if actions == null:
+		return
+	var more := actions.get_node_or_null("MoreActionsButton") as Control
+	if more == null or not more.is_visible_in_tree():
+		return
+	var obstacles: Array[Rect2] = []
+	_collect_delta_obstacles(hud, label, obstacles)
+	_collect_delta_obstacles(actions, label, obstacles)
+	var network := bunker.get_node_or_null("NetworkOverlay")
+	if network:
+		_collect_delta_obstacles(network, label, obstacles)
+	var crew := bunker.get_node_or_null("InhabitantStrip/InhabitantPanel") as Control
+	if crew and crew.is_visible_in_tree():
+		obstacles.append(crew.get_global_rect())
+	var extra := actions.get_node_or_null("ExtraActionsScroll") as Control
+	if extra and extra.is_visible_in_tree():
+		obstacles.append(extra.get_global_rect())
+	var goal := actions.get_node_or_null("GoalBackdrop") as Control
+	if goal and goal.is_visible_in_tree():
+		obstacles.append(goal.get_global_rect())
+	var viewport := parent.get_global_rect()
+	var original_text := label.text
+	for attempt in range(2):
+		if attempt == 1:
+			var comma := original_text.find(", ")
+			var split := original_text.find(", ", comma + 2) if comma >= 0 else -1
+			if split < 0:
+				break
+			label.text = original_text.substr(0, split + 1) + "\n" + original_text.substr(split + 2)
+		label.size = label.get_combined_minimum_size()
+		var xs: Array[float] = [viewport.position.x + 12.0, viewport.end.x - label.size.x - 12.0]
+		var ys: Array[float] = [viewport.position.y + 12.0, viewport.end.y - label.size.y - 12.0]
+		for obstacle in obstacles:
+			xs.append(obstacle.end.x + 4.0)
+			ys.append(obstacle.end.y + 4.0)
+		for y in ys:
+			for x in xs:
+				var candidate := Rect2(Vector2(x, y), label.size)
+				# Reserve the header band even while its animated controls settle.
+				if candidate.position.y < viewport.position.y + 150.0 or not viewport.encloses(candidate):
+					continue
+				var clear := true
+				for obstacle in obstacles:
+					if candidate.intersects(obstacle):
+						clear = false
+						break
+				if clear:
+					label.global_position = candidate.position
+					label.set_meta("stationary_delta", true)
+					return
+
+
+static func _collect_delta_obstacles(node: Node, label: Label, out: Array[Rect2]) -> void:
+	if node is Control:
+		var control := node as Control
+		if control != label and control.is_visible_in_tree() and (control is Button or control is Label or control.name == &"MobileActionRail"):
+			var rect := control.get_global_rect()
+			var ancestor := control.get_parent()
+			while ancestor:
+				if ancestor is Control and (ancestor as Control).clip_contents:
+					rect = rect.intersection((ancestor as Control).get_global_rect())
+				ancestor = ancestor.get_parent()
+			if rect.has_area():
+				out.append(rect)
+	for child in node.get_children():
+		_collect_delta_obstacles(child, label, out)
 
 
 static func pulse_alert_strip(shell_or_hud: Node) -> void:
@@ -262,7 +359,7 @@ static func play_panel_open(panel: Control) -> void:
 
 
 ## Floating ± survival chip deltas near the bunker HUD (Advance / loot / expand / incident).
-static func spawn_chip_delta_floats(shell_or_hud: Node, deltas: Dictionary) -> void:
+static func spawn_chip_delta_floats(shell_or_hud: Node, deltas: Dictionary, android_label: bool = OS.has_feature("android")) -> void:
 	if shell_or_hud == null or deltas.is_empty():
 		return
 	var order: Array[String] = ["food", "water", "air", "power", "gold"]
@@ -291,14 +388,9 @@ static func spawn_chip_delta_floats(shell_or_hud: Node, deltas: Dictionary) -> v
 		return
 	var canvas: Control = _canvas_host(shell_or_hud)
 	var host: Node = canvas if canvas else shell_or_hud
-	var color: Color = GOLD_TEXT
-	## Prefer red-tint for net drain so Advance consume reads as loss.
-	var net: int = 0
-	for key in deltas.keys():
-		net += int(deltas[key])
-	if net < 0:
-		color = FLASH_BAD
-	spawn_floating_label(host, ", ".join(parts), color)
+	# Mixed resource changes cannot be meaningfully summed as a single gain/loss.
+	# A light, backed label stays legible over both bright rooms and dark rock.
+	spawn_floating_label(host, ("Change: " if android_label else "") + ", ".join(parts), GOLD_TEXT, Vector2.ZERO, true)
 	pulse_hud_chips(shell_or_hud, chip_names)
 	pulse_alert_strip(shell_or_hud)
 
@@ -450,7 +542,7 @@ static func play_feedback_flash(host: Node, flash_rect: ColorRect, kind: String)
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash_rect.color = Color(tint.r, tint.g, tint.b, 0.0)
 	_audio_feedback(kind)
-	var prior: Variant = flash_rect.get_meta("last100_flash_tween", null)
+	var prior: Variant = flash_rect.get_meta("last100_flash_tween", false)
 	if prior is Tween and (prior as Tween).is_valid():
 		(prior as Tween).kill()
 	var tween: Tween = host.create_tween()
@@ -484,7 +576,7 @@ static func ensure_feedback_flash(host: Control) -> ColorRect:
 static func mark_suggested_button(button: BaseButton, suggested: bool, dim_when_idle: bool = true) -> void:
 	if button == null:
 		return
-	var prior: Variant = button.get_meta("last100_suggest_tween", null)
+	var prior: Variant = button.get_meta("last100_suggest_tween", false)
 	if prior is Tween and (prior as Tween).is_valid():
 		(prior as Tween).kill()
 	button.set_meta("last100_suggest_tween", null)

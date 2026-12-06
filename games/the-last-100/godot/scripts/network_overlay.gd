@@ -24,6 +24,8 @@ const ROOM_ANCHORS := {
 @onready var _water_lines: MeshInstance3D = $WaterGhost
 @onready var _air_lines: MeshInstance3D = $AirGhost
 
+var _mobile_controls: bool = OS.has_feature("android")
+
 var _layer_on := {
 	"power": false,
 	"water": false,
@@ -38,13 +40,22 @@ func _ready() -> void:
 	_connect_toggle("PowerToggle", "power")
 	_connect_toggle("WaterToggle", "water")
 	_connect_toggle("AirToggle", "air")
+	if _mobile_controls:
+		set_systems_panel_visible(false)
 	_layout_toggles()
 	var viewport := get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_layout_toggles):
 		viewport.size_changed.connect(_layout_toggles)
 
 
-func _layout_toggles() -> void:
+## Only the controls are hidden; enabled network lines remain untouched.
+func set_systems_panel_visible(open: bool) -> void:
+	var toggles := get_node_or_null("OverlayToggles/Toggles") as Control
+	if toggles:
+		toggles.visible = open
+
+
+func _layout_toggles(force_phone: bool = false) -> void:
 	## Keep Power/Water/Air clear of the phone two-column Scavenge…Expand grid and FlowChrome.
 	var toggles := get_node_or_null("OverlayToggles/Toggles") as Control
 	if toggles == null:
@@ -54,29 +65,30 @@ func _layout_toggles() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		size = Vector2(1280.0, 720.0)
 	var phone := (
-		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
+		force_phone
+		or Last100ThemeTokens.layout_profile(size) == "phone_landscape"
 		or OS.has_feature("mobile")
 		or OS.has_feature("android")
 	)
-	var flow_pad := 76.0
-	var toggle_h := 160.0
 	if phone:
-		# Match scavenge_demo_launch phone grid: top 152, 5 rows (9 actions) ≈ 424.
-		var grid_bottom := 424.0
-		var grid_right := 376.0
-		var below_top := grid_bottom + 8.0
-		if below_top + toggle_h <= size.y - flow_pad:
-			toggles.offset_left = 16.0
-			toggles.offset_top = below_top
-			toggles.offset_right = 200.0
-			toggles.offset_bottom = below_top + toggle_h
-		else:
-			# Very short height: park toggles to the right of the action columns.
-			toggles.offset_left = grid_right + 12.0
-			toggles.offset_top = 152.0
-			toggles.offset_right = toggles.offset_left + 184.0
-			toggles.offset_bottom = toggles.offset_top + toggle_h
+		var physical := Vector2(get_window().size)
+		var scale := maxf(0.01, minf(physical.x / size.x, physical.y / size.y))
+		var touch_height := maxf(48.0, ceilf(49.0 / scale))
+		var font_size := clampi(ceili(13.0 / scale), 16, 28)
+		for button in toggles.get_children():
+			if button is CheckButton:
+				button.custom_minimum_size.y = touch_height
+				button.add_theme_font_size_override("font_size", font_size)
+		# The controls sit between the left room and central actions, below the HUD.
+		toggles.offset_left = 388.0
+		toggles.offset_top = 152.0
+		toggles.offset_right = toggles.offset_left + 184.0
+		toggles.offset_bottom = toggles.offset_top + 3.0 * touch_height + 8.0
 	else:
+		for button in toggles.get_children():
+			if button is CheckButton:
+				button.custom_minimum_size.y = 48.0
+				button.remove_theme_font_size_override("font_size")
 		# Right of the action rail, below Goals/Gear, clear of the crew strip.
 		toggles.offset_left = 240.0
 		toggles.offset_top = 220.0
@@ -85,6 +97,15 @@ func _layout_toggles() -> void:
 
 
 func apply_network_overlay(graph: Dictionary) -> void:
+	var available := bool(graph.get("available", true))
+	for toggle_name in ["PowerToggle", "WaterToggle", "AirToggle"]:
+		var toggle := get_node_or_null("OverlayToggles/Toggles/" + toggle_name) as CheckButton
+		if toggle:
+			toggle.disabled = not available
+			toggle.tooltip_text = (
+				"Show %s lines from the supplied network diagram." % toggle.text.to_lower()
+				if available else "Live network routing is unavailable."
+			)
 	var broken_ids := _broken_ids(graph)
 	var edges: Array = graph.get("edges", []) if graph.get("edges") is Array else []
 	_rebuild(_power_lines, "power", edges, broken_ids)

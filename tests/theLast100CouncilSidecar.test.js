@@ -160,7 +160,7 @@ test('defense raid, repair, save, and load keep kernel state', () => {
 
     const reward = session.command({
       type: 'minigame-reward',
-      result: { minigameId: 'minigame.raid', score: 80 },
+      result: { minigameId: 'minigame.cache-crack', score: 80 },
     }).command.detail;
     assert.ok((reward.rewards['spare-parts'] || 0) >= 2);
 

@@ -13,10 +13,10 @@
 
 (function () {
   /** Führt einen fetch-Aufruf aus und verarbeitet die JSON-Antwort. */
-  async function request(method, url, body) {
+  async function request(method, url, body, { headers, withHeaders } = {}) {
     const options = {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
     };
     if (body !== undefined) {
       options.body = JSON.stringify(body);
@@ -40,13 +40,14 @@
       err.data = data;
       throw err;
     }
-    return data;
+    return withHeaders ? { data, headers: res.headers } : data;
   }
 
   const api = {
     get: (url) => request('GET', url),
     post: (url, body) => request('POST', url, body),
-    put: (url, body) => request('PUT', url, body),
+    getWithHeaders: (url) => request('GET', url, undefined, { withHeaders: true }),
+    put: (url, body, headers) => request('PUT', url, body, { headers }),
   };
 
   window.craftera = window.craftera || {};

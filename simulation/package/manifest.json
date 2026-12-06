@@ -1,0 +1,17 @@
+{
+  "name": "@craftera/simulation",
+  "version": "0.2.3",
+  "description": "Craftera deterministic simulation kernel and host contracts",
+  "type": "commonjs",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "exports": {
+    ".": "./simulation/kernel/index.js",
+    "./kernel": "./simulation/kernel/index.js",
+    "./contract": "./simulation/contract.js",
+    "./kernel/ids": "./api/ids.js",
+    "./kernel/persistence": "./api/persistence.js",
+    "./harness/liveReport": "./api/liveReport.js"
+  },
+  "files": ["api", "simulation", "README.md"]
+}

@@ -104,20 +104,6 @@ const MESH_PLACEMENTS := {
 		{"file": "book.glb", "pack": "modern", "pos": Vector3(0.7, -1.45, 1.5), "scale": 0.35},
 		{"file": "vase_0.glb", "pack": "modern", "pos": Vector3(0.35, -1.55, 1.55), "scale": 0.32},
 	],
-	"room.ventilation": [
-		{"file": "Prop_Vent_Big.gltf", "pack": "quaternius", "pos": Vector3(0.15, 0.55, -0.85), "scale": 0.55},
-		{"file": "Prop_Vent_Small.gltf", "pack": "quaternius", "pos": Vector3(-2.15, -0.55, 0.55), "scale": 0.5},
-		{"file": "Prop_Fan_Small.gltf", "pack": "quaternius", "pos": Vector3(0.05, -0.15, 1.05), "scale": 0.7},
-		{"file": "pipe-large-valve.glb", "pack": "kenney", "pos": Vector3(2.25, -0.85, -0.55), "scale": 0.28},
-		{"file": "hopper-round.glb", "pack": "kenney", "pos": Vector3(-2.25, -1.55, -1.25), "scale": 0.35},
-		{"file": "lever-single.glb", "pack": "kenney", "pos": Vector3(2.35, -0.85, 1.15), "scale": 0.34},
-		{"file": "Prop_Clamp.gltf", "pack": "quaternius", "pos": Vector3(1.85, -1.35, -1.35), "scale": 0.42},
-		{"file": "pipe-glass-large-long.glb", "pack": "kenney", "pos": Vector3(-0.85, 0.25, -1.25), "scale": 0.22},
-		{"file": "hopper-high-round.glb", "pack": "kenney", "pos": Vector3(2.15, -1.55, 1.25), "scale": 0.32},
-		{"file": "pipe-large-side.glb", "pack": "kenney", "pos": Vector3(-1.55, 0.35, -0.25), "scale": 0.24},
-		{"file": "pipe-large-cross.glb", "pack": "kenney", "pos": Vector3(1.05, 0.2, 0.45), "scale": 0.22},
-		{"file": "pipe-glass-large-bump.glb", "pack": "kenney", "pos": Vector3(0.55, 0.4, -0.25), "scale": 0.22},
-	],
 	"room.water-treatment": [
 		{"file": "pipe-large-valve.glb", "pack": "kenney", "pos": Vector3(0.15, -0.55, 0.85), "scale": 0.3},
 		{"file": "hopper-round.glb", "pack": "kenney", "pos": Vector3(2.15, -1.55, 1.15), "scale": 0.38},
@@ -191,12 +177,6 @@ const CSG_ALBEDO_TARGETS := {
 		"PersonalCrate": MAT_INDUSTRIAL,
 		"KitCrate": MAT_KAYKIT_CRATE,
 	},
-	"room.ventilation": {
-		"FilterBank": MAT_FACTORY_STEEL,
-		"FilterCartridge": MAT_INDUSTRIAL,
-		"FloorCrate": MAT_KAYKIT_CRATE,
-		"DuctMain": MAT_FACTORY_STEEL,
-	},
 	"room.water-treatment": {
 		"FilterUnit": MAT_FACTORY_STEEL,
 		"FloorCrate": MAT_KAYKIT_CRATE,
@@ -232,10 +212,6 @@ const STANDIN_PLACEMENTS := {
 	],
 	"room.dormitory": [
 		{"kind": "box", "name": "LootStandinLocker", "pos": Vector3(2.4, -1.35, 1.2), "size": Vector3(0.7, 1.1, 0.55), "mat": MAT_FACTORY_STEEL},
-	],
-	"room.ventilation": [
-		{"kind": "cylinder", "name": "LootStandinFanHub", "pos": Vector3(0.05, 0.05, 1.15), "radius": 0.55, "height": 0.35, "mat": MAT_FACTORY_STEEL},
-		{"kind": "box", "name": "LootStandinFilter", "pos": Vector3(-2.2, -1.35, -1.2), "size": Vector3(0.75, 0.7, 0.75), "mat": MAT_INDUSTRIAL},
 	],
 	"room.water-treatment": [
 		{"kind": "cylinder", "name": "LootStandinValve", "pos": Vector3(0.15, -0.55, 0.85), "radius": 0.35, "height": 0.55, "mat": MAT_FACTORY_STEEL},
@@ -281,6 +257,202 @@ static func apply(root: Node) -> void:
 		_apply_mesh_pack(rooms, room_id)
 		_apply_standins_for_room(rooms, room_id)
 	_apply_extinguishers(rooms)
+
+
+const SUPPORT_UPGRADE_ART := {
+	"room.storage": "storage-upgrade-overlay.png",
+	"room.workshop": "workshop-upgrade-overlay.png",
+	"room.canteen": "canteen-upgrade-overlay.png",
+	"room.clinic": "clinic-upgrade-overlay.png",
+	"room.security": "security-upgrade-overlay.png",
+	"room.classroom": "classroom-upgrade-overlay.png",
+	"room.dormitory": "dormitory-upgrade-overlay.png",
+	"room.generator": "generator-upgrade-overlay.png",
+	"room.ventilation": "ventilation-upgrade-overlay.png",
+	"room.water-treatment": "water-stage-overlay.png",
+	"room.hydroponics": "hydroponics-upgrade-v2.png",
+}
+static var _support_art_cache: Dictionary = {}
+
+
+static func support_upgrade_path(room_id: String, stage: int = 1) -> String:
+	if not SUPPORT_UPGRADE_ART.has(room_id):
+		return ""
+	if stage > 1:
+		var candidate := "res://assets/bunker/rooms/%s-stage%d.png" % [room_id.trim_prefix("room."), stage]
+		if ResourceLoader.exists(candidate, "Texture2D") or FileAccess.file_exists(candidate):
+			return candidate
+	return "res://assets/bunker/rooms/" + SUPPORT_UPGRADE_ART[room_id]
+
+
+static func support_upgrade_texture(room_id: String, stage: int = 1) -> Texture2D:
+	var path := support_upgrade_path(room_id, stage)
+	if path.is_empty():
+		return null
+	if not _support_art_cache.has(path):
+		var texture: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+		if texture == null and FileAccess.file_exists(path):
+			var source := Image.load_from_file(ProjectSettings.globalize_path(path))
+			if source and not source.is_empty():
+				texture = ImageTexture.create_from_image(source)
+		_support_art_cache[path] = texture
+	return _support_art_cache[path]
+
+
+static func preload_support_upgrade_art(root: Node) -> void:
+	for room_id in SUPPORT_UPGRADE_ART:
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		var level := 0
+		if room_id == "room.dormitory":
+			level = int(Last100RunState.dormitory_state().level)
+		elif room_id in Last100RunState.SUPPLY_ROOMS:
+			level = Last100RunState.supply_room_level(room_id)
+		elif Last100RunState.has_built_room(room_id):
+			level = Last100RunState.support_room_level(room_id)
+		if level <= 0:
+			continue
+		for stage in range(1, level + 1):
+			var path := support_upgrade_path(room_id, stage)
+			if path.is_empty() or _support_art_cache.has(path) or not ResourceLoader.exists(path, "Texture2D"):
+				continue
+			var requested := ResourceLoader.load_threaded_request(path, "Texture2D")
+			if requested != OK and requested != ERR_BUSY:
+				continue
+			while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await root.get_tree().process_frame
+			if not is_instance_valid(root) or not root.is_inside_tree():
+				return
+			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+				_support_art_cache[path] = ResourceLoader.load_threaded_get(path) as Texture2D
+			await root.get_tree().process_frame
+
+
+static func apply_room_backdrops(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	var rooms := root.get_node_or_null("BunkerShell/Rooms")
+	if rooms == null:
+		return
+	for room_id in SUPPORT_UPGRADE_ART:
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		var room := rooms.get_node_or_null(room_id) as Node3D
+		if room == null:
+			continue
+		var path := "res://assets/bunker/rooms/backdrops/%s.png" % room_id.trim_prefix("room.")
+		if not ResourceLoader.exists(path, "Texture2D"):
+			continue
+		var requested := ResourceLoader.load_threaded_request(path, "Texture2D")
+		if requested != OK and requested != ERR_BUSY:
+			continue
+		while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await root.get_tree().process_frame
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_LOADED:
+			continue
+		var texture := ResourceLoader.load_threaded_get(path) as Texture2D
+		if texture == null:
+			continue
+		var sprite := room.get_node_or_null("RoomBackdrop") as Sprite3D
+		if sprite == null:
+			sprite = Sprite3D.new()
+			sprite.name = "RoomBackdrop"
+			room.add_child(sprite)
+		var built: bool = room_id in ["room.dormitory", "room.generator", "room.ventilation", "room.water-treatment"] or Last100RunState.has_built_room(room_id)
+		sprite.texture = texture
+		# Write backdrop depth so later transparent upgrades sort in front of it.
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.position = Vector3(0, -0.2, 2.9)
+		sprite.pixel_size = 6.7 / float(texture.get_width())
+		sprite.shaded = false
+		sprite.visible = built
+		if not built:
+			sprite.set_meta(Last100BunkerBayState.META_AUTHORED_VISIBLE, true)
+		await root.get_tree().process_frame
+	if is_instance_valid(root):
+		root.set_meta("backdrops_loading_complete", true)
+
+
+static func apply_support_upgrades(root: Node) -> void:
+	var rooms := root.get_node_or_null("BunkerShell/Rooms")
+	if rooms == null:
+		return
+	for room_id in SUPPORT_UPGRADE_ART:
+		var room := rooms.get_node_or_null(room_id) as Node3D
+		if room == null:
+			continue
+		var holder := room.get_node_or_null("SupportUpgradeVisuals") as Node3D
+		if holder == null:
+			holder = Node3D.new()
+			holder.name = "SupportUpgradeVisuals"
+			room.add_child(holder)
+		for child in holder.get_children():
+			holder.remove_child(child)
+			child.queue_free()
+		var level := 0
+		if room_id == "room.dormitory":
+			level = int(Last100RunState.dormitory_state().level)
+		elif room_id in Last100RunState.SUPPLY_ROOMS:
+			if room_id != "room.hydroponics" or Last100RunState.has_built_room(room_id):
+				level = Last100RunState.supply_room_level(room_id)
+		elif Last100RunState.has_built_room(room_id):
+			level = Last100RunState.support_room_level(room_id)
+		if room_id == "room.water-treatment":
+			var foreground := room.get_node_or_null("Props/ForegroundFilter") as Sprite3D
+			if foreground:
+				foreground.visible = level > 0
+		if level == 0:
+			continue
+		for index in level:
+			var texture := support_upgrade_texture(room_id, index + 1)
+			if texture == null:
+				continue
+			var sprite := Sprite3D.new()
+			sprite.name = "Level%d" % (index + 1)
+			sprite.texture = texture
+			sprite.pixel_size = 1.65 / float(texture.get_width())
+			sprite.position = Vector3((float(index) - float(level - 1) / 2.0) * 1.7, -0.75, 3.0)
+			sprite.shaded = false
+			holder.add_child(sprite)
+
+
+static func apply_incremental(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	var rooms := root.get_node_or_null("BunkerShell/Rooms")
+	if rooms == null:
+		return
+	_apply_csg_albedos(rooms)
+	for room_id in MESH_PLACEMENTS:
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		var room := rooms.get_node_or_null(room_id) as Node3D
+		if room == null:
+			continue
+		var holder := _ensure_looted_holder(_ensure_props(room))
+		for spec in MESH_PLACEMENTS[room_id]:
+			if not is_instance_valid(root) or not root.is_inside_tree():
+				return
+			var path := _mesh_path(spec)
+			if path.is_empty():
+				continue
+			var requested := ResourceLoader.load_threaded_request(path)
+			if requested == OK or requested == ERR_BUSY:
+				while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					await root.get_tree().process_frame
+				if not is_instance_valid(root) or not root.is_inside_tree():
+					return
+				if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+					_try_instance(holder, spec, ResourceLoader.load_threaded_get(path))
+			await root.get_tree().process_frame
+		_apply_standins_for_room(rooms, room_id)
+		await root.get_tree().process_frame
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	_apply_extinguishers(rooms)
+	root.set_meta("props_loading_complete", true)
 
 
 static func _apply_csg_albedos(rooms: Node) -> void:
@@ -340,13 +512,10 @@ static func _apply_mesh_pack(rooms: Node, room_id: String) -> bool:
 	return placed
 
 
-static func _try_instance(parent: Node3D, spec: Dictionary) -> bool:
+static func _mesh_path(spec: Dictionary) -> String:
 	var file: String = str(spec.get("file", ""))
 	if file.is_empty():
-		return false
-	var node_name := "Loot_%s" % file.get_basename()
-	if parent.get_node_or_null(node_name) != null:
-		return true
+		return ""
 	var pack: String = str(spec.get("pack", "kenney"))
 	var base: String = KENNEY_FACTORY
 	match pack:
@@ -370,8 +539,21 @@ static func _try_instance(parent: Node3D, spec: Dictionary) -> bool:
 		if ResourceLoader.exists(alt):
 			path = alt
 		else:
-			return false
-	var packed: Resource = load(path)
+			return ""
+	return path
+
+
+static func _try_instance(parent: Node3D, spec: Dictionary, preloaded: Resource = null) -> bool:
+	var file: String = str(spec.get("file", ""))
+	if file.is_empty():
+		return false
+	var node_name := "Loot_%s" % file.get_basename()
+	if parent.get_node_or_null(node_name) != null:
+		return true
+	var path := _mesh_path(spec)
+	if path.is_empty():
+		return false
+	var packed: Resource = preloaded if preloaded != null else load(path)
 	if packed == null:
 		return false
 	var node: Node3D = null

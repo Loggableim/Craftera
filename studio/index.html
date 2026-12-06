@@ -21,6 +21,14 @@
     </div>
   </header>
 
+  <div class="studio-package-bar">
+    <button class="btn" id="package-open" type="button" disabled>Projektpaket öffnen</button>
+    <input id="package-folder" type="file" webkitdirectory hidden disabled>
+    <button class="btn" id="package-discard" type="button" hidden>Entwurf verwerfen</button>
+    <span id="package-draft" hidden>Ungespeicherter Paketentwurf</span>
+    <span id="package-status" role="status"></span>
+  </div>
+
   <!-- 3-Spalten-Layout: Hierarchy / Viewport / Inspector -->
   <main class="studio-layout">
     <aside class="panel panel-left" id="hierarchy-panel">
@@ -49,8 +57,29 @@
   <footer class="studio-bottom">
     <div class="panel panel-bottom" id="assets-panel">
       <h2 class="panel-title">Assets</h2>
-      <div class="panel-body" id="assets-list">
-        <p class="empty-state">Keine Assets (AP-3.6).</p>
+      <div class="panel-body">
+        <div class="asset-file-import">
+          <label for="asset-file">Eigenes PNG importieren</label>
+          <input id="asset-file" type="file" accept=".png,image/png" disabled>
+          <div id="asset-import-status" role="status"></div>
+        </div>
+        <details class="asset-library">
+          <summary>Freie Grafiken</summary>
+          <div class="asset-library-picker">
+            <img id="library-preview" alt="" width="42" height="42" hidden>
+            <div class="asset-library-controls">
+              <select id="library-sprite" aria-label="Grafik auswählen" disabled>
+                <option>Grafiken werden geladen …</option>
+              </select>
+              <button class="btn" id="library-insert" type="button" disabled>Einsetzen</button>
+            </div>
+          </div>
+          <a id="library-source" target="_blank" rel="noopener noreferrer"></a>
+          <div id="library-status" role="status"></div>
+        </details>
+        <div id="assets-list">
+          <p class="empty-state">Keine Assets.</p>
+        </div>
       </div>
     </div>
     <div class="panel panel-bottom" id="console-panel">
@@ -74,18 +103,22 @@
   </footer>
 
   <script src="/shell/api.js"></script>
+  <script src="/studio/projectPackage.js"></script>
+  <script src="/studio/projectEdits.js"></script>
   <script src="/studio/studio.js"></script>
   <script>
     window.craftera.studio.loadExperience();
-    window.craftera.studio.renderHierarchy();
-    window.craftera.studio.renderInspector(null);
-    window.craftera.studio.renderViewport();
-    window.craftera.studio.renderAssets();
     window.craftera.studio.renderConsole();
     window.craftera.studio.initPlayToolbar();
     window.craftera.studio.initSaveButton();
     window.craftera.studio.initUndoRedo();
-    window.craftera.studio.renderAI();
+    window.craftera.studio.loadProject().then((project) => {
+      window.craftera.studio.renderProject(project);
+      window.craftera.studio.initPackageOpen();
+      window.craftera.studio.initPngImport();
+      window.craftera.studio.initAssetLibrary();
+      window.craftera.studio.renderAI();
+    });
     window.craftera.studio.log('Studio geladen.', 'info');
   </script>
 </body>

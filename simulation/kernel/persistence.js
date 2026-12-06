@@ -1,14 +1,16 @@
 'use strict';
 
-const { fail } = require('./errors');
+const { KernelError, fail } = require('./errors');
+const { formatEntityId } = require('./ids');
 const { canonicalJson, isPlainObject } = require('./canonical');
 const { sha256Hex } = require('./sha256');
 const { SCHEMA_VERSION, STATE_FIELDS } = require('./state');
-const { RNG_ALGORITHM } = require('./rng');
-const { assertJournal } = require('./journal');
+const { RNG_ALGORITHM, normalizeSeed } = require('./rng');
+const { CONTRACT_VERSION, MESSAGE_TYPES } = require('./protocol');
+const { assertJournal, isCheckpointEvent } = require('./journal');
 
 /**
- * Versioned save documents, deterministic schema migrations, and command logs.
+ * Versioned save documents, deterministic schema migrations, snapshots, and command logs.
  * The kernel does not write files. A host stores the canonical JSON.
  * Saves from earlier supported schema versions migrate step-by-step (N -> N+1)
  * after verifying the original stateHash. Future, mismatched, tampered, or
@@ -18,8 +20,11 @@ const { assertJournal } = require('./journal');
 const SAVE_FORMAT = 1;
 const MIN_MIGRATABLE_SCHEMA = 1;
 const SAVE_FIELDS = Object.freeze(['format', 'schemaVersion', 'state', 'stateHash']);
+const SNAPSHOT_FIELDS = Object.freeze(['contract', 'type', 'tick', 'stateHash', 'state', 'events']);
 const REPLAY_FIELDS = Object.freeze(['batches', 'format', 'schemaVersion', 'seed']);
 const SHA256_RE = /^[0-9a-f]{64}$/;
+const ENTITY_ID_RE = /^e([1-9][0-9]*)$/;
+const RECORD_ID_RE = /^r([1-9][0-9]*)$/;
 const OBJECT_FIELDS = Object.freeze([
   'defense',
   'entities',
@@ -142,11 +147,27 @@ function makeAdditiveMigration(from, name, createDefaults) {
     name,
     migrate(state) {
       assertHistoricalShape(state, from);
-      const defaults = createDefaults();
+      const defaults = createDefaults(state);
       const next = Object.assign({}, state, defaults, { schemaVersion: to });
       return next;
     },
   });
+}
+
+function inferNextRecordSeq(journal) {
+  let nextSeq = 1;
+  if (!Array.isArray(journal)) return nextSeq;
+  for (let i = 0; i < journal.length; i += 1) {
+    const event = journal[i];
+    if (event && event.type === 'record-created' && typeof event.recordId === 'string') {
+      const match = RECORD_ID_RE.exec(event.recordId);
+      if (match) {
+        const seq = Number(match[1]);
+        if (seq >= nextSeq) nextSeq = seq + 1;
+      }
+    }
+  }
+  return nextSeq;
 }
 
 const BUILTIN_MIGRATIONS = Object.freeze([
@@ -156,11 +177,11 @@ const BUILTIN_MIGRATIONS = Object.freeze([
     needs: {},
     health: {},
   })),
-  makeAdditiveMigration(2, 'add-knowledge-skills-records', () => ({
+  makeAdditiveMigration(2, 'add-knowledge-skills-records', (state) => ({
     skills: {},
     proficiency: {},
     records: {},
-    nextRecordSeq: 1,
+    nextRecordSeq: inferNextRecordSeq(state && state.journal),
   })),
   makeAdditiveMigration(3, 'add-relations-and-decisions', () => ({
     relationKinds: {},
@@ -320,8 +341,16 @@ function assertWorldState(state) {
   if (!Number.isSafeInteger(state.nextRecordSeq) || state.nextRecordSeq < 1) {
     fail('invalid-save', 'nextRecordSeq must be a positive safe integer');
   }
-  if (typeof state.seed !== 'number' && typeof state.seed !== 'string') {
-    fail('invalid-save', 'seed must be a safe integer or a string');
+  const seed = state.seed;
+  try {
+    if (!Object.is(seed, normalizeSeed(seed))) {
+      fail('invalid-save', 'seed must be stored in canonical form');
+    }
+  } catch (error) {
+    if (error instanceof KernelError && error.code === 'invalid-seed') {
+      fail('invalid-save', error.message);
+    }
+    throw error;
   }
   assertJournal(state.journal);
   for (let i = 0; i < OBJECT_FIELDS.length; i += 1) {
@@ -337,12 +366,78 @@ function assertWorldState(state) {
   for (let i = 0; i < 4; i += 1) {
     assertUint32(state.rng.s[i], `rng.s[${i}]`);
   }
+  if (state.rng.s.every((word) => word === 0)) {
+    fail('invalid-save', 'rng state must contain at least one nonzero word');
+  }
   const encoded = canonicalJson(state);
   return { state: JSON.parse(encoded), encoded };
 }
 
+function assertAllocationHistory(state) {
+  const hasCheckpoint = state.journal.length > 0 && isCheckpointEvent(state.journal[0]);
+  if (hasCheckpoint) {
+    let lastEntitySeq = 0;
+    let lastRecordSeq = 0;
+    for (let i = 1; i < state.journal.length; i += 1) {
+      const event = state.journal[i];
+      if (event && event.type === 'entity-created') {
+        const match = typeof event.entityId === 'string' ? ENTITY_ID_RE.exec(event.entityId) : null;
+        const seq = match ? Number(match[1]) : 0;
+        if (!match || seq <= lastEntitySeq || seq >= state.nextEntitySeq) {
+          fail('invalid-save', 'entity-created IDs must follow allocation order');
+        }
+        lastEntitySeq = seq;
+      } else if (event && event.type === 'record-created') {
+        const match = typeof event.recordId === 'string' ? RECORD_ID_RE.exec(event.recordId) : null;
+        const seq = match ? Number(match[1]) : 0;
+        if (!match || seq <= lastRecordSeq || seq >= state.nextRecordSeq) {
+          fail('invalid-save', 'record-created IDs must follow allocation order');
+        }
+        lastRecordSeq = seq;
+      }
+    }
+    const entityIds = Object.keys(state.entities);
+    for (let i = 0; i < entityIds.length; i += 1) {
+      const match = ENTITY_ID_RE.exec(entityIds[i]);
+      if (match && Number(match[1]) >= state.nextEntitySeq) {
+        fail('invalid-save', 'ID allocation counters must exceed live entity IDs');
+      }
+    }
+    const recordIds = Object.keys(state.records);
+    for (let i = 0; i < recordIds.length; i += 1) {
+      const match = RECORD_ID_RE.exec(recordIds[i]);
+      if (match && Number(match[1]) >= state.nextRecordSeq) {
+        fail('invalid-save', 'ID allocation counters must exceed live record IDs');
+      }
+    }
+    return;
+  }
+
+  let nextEntitySeq = 1;
+  let nextRecordSeq = 1;
+  // Removal drops the live entry, so the journal is the source of allocated IDs.
+  for (let i = 0; i < state.journal.length; i += 1) {
+    const event = state.journal[i];
+    if (event && event.type === 'entity-created') {
+      if (event.entityId !== formatEntityId(nextEntitySeq)) {
+        fail('invalid-save', 'entity-created IDs must follow allocation order');
+      }
+      nextEntitySeq += 1;
+    } else if (event && event.type === 'record-created') {
+      if (event.recordId !== `r${nextRecordSeq}`) {
+        fail('invalid-save', 'record-created IDs must follow allocation order');
+      }
+      nextRecordSeq += 1;
+    }
+  }
+  if (state.nextEntitySeq !== nextEntitySeq || state.nextRecordSeq !== nextRecordSeq) {
+    fail('invalid-save', 'ID allocation counters must match the journal');
+  }
+}
+
 function createSaveDocument(state) {
   const checked = assertWorldState(state);
+  assertAllocationHistory(checked.state);
   return {
     format: SAVE_FORMAT,
     schemaVersion: SCHEMA_VERSION,
@@ -353,6 +448,19 @@ function createSaveDocument(state) {
 
 function saveToJson(state) {
   return canonicalJson(createSaveDocument(state));
+}
+
+function readHashedState(state, stateHash, label, code) {
+  if (typeof stateHash !== 'string' || !SHA256_RE.test(stateHash)) {
+    fail(code, 'stateHash must be a sha256 hex digest');
+  }
+  const checked = assertWorldState(state);
+  const actual = sha256Hex(checked.encoded);
+  if (actual !== stateHash) {
+    fail('hash-mismatch', `stateHash does not match the ${label}`);
+  }
+  assertAllocationHistory(checked.state);
+  return checked.state;
 }
 
 function assertMigrationOptions(options) {
@@ -441,6 +549,7 @@ function migrateSaveDocument(input, options) {
       if (actual !== document.stateHash) {
         fail('hash-mismatch', 'stateHash does not match the saved state');
       }
+      assertAllocationHistory(checked.state);
       return {
         document: {
           format: SAVE_FORMAT,
@@ -529,6 +638,7 @@ function migrateSaveDocument(input, options) {
   let finalEncoded = currentEncoded;
   if (targetSchema === SCHEMA_VERSION) {
     const checked = assertWorldState(finalState);
+    assertAllocationHistory(checked.state);
     finalState = checked.state;
     finalEncoded = checked.encoded;
   }
@@ -559,6 +669,22 @@ function readSaveDocument(input, options) {
   return result.document.state;
 }
 
+function readSnapshotDocument(input) {
+  const document = parseDocument(input, 'snapshot', 'invalid-snapshot');
+  assertExactFields(document, SNAPSHOT_FIELDS, 'snapshot', 'invalid-snapshot');
+  if (document.contract !== CONTRACT_VERSION || document.type !== MESSAGE_TYPES.SNAPSHOT) {
+    fail('invalid-snapshot', 'snapshot must use the current snapshot envelope contract');
+  }
+  const state = readHashedState(document.state, document.stateHash, 'snapshot state', 'invalid-snapshot');
+  if (document.tick !== state.tick) {
+    fail('invalid-snapshot', 'snapshot tick does not match the state tick');
+  }
+  if (!Array.isArray(document.events) || canonicalJson(document.events) !== canonicalJson(state.journal)) {
+    fail('invalid-snapshot', 'snapshot events do not match the state journal');
+  }
+  return state;
+}
+
 function assertBatches(batches) {
   if (!Array.isArray(batches)) {
     fail('invalid-replay', 'batches must be an array');
@@ -571,13 +697,13 @@ function assertBatches(batches) {
 }
 
 function createReplayLog(seed, batches) {
-  const encodedSeed = canonicalJson(seed);
+  const normalizedSeed = normalizeSeed(seed);
   assertBatches(batches);
   const encodedBatches = canonicalJson(batches);
   return {
     format: SAVE_FORMAT,
     schemaVersion: SCHEMA_VERSION,
-    seed: JSON.parse(encodedSeed),
+    seed: normalizedSeed,
     batches: JSON.parse(encodedBatches),
   };
 }
@@ -606,6 +732,7 @@ module.exports = {
   createSaveDocument,
   saveToJson,
   readSaveDocument,
+  readSnapshotDocument,
   createReplayLog,
   readReplayLog,
 };

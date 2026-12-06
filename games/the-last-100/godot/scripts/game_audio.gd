@@ -7,6 +7,9 @@ extends Node
 
 
 const MUTE_PATH := "user://last100_audio_mute.json"
+const VOICE_LANGUAGE_PATH := "user://last100_voice_language.json"
+const VOICE_ROOT := "res://assets/audio/voice/"
+const VOICE_CATALOG := VOICE_ROOT + "cues.json"
 
 ## Cue → candidate paths (first existing wins). See assets/audio/CUE_MAP.md.
 const CUE_PATHS := {
@@ -75,17 +78,22 @@ var muted: bool = false
 var _stream_cache: Dictionary = {}
 var _current_music_cue: String = ""
 var _saved_bed_cue: String = ""
+var _bed_volume_db: float = AMBIENCE_VOLUME_DB
 var _fire_active: bool = false
+var _fire_requested: bool = false
 ## Fallback players only when CrafteraAudio is not autoloaded.
 var _fallback_sfx: Array[AudioStreamPlayer] = []
 var _fallback_sfx_i: int = 0
 var _fallback_music: AudioStreamPlayer
 var _fallback_fire: AudioStreamPlayer
+var _voice_player: AudioStreamPlayer
+var _voice_language: String = ""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_mute()
+	_load_voice_language()
 	_apply_mute()
 	print("Last100Audio: boot mute=%s beds=%.1f/%.1f" % [str(muted), MENU_AMBIENCE_VOLUME_DB, AMBIENCE_VOLUME_DB])
 
@@ -126,6 +134,7 @@ func play_music(cue: String, volume_db: float = AMBIENCE_VOLUME_DB) -> void:
 		stop_music()
 		return
 	_current_music_cue = cue
+	_bed_volume_db = volume_db
 	var facade: Node = _craftera()
 	if facade:
 		var opts := {"volume_db": volume_db, "loop": true, "fade_sec": 0.35}
@@ -154,13 +163,15 @@ func stop_music() -> void:
 
 ## Fire alarm while bunker rooms burn. Silent stub if asset missing.
 func set_fire_alarm(active: bool) -> void:
+	_fire_requested = active
 	if not active or muted:
-		var was: bool = _fire_active
+		if not _fire_active:
+			return
 		_stop_fire()
 		## Restore bunker bed after extinguish.
-		if was and _current_music_cue == "bunker.ambience":
+		if _current_music_cue == "bunker.ambience":
 			_current_music_cue = ""
-			play_music("bunker.ambience", AMBIENCE_VOLUME_DB)
+			play_music("bunker.ambience", _bed_volume_db)
 		return
 	if _fire_active:
 		return
@@ -181,6 +192,7 @@ func set_muted(value: bool) -> void:
 	_save_mute()
 	_apply_mute()
 	if muted:
+		stop_voice()
 		_saved_bed_cue = _current_music_cue
 		stop_music()
 		_stop_fire()
@@ -189,7 +201,9 @@ func set_muted(value: bool) -> void:
 		if _saved_bed_cue != "":
 			var cue: String = _saved_bed_cue
 			_saved_bed_cue = ""
-			play_music(cue)
+			play_music(cue, _bed_volume_db)
+		if _fire_requested:
+			set_fire_alarm(true)
 
 
 func toggle_mute() -> bool:
@@ -202,15 +216,126 @@ func is_muted() -> bool:
 	return muted
 
 
+func _system_voice_language(locale: String) -> String:
+	var language := locale.strip_edges().to_lower().replace("-", "_").get_slice("_", 0)
+	return "de" if language == "de" else "en"
+
+
+func _load_voice_language() -> void:
+	_voice_language = _system_voice_language(OS.get_locale())
+	if not FileAccess.file_exists(VOICE_LANGUAGE_PATH):
+		return
+	var file := FileAccess.open(VOICE_LANGUAGE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary and str(parsed.get("language", "")) in ["de", "en"]:
+		_voice_language = str(parsed["language"])
+
+
+func voice_language() -> String:
+	return _voice_language if _voice_language in ["de", "en"] else _system_voice_language(OS.get_locale())
+
+
+func voice_text(cue: String) -> String:
+	if not cue.is_valid_identifier() or not FileAccess.file_exists(VOICE_CATALOG):
+		return ""
+	var file := FileAccess.open(VOICE_CATALOG, FileAccess.READ)
+	if file == null:
+		return ""
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	return _voice_text_from_catalog(parsed, cue)
+
+
+func _voice_text_from_catalog(catalog: Variant, cue: String) -> String:
+	if not catalog is Dictionary:
+		return ""
+	for language in [voice_language(), "en"]:
+		var entries: Variant = catalog.get(language, {})
+		if entries is Dictionary:
+			var value: Variant = entries.get(cue, "")
+			if value is String and not value.strip_edges().is_empty():
+				return value
+	return ""
+
+
+func set_voice_language(locale: String) -> bool:
+	var language := locale.strip_edges().to_lower().replace("-", "_").get_slice("_", 0)
+	if language not in ["de", "en"]:
+		return false
+	var temp_path := VOICE_LANGUAGE_PATH + ".tmp"
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	var written := file.store_string(JSON.stringify({"language": language}))
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if not written or write_error != OK or DirAccess.rename_absolute(temp_path, VOICE_LANGUAGE_PATH) != OK:
+		DirAccess.remove_absolute(temp_path)
+		return false
+	stop_voice()
+	_voice_language = language
+	return true
+
+
+func play_voice(cue: String) -> bool:
+	# Always clear the previous page, including for unavailable or muted cues.
+	stop_voice()
+	if muted or not cue.is_valid_identifier():
+		return false
+	var stream := _voice_stream_for(cue)
+	if stream == null:
+		return false
+	if _voice_player == null:
+		_voice_player = AudioStreamPlayer.new()
+		_voice_player.name = "VoicePlayer"
+		_voice_player.bus = &"Master"
+		_voice_player.volume_db = -5.0
+		add_child(_voice_player)
+	_voice_player.stream = stream
+	_voice_player.play()
+	return true
+
+
+func stop_voice() -> void:
+	if is_instance_valid(_voice_player):
+		_voice_player.stop()
+		_voice_player.stream = null
+
+
+func _voice_stream_for(cue: String) -> AudioStream:
+	var path := VOICE_ROOT + voice_language() + "/" + cue + ".mp3"
+	if ResourceLoader.exists(path):
+		return load(path) as AudioStream
+	# Local raw clips are also usable before editor import; packaged resources
+	# normally follow the imported ResourceLoader path above.
+	if FileAccess.file_exists(path):
+		var data := FileAccess.get_file_as_bytes(path)
+		if not data.is_empty():
+			var stream := AudioStreamMP3.new()
+			stream.data = data
+			return stream
+	return null
+
+
 func enter_main_menu() -> void:
+	_fire_requested = false
 	_stop_fire()
 	if muted:
+		_saved_bed_cue = "menu.ambience"
+		_bed_volume_db = MENU_AMBIENCE_VOLUME_DB
 		return
 	play_music("menu.ambience", MENU_AMBIENCE_VOLUME_DB)
 
 
 func enter_bunker() -> void:
 	if muted:
+		if _saved_bed_cue != "bunker.ambience":
+			_saved_bed_cue = "bunker.ambience"
+			_bed_volume_db = AMBIENCE_VOLUME_DB
+		return
+	if _fire_active and _current_music_cue == "bunker.ambience":
 		return
 	play_music("bunker.ambience", AMBIENCE_VOLUME_DB)
 

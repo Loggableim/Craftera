@@ -111,3 +111,9 @@ HUD scenes prefer the PNG food/water/power icons; original SVGs remain beside th
 
 Recorded download URLs: `tools/fetch-sprite-packs.ps1` (character + prop/UI/effect + Kenney + industrial + `oga/` sections).  
 Itch free-download notes: `runtime/assets/sprites/tiles/SOURCE.md` and `runtime/assets/models/ITCH_DOWNLOAD_NOTES.md`.
+
+## Rewards and achievements
+
+| Pack id | Role | License | Notes |
+| --- | --- | --- | --- |
+| `kenney/medals` | Nine flat medal icons | CC0 | [Kenney Medals](https://kenney.nl/assets/medals), curated PNG subset |

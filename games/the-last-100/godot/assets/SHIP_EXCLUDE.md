@@ -33,6 +33,8 @@ assets/cinematics/*,assets/bunker/rooms/room_*_panel.jpg,assets/bunker/rooms/tex
 | `effects/` + `fx/particles/` + `effects/cs5475/` | CC0 | Kenney particles + GAS cs5475 |
 | `ui/brand/` | Project original / CC0 | `_gen_logo.py` |
 | `ui/icons/*.svg`, `ui/frames/` | Project original / CC0 | Flat HUD kit |
+| `ui/icons/icon_{food,water,power,scrap}.png` | CC0 | Byte-checked mirrors of `runtime/assets/sprites/ui/last100-hud-png/` |
+| `props/{barrelGrey_up,barrelRed_side,oil,box,boxAlt}.png` | CC0 | Byte-checked Kenney top-down obstacles and platformer boxes in the runtime license index |
 | `ui/loot-icons/`, `ui/hud-icons/` | CC0 | Idylwild + Kenney game icons |
 | `characters/kenney/` | CC0 | Kenney toon + platformer poses for founding crew / bunker stand-ins |
 | `loot/items/` | Project original / CC0 | Procedural PIL via `_gen_item_sprites.py` (not third-party / not generative-AI image packs) |
@@ -64,6 +66,28 @@ Kept for adopt-dev / review; **not** referenced by Slice A scenes or materials. 
 | `design/mockups/` (outside this folder) | Direction plates only — never pack into APK | No (not under `godot/`) | Unchanged |
 
 **Commercial-ship blocker status:** Slice A presentation runtime no longer depends on the rows above. Residual risk is re-wiring them, enabling `USE_REVIEW_VIDEO`, or packing them by mistake without the export filter.
+
+## Active generated artwork awaiting release review
+
+The current review build uses generated artwork under `ui/generated/`, `bunker/generated/`, `characters/generated/`, and `minigames/workbenches/`. The corresponding `SOURCE.md` files record its origin and current approval status. The Android review filter does not serve as a release allowlist. Before creating a store candidate, verify every included file against this repository's CC0 shipping policy and record the disposition. Test excluded resources against the exported build, including the fallback screens.
+
+The Fish Audio MP3s under `audio/voice/` are also internal QA assets while commercial usage and the project's distribution policy are unresolved. Keep the text manifest available for captions and help; see [voice provenance](audio/voice/SOURCE.md).
+
+The standalone `scenes/rooms/props/workstation_visual_study.*` is an original review scene. The rights-audit export excludes its source files and rejects its remaps, compiled script, and compiled scene if they appear in an Android package.
+
+The unlinked `loot/items/_atlases/loot-categories-preview.jpg` is a review contact sheet without a per-file provenance record. The Android rights-audit excludes the JPEG and rejects its compiled Godot import even if the source is missing from the stage. The procedural PNG atlases and item sprites remain eligible. The already-built signed QA v5 contains the JPEG and remains a QA artifact.
+
+## Verify Android release package contents
+
+Run the check against an APK or AAB and its matching source project:
+
+```powershell
+python games/the-last-100/tools/audit-android-assets.py path/to/package.apk
+```
+
+The check rejects the current holds, including Godot's imported payloads, and requires the packaged story and tutorial cue catalog. Use `--project` when the APK was built from an isolated imported copy. The check covers the listed holds, including assets in AAB feature modules and asset packs. Final provenance review still applies to every included asset.
+
+`games/the-last-100/tools/export-asset-audit.ps1` produces an unsigned, separately named audit APK from an already synchronized, imported Godot copy and restores the staged preset afterward. It is intended for inspecting the packaged assets and exercising fallback screens. The adjacent `<output>.apk.build-inputs.json` records SHA-256 hashes for the unsigned APK, the Godot executable, its Android template, the effective staged preset, the staged source files and the imported resources. The exporter checks those inputs again before moving the APK and manifest to their requested paths. The checkout commit is recorded for orientation because the staged files may include working changes. If you sign the APK afterward, record the signed file hash separately. The Field QA build continues to carry the review artwork and voice recordings.
 
 ## EXCLUDE — restricted / non-CC0 (not under this Godot tree)
 

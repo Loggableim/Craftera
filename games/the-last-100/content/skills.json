@@ -387,7 +387,7 @@
     },
     {
       "id": "job.store-goods",
-      "name": "Store goods",
+      "name": "Salvage for storage",
       "slice": "A",
       "roomId": "room.storage",
       "primarySkillId": "skill.logistics",

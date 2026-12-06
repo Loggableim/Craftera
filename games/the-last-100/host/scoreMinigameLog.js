@@ -9,6 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createGame, applyInput, finish, GAME_IDS } = require('../minigames');
+const scavengeV2 = require('../minigames/scavengeSweepV2');
 
 const DEFAULT_OUT = path.join(__dirname, '..', 'godot', 'data', 'live');
 const RESULT_FILE = 'scavenge_result.json';
@@ -31,11 +32,23 @@ function scoreMinigameLog(log) {
   if (!Array.isArray(log.inputs)) {
     throw new Error('log.inputs must be an array');
   }
-  let state = createGame(gameId, log.seed, log.options);
+  const version = log.rulesVersion === undefined ? 1 : log.rulesVersion;
+  if (version !== 1 && version !== 2) throw new Error('unsupported minigame rules version');
+  if (version === 2 && gameId !== 'scavenge-sweep') throw new Error('rules version 2 is only available for scavenge-sweep');
+  let state = version === 2 ? scavengeV2.createGame(log.seed, log.options) : createGame(gameId, log.seed, log.options);
   for (let i = 0; i < log.inputs.length; i += 1) {
-    state = applyInput(state, log.inputs[i]);
+    let input = log.inputs[i];
+    // Legacy Godot saves pass with lane:null in inputs, but its original
+    // transcript was hashed from the pass action before that field was added.
+    if (version === 1 && gameId === 'scavenge-sweep' && input !== null
+        && typeof input === 'object' && !Array.isArray(input)
+        && input.type === 'pass' && input.lane === null) {
+      input = { ...input };
+      delete input.lane;
+    }
+    state = version === 2 ? scavengeV2.applyInput(state, input) : applyInput(state, input);
   }
-  const result = finish(state);
+  const result = version === 2 ? scavengeV2.finish(state) : finish(state);
   return {
     ok: true,
     playable: false,

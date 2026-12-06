@@ -180,6 +180,16 @@ function formatPlayLoopFeedback(command, opts) {
     if (day !== null) parts.push(`day ${day}`);
     const fired = detail && Array.isArray(detail.fired) ? detail.fired.length : null;
     if (fired !== null && fired > 0) parts.push(`fired ${fired}`);
+  } else if (type === 'teach-skill' && detail) {
+    parts.push(`${detail.skillName} lesson: ${detail.learnerId}, ${detail.fromBand} to ${detail.toBand} in ${detail.ticks} ticks`);
+    const deltaLine = formatChipDeltas(options.chipDeltas || detail.chipDeltas);
+    if (deltaLine) parts.push(`chips ${deltaLine}`);
+  } else if (type === 'run-generator' && detail) {
+    parts.push(`Generated ${detail.powerProduced} power · condition ${detail.condition}`);
+  } else if (type === 'repair-generator' && detail) {
+    parts.push(`Generator repaired · spare parts spent ${detail.sparePartsSpent}`);
+  } else if (type === 'assign-job' && detail?.jobName) {
+    parts.push(detail.appliedToKernel ? `Assigned: ${detail.jobName}` : `Already assigned: ${detail.jobName}`);
   } else if (type === 'expand-spend' || type === 'expand_spend' || type === 'bay-expand') {
     parts.push('expand-spend');
     if (detail && typeof detail.roomId === 'string' && detail.roomId) {

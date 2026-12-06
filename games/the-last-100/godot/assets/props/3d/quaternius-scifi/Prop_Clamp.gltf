@@ -105,17 +105,17 @@
 		{
 			"mimeType":"image/png",
 			"name":"T_Trim_02_Normal",
-			"uri":"../../textures/T_Trim_02_Normal.png"
+			"uri":"T_Trim_02_Normal.png"
 		},
 		{
 			"mimeType":"image/png",
 			"name":"T_Trim_02_BaseColor_Red",
-			"uri":"../../textures/T_Trim_02_BaseColor_Red.png"
+			"uri":"T_Trim_02_BaseColor_Red.png"
 		},
 		{
 			"mimeType":"image/png",
 			"name":"T_Trim_02_ORM",
-			"uri":"../../textures/T_Trim_02_ORM.png"
+			"uri":"T_Trim_02_ORM.png"
 		}
 	],
 	"accessors":[

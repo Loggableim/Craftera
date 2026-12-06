@@ -16,9 +16,13 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') out.help = true;
-    else if (arg === '--in') out.inPath = takeValue(argv, i, arg);
-    else if (arg === '--out') out.outDir = takeValue(argv, i, arg);
-    else if (arg === '--write') out.write = true;
+    else if (arg === '--in') {
+      out.inPath = takeValue(argv, i, arg);
+      i += 1;
+    } else if (arg === '--out') {
+      out.outDir = takeValue(argv, i, arg);
+      i += 1;
+    } else if (arg === '--write') out.write = true;
     else throw new Error(`unknown argument ${arg}`);
   }
   return out;

@@ -1036,6 +1036,7 @@ test('scoring sources stay off the kernel and Godot shells stay unbound', () => 
 });
 
 test('Node input-log scorer reuses JS rules without touching the kernel', () => {
+  const { spawnSync } = require('node:child_process');
   const os = require('node:os');
   const {
     scoreMinigameLog,
@@ -1075,6 +1076,20 @@ test('Node input-log scorer reuses JS rules without touching the kernel', () => 
     assert.strictEqual(written.doc.score, direct.score);
     const onDisk = JSON.parse(fs.readFileSync(written.outPath, 'utf8'));
     assert.strictEqual(onDisk.resultDigest, direct.resultDigest);
+
+    const inputPath = path.join(outDir, 'input log.json');
+    const cliOut = path.join(outDir, 'cli results');
+    fs.writeFileSync(inputPath, JSON.stringify({ gameId: 'scavenge-sweep', seed: 11, inputs }));
+    const cli = spawnSync(process.execPath, [
+      path.join(ROOT, 'scripts', 'score-last100-minigame.js'),
+      '--out', cliOut, '--in', inputPath, '--write',
+    ], { encoding: 'utf8' });
+    assert.strictEqual(cli.status, 0, cli.stderr);
+    const cliResult = JSON.parse(cli.stdout);
+    assert.strictEqual(cliResult.resultDigest, direct.resultDigest);
+    assert.strictEqual(cliResult.appliedToKernel, false);
+    assert.strictEqual(cliResult.outPath, path.join(cliOut, 'scavenge_result.json'));
+    assert.strictEqual(JSON.parse(fs.readFileSync(cliResult.outPath, 'utf8')).resultDigest, direct.resultDigest);
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }

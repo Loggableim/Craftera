@@ -6,6 +6,7 @@ License: project original / CC0 (PIL compose via `_gen_item_sprites.py` — not 
 - **Base icons:** `<category>/<item>.png` (64×64)
 - **Condition variants:** `<category>/conditions/<item>__{poor|good|top|ultrarare}.png`
 - **Atlases:** `_atlases/<category>.png` (10 icons per row)
+- **Review only:** `_atlases/loot-categories-preview.jpg` is an unlinked contact sheet excluded from Android rights-audit exports.
 
 Regenerate:
 

@@ -5,6 +5,8 @@
 
 ## Aktive Priorität: Simulation Engine / The Last 100
 
+Das [Zielbild für The Last 100](THE_LAST_100_EXECUTION_GOAL.md) hält Produktabnahme, aktuellen SIM-10-Einstieg und die parallelen Aufträge innerhalb eines Arbeitspunkts fest.
+
 Für den nächsten Entwicklungszyklus gilt [`SIMULATION_GOAL.md`](SIMULATION_GOAL.md) als aktives Ziel. Die verbindliche, vollständige Arbeitsliste mit allen offenen Punkten, Blockern und Evidenzständen ist [`PERSISTENT_GOAL.md`](PERSISTENT_GOAL.md); sie wird bei jedem Run aktualisiert. Bearbeite genau einen offenen PG-/SIM-Arbeitspunkt pro Run in Abhängigkeitsreihenfolge. Nutze die dort definierten Abnahmekriterien und dokumentiere echte Testergebnisse. Die bisherige UGC-Plattform-Roadmap bleibt erhalten, wird aber während dieses Zyklus nicht parallel abgearbeitet. Bei Blockern unabhängige Punkte bearbeiten und offene Gates ausdrücklich dokumentieren. Nach Abschluss der Gates anhalten und den Stand zusammenfassen; keine automatische Rückkehr zur alten Roadmap ohne neue Priorisierung.
 
 ## Bisheriges Plattformziel (zurückgestellt)

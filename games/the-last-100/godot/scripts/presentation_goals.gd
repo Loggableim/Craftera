@@ -6,6 +6,12 @@ extends RefCounted
 
 const DATA_PATH := "res://data/daily_goals.json"
 const ACTIVE_COUNT := 3
+const SCAVENGE_GOAL := {
+	"id": "finish-scavenge",
+	"label": "Complete Scavenge Sweep",
+	"action": "finish-scavenge-sweep",
+	"hint": "Finish one Scavenge Sweep run.",
+}
 
 const EMBEDDED := {
 	"schemaVersion": 1,
@@ -75,6 +81,10 @@ static func active_count() -> int:
 
 
 static func active_goals() -> Array:
+	return _active_goals(false)
+
+
+static func _active_goals(credit_build: bool) -> Array:
 	ensure_loaded()
 	var pool: Array = all_goals()
 	if pool.is_empty():
@@ -82,11 +92,27 @@ static func active_goals() -> Array:
 	var start: int = Last100RunState.goals_rotation % pool.size()
 	var count: int = mini(active_count(), pool.size())
 	var out: Array = []
+	var replace_expand := (
+		not credit_build
+		and not bool(Last100RunState.goals_completed.get("expand-bay", false))
+		and _all_bays_built()
+	)
 	for i in range(count):
 		var entry: Variant = pool[(start + i) % pool.size()]
 		if entry is Dictionary:
-			out.append(entry)
+			if replace_expand and entry.get("id") == "expand-bay":
+				out.append(SCAVENGE_GOAL)
+			else:
+				out.append(entry)
 	return out
+
+
+static func _all_bays_built() -> bool:
+	var built := Last100RunState.get_built_room_ids()
+	for room_id in Last100BunkerBayState.EXPANDABLE_ROOM_IDS:
+		if not built.has(room_id):
+			return false
+	return true
 
 
 static func active_summary() -> String:
@@ -112,7 +138,8 @@ static func note_action(action: String, meta: Dictionary = {}) -> Dictionary:
 	ensure_loaded()
 	var completed: Dictionary = Last100RunState.goals_completed
 	var matched: Dictionary = {}
-	for goal_item in active_goals():
+	# The last build updates the room list before it reports its successful action.
+	for goal_item in _active_goals(action == "expand-bay"):
 		if not (goal_item is Dictionary):
 			continue
 		var goal: Dictionary = goal_item
@@ -140,6 +167,8 @@ static func note_minigame_finish(result: Dictionary) -> Dictionary:
 	var game_id: String = str(result.get("gameId", ""))
 	var score: int = int(result.get("score", 0))
 	match game_id:
+		"scavenge-sweep":
+			return note_action("finish-scavenge-sweep")
 		"ruin-crawl":
 			return note_action("finish-ruin-crawl", {"score": score})
 		"raid-hold":
@@ -198,8 +227,11 @@ static func _maybe_rotate() -> void:
 		if goal_id == "" or not bool(completed.get(goal_id, false)):
 			return
 	Last100RunState.goals_rotation += 1
-	var next_completed: Dictionary = {}
-	for goal_item in active_goals():
-		if goal_item is Dictionary:
-			next_completed[str((goal_item as Dictionary).get("id", ""))] = false
-	Last100RunState.goals_completed = next_completed
+	var next_goals := active_goals()
+	var carried: Dictionary = {}
+	for item in next_goals:
+		var goal_id := str(item.get("id", ""))
+		if bool(completed.get(goal_id, false)):
+			carried[goal_id] = true
+	# A catalog without a new goal starts a fresh cycle.
+	Last100RunState.goals_completed = carried if carried.size() < next_goals.size() else {}

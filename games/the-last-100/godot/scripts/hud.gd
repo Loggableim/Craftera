@@ -26,6 +26,14 @@ var _control_source := "none"
 func _ready() -> void:
 	if status_label:
 		status_label.text = "Presentation shell — kernel snapshot not connected"
+		if OS.has_feature("android"):
+			status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			status_label.offset_top = -64
+			status_label.offset_bottom = -12
+			status_label.offset_right = -16
+			status_label.add_theme_color_override("font_color", Last100ThemeTokens.GOLD_TEXT)
+			status_label.text = ""
 	var viewport := get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_apply_profile):
 		viewport.size_changed.connect(_apply_profile)
@@ -116,9 +124,11 @@ func _paint() -> void:
 		Last100HudBinder.apply_snapshot(shell, _snapshot)
 		if status_label:
 			var phone: bool = _is_phone_landscape()
-			if _controls_live and _control_source == "sidecar":
+			if OS.has_feature("android"):
+				status_label.text = "Offline · Day %s" % str(Last100RunState.day)
+			elif _controls_live and _control_source == "sidecar":
 				if _control_tick != null:
-					status_label.text = ("Sidecar · tick %s" % str(_control_tick)) if phone else ("Desktop sidecar — tick %s. Press Advance or Accept crew." % str(_control_tick))
+					status_label.text = ("Sidecar · tick %s" % str(_control_tick)) if phone else "Bunker connected"
 				else:
 					status_label.text = "Sidecar HUD" if phone else "Desktop sidecar HUD — incomplete demo, not a finished bunker"
 			elif _controls_live and _control_source == "presentation":
@@ -133,6 +143,11 @@ func _paint() -> void:
 	if _controls_live:
 		Last100HudBinder.set_time_controls_enabled(shell, true, _control_source)
 		_paint_pause_caption(shell)
+		if OS.has_feature("android"):
+			var speed := Last100HudBinder.find_time_button(shell, "SpeedButton")
+			if speed:
+				speed.text = "Next day"
+				speed.tooltip_text = "Advance one day. The crew consumes supplies and equipment wears down."
 	else:
 		Last100HudBinder.keep_time_controls_disabled(shell)
 
@@ -155,8 +170,12 @@ func _wire_time_controls() -> void:
 	if speed:
 		if not speed.pressed.is_connected(_on_advance_pressed):
 			speed.pressed.connect(_on_advance_pressed)
-		if _controls_live:
+		if OS.has_feature("android"):
+			speed.icon = null
+		elif _controls_live:
 			speed.text = "1x"
+	if pause and OS.has_feature("android"):
+		pause.hide()
 
 
 func _on_pause_pressed() -> void:

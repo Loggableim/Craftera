@@ -10,6 +10,7 @@ signal command_failed(message: String)
 const DEFAULT_URL := "http://127.0.0.1:8765"
 
 var base_url: String = DEFAULT_URL
+var fetch_snapshot_on_ready := true
 var connected: bool = false
 var paused: bool = true
 var last_snapshot: Dictionary = {}
@@ -28,10 +29,10 @@ func _ready() -> void:
 	_http.timeout = 5.0
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
-	if _desktop:
-		refresh_snapshot()
-	else:
+	if not _desktop:
 		sidecar_unavailable.emit("Android cannot run the desktop sidecar. File/stub bridge only.")
+	elif fetch_snapshot_on_ready:
+		refresh_snapshot()
 
 
 func is_desktop() -> bool:
@@ -72,10 +73,56 @@ func accept_crew(template_id: String = "crew.shape.mixed", roster_payload: Dicti
 	post_command("accept-crew", body)
 
 
-func apply_minigame_reward(minigame_id: String, score: int) -> void:
-	post_command("minigame-reward", {
-		"result": {"minigameId": minigame_id, "score": score},
-	})
+# Capture only the pre-play GET; command replies are not a new game context.
+func reward_binding(snapshot: Dictionary) -> Dictionary:
+	var tick: Variant = snapshot.get("tick")
+	var paused: Variant = snapshot.get("paused")
+	if snapshot.get("ok") != true or snapshot.has("command") or not paused is bool \
+			or not (tick is int or tick is float) or not is_finite(float(tick)) or tick < 0 or tick != floor(tick):
+		return {"valid": false}
+	var raw_epoch: Variant = snapshot.get("sessionEpoch")
+	if snapshot.has("sessionEpoch") and (not raw_epoch is String or raw_epoch.is_empty()):
+		return {"valid": false}
+	var raw_id: Variant = snapshot.get("bunkerId")
+	if raw_id != null and (not raw_id is String or raw_id.is_empty()):
+		return {"valid": false}
+	return {"valid": true, "bunkerId": raw_id if raw_id is String else "", "sessionEpoch": raw_epoch if raw_epoch is String else ""}
+
+
+# False means no POST was enqueued. The caller reports an unconfirmed grant.
+func apply_minigame_reward(minigame_id: String, score: int, binding: Variant = null) -> bool:
+	# Preserve the published two-argument API until every caller is migrated.
+	if binding == null:
+		post_command("minigame-reward", {"result": {"minigameId": minigame_id, "score": score}})
+		return _desktop
+	if not _desktop or not binding is Dictionary or binding.get("valid") != true or not binding.get("sessionEpoch") is String or not binding.get("bunkerId") is String:
+		return false
+	var payload := {"result": {"minigameId": minigame_id, "score": score}}
+	var epoch: String = binding.sessionEpoch
+	if epoch != "":
+		payload["expectedSessionEpoch"] = epoch
+	post_command("minigame-reward", payload)
+	return true
+
+
+func reward_confirmed(snapshot: Dictionary, binding: Dictionary, minigame_id: String, score: int) -> bool:
+	if binding.get("valid") != true or not binding.get("sessionEpoch") is String or not binding.get("bunkerId") is String or snapshot.get("ok") != true:
+		return false
+	var epoch: String = binding.sessionEpoch
+	if (epoch != "" and snapshot.get("sessionEpoch") != epoch) or (epoch == "" and snapshot.has("sessionEpoch")):
+		return false
+	var bunker: String = binding.bunkerId
+	var reply_bunker: Variant = snapshot.get("bunkerId")
+	if reply_bunker != null and not reply_bunker is String:
+		return false
+	if (reply_bunker if reply_bunker is String else "") != bunker:
+		return false
+	var command: Variant = snapshot.get("command")
+	if not command is Dictionary or command.get("type") != "minigame-reward" or command.get("ok") != true:
+		return false
+	var detail: Variant = command.get("detail")
+	return detail is Dictionary and detail.get("appliedToKernel") == true and detail.get("minigameId") == minigame_id \
+		and detail.get("score") == score and detail.get("rewards") is Dictionary
 
 
 func expand_spend(room_id: String) -> void:
@@ -157,7 +204,7 @@ func _pump() -> void:
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var kind: String = str(get_meta("_active_kind", "request"))
 	_busy = false
-	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+	if result != HTTPRequest.RESULT_SUCCESS:
 		connected = false
 		var msg: String = "Sidecar %s failed (result %s, HTTP %s). Desktop demo needs node scripts/last100-sidecar.js on 127.0.0.1." % [kind, str(result), str(response_code)]
 		if kind == "snapshot" or kind == "event":
@@ -169,7 +216,11 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not (parsed is Dictionary):
 		connected = false
-		command_failed.emit("Sidecar returned non-JSON.")
+		var msg := "Sidecar returned an invalid response (HTTP %s)." % str(response_code)
+		if kind == "snapshot" or kind == "event":
+			sidecar_unavailable.emit(msg)
+		else:
+			command_failed.emit(msg)
 		_pump()
 		return
 	var data: Dictionary = parsed as Dictionary
@@ -191,8 +242,21 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 			command_failed.emit(err_msg)
 			_pump()
 			return
-		connected = str(data.get("bridge", "")) == "sidecar"
-		command_failed.emit(err_msg)
+		if kind == "snapshot" or kind == "event":
+			connected = false
+			sidecar_unavailable.emit(err_msg)
+		else:
+			connected = response_code < 500
+			command_failed.emit(err_msg)
+		_pump()
+		return
+	if response_code < 200 or response_code >= 300:
+		connected = false
+		var msg := "Sidecar %s failed (HTTP %s)." % [kind, str(response_code)]
+		if kind == "snapshot" or kind == "event":
+			sidecar_unavailable.emit(msg)
+		else:
+			command_failed.emit(msg)
 		_pump()
 		return
 	connected = true

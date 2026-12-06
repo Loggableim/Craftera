@@ -2,16 +2,19 @@ extends Control
 ## godot-presentation bay expand panel.
 ## Spend looted materials to light dim expandable bays.
 ## Costs match content/rooms.json build.materials.
-## Desktop: posts expand-spend to the Node sidecar so host consume + builtRooms
-## land in the live kernel (appliedToKernel true). Android / sidecar-down stay local.
+## Desktop uses the live sidecar's materials and built rooms when available.
 
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const RUN_STATE_SCRIPT := "res://scripts/run_state.gd"
 const RUN_STATE_PATH := "user://last100_run_state.json"
-const CONTINUE_LABEL := "Continue — Bunker"
-const CONTINUE_TIP := "Returns to the bunker cutaway and applies bay progress. Desktop may have posted expand-spend to the sidecar."
-const HONESTY_TIP := "Bay expand. Desktop sidecar expand-spend writes builtRooms into the live kernel (appliedToKernel true). Android / sidecar-down stay local."
+const CONTINUE_LABEL := "← Bunker"
+const CONTINUE_TIP := "Return to the bunker cutaway."
+const HONESTY_TIP := "The desktop host verifies build costs and returns the updated bag and rooms. Offline demo builds use presentation state."
 const LOCAL_ATTRACTION_BUMP := 1.0
+const FLOOR_PROJECT_ID := "infrastructure.floor-expansion"
+const FLOOR_PROJECT_COST := {"metal": 2, "wood": 2, "construction-material": 4}
+const ANDROID_WORKSHOP_COST := {"metal": 3, "wood": 2, "construction-material": 4}
+const ANDROID_HYDROPONICS_COST := {"metal": 3, "wood": 2, "construction-material": 4}
 
 ## Expandable bays from content/rooms.json (startingPresent false, Slice A cutaway).
 const EXPANDABLE_ROOM_IDS := [
@@ -46,26 +49,76 @@ const DEMO_MATERIALS := {
 	"electronics": 4,
 }
 
-@onready var title_label: Label = $Center/Panel/Margin/Column/Title
-@onready var bag_label: Label = $Center/Panel/Margin/Column/BagSummary
-@onready var room_column: VBoxContainer = $Center/Panel/Margin/Column/Rooms
+const LOOT_ICONS := "res://assets/loot/items/"
+const FALLBACK_ICON := "res://assets/ui/icons/icon_scrap.svg"
+const ROOM_ART := {
+	"room.storage": "res://assets/bunker/rooms/storage-base.png",
+	"room.workshop": "res://assets/bunker/rooms/workshop-base.png",
+	"room.canteen": "res://assets/bunker/rooms/canteen-base.png",
+	"room.hydroponics": "res://assets/bunker/rooms/hydroponics-base.png",
+	"room.clinic": "res://assets/bunker/rooms/clinic-base.png",
+	"room.security": "res://assets/bunker/rooms/security-base.png",
+	"room.classroom": "res://assets/bunker/rooms/classroom-base.png",
+}
+const CATALOG_DETAILS := {
+	FLOOR_PROJECT_ID: ["Build stairs to open another bunker level. Existing rooms stay available.", "Infrastructure · stairs", "tools/pipe_wrench.png", "Open another level"],
+	"room.storage": ["Stores bunker supplies for later use.", "Lower deck · Bay 4", "materials/glass_crate.png", "Store supplies"],
+	"room.workshop": ["Craft gear and repair equipment.", "Lower deck · Bay 5", "tools/pipe_wrench.png", "Crafting and repairs"],
+	"room.canteen": ["A place for the crew to prepare and share meals.", "Upper deck · Bay 2", "food/ration_brick.png", "Crew meals"],
+	"room.hydroponics": ["Grow food for the bunker.", "Upper deck · Bay 3", "food/vitamin_paste.png", "Food production"],
+	"room.clinic": ["A treatment room for injured residents.", "Upper deck · Bay 4", "medicine/bandage_roll.png", "Medical treatment"],
+	"room.security": ["A post for keeping watch and preparing the bunker’s defense.", "Upper deck · Bay 5", "weapons/door_shield_ram.png", "Bunker defense"],
+	"room.classroom": ["Train residents in Electrical with an expert instructor.", "Upper deck · East annex", "electronics/relay_board.png", "Electrical training"],
+}
+# Rows match the fixed slots in the cutaway, left to right on each deck.
+const BAY_MAP := [
+	["room.dormitory", "Dorm"], ["room.canteen", "Mess"], ["room.hydroponics", "Grow"],
+	["room.clinic", "Clinic"], ["room.security", "Guard"], ["room.classroom", "Class"],
+	["room.generator", "Power"], ["room.water-treatment", "Water"], ["room.ventilation", "Air"],
+	["room.storage", "Store"], ["room.workshop", "Shop"], ["", ""],
+]
+const STARTER_BAYS := ["room.dormitory", "room.generator", "room.water-treatment", "room.ventilation"]
+
+@onready var title_label: Label = $Center/Panel/Margin/Column/ExpandHeader/Title
+@onready var bag_label: Label = $Center/Panel/Margin/Column/ExpandHeader/BagSummary
+@onready var room_column: VBoxContainer = %Rooms
+@onready var confirm_button: Button = %ConfirmBuild
+@onready var selected_icon: TextureRect = %SelectedIcon
+@onready var selected_name: Label = %SelectedName
+@onready var selected_function: Label = %SelectedFunction
+@onready var selected_cost: Label = %SelectedCost
+@onready var bay_map: GridContainer = %BayMap
+@onready var room_scroll: ScrollContainer = %RoomsScroll
+@onready var room_preview: TextureRect = %RoomPreview
+@onready var plan_caption: Label = %PlanCaption
 @onready var status_label: Label = $Center/Panel/Margin/Column/Status
-@onready var continue_button: Button = $Center/Panel/Margin/Column/ContinueButton
+@onready var continue_button: Button = %ContinueButton
 @onready var honesty_label: Label = $Center/Panel/Margin/Column/Honesty
 @onready var panel: PanelContainer = $Center/Panel
 
+var _android_economy := OS.has_feature("android")
 var _rooms: Array = []
 var _local_bag: Dictionary = {}
 var _use_run_state: bool = false
-var _room_buttons: Array[Button] = []
 var _sidecar: Last100HostSidecarClient
-var _kernel_post_pending: bool = false
-var _last_built_room_id: String = ""
+var _checking_host: bool = false
+var _host_required: bool = false
+var _host_snapshot: Dictionary = {}
+var _host_bunker_id := ""
+var _host_session_epoch := ""
+var _host_identity_changed := false
+var _host_unconfirmed := false
+var _pending_room_id: String = ""
 var _last_applied_to_kernel: bool = false
+var _selected_room_id := ""
+var _floor_built_this_session := false
+var _icons: Dictionary = {}
 
 
 func _ready() -> void:
 	_disable_auto_translate()
+	confirm_button.pressed.connect(_confirm_selected)
+	Last100PresentationJuice.attach_press_scale(confirm_button)
 	if continue_button:
 		continue_button.text = CONTINUE_LABEL
 		continue_button.tooltip_text = CONTINUE_TIP
@@ -74,24 +127,27 @@ func _ready() -> void:
 			continue_button.pressed.connect(_on_continue_pressed)
 		Last100PresentationJuice.attach_press_scale(continue_button)
 	if honesty_label:
-		honesty_label.text = "appliedToKernel false — display only"
+		honesty_label.text = "Offline construction"
 		honesty_label.tooltip_text = HONESTY_TIP
 	if title_label:
-		title_label.text = "Expand bay"
+		title_label.text = "Expand"
 		title_label.tooltip_text = HONESTY_TIP
 	_sidecar = Last100HostSidecarClient.new()
 	_sidecar.name = "ExpandSidecarClient"
-	add_child(_sidecar)
 	_sidecar.snapshot_received.connect(_on_sidecar_snapshot)
 	_sidecar.sidecar_unavailable.connect(_on_sidecar_unavailable)
 	_sidecar.command_failed.connect(_on_sidecar_command_failed)
 	_rooms = _load_expandable_rooms()
 	_use_run_state = _run_state_available()
-	_bootstrap_bag()
+	_checking_host = true
+	add_child(_sidecar)
+	if _checking_host and status_label:
+		status_label.text = "Checking desktop host materials…"
 	_refresh()
 	var viewport := get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_layout_for_viewport):
 		viewport.size_changed.connect(_layout_for_viewport)
+	bay_map.resized.connect(_layout_bay_map)
 	_layout_for_viewport()
 	if panel:
 		call_deferred("_open_panel_juice")
@@ -103,26 +159,32 @@ func _open_panel_juice() -> void:
 
 
 func _layout_for_viewport() -> void:
-	## Phone landscape: widen the panel and grow Continue so mid-bottom taps land.
-	var viewport := get_viewport()
-	if viewport == null or panel == null:
-		return
-	var size: Vector2 = viewport.get_visible_rect().size
+	var size: Vector2 = get_viewport().get_visible_rect().size
 	if size.x <= 0.0 or size.y <= 0.0:
 		size = Vector2(1280.0, 720.0)
-	var phone := (
-		Last100ThemeTokens.layout_profile(size) == "phone_landscape"
-		or OS.has_feature("mobile")
-		or OS.has_feature("android")
-	)
-	if phone:
-		panel.custom_minimum_size = Vector2(minf(720.0, size.x - 48.0), minf(size.y - 36.0, 640.0))
-		if continue_button:
-			continue_button.custom_minimum_size = Vector2(48, 64)
-	else:
-		panel.custom_minimum_size = Vector2(560, 480)
-		if continue_button:
-			continue_button.custom_minimum_size = Last100ThemeTokens.TOUCH_ACTION_SIZE
+	var width := minf(1360.0, size.x - 28.0)
+	panel.custom_minimum_size = Vector2(width, minf(660.0, size.y - 28.0))
+	room_scroll.custom_minimum_size.x = clampf(width * 0.24, 132.0, 300.0)
+	var pixel_ratio := _logical_pixels_per_physical_pixel()
+	var touch_height := maxf(48.0, ceilf(48.0 * pixel_ratio))
+	for action in [confirm_button, continue_button]:
+		action.custom_minimum_size = Vector2(touch_height, touch_height)
+		action.add_theme_font_size_override("font_size", maxi(18, ceili(14.0 * pixel_ratio)))
+	for room in room_column.get_children():
+		if room is Button:
+			_size_room_row(room)
+	for label in [selected_function, bag_label, status_label, plan_caption]:
+		label.add_theme_font_size_override("font_size", maxi(18, ceili(14.0 * pixel_ratio)))
+	selected_cost.add_theme_font_size_override("font_size", maxi(18, ceili(12.5 * pixel_ratio)))
+	selected_name.add_theme_font_size_override("font_size", maxi(23, ceili(19.0 * pixel_ratio)))
+	_layout_bay_map()
+
+
+func _logical_pixels_per_physical_pixel() -> float:
+	var viewport := get_viewport()
+	if viewport != get_window():
+		return 1.0
+	return viewport.get_visible_rect().size.y / maxf(float(get_window().size.y), 1.0)
 
 
 func _disable_auto_translate() -> void:
@@ -138,7 +200,7 @@ func _run_state_available() -> bool:
 func _bootstrap_bag() -> void:
 	if _use_run_state:
 		Last100RunState.ensure_loaded()
-		if _bag_total(Last100RunState.materials) <= 0:
+		if not _android_economy and _bag_total(Last100RunState.materials) <= 0:
 			for key in DEMO_MATERIALS.keys():
 				Last100RunState.add_material(str(key), int(DEMO_MATERIALS[key]))
 			Last100RunState.save()
@@ -147,12 +209,15 @@ func _bootstrap_bag() -> void:
 
 
 func _load_expandable_rooms() -> Array:
-	var from_pack: Array = _rooms_from_pack()
-	if not from_pack.is_empty():
-		return from_pack
-	var out: Array = []
-	for entry in EMBEDDED_ROOMS:
-		out.append((entry as Dictionary).duplicate(true))
+	var out: Array = _rooms_from_pack()
+	if out.is_empty():
+		for entry in EMBEDDED_ROOMS:
+			out.append((entry as Dictionary).duplicate(true))
+	if _android_economy:
+		for room in out:
+			match room.get("id"):
+				"room.workshop": room["materials"] = ANDROID_WORKSHOP_COST.duplicate()
+				"room.hydroponics": room["materials"] = ANDROID_HYDROPONICS_COST.duplicate()
 	return out
 
 
@@ -193,6 +258,8 @@ func _rooms_from_pack() -> Array:
 
 
 func _materials_bag() -> Dictionary:
+	if _host_required or _checking_host:
+		return _host_snapshot.get("materials", {})
 	if _use_run_state:
 		Last100RunState.ensure_loaded()
 		return Last100RunState.materials.duplicate(true)
@@ -200,6 +267,8 @@ func _materials_bag() -> Dictionary:
 
 
 func _built_room_ids() -> Array:
+	if _host_required or _checking_host:
+		return _host_snapshot.get("builtRoomIds", [])
 	if _use_run_state:
 		Last100RunState.ensure_loaded()
 		return Last100RunState.builtRoomIds.duplicate()
@@ -210,23 +279,16 @@ func _built_room_ids() -> Array:
 	return []
 
 
-func _current_attraction() -> float:
-	if _use_run_state:
-		Last100RunState.ensure_loaded()
-		return float(Last100RunState.attraction)
-	return float(_read_run_state_file().get("attraction", 0))
-
-
 func _load_local_bag() -> Dictionary:
 	var saved: Dictionary = _read_run_state_file()
 	var mats: Variant = saved.get("materials", {})
 	if mats is Dictionary and _bag_total(mats as Dictionary) > 0:
 		return _normalize_bag(mats as Dictionary)
-	return DEMO_MATERIALS.duplicate(true)
+	return {} if _android_economy else DEMO_MATERIALS.duplicate(true)
 
 
 func _normalize_bag(raw: Dictionary) -> Dictionary:
-	var out: Dictionary = DEMO_MATERIALS.duplicate(true)
+	var out: Dictionary = {} if _android_economy else DEMO_MATERIALS.duplicate(true)
 	for key in raw.keys():
 		out[str(key)] = int(raw[key])
 	return out
@@ -258,28 +320,27 @@ func _read_json(path: String) -> Variant:
 
 
 func _refresh() -> void:
+	if continue_button:
+		continue_button.disabled = _pending_room_id != ""
 	_refresh_bag_summary()
 	_rebuild_room_rows()
+	_refresh_selection()
 	_refresh_honesty()
-	if status_label and status_label.text == "":
-		status_label.text = (
-			"Pick a bay. Desktop posts expand-spend to the sidecar when connected."
-			if _sidecar != null and _sidecar.is_desktop()
-			else "Pick a bay. Spend is presentation-only — appliedToKernel false."
-		)
 
 
 func _refresh_honesty() -> void:
 	if honesty_label == null:
 		return
-	if _last_applied_to_kernel:
-		honesty_label.text = "appliedToKernel true — desktop sidecar"
-	elif _kernel_post_pending:
-		honesty_label.text = "posting expand-spend…"
-	elif _sidecar != null and _sidecar.connected and _sidecar.is_desktop():
-		honesty_label.text = "sidecar ready · expand-spend → kernel"
+	if _pending_room_id != "":
+		honesty_label.text = "Waiting for host build confirmation…"
+	elif _checking_host:
+		honesty_label.text = "Checking desktop host"
+	elif _last_applied_to_kernel:
+		honesty_label.text = "Confirmed by the desktop host"
+	elif _host_required:
+		honesty_label.text = "Desktop host" if _sidecar.connected else "Desktop host disconnected"
 	else:
-		honesty_label.text = "appliedToKernel false — display only"
+		honesty_label.text = "Offline construction"
 	honesty_label.tooltip_text = HONESTY_TIP
 
 
@@ -289,91 +350,277 @@ func _refresh_bag_summary() -> void:
 	var bag: Dictionary = _materials_bag()
 	var parts: PackedStringArray = PackedStringArray()
 	for key in ["metal", "wood", "sand", "construction-material", "spare-parts"]:
-		parts.append("%s %s" % [key, int(bag.get(key, 0))])
-	bag_label.text = "Bag: %s · attraction %s" % [", ".join(parts), snappedf(_current_attraction(), 0.01)]
+		parts.append("%s %s" % [_material_name(key), int(bag.get(key, 0))])
+	bag_label.text = "Stock   %s" % ["   ·   ".join(parts)]
 	bag_label.tooltip_text = HONESTY_TIP
 
 
 func _rebuild_room_rows() -> void:
-	_room_buttons.clear()
-	if room_column == null:
-		return
+	var scroll_position := room_scroll.scroll_vertical
 	for child in room_column.get_children():
 		room_column.remove_child(child)
 		child.queue_free()
-	var built: Dictionary = {}
-	for room_id in _built_room_ids():
-		built[str(room_id)] = true
-	var listed: int = 0
-	for entry in _rooms:
-		if not (entry is Dictionary):
-			continue
-		var room: Dictionary = entry as Dictionary
-		var room_id: String = str(room.get("id", ""))
-		if room_id == "" or built.has(room_id):
-			continue
-		room_column.add_child(_make_room_row(room))
-		listed += 1
-	if listed == 0:
+	var built := _built_room_ids()
+	var available_rooms := _rooms.duplicate()
+	if _floor_project_available():
+		available_rooms.push_front(_floor_project())
+	var classroom := _classroom_room()
+	if not classroom.is_empty():
+		available_rooms.append(classroom)
+	for room: Dictionary in available_rooms:
+		if not built.has(room["id"]) or _can_upgrade_support(str(room["id"])):
+			room_column.add_child(_make_room_row(room))
+	if room_column.get_child_count() == 0:
 		var empty := Label.new()
-		empty.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.text = (
-			"All expandable bays are built."
-			+ (" appliedToKernel true." if _last_applied_to_kernel else " appliedToKernel false.")
-		)
+		empty.text = "All available bays have been built."
 		room_column.add_child(empty)
+	room_scroll.set_deferred("scroll_vertical", scroll_position)
 
 
-func _make_room_row(room: Dictionary) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var cost: Dictionary = {}
-	var mats: Variant = room.get("materials", {})
-	if mats is Dictionary:
-		cost = mats as Dictionary
-	var can_afford: bool = _can_afford(cost)
-	var info := Label.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	info.text = "%s\n%s" % [str(room.get("name", room.get("id", "Bay"))), _cost_vs_bag(cost)]
-	info.tooltip_text = HONESTY_TIP
-	row.add_child(info)
-	var build := Button.new()
-	build.custom_minimum_size = Vector2(112, 52)
-	build.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	build.text = "Build"
-	build.disabled = not can_afford
-	build.tooltip_text = (
-		"Spend materials and mark this bay built. Desktop posts expand-spend (appliedToKernel true)."
-		if can_afford
-		else "Need more materials. Loot missions stock the bag — appliedToKernel false until funded."
-	)
-	var room_id: String = str(room.get("id", ""))
-	build.pressed.connect(_on_build_pressed.bind(room_id))
-	Last100PresentationJuice.attach_press_scale(build)
-	row.add_child(build)
-	_room_buttons.append(build)
-	return row
+func _make_room_row(room: Dictionary) -> Button:
+	var room_id: String = room["id"]
+	var button := Button.new()
+	_size_room_row(button)
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.text = "%s\n%s" % [str(room.get("name", room_id)), CATALOG_DETAILS[room_id][3]]
+	if _can_upgrade_support(room_id):
+		button.text = "%s\nUpgrade %d / 3" % [str(room.get("name", room_id)), Last100RunState.support_room_level(room_id)]
+	button.icon = _room_icon(room_id)
+	button.add_theme_constant_override("icon_max_width", 32)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.tooltip_text = CATALOG_DETAILS[room_id][0]
+	button.toggle_mode = true
+	button.set_meta("room_id", room_id)
+	button.pressed.connect(_select_room.bind(room_id))
+	return button
+
+
+func _size_room_row(button: Button) -> void:
+	var pixel_ratio := _logical_pixels_per_physical_pixel()
+	var touch := ceilf(48.0 * pixel_ratio)
+	button.custom_minimum_size = Vector2(maxf(48.0, touch), maxf(58.0, touch))
+	button.add_theme_font_size_override("font_size", maxi(18, ceili(13.0 * pixel_ratio)))
+
+
+func _room_icon(room_id: String) -> Texture2D:
+	if _icons.has(room_id):
+		return _icons[room_id]
+	var icon_path := LOOT_ICONS + str(CATALOG_DETAILS[room_id][2])
+	var icon: Texture2D
+	if ResourceLoader.exists(icon_path):
+		icon = ResourceLoader.load(icon_path) as Texture2D
+	if icon == null and ResourceLoader.exists(FALLBACK_ICON):
+		icon = ResourceLoader.load(FALLBACK_ICON) as Texture2D
+	_icons[room_id] = icon
+	return icon
+
+
+func _can_upgrade_support(room_id: String) -> bool:
+	return _android_economy and _use_run_state and not _host_required and not _checking_host and room_id in Last100RunState.SUPPORT_ROOMS and _built_room_ids().has(room_id)
+
+
+func _select_room(room_id: String) -> void:
+	if _pending_room_id != "" or _find_room(room_id).is_empty() or (_project_is_built(room_id) and not _can_upgrade_support(room_id)):
+		return
+	_selected_room_id = room_id
+	_refresh_selection()
+
+
+func _refresh_selection() -> void:
+	var room := _find_room(_selected_room_id)
+	var built := _built_room_ids()
+	if (_project_is_built(_selected_room_id) and not _can_upgrade_support(_selected_room_id)) or room.is_empty():
+		_selected_room_id = ""
+		room = {}
+	for card in room_column.get_children():
+		if card is Button:
+			card.set_pressed_no_signal(card.get_meta("room_id", "") == _selected_room_id)
+			card.disabled = _pending_room_id != "" or _host_identity_changed
+	confirm_button.disabled = true
+	var art_path := str(ROOM_ART.get(_selected_room_id, ""))
+	room_preview.texture = load(art_path) as Texture2D if not art_path.is_empty() and ResourceLoader.exists(art_path) else null
+	_refresh_upgrade_preview(_selected_room_id)
+	if room.is_empty():
+		selected_icon.texture = null
+		selected_icon.hide()
+		selected_name.text = "Choose a room"
+		selected_function.text = ""
+		selected_function.tooltip_text = ""
+		plan_caption.text = "Bunker floor plan"
+		selected_cost.text = ""
+		selected_cost.tooltip_text = ""
+		confirm_button.text = "Confirm build"
+	else:
+		var details: Array = CATALOG_DETAILS[_selected_room_id]
+		var support_upgrade := _can_upgrade_support(_selected_room_id)
+		var support_level := Last100RunState.support_room_level(_selected_room_id) if support_upgrade else 0
+		var cost: Dictionary = Last100RunState.SUPPLY_UPGRADE_COSTS[support_level] if support_upgrade and support_level < 3 else ({} if support_upgrade else room.get("materials", {}))
+		var affordable := not cost.is_empty() and _can_afford(cost)
+		selected_icon.texture = _room_icon(_selected_room_id)
+		selected_icon.visible = selected_icon.texture != null
+		selected_name.text = str(room["name"])
+		selected_function.text = details[0]
+		if support_upgrade:
+			var effects := {"room.storage": "building materials", "room.workshop": "spare parts", "room.canteen": "food", "room.clinic": "morale", "room.security": "morale", "room.classroom": "morale"}
+			var amount: int = Last100RunState.SUPPORT_BONUS_AMOUNTS[mini(3, support_level + 1)]
+			var shown: float = amount * 2 if _selected_room_id == "room.canteen" else (float(amount) * 0.5 if _selected_room_id in ["room.clinic", "room.security", "room.classroom"] else amount)
+			selected_function.text = "Level %d / 3 · Next: +%s %s per day" % [support_level, str(shown), effects[_selected_room_id]] if support_level < 3 else "Level 3 / 3 · +%s %s per day" % [str(shown), effects[_selected_room_id]]
+			selected_function.text += " · stops during fire"
+		selected_function.tooltip_text = ""
+		if _android_economy and _selected_room_id in ["room.workshop", "room.hydroponics"]:
+			selected_function.tooltip_text = "A good Ruin Crawl can yield 1 metal, 1 wood and 2 building material."
+		if _android_economy and _selected_room_id == "room.classroom" and not support_upgrade:
+			selected_function.text = "Build a classroom that can be upgraded to improve morale."
+		if _android_economy and _selected_room_id == "room.hydroponics":
+			selected_function.text = "Assign a grower to turn water and power into food."
+		plan_caption.text = details[1]
+		selected_cost.text = _cost_vs_bag(cost)
+		if _android_economy and _use_run_state and not _host_required and not _checking_host and not Last100RunState.kernel_materials_synced:
+			var power := int(Last100RunState.get_survival_chips().get("power", 0))
+			var after := power
+			if _selected_room_id != FLOOR_PROJECT_ID:
+				var power_cost := 0
+				for resource in cost:
+					if Last100RunState._material_to_survival_chip(str(resource)) == "power":
+						power_cost += maxi(0, int(cost[resource]))
+				after = maxi(0, power - power_cost) + (0 if support_upgrade else 1)
+			selected_cost.text += "\nOn %s: Power %d → %d." % ["upgrade" if support_upgrade else "build", power, after]
+		selected_cost.modulate = Color.WHITE if affordable else Color(1.0, 0.68, 0.54)
+		confirm_button.text = ("Upgrade %s" % room["name"] if support_upgrade else "Build %s" % room["name"]) if affordable or _checking_host else ("Fully upgraded" if support_upgrade and support_level >= 3 else "Need more materials")
+		confirm_button.disabled = not affordable or _checking_host or _pending_room_id != "" or _host_identity_changed or (
+			_host_required and not _sidecar.connected
+		)
+	_refresh_bay_map(built)
+	_refresh_construction_plan()
+
+
+func _refresh_upgrade_preview(room_id: String) -> void:
+	for child in room_preview.get_children():
+		if child.name.begins_with("UpgradeOverlay"):
+			room_preview.remove_child(child)
+			child.queue_free()
+	if not _can_upgrade_support(room_id):
+		return
+	var level := Last100RunState.support_room_level(room_id)
+	if level <= 0 or not Last100BunkerProps.SUPPORT_UPGRADE_ART.has(room_id):
+		return
+	for index in level:
+		var texture := Last100BunkerProps.support_upgrade_texture(room_id, index + 1)
+		if texture == null:
+			continue
+		var overlay := TextureRect.new()
+		overlay.name = "UpgradeOverlay%d" % (index + 1)
+		overlay.texture = texture
+		overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.anchor_left = float(index) / 3.0
+		overlay.anchor_right = float(index + 1) / 3.0
+		overlay.anchor_top = 0.35
+		overlay.anchor_bottom = 0.95
+		room_preview.add_child(overlay)
+
+
+func _refresh_construction_plan() -> void:
+	room_preview.visible = room_preview.texture != null
+	bay_map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if room_preview.visible else Control.SIZE_EXPAND_FILL
+	_layout_bay_map()
+
+
+func _refresh_bay_map(built: Array) -> void:
+	for child in bay_map.get_children():
+		bay_map.remove_child(child)
+		child.queue_free()
+	var classroom_available := not _classroom_room().is_empty() or built.has(Last100BunkerBayState.CLASSROOM_ROOM_ID)
+	for index in range(BAY_MAP.size()):
+		if index % 6 == 0:
+			var deck := Label.new()
+			deck.name = "UpperDeck" if index == 0 else "LowerDeck"
+			deck.text = "Upper" if index == 0 else "Lower"
+			deck.add_theme_color_override("font_color", Color("#d5dddd"))
+			bay_map.add_child(deck)
+		var entry: Array = BAY_MAP[index]
+		var cell := PanelContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var room_id: String = entry[0]
+		if not room_id.is_empty():
+			cell.name = room_id.trim_prefix("room.").capitalize().replace(" ", "") + "Bay"
+		if room_id == "" or (room_id == Last100BunkerBayState.CLASSROOM_ROOM_ID and not classroom_available):
+			cell.modulate.a = 0.0
+		var selected := room_id != "" and room_id == _selected_room_id
+		var occupied := STARTER_BAYS.has(room_id) or built.has(room_id)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.34, 0.27, 0.12) if selected else Color(0.19, 0.28, 0.29) if occupied else Color(0.13, 0.16, 0.17)
+		style.border_color = Color(0.97, 0.76, 0.35) if selected else Color(0.34, 0.42, 0.43)
+		style.set_border_width_all(3 if selected else 1)
+		cell.add_theme_stylebox_override("panel", style)
+		var caption := Label.new()
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.clip_text = true
+		caption.add_theme_color_override("font_color", Color(1.0, 0.9, 0.64) if selected else Color(0.72, 0.79, 0.79))
+		cell.add_child(caption)
+		bay_map.add_child(cell)
+	_layout_bay_map()
+
+
+func _layout_bay_map() -> void:
+	if bay_map.get_child_count() != BAY_MAP.size() + 2:
+		return
+	var pixel_ratio := _logical_pixels_per_physical_pixel()
+	var font_size := maxi(13, ceili(12.0 * pixel_ratio))
+	var map_width := bay_map.size.x / pixel_ratio
+	# Reserve space for the deck names and each of the six room captions.
+	var show_room_names := map_width >= 390.0
+	for deck_name in ["UpperDeck", "LowerDeck"]:
+		var deck := bay_map.get_node(deck_name) as Label
+		deck.add_theme_font_size_override("font_size", font_size)
+	for index in range(BAY_MAP.size()):
+		var cell := bay_map.get_child(index + 1 + index / 6) as PanelContainer
+		cell.custom_minimum_size = Vector2(0, ceili((18.0 if room_preview.visible else 32.0) * pixel_ratio))
+		var caption := cell.get_child(0) as Label
+		caption.add_theme_font_size_override("font_size", font_size)
+		var entry: Array = BAY_MAP[index]
+		caption.text = entry[1] if show_room_names else ""
+		if not show_room_names and entry[0] != "" and entry[0] == _selected_room_id:
+			caption.text = "◆" if index % 6 == 5 else str(index % 6 + 1)
+
+
+func _material_name(key: String) -> String:
+	return key.replace("-", " ").capitalize()
 
 
 func _cost_vs_bag(cost: Dictionary) -> String:
-	var bag: Dictionary = _materials_bag()
-	var parts: PackedStringArray = PackedStringArray()
+	var bag := _materials_bag()
+	var parts := PackedStringArray()
+	var missing := PackedStringArray()
 	for key in cost.keys():
-		var need: int = int(cost[key])
-		var have: int = int(bag.get(str(key), 0))
-		parts.append("%s %s/%s" % [str(key), have, need])
+		var count := int(bag.get(str(key), 0))
+		var price := int(cost[key])
+		var material := _material_name(str(key))
+		parts.append("%s %d/%d" % [material, count, price])
+		if count < price:
+			missing.append("%d %s" % [price - count, material.to_lower()])
 	if parts.is_empty():
-		return "no materials"
-	return " · ".join(parts)
+		return "Price unavailable"
+	var comparison := "On hand / cost\n%s" % "\n".join(parts)
+	selected_cost.tooltip_text = ""
+	if not missing.is_empty():
+		comparison += "\nMissing materials"
+		selected_cost.tooltip_text = "Missing %s" % ", ".join(missing)
+	return comparison
+
+
+func _confirm_selected() -> void:
+	if not confirm_button.disabled:
+		_on_build_pressed(_selected_room_id)
 
 
 func _can_afford(cost: Dictionary) -> bool:
-	if _use_run_state:
-		return Last100RunState.can_afford(cost)
-	var bag: Dictionary = _local_bag
+	var bag: Dictionary = _materials_bag()
 	for key in cost.keys():
 		if int(bag.get(str(key), 0)) < int(cost[key]):
 			return false
@@ -381,22 +628,48 @@ func _can_afford(cost: Dictionary) -> bool:
 
 
 func _on_build_pressed(room_id: String) -> void:
-	## Disable build buttons immediately so a double-tap cannot race spend.
-	for button in _room_buttons:
-		if button:
-			button.disabled = true
+	if _checking_host or _pending_room_id != "" or _host_identity_changed:
+		return
 	var room: Dictionary = _find_room(room_id)
 	if room.is_empty():
+		return
+	if _can_upgrade_support(room_id):
+		if Last100RunState.upgrade_support_room(room_id):
+			status_label.text = "%s upgraded to level %d." % [room.get("name", room_id), Last100RunState.support_room_level(room_id)]
+			_pending_room_id = room_id
+			confirm_button.disabled = true
+			await Last100BunkerProps.preload_support_upgrade_art(self)
+			if not is_inside_tree():
+				return
+			_pending_room_id = ""
+		else:
+			status_label.text = "Upgrade could not be saved or materials are missing."
 		_refresh()
 		return
-	var cost: Dictionary = {}
-	var mats: Variant = room.get("materials", {})
-	if mats is Dictionary:
-		cost = mats as Dictionary
-	if not _can_afford(cost):
-		if status_label:
-			status_label.text = "Not enough materials for %s — appliedToKernel false." % str(room.get("name", room_id))
+	if _project_is_built(room_id):
+		return
+	var cost: Dictionary = room.get("materials", {})
+	if cost.is_empty() or not _can_afford(cost):
+		return
+	if room_id == FLOOR_PROJECT_ID:
+		if not _floor_project_available() or not Last100RunState.try_unlock_floor():
+			status_label.text = "Could not complete stairs; no materials spent. Finish any expedition and try again."
+			_refresh()
+			return
+		_floor_built_this_session = true
+		_selected_room_id = ""
+		status_label.text = "Stairs built. Another bunker level is open."
 		_refresh()
+		return
+	if _host_required:
+		if not _sidecar.connected:
+			return
+		_pending_room_id = room_id
+		_last_applied_to_kernel = false
+		if status_label:
+			status_label.text = "Requesting build for %s…" % str(room.get("name", room_id))
+		_refresh()
+		_try_post_expand_spend(room_id)
 		return
 	var ok: bool = false
 	if _use_run_state:
@@ -406,24 +679,42 @@ func _on_build_pressed(room_id: String) -> void:
 		ok = _local_build(room_id, cost)
 	if not ok:
 		if status_label:
-			status_label.text = "Could not build %s — appliedToKernel false." % str(room.get("name", room_id))
+			status_label.text = "Could not complete %s. Try confirming again." % str(room.get("name", room_id))
 		_refresh()
 		return
+	_show_build_success(room_id, false)
+
+
+func _try_post_expand_spend(room_id: String) -> void:
+	var payload := {"roomId": room_id}
+	if _host_bunker_id != "":
+		payload["expectedBunkerId"] = _host_bunker_id
+	if _host_session_epoch != "":
+		payload["expectedSessionEpoch"] = _host_session_epoch
+	_sidecar.post_command("expand-spend", payload)
+
+
+func _show_build_success(room_id: String, applied_to_kernel: bool) -> void:
 	Last100PresentationGoals.note_bay_expanded(room_id)
 	Last100RunState.note_bay_fanfare(room_id)
-	_last_built_room_id = room_id
-	_last_applied_to_kernel = false
+	_selected_room_id = ""
+	_last_applied_to_kernel = applied_to_kernel
 	if status_label:
-		status_label.text = "Built %s. Attraction bumped. appliedToKernel false." % str(room.get("name", room_id))
-		Last100PresentationJuice.play_reward_sting(self, status_label, {
-			"rewards": [{"kind": "resource", "resource": "construction-material", "amount": 1}],
-		})
+		var room_name: String = str(_find_room(room_id).get("name", room_id.trim_prefix("room.").capitalize()))
+		status_label.text = "Built %s." % room_name
+		if _android_economy and _use_run_state and not applied_to_kernel and room_id == Last100RunState.WORKSHOP_ROOM_ID:
+			if Last100RunState.has_room_fire():
+				status_label.text += " Next: Incident."
+			elif Last100RunState.has_extinguisher_item() or Last100RunState.can_afford(Last100RunState.EXTINGUISHER_COST):
+				status_label.text += " Next: Inventory / Workshop."
+			else:
+				status_label.text += " Next: Ruin Crawl for crafting materials."
+		Last100PresentationJuice.play_reward_sting(self, status_label)
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio and audio.has_method("play"):
 		## Louder build cue — bunker return also replays with camera punch + light ramp.
 		audio.call("play", "expand.build", -4.0)
 	_refresh()
-	_try_post_expand_spend(room_id)
 
 
 func _local_build(room_id: String, cost: Dictionary) -> bool:
@@ -472,71 +763,145 @@ func _local_build(room_id: String, cost: Dictionary) -> bool:
 	return true
 
 
+func _floor_project_available() -> bool:
+	return _android_economy and _use_run_state and not _checking_host and not _host_required and not Last100RunState.floor_unlocked()
+
+
+func _floor_project() -> Dictionary:
+	return {"id": FLOOR_PROJECT_ID, "name": "Stairs to a new level", "materials": FLOOR_PROJECT_COST.duplicate()}
+
+
+func _project_is_built(room_id: String) -> bool:
+	if room_id == FLOOR_PROJECT_ID:
+		return not _floor_project_available()
+	return _built_room_ids().has(room_id)
+
+
 func _find_room(room_id: String) -> Dictionary:
+	if room_id == FLOOR_PROJECT_ID:
+		return _floor_project() if _floor_project_available() else {}
+	if room_id == Last100BunkerBayState.CLASSROOM_ROOM_ID:
+		return _classroom_room()
 	for entry in _rooms:
 		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == room_id:
 			return entry as Dictionary
 	return {}
 
 
-func _try_post_expand_spend(room_id: String) -> void:
-	## Desktop vertical slice: local spend → sidecar expand-spend → kernel builtRooms.
-	if _sidecar == null or not _sidecar.is_desktop():
-		return
-	_kernel_post_pending = true
-	if honesty_label:
-		honesty_label.text = "Posting expand-spend to desktop sidecar…"
-	if status_label:
-		status_label.text = (
-			"Built %s. Posting host expand-spend to desktop sidecar…"
-			% str(_find_room(room_id).get("name", room_id))
-		)
-	_sidecar.expand_spend(room_id)
+func _classroom_room() -> Dictionary:
+	if _android_economy and _use_run_state and not _host_required and not _checking_host:
+		return {"id": "room.classroom", "name": "Classroom", "materials": {"wood": 8, "construction-material": 6}}
+	if not _host_required or not _sidecar.connected or _host_snapshot.get("live") != true:
+		return {}
+	var offer: Variant = _host_snapshot.get("classroomBuild")
+	if not offer is Dictionary or offer.get("roomId") != Last100BunkerBayState.CLASSROOM_ROOM_ID:
+		return {}
+	var name_value: Variant = offer.get("name")
+	var costs: Variant = offer.get("materials")
+	if not name_value is String or name_value.strip_edges().is_empty() or not costs is Dictionary or costs.is_empty():
+		return {}
+	for amount in costs.values():
+		if typeof(amount) not in [TYPE_INT, TYPE_FLOAT] or amount < 1 or amount != floor(amount):
+			return {}
+	return {"id": offer["roomId"], "name": name_value, "materials": costs}
 
 
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
-	if not _kernel_post_pending:
+	_checking_host = false
+	_host_required = true
+	if _host_identity_changed:
 		return
-	var cmd_raw: Variant = snapshot.get("command", {})
-	if not (cmd_raw is Dictionary):
+	var raw_id: Variant = snapshot.get("bunkerId")
+	var incoming_id: String = raw_id if raw_id is String else ""
+	var raw_epoch: Variant = snapshot.get("sessionEpoch")
+	var incoming_epoch: String = raw_epoch if raw_epoch is String else ""
+	if not _host_snapshot.is_empty() and (incoming_id != _host_bunker_id or incoming_epoch != _host_session_epoch):
+		_lock_changed_host(_pending_room_id != "" or _host_unconfirmed)
 		return
-	var cmd: Dictionary = cmd_raw as Dictionary
-	var cmd_type: String = str(cmd.get("type", ""))
-	if cmd_type != "expand-spend" and cmd_type != "expand_spend" and cmd_type != "bay-expand":
+	var materials: Variant = snapshot.get("materials")
+	var built: Variant = snapshot.get("builtRoomIds")
+	if not (materials is Dictionary and built is Array):
+		_pending_room_id = ""
+		if status_label:
+			status_label.text = "Desktop host did not return materials and rooms."
+		_refresh()
 		return
-	_kernel_post_pending = false
-	var detail_raw: Variant = cmd.get("detail", {})
-	var detail: Dictionary = detail_raw if detail_raw is Dictionary else {}
-	if bool(detail.get("appliedToKernel", snapshot.get("appliedToKernel", false))):
-		_last_applied_to_kernel = true
-		if honesty_label:
-			honesty_label.text = "appliedToKernel true — desktop sidecar"
-		if status_label and _last_built_room_id != "":
-			var room: Dictionary = _find_room(_last_built_room_id)
-			status_label.text = (
-				"Built %s. Attraction bumped. appliedToKernel true — desktop sidecar."
-				% str(room.get("name", _last_built_room_id))
-			)
+	var first_snapshot: bool = _host_snapshot.is_empty()
+	if first_snapshot:
+		_host_bunker_id = incoming_id
+		_host_session_epoch = incoming_epoch
+	_host_snapshot = snapshot
+	Last100RunState.set_built_room_ids(built as Array)
+	Last100RunState.sync_materials_from_host(snapshot)
+	if _pending_room_id == "":
+		if first_snapshot and status_label:
+			status_label.text = ""
+		_refresh()
+		return
+	var room_id: String = _pending_room_id
+	_pending_room_id = ""
+	var command_value: Variant = snapshot.get("command")
+	var command: Dictionary = command_value if command_value is Dictionary else {}
+	var detail_value: Variant = command.get("detail")
+	var detail: Dictionary = detail_value if detail_value is Dictionary else {}
+	if command.get("type") == "expand-spend" and command.get("ok") == true and detail.get("appliedToKernel") == true \
+			and detail.get("roomId") == room_id and (built as Array).has(room_id):
+		_show_build_success(room_id, true)
+		return
+	if status_label:
+		status_label.text = "Desktop host did not confirm the build."
+	_refresh()
 
 
-func _on_sidecar_unavailable(_message: String) -> void:
-	_kernel_post_pending = false
+func _lock_changed_host(was_pending: bool) -> void:
+	_pending_room_id = ""
+	_last_applied_to_kernel = false
+	_host_identity_changed = true
+	_checking_host = false
+	status_label.text = "Bunker changed or session changed. Build unconfirmed; return and reopen." if was_pending else "Bunker changed or session changed. Return and reopen construction."
+	_refresh()
+
+
+func _on_sidecar_unavailable(message: String) -> void:
+	if _host_identity_changed:
+		return
+	_checking_host = false
+	_host_required = _host_required or (_sidecar.is_desktop() and Last100RunState.kernel_materials_synced)
+	if not _host_required:
+		_bootstrap_bag()
+		if status_label:
+			status_label.text = "Gather materials in Ruin Crawl, then choose a room to build." if _android_economy else ""
+	elif status_label:
+		status_label.text = message
+	_refresh()
 
 
 func _on_sidecar_command_failed(message: String) -> void:
-	if not _kernel_post_pending:
+	if _pending_room_id == "":
+		if _checking_host:
+			_on_sidecar_unavailable(message)
 		return
-	_kernel_post_pending = false
-	_last_applied_to_kernel = false
-	if honesty_label:
-		honesty_label.text = "appliedToKernel false — sidecar expand failed"
+	if message.contains("[session-epoch-mismatch]") or message.contains("[expand-bunker-mismatch]"):
+		_lock_changed_host(true)
+		return
+	_pending_room_id = ""
+	_host_unconfirmed = true
+	_checking_host = true
 	if status_label:
-		status_label.text = (
-			"Built %s locally. Sidecar expand-spend failed: %s"
-			% [str(_find_room(_last_built_room_id).get("name", _last_built_room_id)), message]
-		)
+		status_label.text = "Build rejected or unconfirmed. %s" % message
+	_refresh()
+	_sidecar.refresh_snapshot()
 
 
 func _on_continue_pressed() -> void:
+	if _pending_room_id != "":
+		return
+	_arm_floor_return_focus()
 	## Soft fade back so bay fanfare (punch + warm ramp) reads on cutaway load.
 	Last100PresentationJuice.change_scene(BUNKER_SCENE)
+
+
+func _arm_floor_return_focus() -> void:
+	if _floor_built_this_session and _android_economy and Last100RunState.floor_unlocked():
+		Last100RunState.note_bay_fanfare(FLOOR_PROJECT_ID)
+		_floor_built_this_session = false

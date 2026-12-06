@@ -9,6 +9,8 @@
  */
 
 const fs = require('node:fs/promises');
+const { randomUUID } = require('node:crypto');
+const { setTimeout: delay } = require('node:timers/promises');
 const path = require('node:path');
 
 const { FORMAT_VERSION } = require('./project.js');
@@ -75,18 +77,88 @@ function deserializeProject(json) {
   return JSON.parse(json);
 }
 
-/**
- * Speichert ein GameProject als `game.project.json` in einem Verzeichnis.
- * @param {string} dir - Zielverzeichnis.
- * @param {object} project - GameProject-Objekt.
- */
-async function saveProject(dir, project) {
+const PROJECT_LOCK_TIMEOUT_MS = 1500;
+const PROJECT_LOCK_RETRY_MS = 25;
+
+async function acquireProjectLock(lockDir) {
+  const deadline = performance.now() + PROJECT_LOCK_TIMEOUT_MS;
+  for (;;) {
+    try {
+      await fs.mkdir(lockDir);
+      return;
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+      if (performance.now() >= deadline) {
+        const error = new Error('Projektsperre aktiv (game.project.json.lock). Versuche es erneut oder prüfe den schreibenden Prozess.');
+        error.code = 'PROJECT_LOCKED';
+        throw error;
+      }
+    }
+    await delay(PROJECT_LOCK_RETRY_MS);
+  }
+}
+
+async function releaseProjectLock(lockDir, owner) {
+  try {
+    await fs.unlink(owner);
+  } catch (err) {
+    if (err.code === 'ENOENT') return;
+    throw err;
+  }
+
+  // rmdir preserves the directory if a foreign owner marker is present.
+  try {
+    await fs.rmdir(lockDir);
+  } catch (err) {
+    if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(err.code)) throw err;
+  }
+}
+
+async function withProjectWriteLock(dir, write) {
   await fs.mkdir(dir, { recursive: true });
+  const lockDir = path.join(dir, PROJECT_FILENAME + '.lock');
+  await acquireProjectLock(lockDir);
+  const owner = path.join(lockDir, process.pid + '-' + randomUUID() + '.owner');
+  // A process that cannot create its marker leaves the reservation for inspection.
+  await fs.writeFile(owner, '', { flag: 'wx' });
+  try {
+    return await write();
+  } finally {
+    await releaseProjectLock(lockDir, owner);
+  }
+}
+
+async function replaceProjectFile(dir, project) {
   const filePath = path.join(dir, PROJECT_FILENAME);
-  const tmpPath = `${filePath}.tmp`;
-  await fs.writeFile(tmpPath, serializeProject(project), 'utf8');
-  await fs.rename(tmpPath, filePath);
-  return filePath;
+  const tmpPath = filePath + '.' + randomUUID() + '.tmp';
+  const file = await fs.open(tmpPath, 'wx');
+  let replaced = false;
+  try {
+    try {
+      await file.writeFile(serializeProject(project), 'utf8');
+    } finally {
+      await file.close();
+    }
+    await fs.rename(tmpPath, filePath);
+    replaced = true;
+    return filePath;
+  } finally {
+    if (!replaced) await fs.unlink(tmpPath).catch(() => {});
+  }
+}
+
+/** Speichert ein GameProject mit exklusivem Zugriff auf sein Projektverzeichnis. */
+function saveProject(dir, project) {
+  return withProjectWriteLock(dir, () => replaceProjectFile(dir, project));
+}
+
+/** Prüft den gespeicherten Stand und ersetzt ihn unter derselben Sperre, falls erlaubt. */
+function saveProjectIf(dir, project, check) {
+  return withProjectWriteLock(dir, async () => {
+    const decision = check(await loadProject(dir));
+    if (decision.write) await replaceProjectFile(dir, project);
+    return decision;
+  });
 }
 
 /**
@@ -109,6 +181,6 @@ async function loadProject(dir) {
 }
 
 module.exports = {
-  serializeProject, deserializeProject, saveProject, loadProject, PROJECT_FILENAME,
+  serializeProject, deserializeProject, saveProject, saveProjectIf, loadProject, PROJECT_FILENAME,
   assertSupportedVersion, migrateProject, MIGRATIONS,
 };

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -6,6 +6,42 @@
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 [ext_resource type="Material" path="res://materials/crate_timber.tres" id="8_crate"]
 [ext_resource type="Material" path="res://materials/industrial_tiles.tres" id="4_tiles"]
+
+[sub_resource type="StandardMaterial3D" id="Material_safety_paint"]
+albedo_color = Color(0.73, 0.42, 0.13, 1)
+metallic = 0.21
+roughness = 0.55
+
+[sub_resource type="TorusMesh" id="Mesh_flywheel_ring"]
+material = ExtResource("2_steel")
+inner_radius = 0.82
+outer_radius = 1.08
+rings = 20
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_flywheel_hub"]
+material = ExtResource("1_concrete")
+top_radius = 0.24
+bottom_radius = 0.24
+height = 0.16
+radial_segments = 12
+rings = 0
+
+[sub_resource type="BoxMesh" id="Mesh_flywheel_spoke"]
+material = SubResource("Material_safety_paint")
+size = Vector3(1.82, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="Mesh_skid"]
+material = ExtResource("1_concrete")
+size = Vector3(2.32, 0.28, 2.45)
+
+[sub_resource type="BoxMesh" id="Mesh_fuel_canister"]
+material = SubResource("Material_safety_paint")
+size = Vector3(0.37, 0.59, 0.42)
+
+[sub_resource type="BoxMesh" id="Mesh_fuel_handle"]
+material = ExtResource("2_steel")
+size = Vector3(0.23, 0.07, 0.12)
 
 [node name="room.generator" type="Node3D"]
 
@@ -70,12 +106,33 @@ height = 2.6
 sides = 16
 material = ExtResource("2_steel")
 
-[node name="FlywheelRing" type="CSGCylinder3D" parent="Props"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, -0.35, 0.55)
-radius = 1.15
-height = 0.22
-sides = 16
-material = ExtResource("1_concrete")
+[node name="GeneratorSkid" type="MeshInstance3D" parent="Props"]
+position = Vector3(0, -1.72, -0.51)
+mesh = SubResource("Mesh_skid")
+
+[node name="FlywheelRing" type="MeshInstance3D" parent="Props"]
+position = Vector3(0, -0.35, 0.64)
+rotation = Vector3(1.5707964, 0, 0)
+mesh = SubResource("Mesh_flywheel_ring")
+
+[node name="FlywheelHub" type="MeshInstance3D" parent="Props"]
+position = Vector3(0, -0.35, 0.72)
+rotation = Vector3(1.5707964, 0, 0)
+mesh = SubResource("Mesh_flywheel_hub")
+
+[node name="FlywheelSpokeHorizontal" type="MeshInstance3D" parent="Props"]
+position = Vector3(0, -0.35, 0.68)
+mesh = SubResource("Mesh_flywheel_spoke")
+
+[node name="FlywheelSpokeDiagonalUp" type="MeshInstance3D" parent="Props"]
+position = Vector3(0, -0.35, 0.68)
+rotation = Vector3(0, 0, 1.0471976)
+mesh = SubResource("Mesh_flywheel_spoke")
+
+[node name="FlywheelSpokeDiagonalDown" type="MeshInstance3D" parent="Props"]
+position = Vector3(0, -0.35, 0.68)
+rotation = Vector3(0, 0, -1.0471976)
+mesh = SubResource("Mesh_flywheel_spoke")
 
 [node name="GeneratorCap" type="CSGCylinder3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.6)
@@ -130,6 +187,22 @@ material = ExtResource("3_warm")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, -1.45, 1.4)
 size = Vector3(0.9, 0.7, 0.9)
 material = ExtResource("8_crate")
+
+[node name="FuelCanisterOuter" type="MeshInstance3D" parent="Props"]
+position = Vector3(2.42, -1.565, 0.62)
+mesh = SubResource("Mesh_fuel_canister")
+
+[node name="FuelHandleOuter" type="MeshInstance3D" parent="Props"]
+position = Vector3(2.42, -1.245, 0.62)
+mesh = SubResource("Mesh_fuel_handle")
+
+[node name="FuelCanisterInner" type="MeshInstance3D" parent="Props"]
+position = Vector3(1.98, -1.565, 0.55)
+mesh = SubResource("Mesh_fuel_canister")
+
+[node name="FuelHandleInner" type="MeshInstance3D" parent="Props"]
+position = Vector3(1.98, -1.245, 0.55)
+mesh = SubResource("Mesh_fuel_handle")
 
 [node name="FloorPipeRun" type="CSGCylinder3D" parent="Props"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.4, -1.7, 1.6)

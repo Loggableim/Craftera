@@ -1,6 +1,8 @@
 'use strict';
 
 const { sha256Hex } = require('./sha256');
+const { canonicalJson } = require('./canonical');
+const { KernelError, fail } = require('./errors');
 
 /**
  * xoshiro128** seeded by SHA-256.
@@ -10,6 +12,31 @@ const { sha256Hex } = require('./sha256');
  */
 const RNG_ALGORITHM = 'xoshiro128**';
 const SEED_PREFIX = 'craftera-sim-seed-v1\0';
+
+function normalizeSeed(seed) {
+  if (seed === undefined) return 0;
+  if (typeof seed === 'number' && Number.isSafeInteger(seed)) {
+    return seed === 0 ? 0 : seed;
+  }
+  if (typeof seed !== 'string') {
+    fail('invalid-seed', 'seed must be a safe integer or a non-empty string');
+  }
+  if (seed.length === 0) {
+    fail('invalid-seed', 'seed string must not be empty');
+  }
+  if (seed.length > 1024) {
+    fail('invalid-seed', 'seed string must be at most 1024 characters');
+  }
+  try {
+    canonicalJson(seed);
+  } catch (err) {
+    if (err instanceof KernelError) {
+      fail('invalid-seed', 'seed must be a safe integer or a well-formed string');
+    }
+    throw err;
+  }
+  return seed;
+}
 
 function seedLabel(seed) {
   return typeof seed === 'number' ? `n:${seed}` : `s:${seed}`;
@@ -81,6 +108,7 @@ function drawUint32s(s, count) {
 module.exports = {
   RNG_ALGORITHM,
   SEED_PREFIX,
+  normalizeSeed,
   seedLabel,
   createInitialRngState,
   nextUint32,

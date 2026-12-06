@@ -17,6 +17,7 @@ function parseArgs(argv) {
     host: DEFAULT_HOST,
     templateId: 'crew.shape.mixed',
     difficultyId: 'standard',
+    checkpointPath: undefined,
     unlock2x: false,
     unlock5x: false,
     help: false,
@@ -29,6 +30,7 @@ function parseArgs(argv) {
     else if (arg === '--host') { out.host = takeValue(argv, i, arg); i += 1; }
     else if (arg === '--template') { out.templateId = takeValue(argv, i, arg); i += 1; }
     else if (arg === '--difficulty') { out.difficultyId = takeValue(argv, i, arg); i += 1; }
+    else if (arg === '--checkpoint-file') { out.checkpointPath = takeValue(argv, i, arg); i += 1; }
     else if (arg === '--unlock-2x') out.unlock2x = true;
     else if (arg === '--unlock-5x') out.unlock5x = true;
     else throw new Error(`unknown argument ${arg}`);
@@ -37,23 +39,30 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Usage: node scripts/last100-sidecar.js [--port ${DEFAULT_PORT}] [--seed 1]
+  console.log(`Usage: node scripts/last100-sidecar.js [--port ${DEFAULT_PORT}] [--seed 1] [--checkpoint-file run.json]
        [--unlock-2x] [--unlock-5x]   # internal demo entitlements, no store purchase
 
 Desktop-only localhost sidecar for The Last 100.
 Binds 127.0.0.1. Android cannot run this.
+Use --checkpoint-file to save after each successful gameplay command, restore on next launch,
+and enable named checkpoint controls in the desktop bunker.
 
 Endpoints:
   GET  /health
   GET  /snapshot
   GET  /event
+  GET  /defense-receipt
+  GET  /trade-receipt
   POST /snapshot
   POST /command   { "type": "advance"|"pause"|"resume"|"accept-crew"|"minigame-reward"|
                           "event-draw"|"event-choose"|"event-advance-day"|
+                          "expand-spend"|"upgrade-supply"|"run-generator"|"repair-generator"|
+                          "start-defense"|"finish-defense"|"trade-rival"|"invite-travelers"|
                           "trade-offer"|"trade-accept"|"trade-reject"|
                           "refugee-arrive"|"refugee-decide"|
                           "defense-alert"|"defense-raid"|"defense-repair"|
-                          "speed-status"|"speed-select"|"save"|"load", ... }
+                          "speed-status"|"speed-select"|"save"|"load"|
+                          "save-checkpoint"|"restore-checkpoint", ... }
 
 Advance responses include day-cycle consume/age detail, chipDeltas, and a feedback string
 for the Godot bridge label. Accept-crew rebuilds Slice A and refreshes HUD chips.
@@ -83,6 +92,7 @@ async function main() {
       host: args.host,
       templateId: args.templateId,
       difficultyId: args.difficultyId,
+      checkpointPath: args.checkpointPath,
       entitlements: (args.unlock2x || args.unlock5x)
         ? {
           selected: 1,

@@ -12,6 +12,7 @@
 
 const { createKernel, loadKernel, replay } = require('../../../simulation/kernel');
 const sliceA = require('../slice-a');
+const { CALENDAR_V1, catalogLife } = require('./calendar');
 
 const foundingCrewTable = require('../content/founding-crew.json');
 const tutorial = require('../content/tutorial.json');
@@ -157,6 +158,45 @@ function acceptCrew(templateOrSelection) {
 }
 
 /**
+ * Founding rules group residents by archetype while preserving their order
+ * within each group. Attach each validated identity before teaching reorders
+ * those groups; missing or ambiguous IDs never acquire an identity component.
+ */
+function attachClientIdentities(crew, selection) {
+  if (!crew?.ok || !Array.isArray(crew.residents) || !Array.isArray(selection?.residents)) return crew;
+  const buckets = new Map();
+  const idCounts = new Map();
+  for (const person of selection.residents) {
+    if (!person || typeof person !== 'object' || typeof person.archetype !== 'string') return crew;
+    const directId = typeof person.clientResidentId === 'string' ? person.clientResidentId.trim() : '';
+    const localId = typeof person.id === 'string' ? person.id.trim() : '';
+    const id = directId && localId && directId !== localId ? '' : directId || localId;
+    for (const candidate of new Set([directId, localId])) {
+      if (candidate) idCounts.set(candidate, (idCounts.get(candidate) || 0) + 1);
+    }
+    const identity = { id, name: typeof person.displayName === 'string' ? person.displayName.trim() : '' };
+    if (!buckets.has(person.archetype)) buckets.set(person.archetype, []);
+    buckets.get(person.archetype).push(identity);
+  }
+  // Refuse the entire projection if the validated expansion no longer matches
+  // the source groups: guessing would attach a real name to the wrong entity.
+  const expandedCounts = new Map();
+  for (const resident of crew.residents) {
+    expandedCounts.set(resident.archetype, (expandedCounts.get(resident.archetype) || 0) + 1);
+  }
+  if (expandedCounts.size !== buckets.size || [...expandedCounts].some(([key, count]) => buckets.get(key)?.length !== count)) return crew;
+  const offsets = new Map();
+  const residents = crew.residents.map((resident) => {
+    const offset = offsets.get(resident.archetype) || 0;
+    offsets.set(resident.archetype, offset + 1);
+    const identity = buckets.get(resident.archetype)[offset];
+    if (!identity.id || idCounts.get(identity.id) !== 1) return resident;
+    return { ...resident, clientResidentId: identity.id, clientResidentName: identity.name };
+  });
+  return { ...crew, residents };
+}
+
+/**
  * Put one expert at [0] and one non-expert at the end so Slice A teaching works
  * for sealed custom hire order (experts not necessarily first).
  * @param {object} crew
@@ -196,13 +236,15 @@ function orderCrewForTeaching(crew) {
 }
 
 /**
- * @param {{seed?: number|string, templateId?: string, difficultyId?: string, crewSelection?: object}} [options]
+ * @param {{seed?: number|string, templateId?: string, difficultyId?: string, crewSelection?: object, interactiveTeaching?: boolean, calendarId?: string}} [options]
  */
 function runSliceAScenario(options) {
   const opts = options && typeof options === 'object' ? options : {};
   const seed = opts.seed === undefined ? 1 : opts.seed;
   const templateId = opts.templateId || DEFAULT_TEMPLATE;
   const difficultyId = opts.difficultyId || 'standard';
+  const calendarId = opts.calendarId ?? CALENDAR_V1;
+  const founderLife = catalogLife(FOUNDER_AGE, FOUNDER_LIFESPAN, calendarId);
   const descriptor = sliceA.loadSliceA();
   if (descriptor.time.ticksPerDay !== time.ticksPerDay) {
     fail('time-mismatch', 'Slice A ticks per day do not match the content pack');
@@ -218,6 +260,7 @@ function runSliceAScenario(options) {
   let crew;
   if (opts.crewSelection && typeof opts.crewSelection === 'object') {
     crew = crewRules.accept(opts.crewSelection);
+    crew = attachClientIdentities(crew, opts.crewSelection);
     crew = {
       ...crew,
       templateId: typeof crew.templateId === 'string' ? crew.templateId : templateId,
@@ -231,15 +274,6 @@ function runSliceAScenario(options) {
   }
   if (crew.cost > crewRules.budget) {
     fail('over-budget', 'accepted crew exceeds the creation-point budget');
-  }
-
-  const teacher = crew.residents[0];
-  const learner = crew.residents[crew.residents.length - 1];
-  if (!teacher || !learner || teacher.index === learner.index) {
-    fail('crew-too-small', 'teaching needs two residents');
-  }
-  if (teacher.archetype !== 'expert' || learner.archetype === 'expert') {
-    fail('teaching-pair', 'Slice A lesson needs an expert teacher and a non-expert learner');
   }
 
   const progressionRules = createProgressionRules({ tutorial, difficulty });
@@ -284,7 +318,7 @@ function runSliceAScenario(options) {
     });
   }
   applyBatch(kernel, batches, defineResources);
-  applyBatch(kernel, batches, [
+  const stockSeedCommands = [
     { type: 'create-entity', payload: {} },
     { type: 'open-inventory', payload: { id: 'e1' } },
     { type: 'set-component', payload: { id: 'e1', name: 'role', value: 'stock' } },
@@ -293,8 +327,12 @@ function runSliceAScenario(options) {
     { type: 'produce', payload: { id: 'e1', resource: 'water', amount: suppliesAtTick0.water } },
     { type: 'produce', payload: { id: 'e1', resource: 'oxygen', amount: suppliesAtTick0.oxygen } },
     { type: 'produce', payload: { id: 'e1', resource: 'power', amount: suppliesAtTick0.power } },
-  ]);
+  ];
   const stockId = 'e1';
+  if (calendarId !== CALENDAR_V1) {
+    stockSeedCommands.push({ type: 'set-component', payload: { id: stockId, name: 'calendarId', value: calendarId } });
+  }
+  applyBatch(kernel, batches, stockSeedCommands);
 
   const residentCommands = [];
   const residentIds = [];
@@ -308,12 +346,25 @@ function runSliceAScenario(options) {
     residentIds.push(entityId);
     lifeCommands.push({
       type: 'begin-life',
-      payload: { id: entityId, age: FOUNDER_AGE, lifespan: FOUNDER_LIFESPAN },
+      payload: { id: entityId, ...founderLife },
     });
     lifeCommands.push({
       type: 'set-component',
       payload: { id: entityId, name: 'archetype', value: crew.residents[i].archetype },
     });
+    const resident = crew.residents[i];
+    if (typeof resident.clientResidentId === 'string' && resident.clientResidentId) {
+      lifeCommands.push({
+        type: 'set-component',
+        payload: { id: entityId, name: 'clientResidentId', value: resident.clientResidentId },
+      });
+      if (resident.clientResidentName) {
+        lifeCommands.push({
+          type: 'set-component',
+          payload: { id: entityId, name: 'clientResidentName', value: resident.clientResidentName },
+        });
+      }
+    }
   }
   applyBatch(kernel, batches, lifeCommands);
 
@@ -412,45 +463,70 @@ function runSliceAScenario(options) {
   }
   applyBatch(kernel, batches, jobCommands);
 
-  const teacherId = residentIds[0];
-  const learnerId = residentIds[residentIds.length - 1];
-  const teachingRules = createTeachingRules(skills);
-  const teachingState = teachingRules.teach({
-    unlockedSystems,
-    unlockedRoomIds,
-    residents: [
-      { id: teacherId, skills: { [SKILL_ID]: { band: 'expert' } } },
-      { id: learnerId, skills: { [SKILL_ID]: { band: 'novice' } } },
-    ],
-  }, {
-    teacherId,
-    learnerId,
-    skillId: SKILL_ID,
-  });
-  applyBatch(kernel, batches, [
-    { type: 'define-skill', payload: { name: KERNEL_SKILL } },
-    {
-      type: 'grant-proficiency',
-      payload: { id: teacherId, skill: KERNEL_SKILL, level: EXPERT_LEVEL },
-    },
-    {
-      type: 'grant-proficiency',
-      payload: { id: learnerId, skill: KERNEL_SKILL, level: NOVICE_LEVEL },
-    },
-    {
-      type: 'teach',
-      payload: {
-        teacher: teacherId,
-        learner: learnerId,
-        skill: KERNEL_SKILL,
-        ticks: LESSON_TICKS,
+  const teacher = crew.residents[0];
+  const learner = crew.residents[crew.residents.length - 1];
+  let teaching = null;
+  if (opts.interactiveTeaching === true) {
+    applyBatch(kernel, batches, [
+      { type: 'define-skill', payload: { name: KERNEL_SKILL } },
+      ...crew.residents.map(({ archetype }, index) => ({
+        type: 'grant-proficiency',
+        payload: {
+          id: residentIds[index],
+          skill: KERNEL_SKILL,
+          level: archetype === 'expert' ? EXPERT_LEVEL : NOVICE_LEVEL,
+        },
+      })),
+    ]);
+  } else if (teacher?.archetype === 'expert' && learner && learner.archetype !== 'expert') {
+    const teacherId = residentIds[0];
+    const learnerId = residentIds[residentIds.length - 1];
+    const teachingRules = createTeachingRules(skills);
+    const teachingState = teachingRules.teach({
+      unlockedSystems,
+      unlockedRoomIds,
+      residents: [
+        { id: teacherId, skills: { [SKILL_ID]: { band: 'expert' } } },
+        { id: learnerId, skills: { [SKILL_ID]: { band: 'novice' } } },
+      ],
+    }, {
+      teacherId,
+      learnerId,
+      skillId: SKILL_ID,
+    });
+    applyBatch(kernel, batches, [
+      { type: 'define-skill', payload: { name: KERNEL_SKILL } },
+      {
+        type: 'grant-proficiency',
+        payload: { id: teacherId, skill: KERNEL_SKILL, level: EXPERT_LEVEL },
       },
-    },
-    {
-      type: 'set-component',
-      payload: { id: learnerId, name: 'band', value: teachingState.events[0].toBand },
-    },
-  ]);
+      {
+        type: 'grant-proficiency',
+        payload: { id: learnerId, skill: KERNEL_SKILL, level: NOVICE_LEVEL },
+      },
+      {
+        type: 'teach',
+        payload: {
+          teacher: teacherId,
+          learner: learnerId,
+          skill: KERNEL_SKILL,
+          ticks: LESSON_TICKS,
+        },
+      },
+      {
+        type: 'set-component',
+        payload: { id: learnerId, name: 'band', value: teachingState.events[0].toBand },
+      },
+    ]);
+    teaching = {
+      teacherId,
+      learnerId,
+      fromBand: teachingState.events[0].fromBand,
+      toBand: teachingState.events[0].toBand,
+      kernelLevel: kernel.exportState().proficiency[learnerId][KERNEL_SKILL],
+      ticks: LESSON_TICKS,
+    };
+  }
 
   const infra = createInfrastructureRules(infrastructureTable);
   let graph = infra.createGraph();
@@ -558,14 +634,8 @@ function runSliceAScenario(options) {
       lockedJobId: locked.jobId,
       locked: locked.locked === true,
     },
-    teaching: {
-      teacherId,
-      learnerId,
-      fromBand: teachingState.events[0].fromBand,
-      toBand: teachingState.events[0].toBand,
-      kernelLevel: state.proficiency[learnerId][KERNEL_SKILL],
-      ticks: LESSON_TICKS,
-    },
+    teaching,
+    ...(opts.interactiveTeaching === true ? { unlockedSystems } : {}),
     infrastructure: {
       downstreamDark,
       pauseRequested,

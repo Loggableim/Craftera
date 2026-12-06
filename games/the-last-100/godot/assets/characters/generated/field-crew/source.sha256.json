@@ -1,0 +1,266 @@
+{
+  "scavenge": {
+    "source_file": "exec-0d968d2d-3c6e-4ff7-a45c-992f38820915.png",
+    "source_sha256": "23fb6658922c1f7974f753b56c9a86102827293a946b78972524f9cd6d51c6c9",
+    "atlas_sha256": "e48637a6c282b4c26b9b6b150cc6f6f750e1639868f0104a9debe8e9dedfdaa4",
+    "alpha_bounds": [
+      [
+        40,
+        7,
+        90,
+        165
+      ],
+      [
+        24,
+        9,
+        104,
+        165
+      ],
+      [
+        37,
+        11,
+        86,
+        165
+      ],
+      [
+        19,
+        9,
+        109,
+        165
+      ],
+      [
+        32,
+        9,
+        95,
+        165
+      ],
+      [
+        42,
+        7,
+        99,
+        165
+      ]
+    ],
+    "mask_sha256": "9b739c3456860e507c3fd7fce6606e83ec06fcafc94eb81918b2c48768e4bafb"
+  },
+  "scavenge-expert": {
+    "source_file": "exec-87fc5fe6-d8cb-48de-98e2-3e780237dfd4.png",
+    "source_sha256": "3233460860924b33dc980b8bf39ac428842eafa2ac53a0f30fba2cff1fdf2bf8",
+    "atlas_sha256": "208013a711fa6ea3cc5e57cd7bf107c625151e76f1dd9031f98744b9b544f64e",
+    "alpha_bounds": [
+      [
+        35,
+        7,
+        92,
+        165
+      ],
+      [
+        24,
+        9,
+        104,
+        165
+      ],
+      [
+        31,
+        9,
+        100,
+        165
+      ],
+      [
+        21,
+        9,
+        109,
+        165
+      ],
+      [
+        34,
+        8,
+        97,
+        165
+      ],
+      [
+        41,
+        8,
+        105,
+        165
+      ]
+    ],
+    "mask_sha256": "2b28900428dfc4c5ea56a553a320a5b1fa6df8ea2b23cbd016cc3adbcf245269"
+  },
+  "repair": {
+    "source_file": "exec-da6d7b6e-e8da-40fc-80e6-dd4562093fb2.png",
+    "source_sha256": "8c997ebf1897a65aa7836478b29bb10ce8d8d91bc162340483584db56ffab692",
+    "atlas_sha256": "f482b9c3783ffb2fd5998ce1d75b6918bd670455fee026b7db31c3e6e4505173",
+    "alpha_bounds": [
+      [
+        38,
+        6,
+        91,
+        165
+      ],
+      [
+        23,
+        8,
+        106,
+        165
+      ],
+      [
+        42,
+        10,
+        84,
+        165
+      ],
+      [
+        21,
+        7,
+        113,
+        165
+      ],
+      [
+        31,
+        7,
+        97,
+        165
+      ],
+      [
+        38,
+        7,
+        102,
+        165
+      ]
+    ],
+    "mask_sha256": "4e0d28cc8e902637e0213ce0c32e4393e0647660c7cb904e9e161b1c077c74d3"
+  },
+  "grow": {
+    "source_file": "exec-c12bf84d-4c88-4ed2-9161-57b1b40b84f8.png",
+    "source_sha256": "9e8c7d576a842717e46150c32cbca3299aa3447f8bc9b5b6ce1476d7a17a30c4",
+    "atlas_sha256": "522e08e9614f87c4829b43d8020b56c881d5f235978fb2ce39f21e71a22a32a7",
+    "alpha_bounds": [
+      [
+        42,
+        6,
+        85,
+        165
+      ],
+      [
+        27,
+        7,
+        98,
+        165
+      ],
+      [
+        32,
+        8,
+        98,
+        165
+      ],
+      [
+        22,
+        7,
+        101,
+        165
+      ],
+      [
+        39,
+        7,
+        101,
+        165
+      ],
+      [
+        44,
+        7,
+        102,
+        165
+      ]
+    ],
+    "mask_sha256": "47ece77cc58411e19142c2d7d735d0f818c4712b55c457ee51cedfc15da66013"
+  },
+  "guard": {
+    "source_file": "exec-ddfbe103-c0fe-4518-ba08-eb22ddd185a4.png",
+    "source_sha256": "2a8a5015aa50f6bb6cb82a934bee0d6c2cd2ab9aeafbd01dfba83c65fcdd1e45",
+    "atlas_sha256": "27c504c51d53607ff1a4fd0493b371813fda7a0b0976e1cdf3122a50f2e6bcea",
+    "alpha_bounds": [
+      [
+        40,
+        7,
+        89,
+        165
+      ],
+      [
+        23,
+        9,
+        105,
+        165
+      ],
+      [
+        26,
+        8,
+        101,
+        165
+      ],
+      [
+        19,
+        6,
+        103,
+        165
+      ],
+      [
+        34,
+        8,
+        97,
+        165
+      ],
+      [
+        40,
+        6,
+        96,
+        165
+      ]
+    ],
+    "mask_sha256": "7e3472dd1640700e1072cf376f19497e2f155c6c4cc5d2c8f8a727e34528fadf"
+  },
+  "care": {
+    "source_file": "exec-264bb65a-f3e4-40a0-a51e-ffaf4f5b0b94.png",
+    "source_sha256": "d698383e0d0156c7cecf45525d43976917d524f5f3458d593bff8f18f6fa21ba",
+    "atlas_sha256": "f49315ca71cf8364112ba8c11330f662747b63468a42c47cee0aac66e4aa2646",
+    "alpha_bounds": [
+      [
+        40,
+        6,
+        88,
+        165
+      ],
+      [
+        24,
+        7,
+        106,
+        165
+      ],
+      [
+        28,
+        9,
+        101,
+        165
+      ],
+      [
+        18,
+        7,
+        107,
+        165
+      ],
+      [
+        35,
+        8,
+        96,
+        165
+      ],
+      [
+        43,
+        9,
+        98,
+        165
+      ]
+    ],
+    "mask_sha256": "65bb15b7aec35ecc261b1f9aa3626ecc93dfc3df2e604bbc212a91107acb6a22"
+  }
+}

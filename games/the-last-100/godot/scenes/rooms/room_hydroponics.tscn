@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -6,6 +6,7 @@
 [ext_resource type="Material" path="res://materials/water_tank.tres" id="4_water"]
 [ext_resource type="Material" path="res://materials/plant_grow.tres" id="5_plant"]
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/props/hydroponics_tray_plants.tscn" id="8_greens"]
 
 [node name="room.hydroponics" type="Node3D"]
 
@@ -73,8 +74,8 @@ material = ExtResource("2_steel")
 [node name="Props" type="Node3D" parent="."]
 
 [node name="RackFrame0" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.2, -0.4)
-size = Vector3(0.9, 3.0, 2.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.2, -1.74)
+size = Vector3(0.9, 3.0, 0.12)
 material = ExtResource("2_steel")
 
 [node name="Tray0_0" type="CSGBox3D" parent="Props"]
@@ -92,6 +93,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -0.2, -0.4)
 size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
 
+[node name="Greens" parent="Props/Tray0_1" instance=ExtResource("8_greens")]
+position = Vector3(0, 0.11, 0.08)
+
 [node name="GrowBar0_1" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
@@ -102,20 +106,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.8, -0.4)
 size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
 
+[node name="Greens" parent="Props/Tray0_2" instance=ExtResource("8_greens")]
+position = Vector3(0, 0.11, -0.08)
+
 [node name="GrowBar0_2" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
 [node name="RackFrame1" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.2, -0.4)
-size = Vector3(0.9, 3.0, 2.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.2, -1.74)
+size = Vector3(0.9, 3.0, 0.12)
 material = ExtResource("2_steel")
 
 [node name="Tray1_0" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -1.2, -0.4)
 size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
+
+[node name="Greens" parent="Props/Tray1_0" instance=ExtResource("8_greens")]
+position = Vector3(0, 0.11, 0.12)
 
 [node name="GrowBar1_0" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.85, -0.4)
@@ -143,14 +153,17 @@ size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
 [node name="RackFrame2" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.2, -0.4)
-size = Vector3(0.9, 3.0, 2.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.2, -1.74)
+size = Vector3(0.9, 3.0, 0.12)
 material = ExtResource("2_steel")
 
 [node name="Tray2_0" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.2, -0.4)
 size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
+
+[node name="Greens" parent="Props/Tray2_0" instance=ExtResource("8_greens")]
+position = Vector3(0, 0.11, -0.12)
 
 [node name="GrowBar2_0" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.85, -0.4)
@@ -161,6 +174,9 @@ material = ExtResource("3_warm")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.2, -0.4)
 size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
+
+[node name="Greens" parent="Props/Tray2_1" instance=ExtResource("8_greens")]
+position = Vector3(0, 0.11, 0.04)
 
 [node name="GrowBar2_1" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.15, -0.4)
@@ -178,8 +194,8 @@ size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
 [node name="RackFrame3" type="CSGBox3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.2, -0.4)
-size = Vector3(0.9, 3.0, 2.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.2, -1.74)
+size = Vector3(0.9, 3.0, 0.12)
 material = ExtResource("2_steel")
 
 [node name="Tray3_0" type="CSGBox3D" parent="Props"]
@@ -206,6 +222,9 @@ material = ExtResource("3_warm")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0.8, -0.4)
 size = Vector3(0.75, 0.12, 2.5)
 material = ExtResource("5_plant")
+
+[node name="Greens" parent="Props/Tray3_2" instance=ExtResource("8_greens")]
+position = Vector3(0, 0.11, 0.10)
 
 [node name="GrowBar3_2" type="CSGBox3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.15, -0.4)

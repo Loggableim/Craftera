@@ -9,6 +9,8 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 
 | Pack path | License | Attribution required? | Source URL | Usable commercially? | Notes |
 | --- | --- | --- | --- | --- | --- |
+| `textures/ambientcg/metal032` | CC0 1.0 | No | https://ambientcg.com/view?id=Metal032 | Yes | ambientCG 1K-JPG PBR subset: color, metalness, OpenGL normal, roughness. |
+| `sprites/kenney/medals` | CC0 1.0 | No (welcome) | https://kenney.nl/assets/medals | Yes | Kenney Medals archive 1.1: nine flat PNG variants; see SOURCE.md. |
 | `models/kaykit/adventurers` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF/GLB models + textures; character glTF under characters/ |
 | `models/kaykit/city-builder-bits` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF (+ .bin) models + atlas textures |
 | `models/kaykit/furniture-bits` | Creative Commons Zero v1.0 Universal (CC0) — see LICENSE.txt / CC0.txt | No (welcome) | (see SOURCE.md) | Yes | Author: Kay Lousberg (www.kaylousberg.com) / KayKit. glTF (+ .bin) models + atlas textures |
@@ -24,6 +26,9 @@ Per-pack detail lives in each pack’s `SOURCE.md` + `License.txt`. Shared legal
 | `models/quaternius/modular-scifi-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Curated glTF subset (104 meshes, 229 files): bunker-relevant props, walls, columns, platforms/doors — full Standard kit ~48 MB / 190+ mod... |
 | `models/quaternius/modular-scifi-standard` | CC0 1.0 | No (welcome) | https://opengameart.org/content/modular-sci-fi-megakit | Yes | Author: Quaternius. Small wall/door/crate subset only (20 glTF meshes + bins + shared textures). Full Standard kit (~1167 files) is NOT vendored. Total files... |
 | `models/quaternius/stylized-nature-megakit` | CC0 1.0 | No (welcome) | https://opengameart.org/content/stylized-nature-megakit | Yes | Author: Quaternius. Curated glTF nature subset (trees/bushes/rocks/plants); full Standard dump omitted. |
+| `models/quaternius/survival-pack` | CC0 1.0 | No (welcome) | https://quaternius.com/packs/survival.html | Yes | Author: Quaternius. 13 FBX props for food, medical supplies, power, and field gear. |
+| `models/quaternius/ultimate-modular-ruins` | CC0 1.0 | No (welcome) | https://quaternius.com/packs/ultimatemodularruins.html | Yes | Author: Quaternius. 11 structural FBX ruins pieces including broken walls, stairs, floors, and loose masonry. |
+| `models/quaternius/zombie-apocalypse-kit` | CC0 1.0 | No (welcome) | https://quaternius.com/packs/zombieapocalypsekit.html | Yes | Author: Quaternius. 16 standalone GLBs: roads and props, a pickup truck, and one animated survivor. |
 | `models/rgsdev-prototype` | CC0 1.0 | No (welcome) | https://opengameart.org/content/free-3d-modular-low-poly-assets-for-prototyping | Yes | Author: RGS_Dev. Curated FBX subset (51 pieces): walls, doors, ground, ladders, pillars, railings, stairs, fences, box, cylinders, toggle — not character/sam... |
 | `models/arishdev/fire-extinguisher` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/arishdev/fire-extenguiser/ | Yes | Author: ArishDev. Single GLB fire extinguisher; Blender/FBX omitted. |
 | `models/vvaytoyek/old-fashioned-desk` | CC0 1.0 | No (welcome) | https://store.godotengine.org/asset/vvaytoyek/old-fashioned-desk/ | Yes | Author: VVaytoyek. FBX desk + Texture.png + UV refs. |

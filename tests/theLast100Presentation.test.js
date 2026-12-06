@@ -205,7 +205,7 @@ test('HUD snapshot binder exposes apply_snapshot and content chip ids', () => {
   assert.match(hud, /advance_pressed|pause_pressed/);
   assert.match(hud, /_control_source/);
   assert.match(root, /get_node_or_null\("HUD"\)/);
-  assert.match(root, /hud\.apply_snapshot\(snapshot\)/);
+  assert.match(root, /hud\.apply_snapshot\(_with_offline_shortage_alert\(snapshot\) if _offline_shortage_projection else snapshot\)/);
   assert.match(readme, /apply_snapshot\(snapshot: Dictionary\)/);
   assert.match(readme, /not a finished playable bunker/i);
   assert.match(readme, /DESKTOP_SIDECAR/);
@@ -267,27 +267,15 @@ test('network overlay ghost lines stay off until toggled', () => {
   assert.doesNotMatch(script, /simulation\/kernel|func tick\s*\(|place_cable|route_edge/);
 });
 
-test('bunker materials use CC0 textures or solid albedo (unclear room tex_* unhooked)', () => {
-  const cc0Mats = {
-    'materials/concrete_dark.tres': 'tex_industrial_tiles.png',
-    'materials/steel.tres': 'kenney_factory_variation-a.png',
-    'materials/rock_dark.tres': 'tex_factory_tileset.png',
-  };
-  for (const [rel, tex] of Object.entries(cc0Mats)) {
-    assert.ok(fs.existsSync(path.join(PRESENTATION, rel)), rel);
-    assert.ok(
-      fs.existsSync(path.join(PRESENTATION, 'assets/bunker/textures', tex)),
-      `assets/bunker/textures/${tex}`,
-    );
-    const body = read(rel);
-    assert.match(body, /albedo_texture/);
-    assert.match(body, new RegExp(tex.replace('.', '\\.')));
-    assert.doesNotMatch(body, /tex_concrete_dark|tex_steel\.jpg|tex_rock_dark|tex_hydroponics/);
-  }
-  for (const rel of ['materials/plant_grow.tres', 'materials/crate_timber.tres', 'materials/hydroponics_green.tres']) {
-    const body = read(rel);
-    assert.match(body, /albedo_color/);
-    assert.doesNotMatch(body, /albedo_texture|tex_hydroponics|tex_concrete/);
+test('procedural bunker surfaces use solid albedo without sprite atlas sampling', () => {
+  const surfaces = [
+    'concrete_dark', 'steel', 'rock_dark', 'industrial_tiles', 'factory_steel_loot',
+    'kaykit_crate', 'plant_grow', 'crate_timber', 'hydroponics_green',
+  ];
+  for (const name of surfaces) {
+    const body = read(`materials/${name}.tres`);
+    assert.match(body, /albedo_color/, name);
+    assert.doesNotMatch(body, /albedo_texture|tex_hydroponics|tex_concrete/, name);
   }
   assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/concrete_placeholder.tres')));
   assert.ok(!fs.existsSync(path.join(PRESENTATION, 'materials/steel_placeholder.tres')));
@@ -516,13 +504,11 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.doesNotMatch(flow, /func tick\s*\(|simulation\/kernel|gold_balance|disabled = false|createFoundingCrewRules|founding-crew\.json/);
 
   assert.match(menu, /flow_screen = "main_menu"/);
-  assert.match(menu, /text = "Next — Crew builder"/);
-  assert.match(menu, /text = "Back — none"/);
-  assert.match(menu, /disabled = true/);
+  assert.match(menu, /text = "Start · Choose crew"/);
+  assert.doesNotMatch(menu, /name="BackButton"|method="go_back"/);
   assert.match(menu, /method="go_next"/);
-  assert.match(menu, /method="go_back"/);
-  assert.match(menu, /Authority stays in the JavaScript host and kernel/);
-  assert.match(menu, /Slice A demo/);
+  assert.match(menu, /The story/);
+  assert.match(menu, /Gather your crew and keep the bunker alive/);
   assert.doesNotMatch(menu, /crew_builder_shell|disabled = false|scenes\/intro\.tscn/);
 
   assert.match(crew, /flow_screen = "crew_builder"/);
@@ -534,8 +520,8 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(crew, /method="go_next"/);
   assert.match(crew, /method="go_back"/);
   assert.match(crew, /BodyScroll|pinned Nav/);
-  assert.match(crew, /Add generalist and Add expert are presentation-only counters/);
-  assert.match(crew, /does not call founding-crew rules/);
+  assert.match(crew, /recruit at least four survivors/);
+  assert.match(crew, /Recruit cost · Daily needs/);
   assert.match(crew, /AcceptCrewButton/);
   assert.match(flow, /_apply_crew_builder_layout/);
   assert.match(flow, /nav\.visible = true|Next — Bunker/);
@@ -546,7 +532,7 @@ test('scene flow is menu, unbound crew shell, then cutaway', () => {
   assert.match(chrome, /text = "Attack"/);
   assert.match(chrome, /method="go_back"/);
   assert.match(chrome, /method="go_next"/);
-  assert.match(chrome, /Authority stays in the JavaScript host and kernel/);
+  assert.doesNotMatch(chrome, /VictoryButton|GameOverButton|open_victory|open_game_over|Authority stays in the JavaScript host and kernel/);
   assert.doesNotMatch(chrome, /Next — unbound|disabled = true|disabled = false|crew_builder_shell|2x|5x|scenes\/intro\.tscn/);
 
   assert.match(cutaway, /res:\/\/scenes\/flow_chrome\.tscn/);
@@ -635,14 +621,8 @@ test('victory and game-over scenes are presentation stubs', () => {
   assert.match(attack, /method="open_game_over"/);
   assert.match(attackScript, /victory\.tscn/);
   assert.match(attackScript, /game_over\.tscn/);
-  assert.match(chrome, /text = "Victory"/);
-  assert.match(chrome, /text = "Game over"/);
-  assert.match(chrome, /method="open_victory"/);
-  assert.match(chrome, /method="open_game_over"/);
-  assert.match(flow, /const SCENE_VICTORY := "res:\/\/scenes\/victory\.tscn"/);
-  assert.match(flow, /const SCENE_GAME_OVER := "res:\/\/scenes\/game_over\.tscn"/);
-  assert.match(flow, /func open_victory\(\)/);
-  assert.match(flow, /func open_game_over\(\)/);
+  assert.doesNotMatch(chrome, /VictoryButton|GameOverButton|open_victory|open_game_over/);
+  assert.doesNotMatch(flow, /SCENE_VICTORY|SCENE_GAME_OVER|open_victory|open_game_over/);
   assert.doesNotMatch(read('scenes/bunker_cutaway.tscn'), /scenes\/victory\.tscn|scenes\/game_over\.tscn/);
   assert.doesNotMatch(read('scenes/main_menu.tscn'), /scenes\/victory\.tscn|scenes\/game_over\.tscn/);
   assert.doesNotMatch(read('scenes/crew_builder.tscn'), /scenes\/victory\.tscn|scenes\/game_over\.tscn/);
@@ -760,7 +740,8 @@ test('bunker Pipe Patch and Power Balance open offline presentation mini-loops',
   assert.match(pipePlay, /user:\/\/pipe_patch_input_log\.json/);
   assert.match(pipePlay, /bunker_cutaway\.tscn/);
   assert.match(pipePlay, /Close — Bunker cutaway/);
-  assert.match(pipePlay, /remaining/);
+  assert.match(pipePlay, /Attempts left:/);
+  assert.match(pipeScene, /name="Workbench"/);
   assert.match(pipePlay, /Connected %s|was_connected/);
   assert.match(pipePlay, /apply_minigame_reward|_try_post_kernel_reward/);
   assert.match(pipePlay, /Last100HostSidecarClient/);
@@ -813,10 +794,10 @@ test('bunker Ruin Crawl and Cache Crack open offline loot presentation mini-loop
   assert.match(launch, /CACHE_LABEL := "Cache Crack"/);
   assert.match(ruinScene, /ruin_crawl_play\.gd/);
   assert.match(ruinScene, /Enter site/);
-  assert.match(ruinScene, /Close — Bunker cutaway/);
+  assert.match(ruinScene, /Return to bunker/);
   assert.match(cacheScene, /cache_crack_play\.gd/);
   assert.match(cacheScene, /Set 0/);
-  assert.match(cacheScene, /Confirm early/);
+  assert.match(cacheScene, /Finish early/);
   assert.match(cacheScene, /Close — Bunker cutaway/);
   assert.match(ruinPlay, /Last100RuinCrawlRules/);
   assert.match(ruinPlay, /Last100ScavengeDemoState\.record_finish/);
@@ -928,9 +909,7 @@ test('presentation run state persists loot bag across mini-games', () => {
   assert.match(runState, /_coerce_nonneg_float/);
   assert.match(runState, /item_instances/);
   assert.match(runState, /data\.get\("itemInstances", data\.get\("item_instances"/);
-  // Double-apply guard + raid attraction bump.
-  assert.match(runState, /_last_result_digest/);
-  assert.match(runState, /resultDigest/);
+  // Raid attraction bump.
   assert.match(runState, /gameId", result\.get\("game_id"/);
   assert.match(runState, /RAID_ATTRACTION_BUMP/);
   assert.match(runState, /bump_attraction\(RAID_ATTRACTION_BUMP\)/);
@@ -957,7 +936,8 @@ test('presentation run state persists loot bag across mini-games', () => {
   assert.match(expand, /Affordance \+ already-built checks happen before any spend/);
   assert.match(expand, /itemInstances", saved\.get\("item_instances"/);
   assert.match(expand, /builtRoomIds", saved\.get\("built_room_ids"/);
-  assert.match(expand, /button\.disabled = true/);
+  assert.match(expand, /confirm_button\.disabled = .*_pending_room_id/);
+  assert.match(expand, /button\.pressed\.connect\(_select_room\.bind\(room_id\)\)/);
   assert.match(loot, /Last100RunState\.itemInstances/);
   assert.match(loot, /sync_materials_from_host|_try_sync_kernel_bag/);
   assert.match(runState, /sync_materials_from_host/);
@@ -1122,7 +1102,7 @@ test('continuous presentation loop wires loot expand incident raid refresh', () 
   assert.match(chrome, /text = "Attack"/);
   assert.match(chrome, /auto_translate_mode = 2/);
   assert.match(flow, /AUTO_TRANSLATE_MODE_DISABLED/);
-  assert.match(flow, /text = "Attack"/);
+  assert.match(flow, /"Defend bunker" if OS\.has_feature\("android"\) else "Attack"/);
   assert.match(status, /Continuous loop|refresh_from_run_state/);
   assert.match(status, /Expand \/ Inventory \/ Raid \/ Incident/);
   assert.match(status, /builtRoomIds/);
