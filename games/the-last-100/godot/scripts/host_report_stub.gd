@@ -8,12 +8,21 @@ extends CanvasLayer
 const FILE_FALLBACK := "File bridge only. Desktop sidecar not connected. Android cannot run the sidecar."
 const NODE_STUB := "JS bridge missing. Node was not called. Showing the checked-in report only."
 const PRESENTATION_CLOCK := "Presentation clock. Pause/1x reload file or embedded snapshot. Not the kernel."
-const TRAINING_DIALOG := preload("res://scenes/desktop_training.tscn")
-const GENERATOR_DIALOG := preload("res://scenes/desktop_generator.tscn")
-const SUPPLIES_DIALOG := preload("res://scenes/desktop_supplies.tscn")
-const BENCHMARK_DIALOG := preload("res://scenes/desktop_benchmark.tscn")
-const RECRUITMENT_DIALOG := preload("res://scenes/desktop_recruitment.tscn")
-const TRADE_DIALOG := preload("res://scenes/desktop_trade.tscn")
+const TRAINING_DIALOG_PATH := "res://scenes/desktop_training.tscn"
+const GENERATOR_DIALOG_PATH := "res://scenes/desktop_generator.tscn"
+const SUPPLIES_DIALOG_PATH := "res://scenes/desktop_supplies.tscn"
+const BENCHMARK_DIALOG_PATH := "res://scenes/desktop_benchmark.tscn"
+const RECRUITMENT_DIALOG_PATH := "res://scenes/desktop_recruitment.tscn"
+const TRADE_DIALOG_PATH := "res://scenes/desktop_trade.tscn"
+const DESKTOP_DIALOG_CONFIG := {
+	"training": {"path": TRAINING_DIALOG_PATH, "button": "TeachElectrical", "text": "Build the classroom to teach Electrical", "min_size": Vector2(0, 40), "signal": ""},
+	"generator": {"path": GENERATOR_DIALOG_PATH, "button": "GeneratorButton", "text": "Generator", "min_size": Vector2(0, 48), "signal": "action_confirmed"},
+	"supplies": {"path": SUPPLIES_DIALOG_PATH, "button": "DailySuppliesButton", "text": "Daily supplies", "min_size": Vector2(48, 48), "signal": "action_confirmed"},
+	"benchmark": {"path": BENCHMARK_DIALOG_PATH, "button": "SurvivalBenchmark", "text": "Survival benchmark", "min_size": Vector2(0, 40), "signal": ""},
+	"recruitment": {"path": RECRUITMENT_DIALOG_PATH, "button": "InviteTravelers", "text": "Invite travelers", "min_size": Vector2(0, 40), "signal": ""},
+	"trade": {"path": TRADE_DIALOG_PATH, "button": "TradeButton", "text": "Rival trade", "min_size": Vector2(0, 48), "signal": "trade_confirmed"},
+}
+const DESKTOP_DIALOG_ORDER: Array[String] = ["training", "generator", "supplies", "benchmark", "recruitment", "trade"]
 
 @onready var bridge_label: Label = $BridgeLabel
 @onready var advance_button: Button = $DesktopDemoRow/AdvanceButton
@@ -37,6 +46,7 @@ var _android_day_locked := false
 var _using_sidecar: bool = false
 var _status_strip: ColorRect
 var _awaiting_initial_sidecar := false
+var _initial_timeout_retried := false
 var _checkpoint_to_restore: String = ""
 var _checkpoint_pending := ""
 var _checkpoint_hint: Label
@@ -66,6 +76,13 @@ var _clock_pending_bunker := ""
 var _clock_pending_tick := -1
 var _clock_blocked := false
 var _clock_message := ""
+var _desktop_dialogs: Dictionary = {}
+var _desktop_dialog_buttons: Dictionary = {}
+var _hidden_dialog_buttons: Control
+var _last_desktop_snapshot: Dictionary = {}
+var _last_advance_supply_snapshot: Dictionary = {}
+var _last_advance_supply_bunker := ""
+var _last_advance_supply_epoch := ""
 
 
 func _ready() -> void:
@@ -104,27 +121,7 @@ func _ready() -> void:
 	work_button.pressed.connect(_open_work_dialog)
 	work_dialog.confirmed.connect(_submit_work_assignment)
 	if _sidecar.is_desktop():
-		var training := TRAINING_DIALOG.instantiate()
-		add_child(training)
-		training.bind_client(_sidecar, work_dialog)
-		var generator := GENERATOR_DIALOG.instantiate()
-		add_child(generator)
-		generator.bind_client(_sidecar, work_dialog)
-		generator.action_confirmed.connect(_sidecar.refresh_snapshot)
-		var supplies := SUPPLIES_DIALOG.instantiate()
-		add_child(supplies)
-		supplies.bind_client(_sidecar, work_dialog)
-		supplies.action_confirmed.connect(_sidecar.refresh_snapshot)
-		var benchmark := BENCHMARK_DIALOG.instantiate()
-		add_child(benchmark)
-		benchmark.bind_client(_sidecar, work_dialog)
-		var recruitment := RECRUITMENT_DIALOG.instantiate()
-		add_child(recruitment)
-		recruitment.bind_client(_sidecar, work_dialog)
-		var trade := TRADE_DIALOG.instantiate()
-		add_child(trade)
-		trade.bind_client(_sidecar, work_dialog)
-		trade.trade_confirmed.connect(_sidecar.refresh_snapshot)
+		_setup_desktop_dialog_launchers()
 	if _hud:
 		if _hud.has_signal("pause_pressed") and not _hud.pause_pressed.is_connected(_on_pause_pressed):
 			_hud.pause_pressed.connect(_on_pause_pressed)
@@ -660,6 +657,9 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 		_on_checkpoint_name_changed(checkpoint_name.text)
 	_awaiting_initial_sidecar = false
 	_using_sidecar = true
+	_last_desktop_snapshot = snapshot
+	if _sidecar.is_desktop():
+		_sync_desktop_dialog_buttons(snapshot)
 	checkpoint_row.visible = _sidecar.is_desktop() and bool(snapshot.get("manualCheckpoints", false))
 	work_button.visible = _sidecar.is_desktop() and (snapshot.get("work") is Dictionary or snapshot.get("generator") is Dictionary or snapshot.get("benchmark") is Dictionary or snapshot.get("supplies") is Dictionary)
 	var command: Dictionary = snapshot.get("command", {})
@@ -720,6 +720,11 @@ func _set_desktop_clock_labels() -> void:
 
 
 func _on_sidecar_unavailable(message: String) -> void:
+	if _awaiting_initial_sidecar and not _initial_timeout_retried and message.contains("(result 13,") and _sidecar != null and _sidecar.is_desktop():
+		_initial_timeout_retried = true
+		if not _sidecar._busy and _sidecar._queue.is_empty():
+			_sidecar.refresh_snapshot()
+		return
 	if _clock_stage != "":
 		_clock_abort("Clock action unconfirmed. Refresh bunker status.")
 	if _checkpoint_slots_dialog and _checkpoint_slots_dialog.visible:
@@ -730,6 +735,7 @@ func _on_sidecar_unavailable(message: String) -> void:
 	checkpoint_name.editable = true
 	_on_checkpoint_name_changed(checkpoint_name.text)
 	_awaiting_initial_sidecar = false
+	_disable_desktop_dialog_buttons()
 	checkpoint_row.hide()
 	work_button.hide()
 	if _work_pending:
@@ -863,6 +869,8 @@ func _open_work_dialog() -> void:
 	_work_view_bunker_id = raw_id if raw_id is String else ""
 	_work_view_session_epoch = raw_epoch if raw_epoch is String else ""
 	_work_identity_changed = false
+	if _sidecar.is_desktop():
+		_sync_desktop_dialog_buttons(_sidecar.last_snapshot)
 	work_status.text = "Waiting for bunker confirmation…" if _work_pending else ("Previous assignment unconfirmed. Refresh current jobs." if _work_needs_reconcile else ("Previous assignment unconfirmed. Current bunker loaded." if _work_unconfirmed else "Choose a resident and an available job."))
 	_fill_work_options(_sidecar.last_snapshot.get("work", {}))
 	_show_work_dialog()
@@ -1246,3 +1254,144 @@ func _on_accept_pressed() -> void:
 	var payload: Dictionary = Last100RunState.founding_accept_payload("crew.shape.mixed")
 	var template := str(payload.get("templateId", "crew.shape.mixed"))
 	_sidecar.accept_crew(template, payload)
+
+
+func _setup_desktop_dialog_launchers() -> void:
+	if _hidden_dialog_buttons == null or not is_instance_valid(_hidden_dialog_buttons):
+		_hidden_dialog_buttons = Control.new()
+		_hidden_dialog_buttons.name = "HiddenDialogButtons"
+		_hidden_dialog_buttons.visible = false
+		_hidden_dialog_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_hidden_dialog_buttons)
+	var fields := work_dialog.get_node_or_null("Fields")
+	if fields == null:
+		return
+	for key in DESKTOP_DIALOG_ORDER:
+		var cfg: Dictionary = DESKTOP_DIALOG_CONFIG[key]
+		var button := Button.new()
+		button.name = str(cfg["button"])
+		button.text = str(cfg["text"])
+		button.custom_minimum_size = cfg["min_size"]
+		button.hide()
+		fields.add_child(button)
+		button.pressed.connect(_on_desktop_dialog_button_pressed.bind(key))
+		_desktop_dialog_buttons[key] = button
+	_sync_desktop_dialog_buttons(_sidecar.last_snapshot)
+
+
+func _on_desktop_dialog_button_pressed(key: String) -> void:
+	var dialog := _ensure_desktop_dialog(key)
+	if dialog != null and dialog.has_method("_open"):
+		dialog.call("_open")
+
+
+func _ensure_desktop_dialog(key: String) -> Node:
+	if _desktop_dialogs.has(key) and is_instance_valid(_desktop_dialogs[key]):
+		return _desktop_dialogs[key]
+	if not is_inside_tree() or _sidecar == null or not _sidecar.is_desktop():
+		return null
+	var cfg: Variant = DESKTOP_DIALOG_CONFIG.get(key)
+	if not (cfg is Dictionary):
+		return null
+	var packed := load(str((cfg as Dictionary)["path"])) as PackedScene
+	if packed == null:
+		return null
+	var dialog := packed.instantiate()
+	if dialog == null:
+		return null
+	add_child(dialog)
+	dialog.bind_client(_sidecar, work_dialog)
+	var refresh_signal := str((cfg as Dictionary).get("signal", ""))
+	if not refresh_signal.is_empty() and dialog.has_signal(refresh_signal):
+		dialog.connect(refresh_signal, _sidecar.refresh_snapshot)
+	var internal_button: Variant = dialog.get("_open_button")
+	if internal_button is Button and is_instance_valid(internal_button):
+		var btn := internal_button as Button
+		if _hidden_dialog_buttons != null and is_instance_valid(_hidden_dialog_buttons) and btn.get_parent() != _hidden_dialog_buttons:
+			if btn.get_parent() != null:
+				btn.get_parent().remove_child(btn)
+			_hidden_dialog_buttons.add_child(btn)
+	if key == "supplies" and not _last_advance_supply_snapshot.is_empty():
+		var current_supplies: Variant = _sidecar.last_snapshot.get("supplies")
+		if not (current_supplies is Dictionary and (current_supplies as Dictionary).has("lastDay")):
+			dialog.call("_source_snapshot", _last_advance_supply_snapshot)
+	elif _sidecar.last_snapshot.is_empty() and not _last_desktop_snapshot.is_empty():
+		for sync_method in ["_source_snapshot", "_sync", "_launcher_sync"]:
+			if dialog.has_method(sync_method):
+				dialog.call(sync_method, _last_desktop_snapshot)
+				break
+	_desktop_dialogs[key] = dialog
+	return dialog
+
+
+func _is_nonneg_int(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value) >= 0.0 and floor(float(value)) == float(value)
+
+
+func _sync_desktop_dialog_buttons(snapshot: Dictionary) -> void:
+	if _sidecar == null or _desktop_dialog_buttons.is_empty():
+		return
+	var is_desktop := _sidecar.is_desktop()
+	var connected := _sidecar.connected
+	var incoming_id := str(snapshot.get("bunkerId")) if snapshot.get("bunkerId") is String else ""
+	var incoming_epoch := str(snapshot.get("sessionEpoch")) if snapshot.get("sessionEpoch") is String else ""
+	if _last_advance_supply_bunker != "" and (incoming_id != _last_advance_supply_bunker or incoming_epoch != _last_advance_supply_epoch):
+		_last_advance_supply_snapshot = {}
+		_last_advance_supply_bunker = ""
+		_last_advance_supply_epoch = ""
+	var training_btn := _desktop_dialog_buttons.get("training") as Button
+	if training_btn:
+		var training_raw: Variant = snapshot.get("training", {})
+		var training: Dictionary = training_raw if training_raw is Dictionary else {}
+		var classroom_built: bool = training.get("classroomBuilt", false) == true
+		var residents_raw: Variant = training.get("residents", [])
+		var residents: Array = residents_raw if residents_raw is Array else []
+		var has_teacher := residents.any(func(row: Variant) -> bool: return row is Dictionary and row.get("canTeach", false) == true)
+		var has_learner := residents.any(func(row: Variant) -> bool: return row is Dictionary and row.get("canTeach", false) != true)
+		var ticks_valid := _is_nonneg_int(training.get("ticks"))
+		training_btn.visible = is_desktop and not training.is_empty()
+		training_btn.disabled = not (classroom_built and has_teacher and has_learner and connected) or not ticks_valid
+		training_btn.text = "Teach Electrical" if classroom_built else "Build the classroom to teach Electrical"
+		training_btn.tooltip_text = "Lesson cost unavailable. Refresh bunker status." if not ticks_valid else ("An electrical expert and a learner are needed." if not (has_teacher and has_learner) else "")
+		if classroom_built and not _desktop_dialogs.has("training"):
+			call_deferred("_ensure_desktop_dialog", "training")
+	var generator_btn := _desktop_dialog_buttons.get("generator") as Button
+	if generator_btn:
+		var generator: Variant = snapshot.get("generator")
+		generator_btn.visible = is_desktop and generator is Dictionary and generator.get("installed") == true
+		generator_btn.disabled = not connected
+	var supplies_btn := _desktop_dialog_buttons.get("supplies") as Button
+	if supplies_btn:
+		var supplies: Variant = snapshot.get("supplies")
+		var valid_supplies := supplies is Dictionary and supplies.get("enabled") is bool and _is_nonneg_int(supplies.get("upkeep")) and supplies.get("stations") is Array
+		supplies_btn.visible = is_desktop and valid_supplies
+		supplies_btn.disabled = not connected
+		if not _desktop_dialogs.has("supplies") and not (supplies is Dictionary and (supplies as Dictionary).has("lastDay")):
+			var command: Variant = snapshot.get("command")
+			if command is Dictionary and command.get("type") == "advance" and command.get("ok") == true:
+				var detail: Variant = command.get("detail")
+				if detail is Dictionary and int(detail.get("daysApplied", 0)) > 0 and detail.get("supplyShifts") is Array:
+					_last_advance_supply_snapshot = snapshot.duplicate(true)
+					_last_advance_supply_bunker = incoming_id
+					_last_advance_supply_epoch = incoming_epoch
+	var benchmark_btn := _desktop_dialog_buttons.get("benchmark") as Button
+	if benchmark_btn:
+		benchmark_btn.visible = is_desktop
+		benchmark_btn.disabled = not connected or not (snapshot.get("benchmark") is Dictionary)
+		benchmark_btn.tooltip_text = "Requires a compatible connected desktop bunker." if benchmark_btn.disabled else ""
+	var recruitment_btn := _desktop_dialog_buttons.get("recruitment") as Button
+	if recruitment_btn:
+		recruitment_btn.visible = is_desktop
+		recruitment_btn.disabled = not connected or not (snapshot.get("recruitment") is Dictionary)
+		recruitment_btn.tooltip_text = "Requires a connected desktop bunker." if recruitment_btn.disabled else ""
+	var trade_btn := _desktop_dialog_buttons.get("trade") as Button
+	if trade_btn:
+		trade_btn.visible = is_desktop and snapshot.get("trade") is Dictionary
+		trade_btn.disabled = not connected
+
+
+func _disable_desktop_dialog_buttons() -> void:
+	for key in _desktop_dialog_buttons:
+		var button := _desktop_dialog_buttons[key] as Button
+		if button != null and is_instance_valid(button):
+			button.disabled = true

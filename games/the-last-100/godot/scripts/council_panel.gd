@@ -13,6 +13,7 @@ var _trade_info: Label
 var _refugee_info: Label
 var _defense_info: Label
 var _labor_info: Label
+var _upgrades_info: Label
 var _speed_info: Label
 var _records_info: Label
 var _save_info: Label
@@ -45,11 +46,25 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	_add_title("Clan & Gate")
+	_add_subtitle(
+		"Council desk: Clan Trade, Refugee Gate, Alert/Raid/Repair, Speed & Records, Save/Load. "
+		+ "Use Bunker → Assign work for Daily Supplies, Generator, Recruitment, Benchmark, and First-Contact Trade; "
+		+ "use Expand / BayMap to build and upgrade rooms."
+	)
 	_status = _add_label("Connecting to desktop sidecar…", 13, Last100ThemeTokens.GOLD_TEXT)
 	_feedback = _add_label("", 12, Last100ThemeTokens.MUTED)
 
 	_add_separator()
+	_add_section("Room Upgrades (11 rooms)")
+	_add_subtitle(
+		"Read-only status from the live bunker. Open Expand / BayMap in the bunker to upgrade all 11 rooms (levels 0–3); "
+		+ "open Assign work for Daily Supplies, Generator, Recruitment, Benchmark, and First-Contact Trade."
+	)
+	_upgrades_info = _add_label("No room upgrade status loaded yet.", 13, Last100ThemeTokens.INK)
+
+	_add_separator()
 	_add_section("Crew & jobs")
+	_add_subtitle("Quick founder job, lock, and electrical teaching desk (full crew & daily shift controls live in Bunker → Assign work).")
 	_labor_info = _add_label("No crew loaded.", 13, Last100ThemeTokens.INK)
 	var job_row := _add_row()
 	_add_button(job_row, "Generator", func() -> void: _send("job-assign", {"jobId": "job.operate-generator"}))
@@ -61,7 +76,8 @@ func _build_ui() -> void:
 	_add_button(crew_row, "Teach electrical", func() -> void: _send("teach-run"))
 
 	_add_separator()
-	_add_section("Trade")
+	_add_section("Clan Trade Desk")
+	_add_subtitle("Council clan offers with trust & betrayal rolls (separate from Bunker → Assign work → Rival trade first-contact offers).")
 	_trade_info = _add_label("No clan offer yet.", 13, Last100ThemeTokens.INK)
 	var trade_row := _add_row()
 	_open_trade = _add_button(trade_row, "Request offer", func() -> void: _send("trade-offer"))
@@ -70,6 +86,7 @@ func _build_ui() -> void:
 
 	_add_separator()
 	_add_section("Refugee gate")
+	_add_subtitle("Council gate arrival & medical screening (distinct from Bunker → Assign work → Invite travelers).")
 	_refugee_info = _add_label("No arrival waiting.", 13, Last100ThemeTokens.INK)
 	var gate_row := _add_row()
 	_add_button(gate_row, "Next arrival", func() -> void: _send("refugee-arrive"))
@@ -78,6 +95,7 @@ func _build_ui() -> void:
 
 	_add_separator()
 	_add_section("Defense")
+	_add_subtitle("Alert level, raid pressure drills, and bunker integrity repairs.")
 	_defense_info = _add_label("Bunker integrity —", 13, Last100ThemeTokens.INK)
 	var defense_row := _add_row()
 	_add_button(defense_row, "Raise alert", func() -> void: _send("defense-alert", {"delta": 1}))
@@ -86,6 +104,7 @@ func _build_ui() -> void:
 
 	_add_separator()
 	_add_section("Speed")
+	_add_subtitle("Wall-clock speed presets (manual +1 tick lives on the Bunker HUD).")
 	_speed_info = _add_label(
 		"1x is free. 2x/5x need an entitlement; store purchase is not integrated.",
 		13,
@@ -102,6 +121,7 @@ func _build_ui() -> void:
 
 	_add_separator()
 	_add_section("Local records")
+	_add_subtitle("Archive local survival runs (separate from Bunker → Assign work → Survival benchmark).")
 	_records_info = _add_label(
 		"No local record yet. Local only; no global leaderboard.",
 		13,
@@ -112,6 +132,7 @@ func _build_ui() -> void:
 
 	_add_separator()
 	_add_section("Save / load")
+	_add_subtitle("Council UI save slot (named manual checkpoints live on the Bunker top bar).")
 	_save_info = _add_label("No save yet.", 13, Last100ThemeTokens.INK)
 	var save_row := _add_row()
 	_add_button(save_row, "Save", func() -> void: _send("save", {"slot": SAVE_SLOT}))
@@ -158,6 +179,10 @@ func _add_section(text: String) -> void:
 	title.add_theme_color_override("font_color", Last100ThemeTokens.GOLD)
 	title.add_theme_font_size_override("font_size", 17)
 	_column.add_child(title)
+
+
+func _add_subtitle(text: String) -> Label:
+	return _add_label(text, 12, Last100ThemeTokens.MUTED)
 
 
 func _add_label(text: String, font_size: int, color: Color) -> Label:
@@ -245,6 +270,7 @@ func _on_snapshot(snapshot: Dictionary) -> void:
 	var feedback: String = str(snapshot.get("feedback", ""))
 	_feedback.text = feedback if feedback != "" else ""
 	var council := _as_dict(snapshot.get("council", {}))
+	_update_room_upgrades(_as_dict(snapshot.get("roomUpgrades", {})))
 	_update_labor(_as_dict(snapshot.get("labor", {})))
 	_update_trade(_as_dict(council.get("trade", {})))
 	_update_refugee(_as_dict(council.get("refugees", {})))
@@ -252,6 +278,52 @@ func _on_snapshot(snapshot: Dictionary) -> void:
 	_update_speed(_as_dict(snapshot.get("speed", {})))
 	_update_records(_as_dict(snapshot.get("records", {})))
 	_update_save(_as_dict(snapshot.get("save", {})), snapshot)
+
+
+func _update_room_upgrades(room_upgrades: Dictionary) -> void:
+	if _upgrades_info == null:
+		return
+	var rooms_raw: Variant = room_upgrades.get("rooms", [])
+	var rooms: Array = rooms_raw if rooms_raw is Array else []
+	if rooms.is_empty():
+		var by_room := _as_dict(room_upgrades.get("byRoomId", {}))
+		for room_id in by_room:
+			rooms.append(by_room[room_id])
+	if rooms.is_empty():
+		_upgrades_info.text = "Room upgrades unavailable on this sidecar. Open Expand / BayMap in the bunker to build or upgrade rooms."
+		return
+	var default_max := maxi(1, int(room_upgrades.get("maxLevel", 3)))
+	var total_rooms := rooms.size()
+	var upgraded_rooms := 0
+	var built_rooms := 0
+	var ready_rooms := 0
+	var total_levels := 0
+	var max_total_levels := 0
+	var upgraded_list: PackedStringArray = []
+	for entry_raw in rooms:
+		var entry := _as_dict(entry_raw)
+		if entry.is_empty():
+			continue
+		var max_lv := maxi(1, int(entry.get("maxLevel", default_max)))
+		var lv := clampi(int(entry.get("level", 0)), 0, max_lv)
+		max_total_levels += max_lv
+		total_levels += lv
+		if entry.get("built", false) == true:
+			built_rooms += 1
+		if entry.get("canUpgrade", false) == true:
+			ready_rooms += 1
+		if lv > 0:
+			upgraded_rooms += 1
+			var display_name := str(entry.get("name", entry.get("roomId", "Room")))
+			upgraded_list.append("%s Lv %d/%d" % [display_name, lv, max_lv])
+	var ready_bit := " · %d affordable now" % ready_rooms if ready_rooms > 0 else ""
+	var summary := "Upgraded: %d / %d rooms · Total levels: %d / %d · Built: %d / %d%s" % [
+		upgraded_rooms, total_rooms, total_levels, max_total_levels, built_rooms, total_rooms, ready_bit,
+	]
+	if upgraded_list.is_empty():
+		_upgrades_info.text = summary + "\nNo rooms upgraded yet. Open Expand / BayMap to upgrade rooms."
+	else:
+		_upgrades_info.text = summary + "\n" + ", ".join(upgraded_list)
 
 
 func _update_labor(labor: Dictionary) -> void:

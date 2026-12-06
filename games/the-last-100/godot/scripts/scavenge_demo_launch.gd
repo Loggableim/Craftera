@@ -16,7 +16,7 @@ const SCENE_POWER := "res://scenes/power_balance.tscn"
 const SCENE_RUIN := "res://scenes/ruin_crawl.tscn"
 const SCENE_CACHE := "res://scenes/cache_crack.tscn"
 const SCENE_EVENT := "res://scenes/event_decision.tscn"
-const INCIDENT_VIEW := preload("res://scripts/event_decision.gd")
+const INCIDENT_VIEW_PATH := "res://scripts/event_decision.gd"
 const SCENE_LOOT := "res://scenes/loot_inventory.tscn"
 const SCENE_EXPAND := "res://scenes/expand_bay.tscn"
 const SCENE_COUNCIL := "res://scenes/council_panel.tscn"
@@ -950,7 +950,9 @@ func _on_cache_pressed() -> void:
 
 
 func _on_incident_pressed() -> void:
-	INCIDENT_VIEW.require_host_on_open = not _desktop_device_snapshot.is_empty()
+	var incident_script: Variant = load(INCIDENT_VIEW_PATH)
+	if incident_script != null:
+		incident_script.set("require_host_on_open", not _desktop_device_snapshot.is_empty())
 	_open(SCENE_EVENT)
 
 

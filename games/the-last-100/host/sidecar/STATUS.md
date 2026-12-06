@@ -14,7 +14,7 @@ Launch with `node scripts/last100-sidecar.js --checkpoint-file path/to/run.json`
 - `accept-crew`: sealed `residents` / `members` when Godot posts a roster, else founding-crew `templateId`; rebuilds Slice A and refreshes HUD chips (resets event journal)
 - `minigame-reward`: `applyMinigameResult` then **produces granted stocks into the live kernel bag** (`appliedToKernel: true`, `chipDeltas`). Godot posts `minigame.scavenge`, `minigame.pipe-patch`, `minigame.power-balance`, `minigame.ruin-crawl`, and `minigame.cache-crack`. Raid defense uses the authoritative `start-defense` / `finish-defense` commands.
 - `expand-spend`: checks the live inventory, then commits the bay material debits and the built-room list in one kernel batch (`appliedToKernel: true`). An underfunded or already-built request leaves the state unchanged. Desktop Godot shows the host's materials and built rooms and only celebrates the build after the host confirms it. Android uses the offline demo inventory.
-- `upgrade-supply`: upgrades desktop supply rooms (currently water treatment and hydroponics) in the live kernel; remaining bunker room upgrades are currently offline/Android-only.
+- `upgrade-room` & `upgrade-supply`: upgrades all **11 bunker rooms** (3 tiers each: supply stations `water-treatment`/`hydroponics` delegated to `upgrade-supply`, `ventilation`, `generator`, `dormitory`, and 6 support rooms `storage`/`workshop`/`canteen`/`clinic`/`security`/`classroom`) atomically in the live kernel and projects `snapshot.roomUpgrades`. Desktop Godot `Expand` (`BayMap`) + 3D `SupportUpgradeVisuals` overlays mirror live host levels.
 - `event-draw` / `event-choose` / `event-advance-day`: consequential incidents via `rules/events` (flags, attraction, morale, pendingConsequences). **`event-choose` also applies stock tags into the live kernel** (`appliedToKernel: true`). Draw / advance-day stay journal-only (`appliedToKernel` false).
 - GET `/event`: pending incident payload for Godot (also written to `godot/data/live/pending_event.json` when drawn)
 - `trade-offer` / `trade-accept` / `trade-reject` & `trade-rival`: council trade desk with host-side honesty roll and atomic kernel deal, plus first-contact rival trade offers with receipts (`GET /trade-receipt`).
@@ -28,7 +28,7 @@ Launch with `node scripts/last100-sidecar.js --checkpoint-file path/to/run.json`
 ## Honest limits
 
 - No paid 2x/5x store integration, global leaderboard, or finished commercial tower-defense UI
-- Desktop room upgrades are currently wired to the sidecar for water (`room.water-treatment`) and food (`room.hydroponics`); Android/offline has 3 upgrade tiers across 11 rooms
+- All 11 bunker rooms now support 3-tier kernel-authoritative upgrades on Desktop (`upgrade-room` + `Expand` BayMap + 3D overlays), matching Android/offline tier parity.
 - Trade, refugee, defense, and save/load are live **API** commands and are wired to `scenes/council_panel.tscn` (Council button in the bunker) alongside the desktop dialogs.
 - Android cannot run the sidecar and therefore none of these live host commands; phone builds stay on the offline demo path.
 - Economy drain is not re-simulated each tick beyond what Slice A already baked in
