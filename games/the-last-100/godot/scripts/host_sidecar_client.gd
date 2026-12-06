@@ -129,6 +129,17 @@ func expand_spend(room_id: String) -> void:
 	post_command("expand-spend", {"roomId": room_id})
 
 
+func upgrade_room(room_id: String, expected_level: int = -1, expected_bunker_id: String = "", expected_epoch: String = "") -> void:
+	var payload := {"roomId": room_id}
+	if expected_level >= 0:
+		payload["expectedLevel"] = expected_level
+	if expected_bunker_id != "":
+		payload["expectedBunkerId"] = expected_bunker_id
+	if expected_epoch != "":
+		payload["expectedSessionEpoch"] = expected_epoch
+	post_command("upgrade-room", payload)
+
+
 func event_draw(event_id: String = "") -> void:
 	var payload := {}
 	if event_id.strip_edges() != "":

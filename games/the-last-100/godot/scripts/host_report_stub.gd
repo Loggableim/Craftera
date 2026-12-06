@@ -622,7 +622,13 @@ func _sidecar_bridge_detail(snapshot: Dictionary) -> String:
 
 
 func _apply_supply_upgrade_visuals(snapshot: Dictionary) -> void:
-	var filter := get_parent().get_node_or_null("BunkerShell/Rooms/room.water-treatment/Props/ForegroundFilter") as Sprite3D
+	var root := get_parent()
+	if root != null and Last100RunState.sync_room_upgrades_from_host(snapshot, false):
+		var built_raw: Variant = snapshot.get("builtRoomIds", null)
+		if built_raw is Array:
+			Last100RunState.set_built_room_ids(built_raw as Array)
+		_refresh_desktop_room_upgrade_overlays(root)
+	var filter := root.get_node_or_null("BunkerShell/Rooms/room.water-treatment/Props/ForegroundFilter") as Sprite3D if root else null
 	if filter == null:
 		return
 	var supplies: Variant = snapshot.get("supplies")
@@ -635,6 +641,14 @@ func _apply_supply_upgrade_visuals(snapshot: Dictionary) -> void:
 			var level: Variant = station.get("level")
 			filter.visible = station.get("built") == true and (level is int or level is float) and level >= 2 and level <= 4 and level == floor(level)
 			return
+
+
+func _refresh_desktop_room_upgrade_overlays(root: Node) -> void:
+	if not is_instance_valid(root) or not root.has_node("BunkerShell/Rooms"):
+		return
+	await Last100BunkerProps.preload_support_upgrade_art(root)
+	if is_instance_valid(root) and root.is_inside_tree():
+		Last100BunkerProps.apply_support_upgrades(root)
 
 
 func _on_sidecar_snapshot(snapshot: Dictionary) -> void:

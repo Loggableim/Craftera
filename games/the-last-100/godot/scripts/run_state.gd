@@ -254,7 +254,49 @@ static func sync_materials_from_host(snapshot: Dictionary) -> bool:
 		next[key] = _coerce_nonneg_int(host_bag.get(key, 0))
 	materials = next
 	kernel_materials_synced = true
+	sync_room_upgrades_from_host(snapshot, false)
 	save()
+	return true
+
+
+## Mirror authoritative desktop sidecar room upgrade levels (all 11 rooms) so
+## 3D transparent upgrade overlays and Expand previews match the live kernel.
+static func sync_room_upgrades_from_host(snapshot: Dictionary, persist: bool = true) -> bool:
+	ensure_loaded()
+	if snapshot.is_empty():
+		return false
+	var raw_upgrades: Variant = snapshot.get("roomUpgrades", null)
+	if not (raw_upgrades is Dictionary):
+		return false
+	var by_room: Variant = (raw_upgrades as Dictionary).get("byRoomId", null)
+	if not (by_room is Dictionary) or (by_room as Dictionary).is_empty():
+		return false
+	var map: Dictionary = by_room as Dictionary
+	var supply_next: Dictionary = {}
+	for room_id in SUPPLY_ROOMS:
+		var entry: Variant = map.get(room_id, null)
+		if entry is Dictionary:
+			supply_next[room_id] = clampi(_coerce_nonneg_int((entry as Dictionary).get("level", 0)), 0, 3)
+	flags[SUPPLY_UPGRADE_FLAG] = supply_next
+	var support_next: Dictionary = {}
+	for room_id in SUPPORT_ROOMS:
+		var entry: Variant = map.get(room_id, null)
+		if entry is Dictionary:
+			support_next[room_id] = clampi(_coerce_nonneg_int((entry as Dictionary).get("level", 0)), 0, 3)
+	flags[SUPPORT_UPGRADE_FLAG] = support_next
+	var dorm_entry: Variant = map.get("room.dormitory", null)
+	if dorm_entry is Dictionary:
+		var dorm_level := clampi(_coerce_nonneg_int((dorm_entry as Dictionary).get("level", 0)), 0, 3)
+		var existing := dormitory_state()
+		var beds: Array = existing.get("beds", []).duplicate()
+		var capacity: int = DORMITORY_CAPACITIES[dorm_level]
+		while beds.size() < capacity:
+			beds.append("")
+		if beds.size() > capacity:
+			beds = beds.slice(0, capacity)
+		flags[DORMITORY_FLAG] = {"upgraded": dorm_level > 0, "level": dorm_level, "beds": beds}
+	if persist:
+		save()
 	return true
 
 

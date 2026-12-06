@@ -52,6 +52,10 @@ const DEMO_MATERIALS := {
 const LOOT_ICONS := "res://assets/loot/items/"
 const FALLBACK_ICON := "res://assets/ui/icons/icon_scrap.svg"
 const ROOM_ART := {
+	"room.dormitory": "res://assets/bunker/rooms/dormitory-base.png",
+	"room.generator": "res://assets/bunker/rooms/generator-base.png",
+	"room.water-treatment": "res://assets/bunker/rooms/water-treatment-base.png",
+	"room.ventilation": "res://assets/bunker/rooms/ventilation-base.png",
 	"room.storage": "res://assets/bunker/rooms/storage-base.png",
 	"room.workshop": "res://assets/bunker/rooms/workshop-base.png",
 	"room.canteen": "res://assets/bunker/rooms/canteen-base.png",
@@ -62,6 +66,10 @@ const ROOM_ART := {
 }
 const CATALOG_DETAILS := {
 	FLOOR_PROJECT_ID: ["Build stairs to open another bunker level. Existing rooms stay available.", "Infrastructure · stairs", "tools/pipe_wrench.png", "Open another level"],
+	"room.dormitory": ["Crew quarters and bed capacity for bunker residents.", "Upper deck · Bay 1 (Starter)", "food/ration_brick.png", "Resident beds"],
+	"room.generator": ["Converts fuel into bunker electrical power.", "Lower deck · Bay 1 (Starter)", "electronics/relay_board.png", "Power generation"],
+	"room.water-treatment": ["Purifies groundwater for daily bunker supply.", "Lower deck · Bay 2 (Starter)", "tools/pipe_wrench.png", "Water supply"],
+	"room.ventilation": ["Scrubs bunker air and maintains oxygen reserves.", "Lower deck · Bay 3 (Starter)", "electronics/relay_board.png", "Air supply"],
 	"room.storage": ["Stores bunker supplies for later use.", "Lower deck · Bay 4", "materials/glass_crate.png", "Store supplies"],
 	"room.workshop": ["Craft gear and repair equipment.", "Lower deck · Bay 5", "tools/pipe_wrench.png", "Crafting and repairs"],
 	"room.canteen": ["A place for the crew to prepare and share meals.", "Upper deck · Bay 2", "food/ration_brick.png", "Crew meals"],
@@ -109,6 +117,7 @@ var _host_session_epoch := ""
 var _host_identity_changed := false
 var _host_unconfirmed := false
 var _pending_room_id: String = ""
+var _pending_action: String = ""
 var _last_applied_to_kernel: bool = false
 var _selected_room_id := ""
 var _floor_built_this_session := false
@@ -368,7 +377,8 @@ func _rebuild_room_rows() -> void:
 	if not classroom.is_empty():
 		available_rooms.append(classroom)
 	for room: Dictionary in available_rooms:
-		if not built.has(room["id"]) or _can_upgrade_support(str(room["id"])):
+		var rid := str(room["id"])
+		if not built.has(rid) or _can_upgrade_support(rid):
 			room_column.add_child(_make_room_row(room))
 	if room_column.get_child_count() == 0:
 		var empty := Label.new()
@@ -384,7 +394,10 @@ func _make_room_row(room: Dictionary) -> Button:
 	_size_room_row(button)
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.text = "%s\n%s" % [str(room.get("name", room_id)), CATALOG_DETAILS[room_id][3]]
-	if _can_upgrade_support(room_id):
+	if _can_upgrade_host_room(room_id):
+		var host_entry := _host_room_upgrade(room_id)
+		button.text = "%s\nUpgrade %d / %d" % [str(room.get("name", room_id)), int(host_entry.get("level", 0)), int(host_entry.get("maxLevel", 3))]
+	elif _can_upgrade_support(room_id):
 		button.text = "%s\nUpgrade %d / 3" % [str(room.get("name", room_id)), Last100RunState.support_room_level(room_id)]
 	button.icon = _room_icon(room_id)
 	button.add_theme_constant_override("icon_max_width", 32)
@@ -417,12 +430,78 @@ func _room_icon(room_id: String) -> Texture2D:
 	return icon
 
 
+func _host_room_upgrade(room_id: String) -> Dictionary:
+	if not _host_required or _checking_host or _host_snapshot.get("live") != true:
+		return {}
+	var raw_upgrades: Variant = _host_snapshot.get("roomUpgrades", null)
+	if not (raw_upgrades is Dictionary):
+		return {}
+	var by_room: Variant = (raw_upgrades as Dictionary).get("byRoomId", null)
+	if not (by_room is Dictionary):
+		return {}
+	var entry: Variant = (by_room as Dictionary).get(room_id, null)
+	return entry as Dictionary if entry is Dictionary else {}
+
+
+func _can_upgrade_host_room(room_id: String) -> bool:
+	var entry := _host_room_upgrade(room_id)
+	if entry.is_empty() or entry.get("built") != true:
+		return false
+	return STARTER_BAYS.has(room_id) or _built_room_ids().has(room_id)
+
+
 func _can_upgrade_support(room_id: String) -> bool:
 	return _android_economy and _use_run_state and not _host_required and not _checking_host and room_id in Last100RunState.SUPPORT_ROOMS and _built_room_ids().has(room_id)
 
 
+func _can_upgrade_any(room_id: String) -> bool:
+	return _can_upgrade_host_room(room_id) or _can_upgrade_support(room_id)
+
+
+func _host_upgrade_description(entry: Dictionary) -> String:
+	var level := int(entry.get("level", 0))
+	var max_level := int(entry.get("maxLevel", 3))
+	var effect_raw: Variant = entry.get("effect", {})
+	var effect: Dictionary = effect_raw as Dictionary if effect_raw is Dictionary else {}
+	var kind := str(effect.get("kind", ""))
+	var header := "Level %d / %d" % [level, max_level]
+	match kind:
+		"dormitory-capacity":
+			var cap := int(effect.get("capacity", 4))
+			if level < max_level and effect.get("nextCapacity") != null:
+				return "%s · Beds: %d → %d residents" % [header, cap, int(effect.get("nextCapacity", cap))]
+			return "%s · Beds: %d residents (max)" % [header, cap]
+		"supply-station":
+			var slots := int(effect.get("slots", 1))
+			if level < max_level and effect.get("nextSlots") != null:
+				return "%s · Worker slots: %d → %d" % [header, slots, int(effect.get("nextSlots", slots))]
+			return "%s · Worker slots: %d (max)" % [header, slots]
+		"supply-output":
+			var out := int(effect.get("output", 8))
+			if level < max_level and effect.get("nextOutput") != null:
+				return "%s · Output: %d → %d %s" % [header, out, int(effect.get("nextOutput", out)), str(effect.get("resource", "air"))]
+			return "%s · Output: %d %s (max)" % [header, out, str(effect.get("resource", "air"))]
+		"generator-output":
+			var pout := int(effect.get("output", 1))
+			if level < max_level and effect.get("nextOutput") != null:
+				return "%s · Generator run: +%d → +%d power" % [header, pout, int(effect.get("nextOutput", pout))]
+			return "%s · Generator run: +%d power (max)" % [header, pout]
+		"support-resource":
+			var res_name := _material_name(str(effect.get("resource", "supplies"))).to_lower()
+			var cur := int(effect.get("dailyBonus", 0))
+			if level < max_level and effect.get("nextDailyBonus") != null:
+				return "%s · Daily bonus: +%d → +%d %s" % [header, cur, int(effect.get("nextDailyBonus", cur)), res_name]
+			return "%s · Daily bonus: +%d %s (max)" % [header, cur, res_name]
+		"support-morale":
+			var mcur := float(effect.get("dailyBonus", 0.0))
+			if level < max_level and effect.get("nextDailyBonus") != null:
+				return "%s · Daily morale: +%s → +%s" % [header, str(mcur), str(effect.get("nextDailyBonus", mcur))]
+			return "%s · Daily morale: +%s (max)" % [header, str(mcur)]
+	return header
+
+
 func _select_room(room_id: String) -> void:
-	if _pending_room_id != "" or _find_room(room_id).is_empty() or (_project_is_built(room_id) and not _can_upgrade_support(room_id)):
+	if _pending_room_id != "" or _find_room(room_id).is_empty() or (_project_is_built(room_id) and not _can_upgrade_any(room_id)):
 		return
 	_selected_room_id = room_id
 	_refresh_selection()
@@ -431,7 +510,7 @@ func _select_room(room_id: String) -> void:
 func _refresh_selection() -> void:
 	var room := _find_room(_selected_room_id)
 	var built := _built_room_ids()
-	if (_project_is_built(_selected_room_id) and not _can_upgrade_support(_selected_room_id)) or room.is_empty():
+	if (_project_is_built(_selected_room_id) and not _can_upgrade_any(_selected_room_id)) or room.is_empty():
 		_selected_room_id = ""
 		room = {}
 	for card in room_column.get_children():
@@ -448,35 +527,48 @@ func _refresh_selection() -> void:
 		selected_name.text = "Choose a room"
 		selected_function.text = ""
 		selected_function.tooltip_text = ""
-		plan_caption.text = "Bunker floor plan"
+		plan_caption.text = "Bunker floor plan — click any built room to upgrade (0–3)" if _host_required and _host_snapshot.has("roomUpgrades") else "Bunker floor plan"
 		selected_cost.text = ""
 		selected_cost.tooltip_text = ""
 		confirm_button.text = "Confirm build"
 	else:
 		var details: Array = CATALOG_DETAILS[_selected_room_id]
+		var host_upgrade := _can_upgrade_host_room(_selected_room_id)
+		var host_entry := _host_room_upgrade(_selected_room_id) if host_upgrade else {}
 		var support_upgrade := _can_upgrade_support(_selected_room_id)
-		var support_level := Last100RunState.support_room_level(_selected_room_id) if support_upgrade else 0
-		var cost: Dictionary = Last100RunState.SUPPLY_UPGRADE_COSTS[support_level] if support_upgrade and support_level < 3 else ({} if support_upgrade else room.get("materials", {}))
+		var is_upgrade := host_upgrade or support_upgrade
+		var upgrade_level := int(host_entry.get("level", 0)) if host_upgrade else (Last100RunState.support_room_level(_selected_room_id) if support_upgrade else 0)
+		var max_level := int(host_entry.get("maxLevel", 3)) if host_upgrade else 3
+		var cost: Dictionary = {}
+		if host_upgrade:
+			var next_cost_raw: Variant = host_entry.get("nextCost", null)
+			cost = next_cost_raw as Dictionary if next_cost_raw is Dictionary else {}
+		elif support_upgrade:
+			cost = Last100RunState.SUPPLY_UPGRADE_COSTS[upgrade_level] if upgrade_level < 3 else {}
+		else:
+			cost = room.get("materials", {})
 		var affordable := not cost.is_empty() and _can_afford(cost)
 		selected_icon.texture = _room_icon(_selected_room_id)
 		selected_icon.visible = selected_icon.texture != null
 		selected_name.text = str(room["name"])
 		selected_function.text = details[0]
-		if support_upgrade:
+		if host_upgrade:
+			selected_function.text = _host_upgrade_description(host_entry)
+		elif support_upgrade:
 			var effects := {"room.storage": "building materials", "room.workshop": "spare parts", "room.canteen": "food", "room.clinic": "morale", "room.security": "morale", "room.classroom": "morale"}
-			var amount: int = Last100RunState.SUPPORT_BONUS_AMOUNTS[mini(3, support_level + 1)]
+			var amount: int = Last100RunState.SUPPORT_BONUS_AMOUNTS[mini(3, upgrade_level + 1)]
 			var shown: float = amount * 2 if _selected_room_id == "room.canteen" else (float(amount) * 0.5 if _selected_room_id in ["room.clinic", "room.security", "room.classroom"] else amount)
-			selected_function.text = "Level %d / 3 · Next: +%s %s per day" % [support_level, str(shown), effects[_selected_room_id]] if support_level < 3 else "Level 3 / 3 · +%s %s per day" % [str(shown), effects[_selected_room_id]]
+			selected_function.text = "Level %d / 3 · Next: +%s %s per day" % [upgrade_level, str(shown), effects[_selected_room_id]] if upgrade_level < 3 else "Level 3 / 3 · +%s %s per day" % [str(shown), effects[_selected_room_id]]
 			selected_function.text += " · stops during fire"
 		selected_function.tooltip_text = ""
 		if _android_economy and _selected_room_id in ["room.workshop", "room.hydroponics"]:
 			selected_function.tooltip_text = "A good Ruin Crawl can yield 1 metal, 1 wood and 2 building material."
-		if _android_economy and _selected_room_id == "room.classroom" and not support_upgrade:
+		if _android_economy and _selected_room_id == "room.classroom" and not is_upgrade:
 			selected_function.text = "Build a classroom that can be upgraded to improve morale."
 		if _android_economy and _selected_room_id == "room.hydroponics":
 			selected_function.text = "Assign a grower to turn water and power into food."
 		plan_caption.text = details[1]
-		selected_cost.text = _cost_vs_bag(cost)
+		selected_cost.text = "Maximum upgrade level reached." if is_upgrade and upgrade_level >= max_level else _cost_vs_bag(cost)
 		if _android_economy and _use_run_state and not _host_required and not _checking_host and not Last100RunState.kernel_materials_synced:
 			var power := int(Last100RunState.get_survival_chips().get("power", 0))
 			var after := power
@@ -487,8 +579,8 @@ func _refresh_selection() -> void:
 						power_cost += maxi(0, int(cost[resource]))
 				after = maxi(0, power - power_cost) + (0 if support_upgrade else 1)
 			selected_cost.text += "\nOn %s: Power %d → %d." % ["upgrade" if support_upgrade else "build", power, after]
-		selected_cost.modulate = Color.WHITE if affordable else Color(1.0, 0.68, 0.54)
-		confirm_button.text = ("Upgrade %s" % room["name"] if support_upgrade else "Build %s" % room["name"]) if affordable or _checking_host else ("Fully upgraded" if support_upgrade and support_level >= 3 else "Need more materials")
+		selected_cost.modulate = Color.WHITE if (affordable or (is_upgrade and upgrade_level >= max_level)) else Color(1.0, 0.68, 0.54)
+		confirm_button.text = ("Upgrade %s" % room["name"] if is_upgrade else "Build %s" % room["name"]) if affordable or _checking_host else ("Fully upgraded" if is_upgrade and upgrade_level >= max_level else "Need more materials")
 		confirm_button.disabled = not affordable or _checking_host or _pending_room_id != "" or _host_identity_changed or (
 			_host_required and not _sidecar.connected
 		)
@@ -501,9 +593,9 @@ func _refresh_upgrade_preview(room_id: String) -> void:
 		if child.name.begins_with("UpgradeOverlay"):
 			room_preview.remove_child(child)
 			child.queue_free()
-	if not _can_upgrade_support(room_id):
+	if not _can_upgrade_any(room_id):
 		return
-	var level := Last100RunState.support_room_level(room_id)
+	var level := int(_host_room_upgrade(room_id).get("level", 0)) if _can_upgrade_host_room(room_id) else Last100RunState.support_room_level(room_id)
 	if level <= 0 or not Last100BunkerProps.SUPPORT_UPGRADE_ART.has(room_id):
 		return
 	for index in level:
@@ -549,6 +641,12 @@ func _refresh_bay_map(built: Array) -> void:
 		var room_id: String = entry[0]
 		if not room_id.is_empty():
 			cell.name = room_id.trim_prefix("room.").capitalize().replace(" ", "") + "Bay"
+			if _can_upgrade_host_room(room_id):
+				var u := _host_room_upgrade(room_id)
+				cell.mouse_filter = Control.MOUSE_FILTER_STOP
+				cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				cell.tooltip_text = "%s · Level %d / %d (click to inspect/upgrade)" % [str(u.get("name", room_id)), int(u.get("level", 0)), int(u.get("maxLevel", 3))]
+				cell.gui_input.connect(_on_bay_cell_input.bind(room_id))
 		if room_id == "" or (room_id == Last100BunkerBayState.CLASSROOM_ROOM_ID and not classroom_available):
 			cell.modulate.a = 0.0
 		var selected := room_id != "" and room_id == _selected_room_id
@@ -584,9 +682,20 @@ func _layout_bay_map() -> void:
 		var caption := cell.get_child(0) as Label
 		caption.add_theme_font_size_override("font_size", font_size)
 		var entry: Array = BAY_MAP[index]
-		caption.text = entry[1] if show_room_names else ""
-		if not show_room_names and entry[0] != "" and entry[0] == _selected_room_id:
+		var rid: String = entry[0]
+		var label_text: String = entry[1]
+		if show_room_names and rid != "" and _can_upgrade_host_room(rid):
+			var lvl := int(_host_room_upgrade(rid).get("level", 0))
+			if lvl > 0:
+				label_text = "%s L%d" % [label_text, lvl]
+		caption.text = label_text if show_room_names else ""
+		if not show_room_names and rid != "" and rid == _selected_room_id:
 			caption.text = "◆" if index % 6 == 5 else str(index % 6 + 1)
+
+
+func _on_bay_cell_input(event: InputEvent, room_id: String) -> void:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
+		_select_room(room_id)
 
 
 func _material_name(key: String) -> String:
@@ -633,6 +742,24 @@ func _on_build_pressed(room_id: String) -> void:
 	var room: Dictionary = _find_room(room_id)
 	if room.is_empty():
 		return
+	if _can_upgrade_host_room(room_id):
+		if not _sidecar.connected:
+			return
+		var host_entry := _host_room_upgrade(room_id)
+		var level := int(host_entry.get("level", 0))
+		var max_level := int(host_entry.get("maxLevel", 3))
+		var next_cost_raw: Variant = host_entry.get("nextCost", null)
+		var next_cost: Dictionary = next_cost_raw as Dictionary if next_cost_raw is Dictionary else {}
+		if level >= max_level or next_cost.is_empty() or not _can_afford(next_cost):
+			return
+		_pending_room_id = room_id
+		_pending_action = "upgrade"
+		_last_applied_to_kernel = false
+		if status_label:
+			status_label.text = "Requesting upgrade for %s…" % str(room.get("name", room_id))
+		_refresh()
+		_try_post_upgrade_room(room_id, level)
+		return
 	if _can_upgrade_support(room_id):
 		if Last100RunState.upgrade_support_room(room_id):
 			status_label.text = "%s upgraded to level %d." % [room.get("name", room_id), Last100RunState.support_room_level(room_id)]
@@ -665,6 +792,7 @@ func _on_build_pressed(room_id: String) -> void:
 		if not _sidecar.connected:
 			return
 		_pending_room_id = room_id
+		_pending_action = "build"
 		_last_applied_to_kernel = false
 		if status_label:
 			status_label.text = "Requesting build for %s…" % str(room.get("name", room_id))
@@ -692,6 +820,25 @@ func _try_post_expand_spend(room_id: String) -> void:
 	if _host_session_epoch != "":
 		payload["expectedSessionEpoch"] = _host_session_epoch
 	_sidecar.post_command("expand-spend", payload)
+
+
+func _try_post_upgrade_room(room_id: String, expected_level: int) -> void:
+	_sidecar.upgrade_room(room_id, expected_level, _host_bunker_id, _host_session_epoch)
+
+
+func _show_upgrade_success(room_id: String, level: int) -> void:
+	_last_applied_to_kernel = true
+	var room_name: String = str(_find_room(room_id).get("name", room_id.trim_prefix("room.").capitalize()))
+	if status_label:
+		status_label.text = "Upgraded %s to level %d / 3." % [room_name, level]
+		Last100PresentationJuice.play_reward_sting(self, status_label)
+	var audio := get_node_or_null("/root/Last100Audio")
+	if audio and audio.has_method("play"):
+		audio.call("play", "expand.build", -4.0)
+	await Last100BunkerProps.preload_support_upgrade_art(self)
+	if not is_inside_tree():
+		return
+	_refresh()
 
 
 func _show_build_success(room_id: String, applied_to_kernel: bool) -> void:
@@ -785,6 +932,10 @@ func _find_room(room_id: String) -> Dictionary:
 	for entry in _rooms:
 		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == room_id:
 			return entry as Dictionary
+	if STARTER_BAYS.has(room_id):
+		var host_entry := _host_room_upgrade(room_id)
+		if not host_entry.is_empty():
+			return {"id": room_id, "name": str(host_entry.get("name", room_id)), "materials": {}}
 	return {}
 
 
@@ -833,17 +984,29 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 	_host_snapshot = snapshot
 	Last100RunState.set_built_room_ids(built as Array)
 	Last100RunState.sync_materials_from_host(snapshot)
+	Last100RunState.sync_room_upgrades_from_host(snapshot, false)
 	if _pending_room_id == "":
 		if first_snapshot and status_label:
 			status_label.text = ""
 		_refresh()
 		return
 	var room_id: String = _pending_room_id
+	var action_kind: String = _pending_action
 	_pending_room_id = ""
+	_pending_action = ""
 	var command_value: Variant = snapshot.get("command")
 	var command: Dictionary = command_value if command_value is Dictionary else {}
 	var detail_value: Variant = command.get("detail")
 	var detail: Dictionary = detail_value if detail_value is Dictionary else {}
+	if action_kind == "upgrade":
+		if command.get("type") == "upgrade-room" and command.get("ok") == true and detail.get("appliedToKernel") == true \
+				and detail.get("roomId") == room_id:
+			_show_upgrade_success(room_id, int(detail.get("level", 0)))
+			return
+		if status_label:
+			status_label.text = "Desktop host did not confirm the upgrade."
+		_refresh()
+		return
 	if command.get("type") == "expand-spend" and command.get("ok") == true and detail.get("appliedToKernel") == true \
 			and detail.get("roomId") == room_id and (built as Array).has(room_id):
 		_show_build_success(room_id, true)
@@ -855,6 +1018,7 @@ func _on_sidecar_snapshot(snapshot: Dictionary) -> void:
 
 func _lock_changed_host(was_pending: bool) -> void:
 	_pending_room_id = ""
+	_pending_action = ""
 	_last_applied_to_kernel = false
 	_host_identity_changed = true
 	_checking_host = false

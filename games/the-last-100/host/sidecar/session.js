@@ -35,6 +35,7 @@ const rivalTrade = require('./trade');
 const refugeeArrival = require('../refugeeArrival');
 const { RecruitmentError, planRecruitment } = require('../recruitment');
 const supplyShifts = require('./supplyShifts');
+const roomUpgrades = require('./roomUpgrades');
 const { planPowerDispatch } = require('./powerDispatch');
 const { projectHostReport } = require('../../presentation');
 const { createEventRules, EventError } = require('../../rules/events');
@@ -516,6 +517,10 @@ function createSidecarSession(options) {
       eventRules.advanceDay(state.eventJournal, 1);
       projectHostReport(state.scenario);
       restoredRooms = readBuiltRoomsFromKernel(restoredKernel, state.scenario.stockId, state.scenario);
+      const restoredAvailableRooms = roomsTable.rooms
+        .filter((room) => room.startingPresent || restoredRooms.includes(room.id))
+        .map((room) => room.id);
+      roomUpgrades.projection(restoredKernel.exportState(), state.scenario.stockId, restoredAvailableRooms);
       restoredBunkerId = state.bunkerId ?? (checkpointPath ? getOrCreateLegacyBunkerId(checkpointPath) : bunkerId);
       restored = state;
     } catch (error) {
@@ -958,7 +963,8 @@ function createSidecarSession(options) {
         status: 'up', output: generator.TARIFF.output, repairResource: generator.TARIFF.resource,
         repairCost: 0, canRepair: false,
       };
-    return { ...view, runTicks: GENERATOR_RUN_TICKS, repairTicks: GENERATOR_REPAIR_TICKS };
+    const bonusPower = roomUpgrades.generatorBonusPower(state, scenario.stockId);
+    return { ...view, output: view.output + bonusPower, runTicks: GENERATOR_RUN_TICKS, repairTicks: GENERATOR_REPAIR_TICKS };
   }
 
   function getBenchmarkQueue(create = false) {
@@ -1089,7 +1095,9 @@ function createSidecarSession(options) {
     const pendingEvent = buildPendingEventPayload();
     const materials = readMaterialsBagFromKernel(kernel, scenario.stockId);
     const state = kernel.exportState();
-    const supplies = supplyShifts.projection(state, scenario.stockId, availableRoomIds());
+    const roomIds = availableRoomIds();
+    const supplies = supplyShifts.projection(state, scenario.stockId, roomIds);
+    const roomUpgradesView = roomUpgrades.projection(state, scenario.stockId, roomIds);
     return {
       ok: true,
       bridge: 'sidecar',
@@ -1123,6 +1131,7 @@ function createSidecarSession(options) {
       generator: generatorView(),
       defense: { ...defenseView(kernel), bunkerId, persistent: checkpointPath !== null },
       supplies: { ...supplies, powerDispatch: planSupplyPower(state, supplies).projection, lastDay: lastSupplyDay === null ? null : structuredClone(lastSupplyDay) },
+      roomUpgrades: roomUpgradesView,
       recruitment: recruitmentView(),
       quarantineArrivals: kernel.exportState().entities[scenario.stockId].components.quarantineArrivals || [],
       trade: {
@@ -1277,6 +1286,8 @@ function createSidecarSession(options) {
     const chipsBefore = chipBagFromKernel(targetKernel);
     const shifts = [];
     const salvageShifts = [];
+    const roomUpgradeBonuses = [];
+    let roomMoraleBonus = 0;
     let powerDispatch = null;
     let lastDayReceipt = null;
     const supplyRooms = availableRoomIds();
@@ -1285,6 +1296,13 @@ function createSidecarSession(options) {
       stockId: scenario.stockId,
       ticksPerDay: time.ticksPerDay,
       beforeDay: (dayKernel, state) => {
+        const bonusPlan = roomUpgrades.planDayBonuses(state, scenario.stockId, supplyRooms);
+        if (bonusPlan.commands.length > 0) {
+          dayKernel.apply(bonusPlan.commands);
+          state = dayKernel.exportState();
+        }
+        if (bonusPlan.bonuses.length > 0) roomUpgradeBonuses.push(...bonusPlan.bonuses);
+        if (bonusPlan.moraleBonus > 0) roomMoraleBonus += bonusPlan.moraleBonus;
         const supplies = supplyShifts.projection(state, scenario.stockId, supplyRooms);
         let dailyDispatch = null;
         const dispatch = planSupplyPower(state, supplies);
@@ -1319,6 +1337,12 @@ function createSidecarSession(options) {
       ? runEvents(() => eventRules.advanceDay(eventJournal, stepped.daysApplied))
       : null;
     let journal = eventDay || eventJournal;
+    if (roomMoraleBonus > 0) {
+      journal = {
+        ...journal,
+        morale: Math.min(100, Math.round((journal.morale + roomMoraleBonus) * 10) / 10),
+      };
+    }
     const arrivals = applyQuarantineArrivals(targetKernel, eventDay?.events[0]?.fired || []);
     const chipDeltas = diffChipValues(chipsBefore, chipBagFromKernel(targetKernel));
     const chanceTick = eventDrawVersion === 1 ? targetKernel.tick : targetKernel.tick - targetKernel.tick % time.ticksPerDay;
@@ -1334,6 +1358,7 @@ function createSidecarSession(options) {
         ...stepped,
         supplyShifts: shifts,
         salvageShifts,
+        roomUpgradeBonuses,
         powerDispatch,
         arrivals,
         chipDeltas,
@@ -1377,6 +1402,66 @@ function createSidecarSession(options) {
     }
     kernel.apply(prepared.commands);
     return {roomId:body.roomId,level:prepared.level,cost:prepared.cost,appliedToKernel:true};
+  }
+
+  function handleUpgradeRoom(body) {
+    if (Object.hasOwn(body, 'expectedBunkerId') && body.expectedBunkerId !== bunkerId) {
+      fail('upgrade-bunker-mismatch', 'The active bunker has changed. Reopen room upgrades.');
+    }
+    const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
+    if (!roomId || !roomUpgrades.isKnownRoom(roomId)) {
+      fail('unknown-room', `Unknown upgradeable room: ${roomId || '(missing)'}.`);
+    }
+    const roomIds = availableRoomIds();
+    if (roomUpgrades.isSupplyDelegatedRoom(roomId)) {
+      const station = supplyShifts.projection(kernel.exportState(), scenario.stockId, roomIds)
+        .stations.find((row) => row.roomId === roomId);
+      let expectedSupplyLevel = station.level;
+      if (Object.hasOwn(body, 'expectedLevel') && body.expectedLevel !== undefined) {
+        if (!Number.isInteger(body.expectedLevel)) {
+          fail('stale-supply-level', 'Refresh the station before upgrading.');
+        }
+        expectedSupplyLevel = body.expectedLevel + 1;
+      }
+      const delegated = upgradeSupply({ roomId, expectedLevel: expectedSupplyLevel });
+      const updated = roomUpgrades.projection(kernel.exportState(), scenario.stockId, roomIds).byRoomId[roomId];
+      return {
+        roomId,
+        category: updated.category,
+        level: updated.level,
+        maxLevel: roomUpgrades.MAX_LEVEL,
+        supplyLevel: delegated.level,
+        cost: delegated.cost,
+        effect: updated.effect,
+        delegatedTo: 'upgrade-supply',
+        appliedToKernel: true,
+      };
+    }
+    const hasExpectedLevel = Object.hasOwn(body, 'expectedLevel') && body.expectedLevel !== undefined;
+    let prepared;
+    try {
+      prepared = roomUpgrades.planUpgrade(
+        kernel.exportState(),
+        scenario.stockId,
+        roomIds,
+        roomId,
+        hasExpectedLevel ? body.expectedLevel : undefined,
+      );
+    } catch (error) {
+      if (typeof error.code === 'string') fail(error.code, error.message);
+      throw error;
+    }
+    kernel.apply(prepared.commands);
+    return {
+      roomId: prepared.roomId,
+      category: prepared.category,
+      level: prepared.level,
+      maxLevel: prepared.maxLevel,
+      cost: prepared.cost,
+      effect: prepared.effect,
+      delegatedTo: null,
+      appliedToKernel: true,
+    };
   }
 
   function applyQuarantineArrivals(targetKernel, fired) {
@@ -1497,6 +1582,11 @@ function createSidecarSession(options) {
     if (!loadedKernel.exportState().entities[host.scenario.stockId]) {
       fail('invalid-save', 'save scenario stock entity is missing from the kernel');
     }
+    try {
+      roomUpgrades.readLevels(loadedKernel.exportState(), host.scenario.stockId);
+    } catch (err) {
+      fail('invalid-save', `room upgrades rejected: ${err.message}`);
+    }
     if (!host.eventJournal || typeof host.eventJournal !== 'object') {
       fail('invalid-save', 'save host payload is missing the event journal');
     }
@@ -1596,8 +1686,12 @@ function createSidecarSession(options) {
       throw error;
     }
     const previous = generator.project(state, ids);
+    const genBonus = repairing ? 0 : roomUpgrades.generatorBonusPower(state, scenario.stockId);
     const result = advanceSimulation(stagedKernel, ticks);
-    stagedKernel.apply(batch);
+    const fullBatch = genBonus > 0
+      ? [...batch, { type: 'produce', payload: { id: scenario.stockId, resource: 'power', amount: genBonus } }]
+      : batch;
+    stagedKernel.apply(fullBatch);
     kernel = stagedKernel;
     commandLog = staged.log;
     eventJournal = result.journal;
@@ -1606,7 +1700,7 @@ function createSidecarSession(options) {
       ...result.detail,
       chipDeltas: diffChipValues(chipsBefore, chipBagFromKernel()),
       condition: generator.project(kernel.exportState(), ids).condition,
-      powerProduced: repairing ? 0 : previous.output,
+      powerProduced: repairing ? 0 : previous.output + genBonus,
       sparePartsSpent: repairing ? previous.repairCost : 0,
       appliedToKernel: true,
     };
@@ -2023,6 +2117,9 @@ function createSidecarSession(options) {
         break;
       case 'upgrade-supply':
         detail = upgradeSupply(body);
+        break;
+      case 'upgrade-room':
+        detail = handleUpgradeRoom(body);
         break;
       case 'minigame-reward':
       case 'apply-minigame':
