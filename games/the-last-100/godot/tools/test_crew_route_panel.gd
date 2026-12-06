@@ -1,6 +1,7 @@
 extends SceneTree
 func _initialize(): call_deferred('_run')
 func _run():
+ OS.set_environment("LAST100_SIDECAR_URL", "http://127.0.0.1:1")
  var roster = [{'id':'probe','displayName':'Probe','roleTag':'scavenge'}]
  Last100RunState.set_crew_roster(roster)
  var scene = (load('res://scenes/bunker_cutaway.tscn') as PackedScene).instantiate()

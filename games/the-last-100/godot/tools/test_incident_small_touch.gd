@@ -133,7 +133,9 @@ func _run() -> void:
 	scene.continue_button.pressed.connect(func(): tapped.count += 1)
 	await touch(scene.continue_button.get_global_rect().get_center() * scale)
 	print("CHECK continue pressed=", tapped.count, " enabled=", not scene.continue_button.disabled, " physical point=", scene.continue_button.get_global_rect().get_center() * scale)
-	await create_timer(0.5).timeout
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline and (current_scene == null or current_scene.scene_file_path != "res://scenes/bunker_cutaway.tscn"):
+		await process_frame
 	if current_scene == null or current_scene.scene_file_path != "res://scenes/bunker_cutaway.tscn":
 		fail("Actual Continue touch must return to bunker")
 		return

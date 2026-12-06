@@ -233,13 +233,13 @@ func _disable_auto_translate() -> void:
 		if node:
 			node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	if turret_button:
-		turret_button.text = "Place turret"
+		turret_button.text = "Place turret (P3)"
 		turret_button.tooltip_text = "Best vs rush (pressure 3). Spends ammo focus."
 	if reinforce_button:
-		reinforce_button.text = "Reinforce"
+		reinforce_button.text = "Reinforce (P2)"
 		reinforce_button.tooltip_text = "Best vs sustained (pressure 2). Spends scrap focus."
 	if hold_button:
-		hold_button.text = "Hold fire"
+		hold_button.text = "Hold fire (P1)"
 		hold_button.tooltip_text = "Conserve vs light (pressure 1). Breach risk on rush."
 	if close_button:
 		close_button.text = CLOSE_LABEL
@@ -1144,9 +1144,9 @@ func _refresh() -> void:
 func _refresh_offline_wave() -> void:
 	var actions := [turret_button, reinforce_button, hold_button]
 	Last100PresentationJuice.clear_suggested_buttons(actions)
-	turret_button.text = "Turret\nSuppress"
-	reinforce_button.text = "Reinforce\nFortify"
-	hold_button.text = "Hold fire\nConserve"
+	turret_button.text = "Turret (P3)\nSuppress"
+	reinforce_button.text = "Reinforce (P2)\nFortify"
+	hold_button.text = "Hold fire (P1)\nConserve"
 	turret_button.get_parent().visible = not _finished
 	pressure_meter.visible = not _finished
 	var resolutions: Array = _state.get("resolutions", [])
@@ -1212,26 +1212,26 @@ func _pace_floor(step: int, limit: int) -> int:
 
 func _hint_buttons(pressure: int) -> void:
 	if turret_button:
-		turret_button.text = "Place turret"
+		turret_button.text = "Place turret (P3)"
 	if reinforce_button:
-		reinforce_button.text = "Reinforce"
+		reinforce_button.text = "Reinforce (P2)"
 	if hold_button:
-		hold_button.text = "Hold fire"
+		hold_button.text = "Hold fire (P1)"
 	Last100PresentationJuice.mark_suggested_button(turret_button, pressure == 3, true)
 	Last100PresentationJuice.mark_suggested_button(reinforce_button, pressure == 2, true)
 	Last100PresentationJuice.mark_suggested_button(hold_button, pressure == 1, true)
 	match pressure:
 		3:
 			if turret_button:
-				turret_button.text = "→ Place turret ★"
+				turret_button.text = "→ Place turret (P3) ★"
 				turret_button.tooltip_text = "Suggested vs rush (pressure 3)."
 		2:
 			if reinforce_button:
-				reinforce_button.text = "→ Reinforce ★"
+				reinforce_button.text = "→ Reinforce (P2) ★"
 				reinforce_button.tooltip_text = "Suggested vs sustained (pressure 2)."
 		_:
 			if hold_button:
-				hold_button.text = "→ Hold fire ★"
+				hold_button.text = "→ Hold fire (P1) ★"
 				hold_button.tooltip_text = "Suggested vs light (pressure 1)."
 
 

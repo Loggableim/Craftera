@@ -3,7 +3,7 @@ extends PanelContainer
 signal close_requested
 signal person_requested(person_id: String)
 
-const THEME := preload("res://themes/bunker_ui.tres")
+const THEME_PATH := "res://themes/bunker_ui.tres"
 
 var back: Button
 var _count: Label
@@ -20,7 +20,7 @@ var _shown_person := ""
 
 
 func _ready() -> void:
-	theme = THEME
+	theme = load(THEME_PATH) as Theme
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_theme_stylebox_override("panel", _surface(Color("#14191b"), Color("#283236"), 16))

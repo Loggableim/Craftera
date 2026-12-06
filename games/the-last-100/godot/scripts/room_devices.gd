@@ -333,16 +333,23 @@ static func force_wear(state: Dictionary, device_id: String, amount: float, buil
 	return next
 
 
+static func _is_plural_label(label: String) -> bool:
+	return label.strip_edges().to_lower().ends_with("s")
+
+
 static func build_fire_incident(state: Dictionary) -> Dictionary:
 	var burning := list_burning(state)
 	if not burning.is_empty():
 		var row: Dictionary = burning[0]
+		var label := str(row.get("label", "Device"))
+		var plural := _is_plural_label(label)
 		return {
 			"eventId": "event.room-fire",
-			"title": "%s on fire" % str(row.get("label", "Device")),
-			"prompt": "%s in %s is burning. Use a fire extinguisher from loot, or spend spare-parts on a foam jury-rig. Leaving it spreads smoke and draws attention." % [
-				str(row.get("label", "Device")),
+			"title": "%s on fire" % label,
+			"prompt": "%s in %s %s burning. Use a fire extinguisher from loot, or spend spare parts on a foam jury-rig. Leaving it spreads smoke and draws attention." % [
+				label,
 				_short_room(str(row.get("roomId", ""))),
+				"are" if plural else "is",
 			],
 			"severity": "critical",
 			"polarity": "negative",
@@ -359,8 +366,8 @@ static func build_fire_incident(state: Dictionary) -> Dictionary:
 				},
 				{
 					"id": "extinguish-parts",
-					"label": "Jury-rig foam (spare-parts)",
-					"hint": "Spend 1 spare-parts. Clears the fire.",
+					"label": "Jury-rig foam (spare parts)",
+					"hint": "Spend 1 spare part. Clears the fire.",
 					"immediateTags": ["fire-extinguished", "spare-parts-spend"],
 					"delayed": [],
 				},
@@ -376,12 +383,17 @@ static func build_fire_incident(state: Dictionary) -> Dictionary:
 	var failing := list_failing(state)
 	if not failing.is_empty():
 		var worn: Dictionary = failing[0]
+		var label := str(worn.get("label", "Device"))
+		var plural := _is_plural_label(label)
 		return {
 			"eventId": "event.device-wear",
-			"title": "%s needs service" % str(worn.get("label", "Device")),
-			"prompt": "%s is wearing down (maintenance %s). Service it with spare-parts before fire risk spikes, or keep running it hot." % [
-				str(worn.get("label", "Device")),
+			"title": "%s %s service" % [label, "need" if plural else "needs"],
+			"prompt": "%s %s wearing down (maintenance %s). Service %s with spare parts before fire risk spikes, or keep running %s hot." % [
+				label,
+				"are" if plural else "is",
 				str(int(round(float(worn.get("maintenance", 0))))),
+				"them" if plural else "it",
+				"them" if plural else "it",
 			],
 			"severity": "moderate",
 			"polarity": "negative",
@@ -391,14 +403,14 @@ static func build_fire_incident(state: Dictionary) -> Dictionary:
 			"choices": [
 				{
 					"id": "service-parts",
-					"label": "Service with spare-parts",
-					"hint": "Spend 1 spare-parts. Restores maintenance.",
+					"label": "Service with spare parts",
+					"hint": "Spend 1 spare part. Restores maintenance.",
 					"immediateTags": ["device-serviced", "spare-parts-spend"],
 					"delayed": [],
 				},
 				{
 					"id": "run-hot",
-					"label": "Keep running it hot",
+					"label": "Keep running %s hot" % ("them" if plural else "it"),
 					"hint": "Wear rises. Fire risk climbs.",
 					"immediateTags": ["device-run-hot"],
 					"delayed": [{"afterDays": 1, "tags": ["fire-risk"]}],

@@ -363,6 +363,12 @@ static func _ensure_strip(root: Node, mobile: bool = false, desktop_paged: bool 
 	if existing:
 		if bool(existing.get_meta("mobile_layout", false)) == mobile and bool(existing.get_meta("desktop_paged", false)) == desktop_paged:
 			return existing
+		var old_panel := existing.find_child("InhabitantPanel", true, false) as PanelContainer
+		var old_viewport := existing.get_viewport()
+		if old_viewport and old_panel:
+			var old_cb := _layout_strip.bind(old_panel)
+			if old_viewport.size_changed.is_connected(old_cb):
+				old_viewport.size_changed.disconnect(old_cb)
 		root.remove_child(existing)
 		existing.queue_free()
 	var strip := CanvasLayer.new()
@@ -376,10 +382,24 @@ static func _ensure_strip(root: Node, mobile: bool = false, desktop_paged: bool 
 	panel.anchor_top = 1.0
 	panel.anchor_right = 0.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = 240.0 if desktop_paged else 12.0
-	panel.offset_top = -356.0 if desktop_paged else (-350.0 if mobile else -186.0)
-	panel.offset_right = 688.0 if desktop_paged else 460.0
-	panel.offset_bottom = -76.0
+	if desktop_paged:
+		panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		panel.offset_left = 312.0
+		panel.offset_top = -172.0
+		panel.offset_right = 732.0
+		panel.offset_bottom = -12.0
+	else:
+		panel.offset_left = 12.0
+		panel.offset_top = -350.0 if mobile else -186.0
+		panel.offset_right = 460.0
+		panel.offset_bottom = -76.0
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.06, 0.08, 0.09, 0.88)
+	panel_style.border_color = Color(0.28, 0.36, 0.38, 0.9)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(8)
+	panel_style.set_content_margin_all(0)
+	panel.add_theme_stylebox_override("panel", panel_style)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 8)
@@ -398,7 +418,7 @@ static func _ensure_strip(root: Node, mobile: bool = false, desktop_paged: bool 
 	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	column.add_child(title)
 	if mobile:
-		title.add_theme_font_size_override("font_size", 26)
+		title.add_theme_font_size_override("font_size", 16 if desktop_paged else 26)
 		title.focus_mode = Control.FOCUS_CLICK
 		title.clip_text = true
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -410,9 +430,9 @@ static func _ensure_strip(root: Node, mobile: bool = false, desktop_paged: bool 
 			var button := Button.new()
 			button.name = spec[0]
 			button.text = spec[1]
-			button.custom_minimum_size = Vector2(96, 96)
+			button.custom_minimum_size = Vector2(56, 36) if desktop_paged else Vector2(96, 96)
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			button.add_theme_font_size_override("font_size", 32)
+			button.add_theme_font_size_override("font_size", 20 if desktop_paged else 32)
 			button.pressed.connect(_change_crew_page.bind(strip, int(spec[2])))
 			nav.add_child(button)
 	var list := HBoxContainer.new()
@@ -432,18 +452,32 @@ static func _ensure_strip(root: Node, mobile: bool = false, desktop_paged: bool 
 	root.add_child(strip)
 	_layout_strip(panel)
 	var viewport := panel.get_viewport()
-	if viewport and not viewport.size_changed.is_connected(_layout_strip.bind(panel)):
-		viewport.size_changed.connect(_layout_strip.bind(panel))
+	if viewport:
+		var layout_cb := _layout_strip.bind(panel)
+		if not viewport.size_changed.is_connected(layout_cb):
+			viewport.size_changed.connect(layout_cb)
+		var exit_cb := _disconnect_strip_resize.bind(viewport, panel)
+		if not panel.tree_exiting.is_connected(exit_cb):
+			panel.tree_exiting.connect(exit_cb)
 	return strip
 
 
-static func _layout_strip(panel: PanelContainer) -> void:
-	if panel == null or not is_instance_valid(panel):
+static func _disconnect_strip_resize(viewport: Variant, panel: Variant) -> void:
+	if not is_instance_valid(viewport) or not (viewport is Viewport):
 		return
-	var strip := panel.get_parent() as CanvasLayer
+	var cb := _layout_strip.bind(panel)
+	if (viewport as Viewport).size_changed.is_connected(cb):
+		(viewport as Viewport).size_changed.disconnect(cb)
+
+
+static func _layout_strip(panel: Variant) -> void:
+	if not is_instance_valid(panel) or not (panel is PanelContainer):
+		return
+	var panel_ctrl := panel as PanelContainer
+	var strip := panel_ctrl.get_parent() as CanvasLayer
 	if strip and (bool(strip.get_meta("mobile_layout", false)) or bool(strip.get_meta("desktop_paged", false))):
 		return
-	var viewport := panel.get_viewport()
+	var viewport := panel_ctrl.get_viewport()
 	var size: Vector2 = viewport.get_visible_rect().size if viewport else Vector2(1280.0, 720.0)
 	if size.x <= 0.0 or size.y <= 0.0:
 		size = Vector2(1280.0, 720.0)
@@ -455,16 +489,16 @@ static func _layout_strip(panel: PanelContainer) -> void:
 	if phone:
 		# Park the decorative crew strip on the right, clear of the bottom
 		# scene-flow buttons and the Power/Water/Air toggles.
-		panel.offset_left = size.x - 584.0
-		panel.offset_top = -220.0
-		panel.offset_right = size.x - 12.0
-		panel.offset_bottom = -104.0
+		panel_ctrl.offset_left = size.x - 584.0
+		panel_ctrl.offset_top = -220.0
+		panel_ctrl.offset_right = size.x - 12.0
+		panel_ctrl.offset_bottom = -104.0
 	else:
 		# Desktop: also keep the decorative strip clear of the bottom flow bar.
-		panel.offset_left = size.x - 480.0
-		panel.offset_top = -220.0
-		panel.offset_right = size.x - 12.0
-		panel.offset_bottom = -104.0
+		panel_ctrl.offset_left = size.x - 480.0
+		panel_ctrl.offset_top = -220.0
+		panel_ctrl.offset_right = size.x - 12.0
+		panel_ctrl.offset_bottom = -104.0
 
 
 static func _change_crew_page(strip: CanvasLayer, delta: int) -> void:

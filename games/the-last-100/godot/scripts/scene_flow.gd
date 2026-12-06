@@ -23,7 +23,7 @@ var _resume_enabled := false
 func _ready() -> void:
 	# Prefer immersive fullscreen on handheld exports (export preset also sets immersive_mode).
 	var win := get_window()
-	if win:
+	if win and (OS.has_feature("android") or OS.has_feature("mobile")):
 		win.mode = Window.MODE_FULLSCREEN
 	_apply_crew_builder_layout()
 	_apply_offline_flow()

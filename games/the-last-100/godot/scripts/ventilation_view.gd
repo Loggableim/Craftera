@@ -65,6 +65,20 @@ func _ready() -> void:
 	_upgrade.offset_right = 540.0
 	_upgrade.offset_top = -76.0
 	_upgrade.offset_bottom = -18.0
+	_upgrade.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_upgrade.clip_text = true
+	_upgrade.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var disabled_box := StyleBoxFlat.new()
+	disabled_box.bg_color = Color(0.08, 0.11, 0.13, 0.92)
+	disabled_box.border_color = Color(0.24, 0.30, 0.32, 0.85)
+	disabled_box.set_border_width_all(1)
+	disabled_box.set_corner_radius_all(5)
+	disabled_box.content_margin_left = 14.0
+	disabled_box.content_margin_right = 14.0
+	disabled_box.content_margin_top = 10.0
+	disabled_box.content_margin_bottom = 10.0
+	_upgrade.add_theme_stylebox_override("disabled", disabled_box)
+	_upgrade.add_theme_color_override("font_disabled_color", Color(0.76, 0.78, 0.78, 0.90))
 	_upgrade.pressed.connect(_request_upgrade)
 	_refresh_station()
 	_back.pressed.connect(close)
@@ -155,7 +169,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		var texture := Last100BunkerProps.support_upgrade_texture(rooms[_resource], index + 1) if index < stage else null
 		_upgrade_art[index].texture = texture
 		_upgrade_art[index].visible = texture != null
-	_upgrade.visible = snapshot.has("upgradeLevel") and int(snapshot.upgradeLevel) < 3
+	_upgrade.visible = snapshot.get("built", true) == true and snapshot.has("upgradeLevel") and int(snapshot.upgradeLevel) < 3
 	if _upgrade.visible:
 		var level := int(snapshot.upgradeLevel)
 		var cost: Dictionary = Last100RunState.SUPPLY_UPGRADE_COSTS[level]
@@ -164,6 +178,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			parts.append("%d %s" % [cost[material], str(material).replace("construction-material", "supplies")])
 		_upgrade.text = "Upgrade %d → %d · %s" % [level, level + 1, " + ".join(parts)]
 		_upgrade.disabled = not Last100RunState.can_afford(cost)
+		_upgrade.tooltip_text = "Not enough materials to upgrade." if _upgrade.disabled else "Upgrade this station to increase output."
 	if _resource == "power":
 		_render_generator()
 		return
@@ -387,6 +402,7 @@ func _layout_touch_targets() -> void:
 	var touch_height := maxf(60.0, ceilf(49.0 / scale_factor))
 	_back.offset_bottom = _back.offset_top + touch_height
 	_upgrade.offset_top = _upgrade.offset_bottom - touch_height
+	_upgrade.add_theme_font_size_override("font_size", maxi(20, ceili(16.0 / scale_factor)))
 	_operator.custom_minimum_size.y = touch_height
 	_run_button.custom_minimum_size.y = touch_height
 	_fuel_button.custom_minimum_size.y = touch_height

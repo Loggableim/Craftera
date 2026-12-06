@@ -502,7 +502,7 @@ func _refresh_offline() -> void:
 	var spawn := SCAVENGE_V2.current_spawn(_state)
 	var lane := int(spawn.get("lane", 0))
 	var kind := str(spawn.get("kind", ""))
-	var locations := ["Left", "Centre", "Right"]
+	var locations := ["Left", "Center", "Right"]
 	var find := "food" if kind == "food" else ("spare parts" if kind == "spare-parts" else "unstable debris")
 	var risk := "Sweeping debris costs 5 points; passing gains nothing." if kind == "hazard" else "A matching search adds %d points; other lanes and passing add none." % (10 if kind == "food" else 15)
 	var tutorial := "TRAINING: Pass this hazard." if kind == "hazard" else "TRAINING: Search safely or spend a tool for a risky 50/50 attempt."

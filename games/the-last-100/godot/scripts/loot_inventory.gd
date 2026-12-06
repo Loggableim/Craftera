@@ -12,14 +12,31 @@ const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 const TUTORIAL_HELP := preload("res://scripts/optional_tutorial_help.gd")
 const SPRITE_ROOT := "res://assets/loot/items/"
 const GENERATED_ITEM_ICON_ROOT := "res://assets/ui/generated/items/"
-const GENERATED_ITEM_ICONS := [
-	"item.tool.fire-extinguisher",
-	"item.tool.ratchet-set",
-	"item.food.ration-brick",
-	"item.elec.relay-board",
-	"item.armor.welded-vest",
-	"item.weapon.pipe-spear",
-]
+const GENERATED_ITEM_ICONS := {
+	"item.tool.fire-extinguisher": "item.tool.fire-extinguisher.png",
+	"item.tool.ratchet-set": "item.tool.ratchet-set.png",
+	"item.food.ration-brick": "item.food.ration-brick.png",
+	"item.elec.relay-board": "item.elec.relay-board.png",
+	"item.electronics.relay-board": "item.elec.relay-board.png",
+	"item.armor.welded-vest": "item.armor.welded-vest.png",
+	"item.weapon.pipe-spear": "item.weapon.pipe-spear.png",
+}
+const STAT_LABELS := {
+	"nutrition": "Nutrition",
+	"morale": "Morale",
+	"spoilDays": "Shelf life",
+	"defense": "Defense",
+	"mobility": "Mobility",
+	"durability": "Durability",
+	"damage": "Damage",
+	"range": "Range",
+	"powerDraw": "Power draw",
+	"signal": "Signal",
+	"efficiency": "Efficiency",
+	"precision": "Precision",
+	"charges": "Charges",
+	"warmth": "Warmth",
+}
 # Display-only categories for known Ruin Crawl reward IDs whose legacy drops omit category.
 const RUIN_REWARD_CATEGORIES := {
 	"item.tool.crowbar": "tools",
@@ -216,7 +233,7 @@ func _setup_mobile_scrolling() -> void:
 	item_grid.columns = 1
 	craft_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	craft_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	craft_button.add_theme_color_override("font_disabled_color", Color(0.9, 0.87, 0.76))
+	craft_button.add_theme_color_override("font_disabled_color", Color(0.56, 0.57, 0.55, 0.85))
 
 
 func _build_workshop_recipe(parent: HBoxContainer) -> void:
@@ -724,13 +741,15 @@ func _make_card(item: Dictionary) -> Control:
 	condition_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 12)
 	col.add_child(condition_label)
 
-	var stats_label := Label.new()
-	stats_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	stats_label.text = _format_stats(item.get("stats", {}))
-	stats_label.add_theme_color_override("font_color", Last100ThemeTokens.MUTED)
-	stats_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 12)
-	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(stats_label)
+	var stats_text := _format_stats(item.get("stats", {}))
+	if not stats_text.is_empty():
+		var stats_label := Label.new()
+		stats_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		stats_label.text = stats_text
+		stats_label.add_theme_color_override("font_color", Last100ThemeTokens.MUTED)
+		stats_label.add_theme_font_size_override("font_size", _mobile_font_size if _offline_workshop_enabled else 12)
+		stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(stats_label)
 
 	var trade_label := Label.new()
 	trade_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -779,12 +798,25 @@ func _on_use_item_pressed(instance_id: String) -> void:
 
 func _format_stats(stats_raw: Variant) -> String:
 	if typeof(stats_raw) != TYPE_DICTIONARY:
-		return "—"
+		return ""
 	var stats: Dictionary = stats_raw
 	var parts: PackedStringArray = []
 	for key in stats.keys():
-		parts.append("%s %s" % [str(key), str(stats[key])])
-	return " · ".join(parts) if parts.size() > 0 else "—"
+		var key_str := str(key)
+		var label: String = str(STAT_LABELS.get(key_str, key_str.capitalize()))
+		parts.append("%s %s" % [label, _format_stat_value(stats[key])])
+	return " · ".join(parts)
+
+
+func _format_stat_value(value: Variant) -> String:
+	if value is int:
+		return str(value)
+	if value is float:
+		var num := float(value)
+		if num == floorf(num):
+			return str(int(num))
+		return "%.1f" % num
+	return str(value)
 
 
 func _create_item_icon(item: Dictionary, allow_generated: bool = true) -> TextureRect:
@@ -854,7 +886,7 @@ func _draw_scrap_icon(icon: TextureRect) -> void:
 func _load_item_icon(item: Dictionary, allow_generated: bool = true) -> Texture2D:
 	var item_id := str(item.get("itemId", ""))
 	if allow_generated and GENERATED_ITEM_ICONS.has(item_id):
-		var path := GENERATED_ITEM_ICON_ROOT + item_id + ".png"
+		var path := GENERATED_ITEM_ICON_ROOT + str(GENERATED_ITEM_ICONS[item_id])
 		if ResourceLoader.exists(path, "Texture2D"):
 			var icon := load(path) as Texture2D
 			if icon:

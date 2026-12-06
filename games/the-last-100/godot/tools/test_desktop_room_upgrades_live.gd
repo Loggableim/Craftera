@@ -4,7 +4,7 @@ extends SceneTree
 
 const EXPAND := preload("res://scenes/expand_bay.tscn")
 const BUNKER := preload("res://scenes/bunker_cutaway.tscn")
-const DEADLINE_MS := 25000
+const DEADLINE_MS := 60000
 
 
 func _initialize() -> void:

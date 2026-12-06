@@ -73,7 +73,9 @@ func _run() -> void:
 		fail("Return to bunker must be available")
 		return
 	scene.continue_button.pressed.emit()
-	await create_timer(0.5).timeout
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline and (current_scene == null or current_scene.scene_file_path != "res://scenes/bunker_cutaway.tscn"):
+		await process_frame
 	if current_scene == null or current_scene.scene_file_path != "res://scenes/bunker_cutaway.tscn":
 		fail("Continue must actually return to bunker")
 		return

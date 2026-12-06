@@ -34,6 +34,7 @@ func _run() -> void:
 		var ruin := RUIN.instantiate()
 		root.add_child(ruin)
 		ruin._sidecar._desktop = false
+		ruin._reward_initial_pending = false
 		for button_name in ROUTE:
 			(ruin.find_child(button_name, true, false) as Button).pressed.emit()
 			await process_frame

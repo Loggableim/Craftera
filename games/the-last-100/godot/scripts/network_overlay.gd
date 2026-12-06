@@ -66,6 +66,7 @@ func _layout_toggles(force_phone: bool = false) -> void:
 		size = Vector2(1280.0, 720.0)
 	var phone := (
 		force_phone
+		or _mobile_controls
 		or Last100ThemeTokens.layout_profile(size) == "phone_landscape"
 		or OS.has_feature("mobile")
 		or OS.has_feature("android")
@@ -79,6 +80,12 @@ func _layout_toggles(force_phone: bool = false) -> void:
 			if button is CheckButton:
 				button.custom_minimum_size.y = touch_height
 				button.add_theme_font_size_override("font_size", font_size)
+		toggles.anchor_left = 0.0
+		toggles.anchor_right = 0.0
+		toggles.anchor_top = 0.0
+		toggles.anchor_bottom = 0.0
+		toggles.grow_horizontal = Control.GROW_DIRECTION_END
+		toggles.grow_vertical = Control.GROW_DIRECTION_END
 		# The controls sit between the left room and central actions, below the HUD.
 		toggles.offset_left = 388.0
 		toggles.offset_top = 152.0
@@ -87,13 +94,19 @@ func _layout_toggles(force_phone: bool = false) -> void:
 	else:
 		for button in toggles.get_children():
 			if button is CheckButton:
-				button.custom_minimum_size.y = 48.0
+				button.custom_minimum_size.y = 40.0
 				button.remove_theme_font_size_override("font_size")
-		# Right of the action rail, below Goals/Gear, clear of the crew strip.
-		toggles.offset_left = 240.0
-		toggles.offset_top = 220.0
-		toggles.offset_right = 424.0
-		toggles.offset_bottom = 380.0
+		# Bottom-right corner, clear of the 3D cutaway and top-right HostReportStub.
+		toggles.anchor_left = 1.0
+		toggles.anchor_right = 1.0
+		toggles.anchor_top = 1.0
+		toggles.anchor_bottom = 1.0
+		toggles.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		toggles.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		toggles.offset_left = -180.0
+		toggles.offset_right = -12.0
+		toggles.offset_top = -156.0
+		toggles.offset_bottom = -12.0
 
 
 func apply_network_overlay(graph: Dictionary) -> void:

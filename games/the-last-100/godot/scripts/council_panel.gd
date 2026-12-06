@@ -335,11 +335,29 @@ func _update_labor(labor: Dictionary) -> void:
 	var lines: Array[String] = []
 	for row_raw in founders:
 		var row := _as_dict(row_raw)
-		var job_text := str(row.get("jobName", "unassigned"))
+		var raw_id: Variant = row.get("id", null)
+		var id_text := str(raw_id).strip_edges() if raw_id != null else ""
+		if id_text.is_empty():
+			id_text = "?"
+		var name_text := ""
+		for key in ["displayName", "name"]:
+			var candidate: Variant = row.get(key, null)
+			if candidate != null and not str(candidate).strip_edges().is_empty():
+				name_text = str(candidate).strip_edges()
+				break
+		var who_text := "%s (%s)" % [name_text, id_text] if (not name_text.is_empty() and id_text != "?" and name_text != id_text) else (name_text if not name_text.is_empty() else id_text)
+		var raw_arch: Variant = row.get("archetype", null)
+		var arch_text := str(raw_arch).strip_edges() if raw_arch != null else ""
+		if arch_text.is_empty():
+			arch_text = "?"
+		var raw_job: Variant = row.get("jobName", null)
+		var job_text := str(raw_job).strip_edges() if raw_job != null else ""
+		if job_text.is_empty():
+			job_text = "Unassigned"
 		var lock_text := " · locked" if row.get("locked", false) == true else ""
 		lines.append("%s · %s · %s%s" % [
-			str(row.get("id", "?")),
-			str(row.get("archetype", "?")),
+			who_text,
+			arch_text,
 			job_text,
 			lock_text,
 		])

@@ -224,6 +224,7 @@ func _supply_shift_snapshot(resource: String) -> Dictionary:
 		return generator
 	if resource == "food":
 		var food_snapshot := _hydroponics_snapshot()
+		food_snapshot["built"] = Last100RunState.has_built_room("room.hydroponics")
 		food_snapshot["upgradeLevel"] = Last100RunState.supply_room_level("room.hydroponics")
 		food_snapshot["ratedOutput"] = Last100RunState.supply_room_output("room.hydroponics", Last100RunState.HYDROPONICS_FOOD_OUTPUT)
 		return food_snapshot

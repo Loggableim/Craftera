@@ -120,6 +120,9 @@ func _ready() -> void:
 	confirm_restore.confirmed.connect(_on_restore_checkpoint_confirmed)
 	work_button.pressed.connect(_open_work_dialog)
 	work_dialog.confirmed.connect(_submit_work_assignment)
+	_style_work_dialog()
+	if not checkpoint_row.sort_children.is_connected(_layout_checkpoint_slots_button):
+		checkpoint_row.sort_children.connect(_layout_checkpoint_slots_button)
 	if _sidecar.is_desktop():
 		_setup_desktop_dialog_launchers()
 	if _hud:
@@ -177,10 +180,10 @@ func _layout_status_strip() -> void:
 		_status_strip.offset_right = -8.0
 		_status_strip.offset_bottom = 152.0
 	else:
-		_status_strip.offset_left = -432.0
-		_status_strip.offset_top = 64.0
+		_status_strip.offset_left = -380.0
+		_status_strip.offset_top = 144.0
 		_status_strip.offset_right = -8.0
-		_status_strip.offset_bottom = 172.0
+		_status_strip.offset_bottom = 228.0
 
 
 func _layout_bridge_chrome() -> void:
@@ -189,32 +192,35 @@ func _layout_bridge_chrome() -> void:
 		bridge_label.hide()
 		$DesktopDemoRow.hide()
 		return
-	checkpoint_row.offset_top = 152.0 if _is_phone_landscape() else 172.0
+	var phone := _is_phone_landscape()
+	checkpoint_row.offset_top = 152.0 if phone else 234.0
 	checkpoint_row.offset_bottom = checkpoint_row.offset_top + 40.0
 	work_button.offset_top = checkpoint_row.offset_bottom + 8.0
 	work_button.offset_bottom = work_button.offset_top + 40.0
-	# Keep the bridge actions top-right and the status strip above them on phone.
+	# Keep the bridge actions top-right and clear of the HUD AlertStrip.
 	if bridge_label:
 		bridge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if _is_phone_landscape():
+		if phone:
 			bridge_label.offset_left = -280.0
 			bridge_label.offset_top = 56.0
 			bridge_label.offset_right = -16.0
 			bridge_label.offset_bottom = 88.0
 			bridge_label.add_theme_font_size_override("font_size", 10)
 		else:
-			bridge_label.offset_left = -420.0
-			bridge_label.offset_top = 72.0
+			bridge_label.offset_left = -360.0
+			bridge_label.offset_top = 148.0
 			bridge_label.offset_right = -16.0
-			bridge_label.offset_bottom = 112.0
+			bridge_label.offset_bottom = 178.0
 			bridge_label.add_theme_font_size_override("font_size", 11)
 	if advance_button and accept_button:
 		var row: Control = advance_button.get_parent() as Control
 		if row:
 			row.offset_left = -360.0
-			row.offset_top = 96.0 if _is_phone_landscape() else 116.0
+			row.offset_top = 96.0 if phone else 180.0
 			row.offset_right = -16.0
-			row.offset_bottom = 144.0 if _is_phone_landscape() else 164.0
+			row.offset_bottom = 144.0 if phone else 224.0
+	_layout_checkpoint_slots_button()
+	_layout_checkpoint_slots_button.call_deferred()
 	_sync_fallback_advance.call_deferred()
 
 
@@ -965,13 +971,36 @@ func _layout_checkpoint_hint() -> void:
 	_checkpoint_hint.add_theme_font_size_override("font_size", maxi(16, ceili(13.0 / scale)))
 
 
+func _style_work_dialog() -> void:
+	if work_dialog == null:
+		return
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("18252e")
+	panel.border_color = Color("52717b")
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(8)
+	panel.set_content_margin_all(16)
+	work_dialog.add_theme_stylebox_override("panel", panel)
+
+
+func _layout_checkpoint_slots_button() -> void:
+	if _checkpoint_slots_button == null or checkpoint_name == null or checkpoint_row == null or work_button == null:
+		return
+	var slots_width := maxf(192.0, _checkpoint_slots_button.get_combined_minimum_size().x)
+	_checkpoint_slots_button.size = Vector2(slots_width, 40.0)
+	var x_in_name := checkpoint_row.size.x - checkpoint_name.position.x - slots_width
+	var y_in_name := (work_button.offset_bottom + 8.0) - (checkpoint_row.offset_top + checkpoint_name.position.y)
+	_checkpoint_slots_button.position = Vector2(x_in_name, y_in_name)
+
+
 func _create_checkpoint_slots_dialog() -> void:
 	_checkpoint_slots_button = Button.new()
 	_checkpoint_slots_button.name = "CheckpointSlotsButton"
 	_checkpoint_slots_button.text = "Saved checkpoints…"
-	_checkpoint_slots_button.position = Vector2(-180, 118)
-	_checkpoint_slots_button.size = Vector2(280, 48)
+	_checkpoint_slots_button.custom_minimum_size = Vector2(180, 40)
+	_checkpoint_slots_button.size = Vector2(192, 40)
 	checkpoint_name.add_child(_checkpoint_slots_button)
+	_layout_checkpoint_slots_button()
 	_checkpoint_slots_button.pressed.connect(_open_checkpoint_slots)
 	_checkpoint_slots_dialog = AcceptDialog.new()
 	_checkpoint_slots_dialog.name = "CheckpointSlotsDialog"

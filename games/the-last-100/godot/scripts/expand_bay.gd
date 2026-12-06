@@ -50,7 +50,7 @@ const DEMO_MATERIALS := {
 }
 
 const LOOT_ICONS := "res://assets/loot/items/"
-const FALLBACK_ICON := "res://assets/ui/icons/icon_scrap.svg"
+const FALLBACK_ICON := "res://assets/ui/icons/icon_scrap.png"
 const ROOM_ART := {
 	"room.dormitory": "res://assets/bunker/rooms/dormitory-base.png",
 	"room.generator": "res://assets/bunker/rooms/generator-base.png",
@@ -558,7 +558,8 @@ func _refresh_selection() -> void:
 			var effects := {"room.storage": "building materials", "room.workshop": "spare parts", "room.canteen": "food", "room.clinic": "morale", "room.security": "morale", "room.classroom": "morale"}
 			var amount: int = Last100RunState.SUPPORT_BONUS_AMOUNTS[mini(3, upgrade_level + 1)]
 			var shown: float = amount * 2 if _selected_room_id == "room.canteen" else (float(amount) * 0.5 if _selected_room_id in ["room.clinic", "room.security", "room.classroom"] else amount)
-			selected_function.text = "Level %d / 3 · Next: +%s %s per day" % [upgrade_level, str(shown), effects[_selected_room_id]] if upgrade_level < 3 else "Level 3 / 3 · +%s %s per day" % [str(shown), effects[_selected_room_id]]
+			var shown_text := str(int(shown)) if shown == floor(shown) else "%.1f" % shown
+			selected_function.text = "Level %d / 3 · Next: +%s %s per day" % [upgrade_level, shown_text, effects[_selected_room_id]] if upgrade_level < 3 else "Level 3 / 3 · +%s %s per day" % [shown_text, effects[_selected_room_id]]
 			selected_function.text += " · stops during fire"
 		selected_function.tooltip_text = ""
 		if _android_economy and _selected_room_id in ["room.workshop", "room.hydroponics"]:
@@ -669,10 +670,10 @@ func _layout_bay_map() -> void:
 	if bay_map.get_child_count() != BAY_MAP.size() + 2:
 		return
 	var pixel_ratio := _logical_pixels_per_physical_pixel()
-	var font_size := maxi(13, ceili(12.0 * pixel_ratio))
 	var map_width := bay_map.size.x / pixel_ratio
+	var font_size := clampi(ceili(11.0 * pixel_ratio), 11, 15) if map_width < 390.0 else maxi(13, ceili(12.0 * pixel_ratio))
 	# Reserve space for the deck names and each of the six room captions.
-	var show_room_names := map_width >= 390.0
+	var show_room_names := map_width >= 240.0
 	for deck_name in ["UpperDeck", "LowerDeck"]:
 		var deck := bay_map.get_node(deck_name) as Label
 		deck.add_theme_font_size_override("font_size", font_size)

@@ -134,15 +134,15 @@ func _run() -> void:
 			if minf(button.size.x, button.size.y) * scale < 48:
 				_fail("Action buttons must remain usable at %s." % viewport_size)
 				return
-	# The extra list occupies one column and at most two rows; core actions stay fixed.
+	# The extra list occupies the two-column dock (at most four rows visible) and core actions stay fixed.
 	root.size = Vector2i(1080, 490)
 	await process_frame
 	launch._layout_column()
 	await process_frame
 	await process_frame
 	var extra: ScrollContainer = launch._extra_scroll
-	if extra == null or not extra.visible or not extra.follow_focus or extra.size.x > 190 or extra.size.y > 2 * launch.scavenge_button.size.y + 7:
-		_fail("Extras must use one compact, focusable two-row scroll area.")
+	if extra == null or not extra.visible or not extra.follow_focus or extra.size.x > 365 or extra.size.y > 4 * launch.scavenge_button.size.y + 21:
+		_fail("Extras must use one compact, focusable two-column scroll area.")
 		return
 	if launch._goal_backdrop == null or launch._goal_backdrop.mouse_filter != Control.MOUSE_FILTER_IGNORE or launch._goal_backdrop.color.a < 0.85 or not launch._goal_backdrop.visible:
 		_fail("Guidance needs a dark non-intercepting backing.")

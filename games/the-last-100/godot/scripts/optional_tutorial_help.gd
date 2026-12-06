@@ -67,12 +67,12 @@ func _resize() -> void:
 	var pixel_ratio := visible_height / maxf(float(get_window().size.y), 1.0) if viewport == get_window() else 1.0
 	var touch := maxf(48.0, ceilf(48.0 * pixel_ratio))
 	var language_is_german := _german()
-	_opener.text = "Spielhilfe" if language_is_german else "How to play"
+	_opener.text = "How to play"
 	_opener.custom_minimum_size = Vector2(touch, touch)
 	_opener.add_theme_font_size_override("font_size", maxi(18, ceili(14.0 * pixel_ratio)))
 	if not is_instance_valid(_panel):
 		return
-	_heading.text = _opener.text
+	_heading.text = "Spielhilfe" if language_is_german else "How to play"
 	_close.text = "Schließen" if language_is_german else "Close help"
 	_heading.add_theme_font_size_override("font_size", maxi(24, ceili(20.0 * pixel_ratio)))
 	_text.add_theme_font_size_override("font_size", maxi(22, ceili(17.0 * pixel_ratio)))

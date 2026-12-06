@@ -34,7 +34,7 @@ const COLUMN_TOP := 148.0
 const BUTTON_HEIGHT := 48.0
 const BUTTON_GAP := 8.0
 ## Clear compact HUD chips + alert strip so Goals / Expand / Inventory stay readable.
-const PHONE_TOP := 152.0
+const PHONE_TOP := 158.0
 const PHONE_COL_WIDTH := 172.0
 const PHONE_COL_GAP := 8.0
 const PHONE_BTN_MIN_H := 40.0
@@ -58,7 +58,7 @@ const MOBILE_RAIL_THEME := preload("res://themes/bunker_action_rail.tres")
 var _action_scroll: ScrollContainer
 var _action_grid: GridContainer
 var _extra_scroll: ScrollContainer
-var _extra_list: VBoxContainer
+var _extra_list: GridContainer
 var _mobile_action_rail: ColorRect
 var _goal_backdrop: ColorRect
 var _extra_finger := -1
@@ -495,8 +495,10 @@ func _layout_mobile_actions(top: float, safe_bottom: float) -> void:
 	for button in core + extras:
 		button.theme = MOBILE_RAIL_THEME
 	var core_bottom := top + 3.0 * h + 2.0 * row_gap
-	var rail_bottom := minf(safe_bottom, core_bottom + 2.0 * (h + row_gap)) if _more_actions_open else minf(safe_bottom, core_bottom)
-	_layout_mobile_action_rail(Rect2(action_left - 8.0, top - 8.0, grid_width + 16.0, rail_bottom - top + 16.0))
+	var extra_top := top + 3.0 * (h + row_gap)
+	var extra_bottom := minf(safe_bottom, extra_top + 4.0 * h + 3.0 * row_gap)
+	var rail_bottom := extra_bottom if _more_actions_open else minf(safe_bottom, core_bottom)
+	_layout_mobile_action_rail(Rect2(action_left - 8.0, top - 4.0, grid_width + 16.0, rail_bottom - top + 12.0))
 	if _extra_scroll:
 		_extra_scroll.hide()
 	if h * 3.0 + row_gap * 2.0 > available:
@@ -524,13 +526,13 @@ func _layout_mobile_actions(top: float, safe_bottom: float) -> void:
 		button.position = Vector2(action_left + int(entry[1]) * (PHONE_COL_WIDTH + PHONE_COL_GAP), top + 2.0 * (h + row_gap))
 		button.size = Vector2(PHONE_COL_WIDTH, h)
 	if _more_actions_open:
-		var extra_top := top + 3.0 * (h + row_gap)
-		_ensure_extra_scroll(extra_top, minf(safe_bottom, extra_top + 2.0 * h + row_gap), PHONE_COL_WIDTH, action_left)
+		_ensure_extra_scroll(extra_top, extra_bottom, grid_width, action_left)
+		var extra_btn_w := floorf((grid_width - PHONE_COL_GAP - 16.0) * 0.5)
 		for button in extras:
 			if button.get_parent() != _extra_list:
 				button.reparent(_extra_list)
 			_extra_list.move_child(button, _extra_list.get_child_count() - 1)
-			button.custom_minimum_size = Vector2(PHONE_COL_WIDTH, h)
+			button.custom_minimum_size = Vector2(extra_btn_w, h)
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.visible = true
 		_extra_list.queue_sort()
@@ -568,10 +570,12 @@ func _ensure_extra_scroll(top: float, bottom: float, width: float, left: float) 
 		_extra_scroll.follow_focus = true
 		_extra_scroll.z_index = 8
 		add_child(_extra_scroll)
-		_extra_list = VBoxContainer.new()
+		_extra_list = GridContainer.new()
 		_extra_list.name = "ExtraActionsList"
+		_extra_list.columns = 2
 		_extra_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_extra_list.add_theme_constant_override("separation", 6)
+		_extra_list.add_theme_constant_override("h_separation", int(PHONE_COL_GAP))
+		_extra_list.add_theme_constant_override("v_separation", 6)
 		_extra_scroll.add_child(_extra_list)
 	_extra_scroll.offset_left = left
 	_extra_scroll.offset_top = top
