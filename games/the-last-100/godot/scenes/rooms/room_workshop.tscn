@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -41,9 +41,61 @@ size = Vector3(0.115, 0.19, 0.46)
 material = SubResource("Material_tool_handle")
 size = Vector3(0.07, 0.39, 0.09)
 
+[sub_resource type="BoxMesh" id="AutoBoxMesh_1"]
+size = Vector3(6.9, 0.35, 0.2)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_2"]
+size = Vector3(0.18, 2.8, 0.18)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_3"]
+size = Vector3(3.0, 0.18, 0.18)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_4"]
+size = Vector3(4.8, 0.1, 0.16)
+
+[sub_resource type="CylinderMesh" id="AutoCylinderMesh_1"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 2
+radial_segments = 10
+rings = 0
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_5"]
+size = Vector3(3.6, 1.1, 1.6)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_6"]
+size = Vector3(3.7, 0.12, 1.7)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_7"]
+size = Vector3(0.5, 0.35, 0.5)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_8"]
+size = Vector3(0.9, 0.12, 0.45)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_9"]
+size = Vector3(0.7, 0.1, 0.5)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_10"]
+size = Vector3(1.2, 2.2, 1.4)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_11"]
+size = Vector3(1.0, 0.9, 1.2)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_12"]
+size = Vector3(0.2, 1.8, 2.5)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_13"]
+size = Vector3(1.6, 0.08, 0.16)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_14"]
+size = Vector3(0.1, 1.4, 0.1)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_15"]
+size = Vector3(0.4, 0.15, 0.4)
+
 [node name="room.workshop" type="Node3D"]
 
-[node name="Shell" type="CSGCombiner3D" parent="."]
+[node name="Shell" type="Node3D" parent="."]
 
 [node name="Floor" type="CSGBox3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
@@ -70,56 +122,54 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
 size = Vector3(0.2, 3.8, 5.8)
 material = ExtResource("1_concrete")
 
-[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+[node name="FrontLip" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7, 2.85)
-size = Vector3(6.9, 0.35, 0.2)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_1")
+material_override = ExtResource("2_steel")
 
-[node name="DoorFrameL" type="CSGBox3D" parent="Shell"]
+[node name="DoorFrameL" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.2, 2.85)
-size = Vector3(0.18, 2.8, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="DoorFrameR" type="CSGBox3D" parent="Shell"]
+[node name="DoorFrameR" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.2, 2.85)
-size = Vector3(0.18, 2.8, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="DoorHeader" type="CSGBox3D" parent="Shell"]
+[node name="DoorHeader" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
-size = Vector3(3.0, 0.18, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_3")
+material_override = ExtResource("2_steel")
 
 [node name="BayFixtures" type="Node3D" parent="."]
 
-[node name="CeilingConduit" type="CSGBox3D" parent="BayFixtures"]
+[node name="CeilingConduit" type="MeshInstance3D" parent="BayFixtures"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.72, -1.5)
-size = Vector3(4.8, 0.1, 0.16)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_4")
+material_override = ExtResource("2_steel")
 
-[node name="WallPipeStub" type="CSGCylinder3D" parent="BayFixtures"]
+[node name="WallPipeStub" type="MeshInstance3D" parent="BayFixtures"]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.9, 0.2, -0.6)
-radius = 0.1
-height = 2.0
-sides = 10
-material = ExtResource("2_steel")
+mesh = SubResource("AutoCylinderMesh_1")
+material_override = ExtResource("2_steel")
 
 [node name="Props" type="Node3D" parent="."]
 
-[node name="Workbench" type="CSGBox3D" parent="Props"]
+[node name="Workbench" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -1.15, 0.6)
-size = Vector3(3.6, 1.1, 1.6)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_5")
+material_override = ExtResource("2_steel")
 
-[node name="WorkbenchTop" type="CSGBox3D" parent="Props"]
+[node name="WorkbenchTop" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.55, 0.6)
-size = Vector3(3.7, 0.12, 1.7)
-material = ExtResource("1_concrete")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = ExtResource("1_concrete")
 
-[node name="ViceBlock" type="CSGBox3D" parent="Props"]
+[node name="ViceBlock" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.35, 0.9)
-size = Vector3(0.5, 0.35, 0.5)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_7")
+material_override = ExtResource("2_steel")
 
 [node name="BenchToolBoard" type="MeshInstance3D" parent="Props"]
 position = Vector3(-0.55, 0.71, -2.68)
@@ -174,45 +224,45 @@ position = Vector3(1.03, -0.32, 1.2)
 rotation = Vector3(0, 0, -0.5)
 mesh = SubResource("Mesh_vise_handle")
 
-[node name="ToolTray" type="CSGBox3D" parent="Props"]
+[node name="ToolTray" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.4, 0.9)
-size = Vector3(0.9, 0.12, 0.45)
-material = ExtResource("7_panel")
+mesh = SubResource("AutoBoxMesh_8")
+material_override = ExtResource("7_panel")
 
-[node name="ElectronicsTray" type="CSGBox3D" parent="Props"]
+[node name="ElectronicsTray" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.4, 0.2)
-size = Vector3(0.7, 0.1, 0.5)
-material = ExtResource("7_panel")
+mesh = SubResource("AutoBoxMesh_9")
+material_override = ExtResource("7_panel")
 
-[node name="ToolCabinet" type="CSGBox3D" parent="Props"]
+[node name="ToolCabinet" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.7, -1.4)
-size = Vector3(1.2, 2.2, 1.4)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_10")
+material_override = ExtResource("2_steel")
 
-[node name="PartsBin" type="CSGBox3D" parent="Props"]
+[node name="PartsBin" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, -1.35, -1.5)
-size = Vector3(1.0, 0.9, 1.2)
-material = ExtResource("1_concrete")
+mesh = SubResource("AutoBoxMesh_11")
+material_override = ExtResource("1_concrete")
 
-[node name="WallRack" type="CSGBox3D" parent="Props"]
+[node name="WallRack" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.4, -1.0)
-size = Vector3(0.2, 1.8, 2.5)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_12")
+material_override = ExtResource("2_steel")
 
-[node name="PowerLead" type="CSGBox3D" parent="Props"]
+[node name="PowerLead" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -1.55, -0.2)
-size = Vector3(1.6, 0.08, 0.16)
-material = ExtResource("3_warm")
+mesh = SubResource("AutoBoxMesh_13")
+material_override = ExtResource("3_warm")
 
-[node name="ClampLampArm" type="CSGBox3D" parent="Props"]
+[node name="ClampLampArm" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.35, 0.6)
-size = Vector3(0.1, 1.4, 0.1)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_14")
+material_override = ExtResource("2_steel")
 
-[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+[node name="SparksLamp" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.15, 0.6)
-size = Vector3(0.4, 0.15, 0.4)
-material = ExtResource("3_warm")
+mesh = SubResource("AutoBoxMesh_15")
+material_override = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)

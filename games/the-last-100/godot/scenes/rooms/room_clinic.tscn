@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -7,9 +7,64 @@
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 [ext_resource type="Material" path="res://materials/medical_white.tres" id="8_medical"]
 
+[sub_resource type="BoxMesh" id="AutoBoxMesh_1"]
+size = Vector3(6.9, 0.35, 0.2)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_2"]
+size = Vector3(0.18, 2.8, 0.18)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_3"]
+size = Vector3(3.0, 0.18, 0.18)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_4"]
+size = Vector3(4.8, 0.1, 0.16)
+
+[sub_resource type="CylinderMesh" id="AutoCylinderMesh_1"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 2.2
+radial_segments = 10
+rings = 0
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_5"]
+size = Vector3(2.4, 0.85, 1.3)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_6"]
+size = Vector3(0.45, 0.2, 0.7)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_7"]
+size = Vector3(0.55, 0.08, 0.4)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_8"]
+size = Vector3(1.3, 2.8, 1.5)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_9"]
+size = Vector3(1.2, 2.4, 1.4)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_10"]
+size = Vector3(0.12, 2.4, 0.12)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_11"]
+size = Vector3(0.22, 0.35, 0.22)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_12"]
+size = Vector3(0.25, 1.6, 0.8)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_13"]
+size = Vector3(2.6, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_14"]
+size = Vector3(2.6, 0.06, 1.6)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_15"]
+size = Vector3(0.7, 0.7, 0.08)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_16"]
+size = Vector3(0.35, 0.12, 0.35)
+
 [node name="room.clinic" type="Node3D"]
 
-[node name="Shell" type="CSGCombiner3D" parent="."]
+[node name="Shell" type="Node3D" parent="."]
 
 [node name="Floor" type="CSGBox3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
@@ -36,101 +91,99 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
 size = Vector3(0.2, 3.8, 5.8)
 material = ExtResource("1_concrete")
 
-[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+[node name="FrontLip" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7, 2.85)
-size = Vector3(6.9, 0.35, 0.2)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_1")
+material_override = ExtResource("2_steel")
 
-[node name="DoorFrameL" type="CSGBox3D" parent="Shell"]
+[node name="DoorFrameL" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.2, 2.85)
-size = Vector3(0.18, 2.8, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="DoorFrameR" type="CSGBox3D" parent="Shell"]
+[node name="DoorFrameR" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.2, 2.85)
-size = Vector3(0.18, 2.8, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="DoorHeader" type="CSGBox3D" parent="Shell"]
+[node name="DoorHeader" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
-size = Vector3(3.0, 0.18, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_3")
+material_override = ExtResource("2_steel")
 
 [node name="BayFixtures" type="Node3D" parent="."]
 
-[node name="CeilingConduit" type="CSGBox3D" parent="BayFixtures"]
+[node name="CeilingConduit" type="MeshInstance3D" parent="BayFixtures"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.72, -1.5)
-size = Vector3(4.8, 0.1, 0.16)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_4")
+material_override = ExtResource("2_steel")
 
-[node name="WallPipeStub" type="CSGCylinder3D" parent="BayFixtures"]
+[node name="WallPipeStub" type="MeshInstance3D" parent="BayFixtures"]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -2.9, -0.4, -0.4)
-radius = 0.09
-height = 2.2
-sides = 10
-material = ExtResource("2_steel")
+mesh = SubResource("AutoCylinderMesh_1")
+material_override = ExtResource("2_steel")
 
 [node name="Props" type="Node3D" parent="."]
 
-[node name="ExamBed" type="CSGBox3D" parent="Props"]
+[node name="ExamBed" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.15, 0.2)
-size = Vector3(2.4, 0.85, 1.3)
-material = ExtResource("8_medical")
+mesh = SubResource("AutoBoxMesh_5")
+material_override = ExtResource("8_medical")
 
-[node name="ExamPillow" type="CSGBox3D" parent="Props"]
+[node name="ExamPillow" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -0.65, 0.2)
-size = Vector3(0.45, 0.2, 0.7)
-material = ExtResource("6_fabric")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = ExtResource("6_fabric")
 
-[node name="InstrumentTray" type="CSGBox3D" parent="Props"]
+[node name="InstrumentTray" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, -0.55, 0.7)
-size = Vector3(0.55, 0.08, 0.4)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_7")
+material_override = ExtResource("2_steel")
 
-[node name="MedCabinet" type="CSGBox3D" parent="Props"]
+[node name="MedCabinet" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.2, -1.4)
-size = Vector3(1.3, 2.8, 1.5)
-material = ExtResource("8_medical")
+mesh = SubResource("AutoBoxMesh_8")
+material_override = ExtResource("8_medical")
 
-[node name="SupplyShelf" type="CSGBox3D" parent="Props"]
+[node name="SupplyShelf" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.4, 1.2)
-size = Vector3(1.2, 2.4, 1.4)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_9")
+material_override = ExtResource("2_steel")
 
-[node name="IVStand" type="CSGBox3D" parent="Props"]
+[node name="IVStand" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.4, 1.3)
-size = Vector3(0.12, 2.4, 0.12)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_10")
+material_override = ExtResource("2_steel")
 
-[node name="IVBag" type="CSGBox3D" parent="Props"]
+[node name="IVBag" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.7, 1.3)
-size = Vector3(0.22, 0.35, 0.22)
-material = ExtResource("8_medical")
+mesh = SubResource("AutoBoxMesh_11")
+material_override = ExtResource("8_medical")
 
-[node name="MonitorArm" type="CSGBox3D" parent="Props"]
+[node name="MonitorArm" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.3, -0.5)
-size = Vector3(0.25, 1.6, 0.8)
-material = ExtResource("7_panel")
+mesh = SubResource("AutoBoxMesh_12")
+material_override = ExtResource("7_panel")
 
-[node name="CurtainRail" type="CSGBox3D" parent="Props"]
+[node name="CurtainRail" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.35, 0.2)
-size = Vector3(2.6, 0.08, 0.08)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_13")
+material_override = ExtResource("2_steel")
 
-[node name="FloorMat" type="CSGBox3D" parent="Props"]
+[node name="FloorMat" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.78, 0.2)
-size = Vector3(2.6, 0.06, 1.6)
-material = ExtResource("1_concrete")
+mesh = SubResource("AutoBoxMesh_14")
+material_override = ExtResource("1_concrete")
 
-[node name="RedCrossPlate" type="CSGBox3D" parent="Props"]
+[node name="RedCrossPlate" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -2.7)
-size = Vector3(0.7, 0.7, 0.08)
-material = ExtResource("3_warm")
+mesh = SubResource("AutoBoxMesh_15")
+material_override = ExtResource("3_warm")
 
-[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+[node name="SparksLamp" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.55, 0.2)
-size = Vector3(0.35, 0.12, 0.35)
-material = ExtResource("3_warm")
+mesh = SubResource("AutoBoxMesh_16")
+material_override = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)

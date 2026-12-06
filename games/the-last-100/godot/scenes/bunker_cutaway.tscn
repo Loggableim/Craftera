@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/bunker_camera.gd" id="2_cam"]
@@ -30,6 +30,30 @@ size = Vector3(22, 0.12, 0.18)
 top_radius = 0.12
 bottom_radius = 0.12
 height = 20.0
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_1"]
+size = Vector3(46, 0.7, 2.4)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_2"]
+size = Vector3(46, 0.12, 0.7)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_3"]
+size = Vector3(40.5, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_4"]
+size = Vector3(7, 0.16, 6)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_5"]
+size = Vector3(7, 4.1, 0.16)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_6"]
+size = Vector3(0.14, 4.1, 6)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_7"]
+size = Vector3(7, 0.15, 6)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_8"]
+size = Vector3(22, 0.45, 0.7)
 
 [node name="BunkerCutaway" type="Node3D"]
 script = ExtResource("1_root")
@@ -132,10 +156,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, -3.85)
 size = Vector3(48, 10.2, 0.25)
 material = ExtResource("6_steel")
 
-[node name="Corridor" type="CSGBox3D" parent="BunkerShell"]
+[node name="Corridor" type="MeshInstance3D" parent="BunkerShell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.65, 0.35)
-size = Vector3(46, 0.7, 2.4)
-material = ExtResource("5_concrete")
+mesh = SubResource("AutoBoxMesh_1")
+material_override = ExtResource("5_concrete")
 
 [node name="CrewGalleryLower" type="CSGBox3D" parent="BunkerShell"]
 position = Vector3(-2, 0.07, 3.57)
@@ -170,40 +194,40 @@ material = ExtResource("6_steel")
 [node name="FloorExpansion" type="Node3D" parent="BunkerShell"]
 visible = false
 
-[node name="UpperDeck" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="UpperDeck" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(0, 9.92, 4.25)
-size = Vector3(46, 0.12, 0.7)
-material = ExtResource("5_concrete")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("5_concrete")
 
-[node name="UpperRail" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="UpperRail" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(-2.75, 11.05, 4.55)
-size = Vector3(40.5, 0.08, 0.08)
-material = ExtResource("6_steel")
+mesh = SubResource("AutoBoxMesh_3")
+material_override = ExtResource("6_steel")
 
-[node name="EmptyBayFloor" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="EmptyBayFloor" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(14, 9.94, 0)
-size = Vector3(7, 0.16, 6)
-material = ExtResource("5_concrete")
+mesh = SubResource("AutoBoxMesh_4")
+material_override = ExtResource("5_concrete")
 
-[node name="EmptyBayBack" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="EmptyBayBack" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(14, 12.0, -3)
-size = Vector3(7, 4.1, 0.16)
-material = ExtResource("5_concrete")
+mesh = SubResource("AutoBoxMesh_5")
+material_override = ExtResource("5_concrete")
 
-[node name="EmptyBayWest" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="EmptyBayWest" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(10.5, 12.0, 0)
-size = Vector3(0.14, 4.1, 6)
-material = ExtResource("6_steel")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = ExtResource("6_steel")
 
-[node name="EmptyBayEast" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="EmptyBayEast" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(17.5, 12.0, 0)
-size = Vector3(0.14, 4.1, 6)
-material = ExtResource("6_steel")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = ExtResource("6_steel")
 
-[node name="EmptyBayCeiling" type="CSGBox3D" parent="BunkerShell/FloorExpansion"]
+[node name="EmptyBayCeiling" type="MeshInstance3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(14, 14.05, 0)
-size = Vector3(7, 0.15, 6)
-material = ExtResource("6_steel")
+mesh = SubResource("AutoBoxMesh_7")
+material_override = ExtResource("6_steel")
 
 [node name="UpperLight" type="OmniLight3D" parent="BunkerShell/FloorExpansion"]
 position = Vector3(14, 13.2, 2.5)
@@ -417,10 +441,10 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2, 1.1, 2.2)
 mesh = SubResource("CylinderMesh_pipe")
 surface_material_override/0 = ExtResource("6_steel")
 
-[node name="AirDuctRun" type="CSGBox3D" parent="BunkerShell"]
+[node name="AirDuctRun" type="MeshInstance3D" parent="BunkerShell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 8.6, 2.0)
-size = Vector3(22, 0.45, 0.7)
-material = ExtResource("6_steel")
+mesh = SubResource("AutoBoxMesh_8")
+material_override = ExtResource("6_steel")
 
 [node name="NetworkOverlay" parent="." instance=ExtResource("8_overlay")]
 

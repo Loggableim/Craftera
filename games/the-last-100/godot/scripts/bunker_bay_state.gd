@@ -148,16 +148,17 @@ static func _fill_material() -> StandardMaterial3D:
 
 static func _rock_texture() -> NoiseTexture2D:
 	# Keep the fill independent of the legacy, export-excluded room textures.
+	# 128x128 with 3 octaves keeps seamless triplanar slate detail at ~6.7x lower CPU cost.
 	var grain := FastNoiseLite.new()
 	grain.seed = 83
 	grain.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	grain.frequency = 0.056
-	grain.fractal_octaves = 5
+	grain.frequency = 0.09
+	grain.fractal_octaves = 3
 	var colors := Gradient.new()
 	colors.colors = PackedColorArray([Color("#202b35"), Color("#52616a")])
 	var texture := NoiseTexture2D.new()
-	texture.width = 256
-	texture.height = 256
+	texture.width = 128
+	texture.height = 128
 	texture.seamless = true
 	texture.noise = grain
 	texture.color_ramp = colors

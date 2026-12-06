@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -16,11 +16,62 @@ roughness = 0.9
 albedo_color = Color(0.87, 0.78, 0.56, 1)
 roughness = 1.0
 
+[sub_resource type="BoxMesh" id="AutoBoxMesh_1"]
+size = Vector3(6.9, 0.3, 0.2)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_2"]
+size = Vector3(2.45, 0.1, 0.7)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_3"]
+size = Vector3(2.45, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_4"]
+size = Vector3(3.75, 1.65, 0.17)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_5"]
+size = Vector3(3.5, 1.4, 0.11)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_6"]
+size = Vector3(3.45, 0.07, 0.3)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_7"]
+size = Vector3(0.89, 1.1, 0.09)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_8"]
+size = Vector3(1.1, 1.65, 1.08)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_9"]
+size = Vector3(0.88, 0.34, 0.06)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_10"]
+size = Vector3(0.88, 0.36, 0.06)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_11"]
+size = Vector3(2.65, 0.1, 0.25)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_12"]
+size = Vector3(1.63, 0.13, 0.78)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_13"]
+size = Vector3(1.42, 0.74, 0.19)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_14"]
+size = Vector3(0.66, 0.15, 0.57)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_15"]
+size = Vector3(0.38, 0.29, 0.35)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_16"]
+size = Vector3(0.64, 0.52, 0.11)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_17"]
+size = Vector3(0.43, 0.04, 0.32)
+
 [node name="room.classroom" type="Node3D"]
 
-[node name="Shell" type="CSGCombiner3D" parent="."]
+[node name="Shell" type="Node3D" parent="."]
 
-[node name="Props" type="CSGCombiner3D" parent="."]
+[node name="Props" type="Node3D" parent="."]
 
 [node name="Floor" type="CSGBox3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
@@ -47,150 +98,150 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 0, 0)
 size = Vector3(0.2, 3.8, 5.8)
 material = ExtResource("1_concrete")
 
-[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+[node name="FrontLip" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.72, 2.85)
-size = Vector3(6.9, 0.3, 0.2)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_1")
+material_override = ExtResource("2_steel")
 
-[node name="DeckExtension" type="CSGBox3D" parent="."]
+[node name="DeckExtension" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.225, -2.48, 4.25)
-size = Vector3(2.45, 0.1, 0.7)
-material = ExtResource("1_concrete")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("1_concrete")
 
-[node name="Guardrail" type="CSGBox3D" parent="."]
+[node name="Guardrail" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.225, -1.35, 4.55)
-size = Vector3(2.45, 0.08, 0.08)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_3")
+material_override = ExtResource("2_steel")
 
-[node name="BoardFrame" type="CSGBox3D" parent="Props"]
+[node name="BoardFrame" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.47, -2.72)
-size = Vector3(3.75, 1.65, 0.17)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_4")
+material_override = SubResource("Wood")
 
-[node name="Chalkboard" type="CSGBox3D" parent="Props"]
+[node name="Chalkboard" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.47, -2.61)
-size = Vector3(3.5, 1.4, 0.11)
-material = SubResource("Board")
+mesh = SubResource("AutoBoxMesh_5")
+material_override = SubResource("Board")
 
-[node name="ChalkTray" type="CSGBox3D" parent="Props"]
+[node name="ChalkTray" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, -0.3, -2.55)
-size = Vector3(3.45, 0.07, 0.3)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = SubResource("Wood")
 
-[node name="Chart" type="CSGBox3D" parent="Props"]
+[node name="Chart" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.44, 0.7, -2.7)
-size = Vector3(0.89, 1.1, 0.09)
-material = SubResource("Paper")
+mesh = SubResource("AutoBoxMesh_7")
+material_override = SubResource("Paper")
 
-[node name="ArchiveCase" type="CSGBox3D" parent="Props"]
+[node name="ArchiveCase" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.43, -1.03, -1.96)
-size = Vector3(1.1, 1.65, 1.08)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_8")
+material_override = SubResource("Wood")
 
-[node name="ArchiveUpperInset" type="CSGBox3D" parent="Props"]
+[node name="ArchiveUpperInset" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.43, -0.54, -1.39)
-size = Vector3(0.88, 0.34, 0.06)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_9")
+material_override = ExtResource("2_steel")
 
-[node name="ArchiveLowerInset" type="CSGBox3D" parent="Props"]
+[node name="ArchiveLowerInset" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.43, -1.09, -1.39)
-size = Vector3(0.88, 0.36, 0.06)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_10")
+material_override = ExtResource("2_steel")
 
-[node name="Pendant" type="CSGBox3D" parent="Props"]
+[node name="Pendant" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, -0.1)
-size = Vector3(2.65, 0.1, 0.25)
-material = ExtResource("3_lamp")
+mesh = SubResource("AutoBoxMesh_11")
+material_override = ExtResource("3_lamp")
 
-[node name="DesktopNearLeft" type="CSGBox3D" parent="Props"]
+[node name="DesktopNearLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.01, 1.03)
-size = Vector3(1.63, 0.13, 0.78)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_12")
+material_override = SubResource("Wood")
 
-[node name="PedestalNearLeft" type="CSGBox3D" parent="Props"]
+[node name="PedestalNearLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.47, 1.03)
-size = Vector3(1.42, 0.74, 0.19)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_13")
+material_override = ExtResource("2_steel")
 
-[node name="SeatNearLeft" type="CSGBox3D" parent="Props"]
+[node name="SeatNearLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.52, 1.81)
-size = Vector3(0.66, 0.15, 0.57)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_14")
+material_override = SubResource("Wood")
 
-[node name="SeatBaseNearLeft" type="CSGBox3D" parent="Props"]
+[node name="SeatBaseNearLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.71, 1.81)
-size = Vector3(0.38, 0.29, 0.35)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_15")
+material_override = ExtResource("2_steel")
 
-[node name="SeatBackNearLeft" type="CSGBox3D" parent="Props"]
+[node name="SeatBackNearLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.31, 2.05)
-size = Vector3(0.64, 0.52, 0.11)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_16")
+material_override = SubResource("Wood")
 
-[node name="NotebookNearLeft" type="CSGBox3D" parent="Props"]
+[node name="NotebookNearLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -0.925, 1.03)
-size = Vector3(0.43, 0.04, 0.32)
-material = SubResource("Paper")
+mesh = SubResource("AutoBoxMesh_17")
+material_override = SubResource("Paper")
 
-[node name="DesktopNearRight" type="CSGBox3D" parent="Props"]
+[node name="DesktopNearRight" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, -1.01, 1.03)
-size = Vector3(1.63, 0.13, 0.78)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_12")
+material_override = SubResource("Wood")
 
-[node name="PedestalNearRight" type="CSGBox3D" parent="Props"]
+[node name="PedestalNearRight" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, -1.47, 1.03)
-size = Vector3(1.42, 0.74, 0.19)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_13")
+material_override = ExtResource("2_steel")
 
-[node name="SeatNearRight" type="CSGBox3D" parent="Props"]
+[node name="SeatNearRight" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, -1.52, 1.81)
-size = Vector3(0.66, 0.15, 0.57)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_14")
+material_override = SubResource("Wood")
 
-[node name="SeatBaseNearRight" type="CSGBox3D" parent="Props"]
+[node name="SeatBaseNearRight" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, -1.71, 1.81)
-size = Vector3(0.38, 0.29, 0.35)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_15")
+material_override = ExtResource("2_steel")
 
-[node name="SeatBackNearRight" type="CSGBox3D" parent="Props"]
+[node name="SeatBackNearRight" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, -1.31, 2.05)
-size = Vector3(0.64, 0.52, 0.11)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_16")
+material_override = SubResource("Wood")
 
-[node name="NotebookNearRight" type="CSGBox3D" parent="Props"]
+[node name="NotebookNearRight" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, -0.925, 1.03)
-size = Vector3(0.43, 0.04, 0.32)
-material = SubResource("Paper")
+mesh = SubResource("AutoBoxMesh_17")
+material_override = SubResource("Paper")
 
-[node name="DesktopBackLeft" type="CSGBox3D" parent="Props"]
+[node name="DesktopBackLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.01, -0.82)
-size = Vector3(1.63, 0.13, 0.78)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_12")
+material_override = SubResource("Wood")
 
-[node name="PedestalBackLeft" type="CSGBox3D" parent="Props"]
+[node name="PedestalBackLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.47, -0.82)
-size = Vector3(1.42, 0.74, 0.19)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_13")
+material_override = ExtResource("2_steel")
 
-[node name="SeatBackLeft" type="CSGBox3D" parent="Props"]
+[node name="SeatBackLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.52, -0.04)
-size = Vector3(0.66, 0.15, 0.57)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_14")
+material_override = SubResource("Wood")
 
-[node name="SeatBaseBackLeft" type="CSGBox3D" parent="Props"]
+[node name="SeatBaseBackLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.71, -0.04)
-size = Vector3(0.38, 0.29, 0.35)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_15")
+material_override = ExtResource("2_steel")
 
-[node name="SeatBackBackLeft" type="CSGBox3D" parent="Props"]
+[node name="SeatBackBackLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -1.31, 0.2)
-size = Vector3(0.64, 0.52, 0.11)
-material = SubResource("Wood")
+mesh = SubResource("AutoBoxMesh_16")
+material_override = SubResource("Wood")
 
-[node name="NotebookBackLeft" type="CSGBox3D" parent="Props"]
+[node name="NotebookBackLeft" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -0.925, -0.82)
-size = Vector3(0.43, 0.04, 0.32)
-material = SubResource("Paper")
+mesh = SubResource("AutoBoxMesh_17")
+material_override = SubResource("Paper")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.35)

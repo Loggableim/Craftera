@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -7,9 +7,30 @@
 [ext_resource type="PackedScene" path="res://assets/props/3d/quaternius-scifi/Prop_Fan_Small.gltf" id="5_fan"]
 [ext_resource type="PackedScene" path="res://assets/props/3d/quaternius-scifi/Prop_Computer.gltf" id="6_console"]
 
+[sub_resource type="BoxMesh" id="AutoBoxMesh_1"]
+size = Vector3(5.5, 0.28, 1.65)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_2"]
+size = Vector3(4.05, 2.55, 1.47)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_3"]
+size = Vector3(3.75, 1.78, 0.14)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_4"]
+size = Vector3(4.55, 0.68, 0.96)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_5"]
+size = Vector3(4.25, 0.16, 1.08)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_6"]
+size = Vector3(3.55, 0.26, 0.13)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_7"]
+size = Vector3(0.45, 0.13, 0.18)
+
 [node name="room.ventilation" type="Node3D"]
 
-[node name="Shell" type="CSGCombiner3D" parent="."]
+[node name="Shell" type="Node3D" parent="."]
 
 [node name="Floor" type="CSGBox3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
@@ -58,20 +79,20 @@ material = ExtResource("2_steel")
 
 [node name="Props" type="Node3D" parent="."]
 
-[node name="ServicePlinth" type="CSGBox3D" parent="Props"]
+[node name="ServicePlinth" type="MeshInstance3D" parent="Props"]
 position = Vector3(0, -1.72, -1.52)
-size = Vector3(5.5, 0.28, 1.65)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_1")
+material_override = ExtResource("2_steel")
 
-[node name="FanHousing" type="CSGBox3D" parent="Props"]
+[node name="FanHousing" type="MeshInstance3D" parent="Props"]
 position = Vector3(-0.34, -0.3, -1.76)
-size = Vector3(4.05, 2.55, 1.47)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="Faceplate" type="CSGBox3D" parent="Props"]
+[node name="Faceplate" type="MeshInstance3D" parent="Props"]
 position = Vector3(-0.34, -0.05, -0.99)
-size = Vector3(3.75, 1.78, 0.14)
-material = ExtResource("4_panel")
+mesh = SubResource("AutoBoxMesh_3")
+material_override = ExtResource("4_panel")
 
 [node name="FanHub" type="Node3D" parent="Props"]
 position = Vector3(-1.34, -0.05, -0.68)
@@ -86,29 +107,29 @@ position = Vector3(0.35, -0.05, -0.9)
 rotation_degrees = Vector3(90, 0, 0)
 scale = Vector3(0.94, 0.94, 0.94)
 
-[node name="SupplyPlenum" type="CSGBox3D" parent="Props"]
+[node name="SupplyPlenum" type="MeshInstance3D" parent="Props"]
 position = Vector3(-0.34, 1.28, -1.74)
-size = Vector3(4.55, 0.68, 0.96)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_4")
+material_override = ExtResource("2_steel")
 
-[node name="PlenumFlange" type="CSGBox3D" parent="Props"]
+[node name="PlenumFlange" type="MeshInstance3D" parent="Props"]
 position = Vector3(-0.34, 1.04, -1.74)
-size = Vector3(4.25, 0.16, 1.08)
-material = ExtResource("1_concrete")
+mesh = SubResource("AutoBoxMesh_5")
+material_override = ExtResource("1_concrete")
 
-[node name="AccessPanel" type="CSGBox3D" parent="Props"]
+[node name="AccessPanel" type="MeshInstance3D" parent="Props"]
 position = Vector3(-0.34, -1.17, -1.0)
-size = Vector3(3.55, 0.26, 0.13)
-material = ExtResource("4_panel")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = ExtResource("4_panel")
 
 [node name="ControlPedestal" parent="Props" instance=ExtResource("6_console")]
 position = Vector3(2.21, -1.58, -0.62)
 scale = Vector3(1.05, 1.05, 1.05)
 
-[node name="ConsoleLamp" type="CSGBox3D" parent="Props"]
+[node name="ConsoleLamp" type="MeshInstance3D" parent="Props"]
 position = Vector3(2.22, 0.15, -0.62)
-size = Vector3(0.45, 0.13, 0.18)
-material = ExtResource("3_warm")
+mesh = SubResource("AutoBoxMesh_7")
+material_override = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)

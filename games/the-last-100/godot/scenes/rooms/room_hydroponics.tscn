@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Material" path="res://materials/concrete_dark.tres" id="1_concrete"]
 [ext_resource type="Material" path="res://materials/steel.tres" id="2_steel"]
@@ -8,9 +8,51 @@
 [ext_resource type="Material" path="res://materials/panel_console.tres" id="7_panel"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/props/hydroponics_tray_plants.tscn" id="8_greens"]
 
+[sub_resource type="BoxMesh" id="AutoBoxMesh_1"]
+size = Vector3(6.9, 0.35, 0.2)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_2"]
+size = Vector3(0.18, 2.8, 0.18)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_3"]
+size = Vector3(3.0, 0.18, 0.18)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_4"]
+size = Vector3(5.2, 0.1, 0.16)
+
+[sub_resource type="CylinderMesh" id="AutoCylinderMesh_1"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 2
+radial_segments = 10
+rings = 0
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_5"]
+size = Vector3(0.55, 0.35, 0.55)
+
+[sub_resource type="CylinderMesh" id="AutoCylinderMesh_2"]
+top_radius = 0.55
+bottom_radius = 0.55
+height = 1.2
+radial_segments = 16
+rings = 0
+
+[sub_resource type="CylinderMesh" id="AutoCylinderMesh_3"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 2
+radial_segments = 12
+rings = 0
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_6"]
+size = Vector3(0.2, 1.4, 1.0)
+
+[sub_resource type="BoxMesh" id="AutoBoxMesh_7"]
+size = Vector3(0.35, 0.12, 0.35)
+
 [node name="room.hydroponics" type="Node3D"]
 
-[node name="Shell" type="CSGCombiner3D" parent="."]
+[node name="Shell" type="Node3D" parent="."]
 
 [node name="Floor" type="CSGBox3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 0)
@@ -37,39 +79,37 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
 size = Vector3(0.2, 3.8, 5.8)
 material = ExtResource("1_concrete")
 
-[node name="FrontLip" type="CSGBox3D" parent="Shell"]
+[node name="FrontLip" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7, 2.85)
-size = Vector3(6.9, 0.35, 0.2)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_1")
+material_override = ExtResource("2_steel")
 
-[node name="DoorFrameL" type="CSGBox3D" parent="Shell"]
+[node name="DoorFrameL" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -0.2, 2.85)
-size = Vector3(0.18, 2.8, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="DoorFrameR" type="CSGBox3D" parent="Shell"]
+[node name="DoorFrameR" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -0.2, 2.85)
-size = Vector3(0.18, 2.8, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_2")
+material_override = ExtResource("2_steel")
 
-[node name="DoorHeader" type="CSGBox3D" parent="Shell"]
+[node name="DoorHeader" type="MeshInstance3D" parent="Shell"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.85)
-size = Vector3(3.0, 0.18, 0.18)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_3")
+material_override = ExtResource("2_steel")
 
 [node name="BayFixtures" type="Node3D" parent="."]
 
-[node name="CeilingConduit" type="CSGBox3D" parent="BayFixtures"]
+[node name="CeilingConduit" type="MeshInstance3D" parent="BayFixtures"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, -1.5)
-size = Vector3(5.2, 0.1, 0.16)
-material = ExtResource("2_steel")
+mesh = SubResource("AutoBoxMesh_4")
+material_override = ExtResource("2_steel")
 
-[node name="FeedStub" type="CSGCylinder3D" parent="BayFixtures"]
+[node name="FeedStub" type="MeshInstance3D" parent="BayFixtures"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.9, -1.2, 0.8)
-radius = 0.08
-height = 2.0
-sides = 10
-material = ExtResource("2_steel")
+mesh = SubResource("AutoCylinderMesh_1")
+material_override = ExtResource("2_steel")
 
 [node name="Props" type="Node3D" parent="."]
 
@@ -231,34 +271,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.15, -0.4)
 size = Vector3(0.7, 0.06, 2.4)
 material = ExtResource("3_warm")
 
-[node name="LeafCanopy" type="CSGBox3D" parent="Props"]
+[node name="LeafCanopy" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, -0.95, 0.7)
-size = Vector3(0.55, 0.35, 0.55)
-material = ExtResource("5_plant")
+mesh = SubResource("AutoBoxMesh_5")
+material_override = ExtResource("5_plant")
 
-[node name="NutrientTank" type="CSGCylinder3D" parent="Props"]
+[node name="NutrientTank" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 1.8)
-radius = 0.55
-height = 1.2
-sides = 16
-material = ExtResource("4_water")
+mesh = SubResource("AutoCylinderMesh_2")
+material_override = ExtResource("4_water")
 
-[node name="FeedPipe" type="CSGCylinder3D" parent="Props"]
+[node name="FeedPipe" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, -0.55, 0.7)
-radius = 0.08
-height = 2.0
-sides = 12
-material = ExtResource("2_steel")
+mesh = SubResource("AutoCylinderMesh_3")
+material_override = ExtResource("2_steel")
 
-[node name="HydroPanel" type="CSGBox3D" parent="Props"]
+[node name="HydroPanel" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.3, 1.6)
-size = Vector3(0.2, 1.4, 1.0)
-material = ExtResource("7_panel")
+mesh = SubResource("AutoBoxMesh_6")
+material_override = ExtResource("7_panel")
 
-[node name="SparksLamp" type="CSGBox3D" parent="Props"]
+[node name="SparksLamp" type="MeshInstance3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.55, 1.4)
-size = Vector3(0.35, 0.12, 0.35)
-material = ExtResource("3_warm")
+mesh = SubResource("AutoBoxMesh_7")
+material_override = ExtResource("3_warm")
 
 [node name="RoomLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.4)
