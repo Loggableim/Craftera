@@ -70,6 +70,8 @@ const CATEGORY_CHIPS := [
 	{"id": "electronics", "label": "Electronics"},
 	{"id": "gear", "label": "Gear"},
 ]
+const WORKSHOP_BG_ART := "res://assets/ui/generated/workshop/workshop_bg_aaa.png"
+const RELAY_BOOST_ICON := "res://assets/ui/generated/workshop/relay_boost_icon.png"
 
 @onready var title_label: Label = $Margin/Column/Title
 @onready var status_label: Label = $Margin/Column/Status
@@ -98,6 +100,7 @@ var _mobile_body: VBoxContainer
 var _recipe_heading: Label
 var _recipe_values: Dictionary = {}
 var _workshop_power: Label
+var _relay_heading: Label
 var _relay_button: Button
 var _mobile_touch_height := 72
 var _mobile_font_size := 21
@@ -127,6 +130,7 @@ func _ready() -> void:
 	var audio := get_node_or_null("/root/Last100Audio")
 	if audio and audio.has_method("play"):
 		audio.call("play", "inventory.open")
+	_install_backdrop_art()
 	if title_label:
 		title_label.text = "Loot inventory"
 		title_label.tooltip_text = (
@@ -243,7 +247,10 @@ func _build_workshop_recipe(parent: HBoxContainer) -> void:
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color("#22292a")
+	frame.bg_color = Color(0.08, 0.11, 0.13, 0.92)
+	frame.border_color = Color("#68522b")
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(4)
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		frame.set_content_margin(side, 16)
 	panel.add_theme_stylebox_override("panel", frame)
@@ -268,6 +275,26 @@ func _build_workshop_recipe(parent: HBoxContainer) -> void:
 	workshop.add_child(_workshop_power)
 	workshop.move_child(craft_button, workshop.get_child_count() - 1)
 	workshop.move_child(workshop_status, workshop.get_child_count() - 1)
+
+	var relay_row := HBoxContainer.new()
+	relay_row.name = "RelayHeader"
+	relay_row.add_theme_constant_override("separation", 10)
+	var relay_tex := _load_optional_texture(RELAY_BOOST_ICON)
+	if relay_tex != null:
+		var relay_icon := TextureRect.new()
+		relay_icon.texture = relay_tex
+		relay_icon.custom_minimum_size = Vector2(44, 44)
+		relay_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		relay_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		relay_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		relay_row.add_child(relay_icon)
+	_relay_heading = Label.new()
+	_relay_heading.name = "RelayHeading"
+	_relay_heading.text = "Relay boost"
+	_relay_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_relay_heading.add_theme_color_override("font_color", Last100ThemeTokens.GOLD_TEXT)
+	relay_row.add_child(_relay_heading)
+	workshop.add_child(relay_row)
 
 	_style_workshop_action_button(craft_button)
 	_relay_button = Button.new()
@@ -550,6 +577,8 @@ func _on_viewport_resized() -> void:
 			if label:
 				label.add_theme_font_size_override("font_size", font_size)
 		_recipe_heading.add_theme_font_size_override("font_size", font_size + 5)
+		if _relay_heading:
+			_relay_heading.add_theme_font_size_override("font_size", font_size + 2)
 		_workshop_power.add_theme_font_size_override("font_size", font_size)
 		for value in _recipe_values.values():
 			value.add_theme_font_size_override("font_size", font_size)
@@ -559,6 +588,44 @@ func _on_viewport_resized() -> void:
 			_refresh_grid()
 	elif close_button:
 		close_button.custom_minimum_size = Vector2(48, 64) if phone else Last100ThemeTokens.TOUCH_ACTION_SIZE
+
+
+func _load_optional_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path, "Texture2D"):
+		var res := load(path)
+		if res is Texture2D:
+			return res as Texture2D
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func _install_backdrop_art() -> void:
+	var margin := get_node_or_null("Margin") as Control
+	if margin == null:
+		return
+	var tex := _load_optional_texture(WORKSHOP_BG_ART)
+	if tex == null:
+		return
+	var margin_index := margin.get_index()
+	var bg := TextureRect.new()
+	bg.name = "WorkshopBgArt"
+	bg.texture = tex
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	move_child(bg, margin_index)
+	var scrim := ColorRect.new()
+	scrim.name = "WorkshopBgScrim"
+	scrim.color = Color(0.04, 0.06, 0.07, 0.78)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scrim)
+	move_child(scrim, margin_index + 1)
 
 
 func _build_filter_chips() -> void:

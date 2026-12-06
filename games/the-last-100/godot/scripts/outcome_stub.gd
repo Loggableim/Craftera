@@ -7,6 +7,8 @@ extends Control
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const CREW_SCENE := "res://scenes/crew_builder.tscn"
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
+const VICTORY_ART := "res://assets/ui/generated/outcomes/victory_hundred_endures.png"
+const GAME_OVER_ART := "res://assets/ui/generated/outcomes/game_over_seal_failed.png"
 
 @export_enum("victory", "game_over") var outcome_kind: String = "victory"
 
@@ -26,12 +28,49 @@ func _ready() -> void:
 	_campaign_end = not Last100RunState.run_outcome.is_empty()
 	if _campaign_end:
 		_resolved_outcome = Last100RunState.run_outcome
+	_install_backdrop_art()
 	_apply_outcome_copy()
 	if OS.has_feature("android") and not _campaign_end:
 		_apply_offline_raid_copy()
 	if _campaign_end or _resolved_outcome in ["victory", "game_over"]:
 		_build_stats_card()
 	_apply_safe_area_chrome()
+
+
+func _install_backdrop_art() -> void:
+	var path := GAME_OVER_ART if _resolved_outcome == "game_over" else VICTORY_ART
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return
+	var art := TextureRect.new()
+	art.name = "BackdropArt"
+	art.texture = tex
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var still := get_node_or_null("Still")
+	if still:
+		move_child(art, still.get_index() + 1)
+	var vignette := get_node_or_null("Vignette") as ColorRect
+	if vignette:
+		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vignette.color = Color(0.02, 0.03, 0.04, 0.28)
+	if caption_bar is PanelContainer:
+		var bar_style := StyleBoxFlat.new()
+		bar_style.bg_color = Color(0.05, 0.08, 0.10, 0.86)
+		bar_style.border_color = Color("d9a854") if _resolved_outcome == "victory" else Color("d2665a")
+		bar_style.set_border_width_all(1)
+		bar_style.set_corner_radius_all(8)
+		bar_style.set_content_margin_all(16)
+		(caption_bar as PanelContainer).add_theme_stylebox_override("panel", bar_style)
 
 
 func _apply_offline_raid_copy() -> void:
@@ -85,7 +124,7 @@ func _build_stats_card() -> void:
 	card.offset_right = 280.0
 	card.offset_bottom = 220.0
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color("18252e")
+	box.bg_color = Color(0.05, 0.08, 0.10, 0.86)
 	box.border_color = Color("d9a854") if _resolved_outcome == "victory" else Color("d2665a")
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(8)

@@ -24,6 +24,11 @@ const RAID_ICONS := {
 	"reinforce": "res://assets/loot/items/weapons/door_shield_ram.png",
 	"hold_fire": "res://assets/loot/items/gear/gas_mask.png",
 }
+const RAID_STAGE_ART := {
+	1: "res://assets/ui/generated/raid/pressure_1_scouts.png",
+	2: "res://assets/ui/generated/raid/pressure_2_barricade.png",
+	3: "res://assets/ui/generated/raid/pressure_3_breach.png",
+}
 
 @onready var status_label: Label = $Margin/Column/Status
 @onready var pressure_meter: ProgressBar = $Margin/Column/PressureMeter
@@ -74,9 +79,11 @@ var _receipt_hash := ""
 var _desktop_outbox: Dictionary = {}
 var _leave_confirmation: Control
 var _battle_stage: PanelContainer
+var _battle_stage_art: TextureRect
 var _battle_threat: Label
 var _battle_result: Label
 var _battle_response_icon: TextureRect
+var _battle_threat_icon: TextureRect
 var _offline_ammo_boost_pending := false
 var _offline_ammo_boost_applied := false
 static var _run_seq := 0
@@ -170,6 +177,10 @@ func _enable_offline_display() -> void:
 func _raid_icon(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img and not img.is_empty():
+			return ImageTexture.create_from_image(img)
 	return null
 
 
@@ -185,24 +196,54 @@ func _setup_offline_stage() -> void:
 	_battle_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_battle_stage.custom_minimum_size.y = 96.0
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color("263032")
+	frame.bg_color = Color(0.05, 0.06, 0.07, 1.0)
 	frame.border_color = Color("866c42")
 	frame.set_border_width_all(2)
-	frame.set_corner_radius_all(5)
-	frame.set_content_margin_all(10.0)
+	frame.set_corner_radius_all(6)
+	frame.set_content_margin_all(2.0)
 	_battle_stage.add_theme_stylebox_override("panel", frame)
 	column.add_child(_battle_stage)
 	column.move_child(_battle_stage, row.get_index())
+	var stage_layers := Control.new()
+	stage_layers.name = "StageLayers"
+	stage_layers.clip_contents = true
+	stage_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_battle_stage.add_child(stage_layers)
+	_battle_stage_art = TextureRect.new()
+	_battle_stage_art.name = "StageArt"
+	_battle_stage_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_battle_stage_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_battle_stage_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_battle_stage_art.texture = _raid_icon(str(RAID_STAGE_ART[1]))
+	stage_layers.add_child(_battle_stage_art)
+	_battle_stage_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := PanelContainer.new()
+	scrim.name = "StageScrim"
+	scrim.anchor_left = 0.0
+	scrim.anchor_top = 1.0
+	scrim.anchor_right = 1.0
+	scrim.anchor_bottom = 1.0
+	scrim.offset_top = -104.0
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var scrim_box := StyleBoxFlat.new()
+	scrim_box.bg_color = Color(0.03, 0.05, 0.06, 0.80)
+	scrim_box.content_margin_left = 16.0
+	scrim_box.content_margin_right = 16.0
+	scrim_box.content_margin_top = 10.0
+	scrim_box.content_margin_bottom = 10.0
+	scrim.add_theme_stylebox_override("panel", scrim_box)
+	stage_layers.add_child(scrim)
 	var content := HBoxContainer.new()
 	content.add_theme_constant_override("separation", 14)
-	_battle_stage.add_child(content)
-	var threat_icon := TextureRect.new()
-	threat_icon.name = "ThreatIcon"
-	threat_icon.custom_minimum_size = Vector2(130, 120)
-	threat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	threat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	threat_icon.texture = _raid_icon(RAID_ICONS["threat"])
-	content.add_child(threat_icon)
+	scrim.add_child(content)
+	_battle_threat_icon = TextureRect.new()
+	_battle_threat_icon.name = "ThreatIcon"
+	_battle_threat_icon.custom_minimum_size = Vector2(72, 72)
+	_battle_threat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_battle_threat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_battle_threat_icon.texture = _raid_icon(RAID_ICONS["threat"])
+	_battle_threat_icon.visible = _battle_stage_art.texture == null
+	content.add_child(_battle_threat_icon)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -219,7 +260,7 @@ func _setup_offline_stage() -> void:
 	words.add_child(_battle_result)
 	_battle_response_icon = TextureRect.new()
 	_battle_response_icon.name = "ResponseIcon"
-	_battle_response_icon.custom_minimum_size = Vector2(130, 120)
+	_battle_response_icon.custom_minimum_size = Vector2(76, 76)
 	_battle_response_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_battle_response_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	content.add_child(_battle_response_icon)
@@ -227,7 +268,7 @@ func _setup_offline_stage() -> void:
 		var button: Button = pair[0]
 		button.icon = _raid_icon(RAID_ICONS[pair[1]])
 		button.expand_icon = true
-		button.add_theme_constant_override("icon_max_width", 64)
+		button.add_theme_constant_override("icon_max_width", 52)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.tooltip_text = "Choose this response to the current wave."
 
@@ -1220,10 +1261,16 @@ func _apply_pressure_visuals(pressure: int) -> String:
 			color = COLOR_OK
 	if _pressure_fill:
 		_pressure_fill.bg_color = color
+	if _battle_stage_art:
+		var stage_tex := _raid_icon(str(RAID_STAGE_ART.get(pressure, RAID_STAGE_ART[1])))
+		if stage_tex:
+			_battle_stage_art.texture = stage_tex
+		if _battle_threat_icon:
+			_battle_threat_icon.visible = _battle_stage_art.texture == null
 	if _battle_stage:
 		var frame := _battle_stage.get_theme_stylebox("panel") as StyleBoxFlat
 		if frame:
-			frame.bg_color = Color("3c2524") if pressure == 3 else Color("3b3022") if pressure == 2 else Color("21352e")
+			frame.bg_color = Color(0.05, 0.06, 0.07, 1.0)
 			frame.border_color = color
 	if pressure_meter:
 		pressure_meter.value = pressure

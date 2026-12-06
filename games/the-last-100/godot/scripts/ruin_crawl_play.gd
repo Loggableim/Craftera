@@ -77,6 +77,7 @@ func _ready() -> void:
 		route.add_child(segment)
 	site_art.draw.connect(_draw_site)
 	site_art.resized.connect(site_art.queue_redraw)
+	_install_backdrop_art()
 	resized.connect(_update_layout)
 	_update_layout()
 	_sidecar = Last100HostSidecarClient.new()
@@ -440,7 +441,8 @@ func _draw_site() -> void:
 		var scale_factor := maxf(frame.x / image_size.x, frame.y / image_size.y)
 		var crop_size := frame / scale_factor
 		canvas.draw_texture_rect_region(photo, Rect2(Vector2.ZERO, frame), Rect2((image_size - crop_size) * 0.5, crop_size))
-		canvas.draw_rect(Rect2(Vector2.ZERO, frame), Color(0.02, 0.04, 0.04, 0.13))
+		canvas.draw_rect(Rect2(Vector2.ZERO, frame), Color(0.02, 0.04, 0.04, 0.14))
+		canvas.draw_rect(Rect2(Vector2(0, frame.y * 0.78), Vector2(frame.x, frame.y * 0.22)), Color(0.02, 0.03, 0.04, 0.34))
 		canvas.draw_rect(Rect2(Vector2.ZERO, frame), _site_color.darkened(0.25), false, 2)
 		return
 	var scale_factor := minf(frame.x / 480.0, frame.y / 300.0)
@@ -464,6 +466,30 @@ func _draw_site() -> void:
 			_draw_bunker(canvas)
 	canvas.draw_set_transform(Vector2.ZERO)
 	canvas.draw_rect(Rect2(Vector2.ZERO, frame), Color("414645"), false, 1)
+
+
+func _install_backdrop_art() -> void:
+	var margin := get_node_or_null("Margin") as Control
+	if margin == null:
+		return
+	var path := "res://assets/ui/generated/workshop/workshop_bg_aaa.png"
+	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
+	if tex == null and FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return
+	var bg := TextureRect.new()
+	bg.name = "RuinBgArt"
+	bg.texture = tex
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.modulate = Color(1, 1, 1, 0.18)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	move_child(bg, margin.get_index())
 
 
 func _site_photo(kind: String) -> Texture2D:

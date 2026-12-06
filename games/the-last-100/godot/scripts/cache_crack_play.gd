@@ -11,6 +11,7 @@ const CLOSE_TIP := "Return to the bunker cutaway. Desktop may have posted kernel
 const COLOR_NEUTRAL := Color(0.9, 0.9, 0.9, 1)
 const COLOR_OK := Last100ThemeTokens.FEEDBACK_OK
 const COLOR_BAD := Last100ThemeTokens.FEEDBACK_BAD
+const WORKSHOP_BG_ART := "res://assets/ui/generated/workshop/workshop_bg_aaa.png"
 
 @onready var workbench := $Workbench
 
@@ -53,6 +54,7 @@ static func _resolve_run_seed() -> String:
 
 
 func _ready() -> void:
+	_install_backdrop_art()
 	resized.connect(_fit_physical_controls)
 	get_viewport().size_changed.connect(_fit_physical_controls)
 	_fit_physical_controls()
@@ -78,6 +80,35 @@ func _ready() -> void:
 	if _mobile_copy:
 		_start_offline_run()
 	_refresh()
+
+
+func _install_backdrop_art() -> void:
+	var margin := get_node_or_null("Margin") as Control
+	var insert_at := margin.get_index() if margin != null else 1
+	var tex: Texture2D = load(WORKSHOP_BG_ART) as Texture2D if ResourceLoader.exists(WORKSHOP_BG_ART, "Texture2D") else null
+	if tex == null and FileAccess.file_exists(WORKSHOP_BG_ART):
+		var img := Image.load_from_file(WORKSHOP_BG_ART)
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return
+	var bg := TextureRect.new()
+	bg.name = "CacheBgArt"
+	bg.texture = tex
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.modulate = Color(1, 1, 1, 0.42)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	move_child(bg, insert_at)
+	var scrim := ColorRect.new()
+	scrim.name = "CacheBgScrim"
+	scrim.color = Color(0.03, 0.04, 0.05, 0.65)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scrim)
+	move_child(scrim, insert_at + 1)
 
 
 func _fit_physical_controls() -> void:

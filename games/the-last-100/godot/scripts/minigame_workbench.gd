@@ -2,6 +2,7 @@ extends Control
 ## Artwork and state projection only. Buttons and minigame rules remain in the presenters.
 
 const ART_ROOT := "res://assets/minigames/workbenches/"
+const VAULT_AAA_ART := "res://assets/ui/generated/workbenches/cache_crack_vault_aaa.png"
 const INK := Color(0.06, 0.095, 0.1)
 const STEEL := Color(0.18, 0.24, 0.25)
 const RIM := Color(0.38, 0.46, 0.45)
@@ -18,9 +19,15 @@ var _art: Texture2D
 
 
 func _ready() -> void:
-	var file := ART_ROOT + ("pipe_patch_bench.webp" if instrument == 0 else "cache_crack_bench.webp")
+	var file := ART_ROOT + "pipe_patch_bench.webp"
+	if instrument == 1:
+		file = VAULT_AAA_ART if ResourceLoader.exists(VAULT_AAA_ART) or FileAccess.file_exists(VAULT_AAA_ART) else (ART_ROOT + "cache_crack_bench.webp")
 	if ResourceLoader.exists(file):
 		_art = ResourceLoader.load(file) as Texture2D
+	elif FileAccess.file_exists(file):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(file))
+		if img and not img.is_empty():
+			_art = ImageTexture.create_from_image(img)
 	resized.connect(queue_redraw)
 
 
@@ -57,7 +64,7 @@ func _draw() -> void:
 		var crop_scale := maxf(inset.size.x / art_size.x, inset.size.y / art_size.y)
 		var sampled := inset.size / crop_scale
 		draw_texture_rect_region(_art, inset, Rect2((art_size - sampled) * 0.5, sampled))
-		draw_rect(inset, Color(0.05, 0.10, 0.11, 0.5))
+		draw_rect(inset, Color(0.04, 0.06, 0.07, 0.18 if instrument == 1 else 0.5))
 	else:
 		_draw_plate(inset)
 	if instrument == 0:
@@ -126,31 +133,31 @@ func _draw_lock(bounds: Rect2) -> void:
 	var states: Array = board_view["states"]
 	var values: Array = board_view["values"]
 	var target: int = board_view["target"]
-	var dial := bounds.position + bounds.size * Vector2(0.5, 0.42)
-	var radius := minf(bounds.size.x, bounds.size.y) * 0.22
-	draw_circle(dial, radius + 5, INK)
-	draw_circle(dial, radius, RIM)
-	draw_circle(dial, radius - 4, STEEL.darkened(0.5))
-	draw_circle(dial, radius * 0.72, INK)
+	var dial := bounds.position + bounds.size * Vector2(0.5, 0.39)
+	var radius := minf(bounds.size.x, bounds.size.y) * 0.185
+	draw_circle(dial, radius + 3, Color(0.05, 0.07, 0.08, 0.92))
+	draw_circle(dial, radius, Color(0.32, 0.27, 0.18, 0.9))
+	draw_circle(dial, radius - 3, Color(0.07, 0.09, 0.10, 0.96))
 	for i in range(4):
 		var direction := Vector2.UP.rotated(float(i) * TAU / 4.0)
 		var color := BRASS if i == target else DIM
-		draw_line(dial + direction * radius * 0.77, dial + direction * radius * 0.93, color, 3, true)
-	_center_text(str(target) if target >= 0 else "—", dial, maxi(24, int(radius * 0.88)), BRASS if target >= 0 else DIM)
-	var strip := Rect2(bounds.position + bounds.size * Vector2(0.12, 0.75), bounds.size * Vector2(0.76, 0.16))
+		draw_line(dial + direction * radius * 0.72, dial + direction * radius * 0.92, color, 4 if i == target else 2, true)
+	_center_text(str(target) if target >= 0 else "—", dial, maxi(26, int(radius * 0.85)), BRASS if target >= 0 else DIM)
+	var strip := Rect2(bounds.position + bounds.size * Vector2(0.11, 0.79), bounds.size * Vector2(0.78, 0.13))
 	var cell_width := strip.size.x / float(states.size())
 	for i in range(states.size()):
 		var cell := Rect2(strip.position + Vector2(float(i) * cell_width, 0), Vector2(cell_width - 5, strip.size.y))
 		var state: String = states[i]
 		var color := _state_color(state)
-		draw_rect(cell, INK)
+		draw_rect(cell, Color(0.13, 0.16, 0.13, 0.92) if state == "next" else Color(0.07, 0.10, 0.12, 0.90))
 		draw_rect(cell, color, false, 2 if state == "next" else 1)
 		var value: String = values[i]
 		if state == "joined":
 			value += " ✓"
 		elif state == "missed":
 			value = "×" if value == "—" else value + " ×"
-		_center_text(value, cell.get_center(), clampi(int(cell_width * 0.28), 12, 22), color)
+		var glyph_color := Color(0.62, 0.68, 0.70, 0.92) if state == "unset" else color
+		_center_text(value, cell.get_center(), clampi(int(cell_width * 0.28), 12, 22), glyph_color)
 
 
 func _state_color(state: String) -> Color:
