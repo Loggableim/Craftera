@@ -49,10 +49,21 @@ var _android_fuel_only: bool = OS.has_feature("android")
 var _run_id := ""
 var _save_error_phase := ""
 var _committed_receipt: Dictionary = {}
+static var _run_seq := 0
+
+
+static func _resolve_run_seed() -> String:
+	var env_seed := OS.get_environment("LAST100_MINIGAME_SEED").strip_edges()
+	if env_seed != "":
+		return env_seed
+	if DisplayServer.get_name() == "headless":
+		return DEFAULT_SEED
+	_run_seq += 1
+	return "%d-%d" % [Time.get_ticks_usec() % 100000, _run_seq]
 
 
 func _ready() -> void:
-	_seed = DEFAULT_SEED
+	_seed = _resolve_run_seed()
 	_state = Last100PowerBalanceRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
@@ -464,7 +475,7 @@ func _draw_analog_gauge() -> void:
 	analog_gauge.draw_line(DIAL_CENTER, needle_tip, Color("#ffd079"), 5.0, true)
 	analog_gauge.draw_circle(DIAL_CENTER, 9.0, DIAL_SHADOW, true, -1.0, true)
 	analog_gauge.draw_circle(DIAL_CENTER, 5.0, DIAL_INK, true, -1.0, true)
-	if not _finished:
+	if not _finished and int(_state.get("step", 0)) == 0:
 		var projected := Vector2.from_angle(_dial_angle(_dial_needle + _dial_drift))
 		var marker := DIAL_CENTER + projected * (DIAL_RADIUS - 24.0)
 		var diamond := PackedVector2Array([

@@ -77,10 +77,23 @@ var _battle_stage: PanelContainer
 var _battle_threat: Label
 var _battle_result: Label
 var _battle_response_icon: TextureRect
+var _offline_ammo_boost_pending := false
+var _offline_ammo_boost_applied := false
+static var _run_seq := 0
+
+
+static func _resolve_run_seed() -> String:
+	var env_seed := OS.get_environment("LAST100_MINIGAME_SEED").strip_edges()
+	if env_seed != "":
+		return env_seed
+	if DisplayServer.get_name() == "headless":
+		return DEFAULT_SEED
+	_run_seq += 1
+	return "%d-%d" % [Time.get_ticks_usec() % 100000, _run_seq]
 
 
 func _ready() -> void:
-	_seed = DEFAULT_SEED
+	_seed = _resolve_run_seed()
 	_state = Last100RaidHoldRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
@@ -111,25 +124,37 @@ func _ready() -> void:
 		_desktop_mode = true
 		_desktop_needs_choice = FileAccess.file_exists(DESKTOP_WAITING)
 		_setup_defense_discard()
+		_setup_offline_stage()
+		_setup_pressure_meter()
+		if _battle_stage:
+			_battle_stage.visible = false
 		_desktop_request_id = "raid_" + Crypto.new().generate_random_bytes(16).hex_encode()
 		_desktop_phase = "connecting"
 		_set_play_enabled(false)
 		_desktop_render()
 
 
-func _enable_offline_display() -> void:
-	_desktop_mode = false
-	_offline_display = true
-	_setup_offline_stage()
-	_layout_offline_actions()
-	if not get_viewport().size_changed.is_connected(_layout_offline_actions):
-		get_viewport().size_changed.connect(_layout_offline_actions)
-	_set_play_enabled(true)
+func _setup_pressure_meter() -> void:
+	if _pressure_fill != null:
+		return
 	_pressure_fill = StyleBoxFlat.new()
 	pressure_meter.add_theme_stylebox_override("fill", _pressure_fill)
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color("30363b")
 	pressure_meter.add_theme_stylebox_override("background", track)
+
+
+func _enable_offline_display() -> void:
+	_desktop_mode = false
+	_offline_display = true
+	_setup_offline_stage()
+	if _battle_stage:
+		_battle_stage.visible = true
+	_layout_offline_actions()
+	if not get_viewport().size_changed.is_connected(_layout_offline_actions):
+		get_viewport().size_changed.connect(_layout_offline_actions)
+	_set_play_enabled(true)
+	_setup_pressure_meter()
 	status_label.add_theme_font_size_override("font_size", 19)
 	progress_label.visible = true
 	close_button.visible = true
@@ -366,6 +391,10 @@ func _submit(input: Dictionary) -> void:
 			_desktop_fail("connecting", "Could not save your action. Reconnect before retrying.")
 			return
 	_state = next_state
+	if _offline_display and str(input.get("type", "")) == "place_turret" \
+			and not _offline_ammo_boost_pending \
+			and Last100RunState.material_amount("ammunition") > 0:
+		_offline_ammo_boost_pending = true
 	_last_flash = _flash_from_last_resolution()
 	_last_outcome_line = _outcome_line_from_last_resolution()
 	Last100PresentationJuice.play_feedback_flash(self, flash_rect, _last_flash if _last_flash != "neutral" else "")
@@ -433,6 +462,8 @@ func _start_offline_run() -> void:
 		return
 	_save_error_phase = ""
 	_finished = false
+	_offline_ammo_boost_pending = false
+	_offline_ammo_boost_applied = false
 	victory_button.hide()
 	victory_button.disabled = true
 	close_button.text = "Leave defense"
@@ -483,6 +514,21 @@ func _commit_offline_finish() -> void:
 		for reward: Dictionary in _last_result.get("rewards", []):
 			if str(reward.get("resource", "")) == "spare-parts":
 				Last100ScavengeDemoState.presentation_scrap_bonus += int(reward.get("amount", 0))
+		if _offline_ammo_boost_pending:
+			var before_mats := Last100RunState.materials.duplicate(true)
+			var before_chips := Last100RunState.survival_chips.duplicate(true)
+			var before_deltas := Last100RunState.last_chip_deltas.duplicate(true)
+			var before_morale := Last100RunState.morale
+			if Last100RunState.spend_materials({"ammunition": 1}):
+				Last100RunState.bump_morale(2.0)
+				if Last100RunState.save():
+					_offline_ammo_boost_applied = true
+					_offline_ammo_boost_pending = false
+				else:
+					Last100RunState.materials = before_mats
+					Last100RunState.survival_chips = before_chips
+					Last100RunState.last_chip_deltas = before_deltas
+					Last100RunState.morale = before_morale
 		_write_input_log(_last_result)
 	_show_committed_raid_rewards()
 	var held := int(_last_result.get("score", 0)) >= HOLD_THRESHOLD
@@ -501,9 +547,12 @@ func _show_committed_raid_rewards() -> void:
 		elif resource == "ammunition":
 			rewards.append("Ammo +%d" % int(row.get("amount", 0)))
 	var loot := "No supplies recovered" if rewards.is_empty() else " · ".join(rewards)
+	var morale_delta := float(_committed_receipt.get("moraleDelta", 0)) + (2.0 if _offline_ammo_boost_applied else 0.0)
 	reward_label.text = "Morale %+.0f · Bunker scar %d/%d\n%s" % [
-		float(_committed_receipt.get("moraleDelta", 0)), int(_committed_receipt.get("scar", 0)), Last100RunState.SCAR_MAX, loot,
+		morale_delta, int(_committed_receipt.get("scar", 0)), Last100RunState.SCAR_MAX, loot,
 	]
+	if _offline_ammo_boost_applied:
+		reward_label.text += "\nSpent 1 ammunition · Turret fire boost!"
 
 
 func _show_offline_rewards(morale_before: float) -> void:
@@ -1030,6 +1079,10 @@ func _desktop_render() -> void:
 		_receipt_button.disabled = _receipt_busy or _receipt_checking_snapshot
 	if turret_button:
 		turret_button.get_parent().visible = playing
+	if pressure_meter:
+		pressure_meter.visible = playing
+	if _battle_stage:
+		_battle_stage.visible = playing or _desktop_phase in ["confirmed", "unanswered"]
 	if progress_label:
 		progress_label.visible = playing or _desktop_phase == "confirmed"
 	if victory_button:
@@ -1048,11 +1101,16 @@ func _desktop_render() -> void:
 	if _desktop_phase == "playing":
 		var step := int(_state.get("step", 0))
 		var pressure := int(Last100RaidHoldRules.current_wave(_state).get("pressure", 1))
-		status_label.text = "Wave %d/5 · pressure %d/3" % [step + 1, pressure]
+		var cue := _apply_pressure_visuals(pressure)
+		status_label.text = "Wave %d/5 · %s · pressure %d/3" % [step + 1, cue, pressure]
 		reward_label.text = "Choose a defense. The host resolves the result."
 		if progress_label:
 			progress_label.text = "Decisions %d/5 · provisional score %d" % [step, _running_score()]
-		_hint_buttons(pressure)
+		_update_battle_stage_feedback(step, cue, false)
+		if step == 0:
+			_hint_buttons(pressure)
+		else:
+			_clear_button_hints()
 	elif _desktop_phase == "ready":
 		status_label.text = "Current bunker checked"
 		reward_label.text = "The previous request was discarded. Start a new defense only when ready."
@@ -1062,6 +1120,9 @@ func _desktop_render() -> void:
 		if _desktop_phase == "confirmed" and progress_label:
 			var score := _desktop_result_value("score")
 			progress_label.text = "Final score unavailable" if score == "?" else "Decisions 5/5 · final score %s" % score
+		_update_battle_stage_feedback(int(_state.get("step", 0)), "", true)
+		if _battle_threat:
+			_battle_threat.text = "RAID UNANSWERED" if _desktop_phase == "unanswered" else "DEFENSE COMPLETE"
 	elif _desktop_phase == "error":
 		status_label.text = "Defense not confirmed"
 	else:
@@ -1138,7 +1199,62 @@ func _refresh() -> void:
 		status_label.text = "%s · %s" % [_last_outcome_line, body]
 	else:
 		status_label.text = body
-	_hint_buttons(pressure)
+	if step == 0:
+		_hint_buttons(pressure)
+	else:
+		_clear_button_hints()
+
+
+func _apply_pressure_visuals(pressure: int) -> String:
+	var cue: String
+	var color: Color
+	match pressure:
+		3:
+			cue = "Raiders charge the gate"
+			color = COLOR_BAD
+		2:
+			cue = "Steady fire hits the barricade"
+			color = COLOR_WARN
+		_:
+			cue = "Scouts probe the hatch"
+			color = COLOR_OK
+	if _pressure_fill:
+		_pressure_fill.bg_color = color
+	if _battle_stage:
+		var frame := _battle_stage.get_theme_stylebox("panel") as StyleBoxFlat
+		if frame:
+			frame.bg_color = Color("3c2524") if pressure == 3 else Color("3b3022") if pressure == 2 else Color("21352e")
+			frame.border_color = color
+	if pressure_meter:
+		pressure_meter.value = pressure
+	return cue
+
+
+func _update_battle_stage_feedback(step: int, cue: String, is_finished: bool) -> void:
+	if _battle_stage == null:
+		return
+	var resolutions: Array = _state.get("resolutions", [])
+	var last: Dictionary = resolutions.back() if not resolutions.is_empty() else {}
+	var response := str(last.get("type", ""))
+	var names := {"place_turret": "Turret", "reinforce": "Reinforced", "hold_fire": "Held fire"}
+	if _battle_response_icon:
+		_battle_response_icon.texture = _raid_icon(str(RAID_ICONS.get(response, ""))) if response != "" else null
+	if is_finished:
+		if _battle_result:
+			if response != "" and _last_outcome_line != "":
+				_battle_result.text = "%s · %s" % [str(names.get(response, "Response")), _last_outcome_line]
+			else:
+				_battle_result.text = "Blocked %s · Damage %s" % [_desktop_result_value("blocked"), _desktop_result_value("damage")]
+		return
+	if _battle_threat:
+		_battle_threat.text = cue.to_upper()
+	if _battle_result:
+		if step == 0:
+			_battle_result.text = "Read the threat, then choose a response."
+			if _battle_response_icon:
+				_battle_response_icon.texture = null
+		else:
+			_battle_result.text = "%s · %s" % [str(names.get(response, "Response")), _last_outcome_line]
 
 
 func _refresh_offline_wave() -> void:
@@ -1149,11 +1265,6 @@ func _refresh_offline_wave() -> void:
 	hold_button.text = "Hold fire (P1)\nConserve"
 	turret_button.get_parent().visible = not _finished
 	pressure_meter.visible = not _finished
-	var resolutions: Array = _state.get("resolutions", [])
-	var last: Dictionary = resolutions.back() if not resolutions.is_empty() else {}
-	var response := str(last.get("type", ""))
-	var names := {"place_turret": "Turret", "reinforce": "Reinforced", "hold_fire": "Held fire"}
-	_battle_response_icon.texture = _raid_icon(str(RAID_ICONS.get(response, ""))) if response != "" else null
 	if _finished:
 		if not _save_error_phase.is_empty():
 			status_label.text = "Could not save this defense"
@@ -1162,35 +1273,17 @@ func _refresh_offline_wave() -> void:
 			return
 		status_label.text = "Ridge held" if _running_score() >= HOLD_THRESHOLD else "Gate breached"
 		_battle_threat.text = "DEFENSE COMPLETE"
-		_battle_result.text = "%s · %s" % [str(names.get(response, "Response")), _last_outcome_line]
+		_update_battle_stage_feedback(int(_state.get("step", 0)), "", true)
 		return
 	var step := int(_state.get("step", 0))
 	var limit := int(_state.get("timeLimit", 5))
 	var pressure := int(Last100RaidHoldRules.current_wave(_state).get("pressure", 1))
-	var cue: String
-	match pressure:
-		3:
-			cue = "Raiders charge the gate"
-			_pressure_fill.bg_color = COLOR_BAD
-		2:
-			cue = "Steady fire hits the barricade"
-			_pressure_fill.bg_color = COLOR_WARN
-		_:
-			cue = "Scouts probe the hatch"
-			_pressure_fill.bg_color = COLOR_OK
-	var frame := _battle_stage.get_theme_stylebox("panel") as StyleBoxFlat
-	if frame:
-		frame.bg_color = Color("3c2524") if pressure == 3 else Color("3b3022") if pressure == 2 else Color("21352e")
-		frame.border_color = _pressure_fill.bg_color
-	pressure_meter.value = pressure
+	var cue := _apply_pressure_visuals(pressure)
 	status_label.text = "Wave %d/%d · %s · Pressure %d/3" % [step + 1, limit, cue, pressure]
-	_battle_threat.text = cue.to_upper()
+	_update_battle_stage_feedback(step, cue, false)
 	if step == 0:
-		_battle_result.text = "Read the threat, then choose a response."
-		_battle_response_icon.texture = null
 		return
 	status_label.text += "\nLast wave · %s" % _last_outcome_line
-	_battle_result.text = "%s · %s" % [str(names.get(response, "Response")), _last_outcome_line]
 
 
 func _pressure_name(pressure: int) -> String:
@@ -1210,13 +1303,21 @@ func _pace_floor(step: int, limit: int) -> int:
 	return int(floor(float(HOLD_THRESHOLD) * float(step) / float(limit)))
 
 
-func _hint_buttons(pressure: int) -> void:
+func _clear_button_hints() -> void:
 	if turret_button:
 		turret_button.text = "Place turret (P3)"
+		turret_button.tooltip_text = "Best vs rush (pressure 3). Spends ammo focus."
 	if reinforce_button:
 		reinforce_button.text = "Reinforce (P2)"
+		reinforce_button.tooltip_text = "Best vs sustained (pressure 2). Spends scrap focus."
 	if hold_button:
 		hold_button.text = "Hold fire (P1)"
+		hold_button.tooltip_text = "Conserve vs light (pressure 1). Breach risk on rush."
+	Last100PresentationJuice.clear_suggested_buttons([turret_button, reinforce_button, hold_button])
+
+
+func _hint_buttons(pressure: int) -> void:
+	_clear_button_hints()
 	Last100PresentationJuice.mark_suggested_button(turret_button, pressure == 3, true)
 	Last100PresentationJuice.mark_suggested_button(reinforce_button, pressure == 2, true)
 	Last100PresentationJuice.mark_suggested_button(hold_button, pressure == 1, true)

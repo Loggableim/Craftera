@@ -89,6 +89,10 @@ static var streak: int = 0
 static var best_streak: int = 0
 static var goals_rotation: int = 0
 static var goals_completed: Dictionary = {}
+static var crisis_days: int = 0
+static var run_outcome: String = ""
+static var run_outcome_reason: String = ""
+static var endless_mode: bool = false
 ## Durable Android-v2 Scavenge receipts, keyed by an explicitly allocated run ID.
 static var scavenge_runs: Dictionary = {}
 ## Separate Android Ruin receipts; legacy saves have no journal.
@@ -118,6 +122,11 @@ static var kernel_materials_synced: bool = false
 const EXTINGUISHER_ITEM_ID := "item.tool.fire-extinguisher"
 const WORKSHOP_ROOM_ID := "room.workshop"
 const EXTINGUISHER_COST := {"metal": 1, "construction-material": 1}
+const RELAY_BOOST_COST := {"electronics": 1, "metal": 1}
+const RELAY_BOOST_POWER := 10
+const RELAY_BOOST_MORALE := 6.0
+const VICTORY_TARGET_DAY := 30
+const CRISIS_LIMIT_DAYS := 3
 const OFFLINE_STARTER_ITEMS_FLAG := "starter-inventory-issued"
 const FOUNDING_POLICY_FLAG := "founding-policy-v1"
 
@@ -214,6 +223,10 @@ static func reset() -> void:
 	best_streak = 0
 	goals_rotation = 0
 	goals_completed = {}
+	crisis_days = 0
+	run_outcome = ""
+	run_outcome_reason = ""
+	endless_mode = false
 	scavenge_runs = {}
 	ruin_runs = {}
 	cache_runs = {}
@@ -346,6 +359,10 @@ static func save() -> bool:
 		"raidRuns": raid_runs.duplicate(true),
 		"powerRuns": power_runs.duplicate(true),
 		"bunkerScarLevel": bunker_scar_level,
+		"crisisDays": crisis_days,
+		"runOutcome": run_outcome,
+		"runOutcomeReason": run_outcome_reason,
+		"endlessMode": endless_mode,
 		"survivalChips": get_survival_chips(),
 		"survivalChipsSeeded": survival_chips_seeded,
 	}
@@ -512,6 +529,9 @@ static func apply_raid_outcome(score: int, held: bool) -> Dictionary:
 		flags["flag.raid-held"] = true
 	raise_bunker_scar(scar_target)
 	bump_morale(morale_delta)
+	if not held and bunker_scar_level >= SCAR_MAX and morale <= 15.0:
+		run_outcome = "game_over"
+		run_outcome_reason = "Raiders breached the battered shelter and broke crew morale."
 	pending_attack_scar_focus = true
 	var gate := "HELD" if held else "BREACHED"
 	var toast := "%s · morale %s%s · scar %s · attract %.2f" % [
@@ -707,7 +727,7 @@ static func extinguisher_craft_block_reason() -> String:
 	return _extinguisher_craft_block_reason(OS.has_feature("android"))
 
 
-static func _extinguisher_craft_block_reason(android_wear: bool) -> String:
+static func _workshop_base_block_reason(android_wear: bool) -> String:
 	ensure_loaded()
 	if kernel_materials_synced:
 		return "Workshop crafting is available in the offline bunker."
@@ -715,6 +735,13 @@ static func _extinguisher_craft_block_reason(android_wear: bool) -> String:
 		return "Build the Workshop under Expand."
 	if android_wear and bool(room_devices.get("devices", {}).get("device.workshop-bench", {}).get("onFire", false)):
 		return "The workshop bench is on fire. Open Incident before crafting."
+	return ""
+
+
+static func _extinguisher_craft_block_reason(android_wear: bool) -> String:
+	var base_reason := _workshop_base_block_reason(android_wear)
+	if base_reason != "":
+		return base_reason
 	if has_extinguisher_item():
 		return "An extinguisher is already ready in your inventory."
 	if not can_afford(EXTINGUISHER_COST):
@@ -722,8 +749,54 @@ static func _extinguisher_craft_block_reason(android_wear: bool) -> String:
 	return ""
 
 
+static func _relay_boost_block_reason(android_wear: bool) -> String:
+	var base_reason := _workshop_base_block_reason(android_wear)
+	if base_reason != "":
+		return base_reason
+	if not can_afford(RELAY_BOOST_COST):
+		return "Need 1 electronics and 1 metal to craft a relay boost."
+	return ""
+
+
 static func craft_fire_extinguisher() -> Dictionary:
 	return _craft_fire_extinguisher(OS.has_feature("android"))
+
+
+static func craft_relay_boost() -> Dictionary:
+	return _craft_relay_boost(OS.has_feature("android"))
+
+
+static func _craft_relay_boost(android_wear: bool) -> Dictionary:
+	if _scavenge_staging:
+		return {"ok": false, "reason": "Finish the current expedition before crafting."}
+	var reason := _relay_boost_block_reason(android_wear)
+	if reason != "":
+		return {"ok": false, "reason": reason}
+	var before := {
+		"materials": materials.duplicate(true), "chips": survival_chips.duplicate(true),
+		"seeded": survival_chips_seeded, "deltas": last_chip_deltas.duplicate(true),
+		"devices": room_devices.duplicate(true), "flags": flags.duplicate(true), "morale": morale,
+	}
+	if not spend_materials(RELAY_BOOST_COST):
+		return {"ok": false, "reason": "Not enough materials."}
+	ensure_survival_chips()
+	bump_survival_chip("power", RELAY_BOOST_POWER)
+	bump_morale(RELAY_BOOST_MORALE)
+	if android_wear:
+		room_devices = Last100RoomDevices.record_workshop_craft(room_devices, day, built_room_ids)
+		if not room_devices.get("ignited", []).is_empty():
+			flags["flag.room-fire"] = true
+			morale = clampf(morale - 2.0, 0.0, 100.0)
+	if not save():
+		materials = before.materials
+		survival_chips = before.chips
+		survival_chips_seeded = before.seeded
+		last_chip_deltas = before.deltas
+		room_devices = before.devices
+		flags = before.flags
+		morale = before.morale
+		return {"ok": false, "reason": "The save could not be written. Try again."}
+	return {"ok": true, "powerAdded": RELAY_BOOST_POWER, "moraleAdded": RELAY_BOOST_MORALE}
 
 
 static func _craft_fire_extinguisher(android_wear: bool) -> Dictionary:
@@ -1818,7 +1891,7 @@ const HYDROPONICS_POWER_COST := 2
 
 const SUPPLY_UPGRADE_FLAG := "supply-room-upgrades-v1"
 const SUPPLY_ROOMS := ["room.ventilation", "room.water-treatment", "room.hydroponics", "room.generator"]
-const SUPPLY_UPGRADE_COSTS := [{"wood": 4, "metal": 3, "construction-material": 4}, {"wood": 12, "metal": 12, "construction-material": 10}, {"wood": 30, "metal": 80, "construction-material": 60}]
+const SUPPLY_UPGRADE_COSTS := [{"wood": 4, "metal": 3, "construction-material": 4}, {"wood": 6, "metal": 6, "construction-material": 6}, {"wood": 10, "metal": 16, "construction-material": 12}]
 const SUPPLY_OUTPUT_MULTIPLIERS := [2, 3, 4, 8]
 
 
@@ -2316,7 +2389,8 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 		return {"ok": false, "reason": "stale-day"}
 	var before := {"day": day, "chips": survival_chips.duplicate(true), "seeded": survival_chips_seeded,
 		"deltas": last_chip_deltas.duplicate(true), "devices": room_devices.duplicate(true),
-		"flags": flags.duplicate(true), "morale": morale, "attraction": attraction, "materials": materials.duplicate(true)}
+		"flags": flags.duplicate(true), "morale": morale, "attraction": attraction, "materials": materials.duplicate(true),
+		"crisis": crisis_days, "outcome": run_outcome, "reason": run_outcome_reason, "endless": endless_mode}
 	ensure_survival_chips()
 	last_chip_deltas = {}
 	var radio_delivery := {}
@@ -2359,6 +2433,23 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 	if water_shift.active:
 		wear["device.water-pumps"] = WATER_TREATMENT_SHIFT_WEAR
 	var ignited := tick_room_devices(1, wear)
+	var critical_shortages := int(int(shortages.get("food", 0)) > 0) + int(int(shortages.get("water", 0)) > 0) + int(int(shortages.get("air", 0)) > 0)
+	if critical_shortages > 0:
+		crisis_days += 1
+		bump_morale(-6.0 * float(critical_shortages))
+	else:
+		crisis_days = 0
+		if not has_room_fire():
+			bump_morale(4.0)
+	if crisis_days >= CRISIS_LIMIT_DAYS:
+		run_outcome = "game_over"
+		run_outcome_reason = "Three consecutive days of critical supply collapse — the bunker could no longer hold."
+	elif morale <= 0.0:
+		run_outcome = "game_over"
+		run_outcome_reason = "Crew morale collapsed completely under bunker strain."
+	elif not endless_mode and day >= VICTORY_TARGET_DAY and not has_room_fire() and crisis_days == 0:
+		run_outcome = "victory"
+		run_outcome_reason = "Day %d reached with clean air, water, and food — the shelter endured!" % VICTORY_TARGET_DAY
 	var water_receipt := {"day": day, "operatorId": water_shift.operatorId, "active": water_shift.active,
 		"operatorNameAtShift": str(water_shift.get("operatorName", "")),
 		"blocker": water_shift.blocker, "waterProduced": int(water_shift.projected.waterProduced),
@@ -2397,6 +2488,10 @@ static func advance_android_day(expected_day: int) -> Dictionary:
 		morale = before.morale
 		attraction = before.attraction
 		materials = before.materials
+		crisis_days = before.crisis
+		run_outcome = before.outcome
+		run_outcome_reason = before.reason
+		endless_mode = before.endless
 		return {"ok": false, "reason": "save-failed"}
 	return {"ok": true, "reason": "", "day": day, "blocker": shift.blocker,
 		"deltas": receipt.deltas.duplicate(true), "shortages": shortages.duplicate(true),
@@ -2600,6 +2695,8 @@ static func merge_into_hud(hud: Dictionary, opts: Dictionary = {}) -> Dictionary
 	ensure_room_devices()
 	for fire_alert in Last100RoomDevices.alert_lines(room_devices):
 		alerts.append(fire_alert)
+	if crisis_days > 0 and run_outcome.is_empty():
+		alerts.append({"text": "CRISIS DAY %d/%d — Resupply Food/Water/Air or the bunker falls!" % [crisis_days, CRISIS_LIMIT_DAYS], "severity": "critical"})
 	var goals_line := Last100PresentationGoals.active_summary()
 	if goals_line != "":
 		alerts.append({"text": goals_line, "severity": "info"})
@@ -2961,7 +3058,7 @@ static func founding_accept_payload(fallback_template: String = "crew.shape.mixe
 
 const DORMITORY_FLAG := "dormitory-v1"
 const DORMITORY_UPGRADE_COST := {"wood": 4, "metal": 2}
-const DORMITORY_COSTS := [{"wood": 4, "metal": 2}, {"wood": 12, "metal": 8, "construction-material": 8}, {"wood": 30, "metal": 60, "construction-material": 40}]
+const DORMITORY_COSTS := [{"wood": 4, "metal": 2}, {"wood": 6, "metal": 5, "construction-material": 5}, {"wood": 10, "metal": 14, "construction-material": 10}]
 const DORMITORY_CAPACITIES := [4, 6, 10, 20]
 
 
@@ -3313,6 +3410,10 @@ static func _apply_payload(data: Dictionary) -> void:
 		0,
 		SCAR_MAX
 	)
+	crisis_days = _coerce_nonneg_int(data.get("crisisDays", data.get("crisis_days", 0)))
+	run_outcome = str(data.get("runOutcome", data.get("run_outcome", "")))
+	run_outcome_reason = str(data.get("runOutcomeReason", data.get("run_outcome_reason", "")))
+	endless_mode = bool(data.get("endlessMode", data.get("endless_mode", false)))
 	var flags_raw: Variant = data.get("flags", {})
 	flags = (flags_raw as Dictionary).duplicate(true) if flags_raw is Dictionary else {}
 	_reconcile_ventilation()
@@ -3345,6 +3446,14 @@ static func _apply_payload(data: Dictionary) -> void:
 				(survival_raw as Dictionary).get(key, DEFAULT_SURVIVAL_CHIPS.get(key, 0))
 			)
 		survival_chips_seeded = true
+
+
+static func continue_endless() -> bool:
+	ensure_loaded()
+	endless_mode = true
+	run_outcome = ""
+	run_outcome_reason = ""
+	return save()
 
 
 static func _material_total() -> int:

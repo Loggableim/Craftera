@@ -43,10 +43,21 @@ var _retry_save_button: Button
 var _resume_button: Button
 var _abandon_button: Button
 var _pending_input: Dictionary = {}
+static var _run_seq := 0
+
+
+static func _resolve_run_seed() -> String:
+	var env_seed := OS.get_environment("LAST100_MINIGAME_SEED").strip_edges()
+	if env_seed != "":
+		return env_seed
+	if DisplayServer.get_name() == "headless":
+		return DEFAULT_SEED
+	_run_seq += 1
+	return "%d-%d" % [Time.get_ticks_usec() % 100000, _run_seq]
 
 
 func _ready() -> void:
-	_seed = DEFAULT_SEED
+	_seed = _resolve_run_seed()
 	_state = SCAVENGE_V2.create_game(_seed) if _offline_copy else Last100ScavengeSweepRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
@@ -234,7 +245,7 @@ func _start_new_expedition() -> bool:
 		_show_save_error("id")
 		return false
 	_run_id = "scavenge-" + bytes.hex_encode()
-	_seed = DEFAULT_SEED
+	_seed = _resolve_run_seed()
 	_state = SCAVENGE_V2.create_game(_seed)
 	if not _begin_unique_offline_run():
 		_show_save_error("start")

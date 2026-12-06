@@ -86,8 +86,8 @@ const GENERATOR_RUN_TICKS = 1;
 const GENERATOR_REPAIR_TICKS = 4;
 const ELECTRICAL_KERNEL_SKILL = 'electrical';
 const ELECTRICAL_SKILL = skillsTable.skills.find(({ id }) => id === 'skill.electrical');
-/** Low rate: chance to draw when an Advance crosses a day and nothing is pending. */
-const DEFAULT_EVENT_DRAW_CHANCE = 0.08;
+/** Chance to draw when an Advance crosses a day and nothing is pending. */
+const DEFAULT_EVENT_DRAW_CHANCE = 0.35;
 /** Expandable bays Godot Expand can spend into (matches expand_bay.gd). */
 const EXPANDABLE_ROOM_IDS = Object.freeze([
   'room.storage',
@@ -1863,7 +1863,11 @@ function createSidecarSession(options) {
         dayLengthTicks: 24,
       },
     });
-    const granted = applied.rewards || {};
+    const granted = { ...(applied.rewards || {}) };
+    if ((applied.minigameId === 'minigame.ruin-crawl' || applied.minigameId === 'minigame.scavenge')
+        && applied.score >= 60) {
+      granted.sand = (granted.sand || 0) + 2;
+    }
     const resourceKeys = Object.keys(granted);
     for (let i = 0; i < resourceKeys.length; i += 1) {
       const name = resourceKeys[i];
@@ -2465,10 +2469,22 @@ function createSidecarSession(options) {
         }
       }
       let prepared;
+      let defenseSalvage = null;
       try {
+        const stateBeforeDefense = kernel.exportState();
         const args = {stockId: scenario.stockId, waveId: body.waveId, inputs: body.inputs};
-        prepared = type === 'start-defense' ? defense.start(kernel.exportState(), args) : defense.finish(kernel.exportState(), args);
+        prepared = type === 'start-defense' ? defense.start(stateBeforeDefense, args) : defense.finish(stateBeforeDefense, args);
         if (type === 'start-defense') prepared.commands.push({type:'set-component',payload:{id:scenario.stockId,name:'desktopDefenseStarts',value:{...startTokens,[body.requestId]:prepared.waveId}}});
+        if (type === 'finish-defense' && !prepared.replayed
+            && (prepared.result.damage === 0 || prepared.result.score >= 50)) {
+          defenseSalvage = { 'spare-parts': 2, metal: 2, gold: 10 };
+          for (const [resource, amount] of Object.entries(defenseSalvage)) {
+            if (!stateBeforeDefense.resources || !Object.hasOwn(stateBeforeDefense.resources, resource)) {
+              prepared.commands.push({ type: 'define-resource', payload: { name: resource, unit: 'count' } });
+            }
+            prepared.commands.push({ type: 'produce', payload: { id: scenario.stockId, resource, amount } });
+          }
+        }
       } catch (error) {
         if (typeof error.code === 'string') fail(error.code, error.message);
         throw error;
@@ -2480,7 +2496,12 @@ function createSidecarSession(options) {
         commandCount += 1;
         const result = snapshot();
         if (checkpointPath) writeCheckpointFile(checkpointPath);
-        return {...result,command:{type,ok:true,detail:prepared.result || {waveId:prepared.waveId}},feedback:type === 'start-defense' ? 'Attack incoming.' : 'Defense confirmed.'};
+        const feedback = type === 'start-defense'
+          ? 'Attack incoming.'
+          : (defenseSalvage
+            ? 'Defense confirmed. Salvage: +2 spare-parts, +2 metal, +10 gold.'
+            : 'Defense confirmed.');
+        return {...result,command:{type,ok:true,detail:prepared.result || {waveId:prepared.waveId}},feedback};
       } catch (error) {
         loadCheckpoint(previous, false);
         throw error;

@@ -84,20 +84,24 @@ func _run() -> void:
 		if not await _tap(links[i]) or int(pipe._state.attempts) != i + 1 or pipe._state.connectedKeys.size() != i + 1:
 			_fail("Pipe Patch did not record exactly one connected link at step %d." % (i + 1))
 			return
-	if not pipe._finished or int(pipe._last_result.score) != 100 or not Last100RunState.load_from_disk() or Last100RunState.get_materials() != before:
-		_fail("Perfect Pipe Patch must score 100 and leave saved materials unchanged.")
+	var expected_after_pipe := before.duplicate(true)
+	expected_after_pipe["spare-parts"] = int(expected_after_pipe.get("spare-parts", 0)) + 1
+	if not pipe._finished or int(pipe._last_result.score) != 100 or not Last100RunState.load_from_disk() or Last100RunState.get_materials() != expected_after_pipe:
+		_fail("Perfect Pipe Patch must score 100 and award +1 spare-parts.")
 		return
 	devices = Last100RunState.room_devices.devices
 	var pump_after := float(devices["device.water-pumps"].maintenance)
 	var vent_after := float(devices["device.vent-heater"].maintenance)
-	var chips_unchanged := Last100RunState.get_survival_chips() == before_chips
-	if not chips_unchanged:
-		_fail("Perfect Pipe Patch changed the saved survival chips.")
+	var expected_chips := before_chips.duplicate(true)
+	expected_chips["water"] = int(expected_chips.get("water", 0)) + 2
+	if Last100RunState.get_survival_chips() != expected_chips:
+		_fail("Perfect Pipe Patch must award +2 water.")
 		return
-	var perfect_unchanged := Last100RunState.room_devices == perfect_devices \
-			and FileAccess.get_file_as_bytes(Last100RunState.SAVE_PATH) == perfect_bytes
+	if absf(pump_after - 67.0) > 0.01 or absf(vent_after - 61.0) > 0.01:
+		_fail("Perfect Pipe Patch must repair pump (67.0) and vent (61.0); got %s / %s." % [pump_after, vent_after])
+		return
 	print("PIPE perfect: 4/4, score 100, pumps 52 -> ", pump_after, ", vent 46 -> ", vent_after,
-		"; saved chips and materials unchanged, byte-identical save=", perfect_unchanged)
+		", spare-parts +1, water +2")
 	if not await _open("CloseButton", BUNKER) or not await _enter_minigame("CacheCrackButton", CACHE):
 		return
 	var cache := current_scene
@@ -109,7 +113,7 @@ func _run() -> void:
 		if cache._seed != "11" or not await _tap_name("Value%dButton" % target) or int(cache._state.step) != i + 1:
 			_fail("Cache Crack did not record exactly one matching dial at step %d." % (i + 1))
 			return
-	var expected := before.duplicate(true)
+	var expected := expected_after_pipe.duplicate(true)
 	var cache_gain := {"spare-parts": 2, "electronics": 2, "construction-material": 1, "gold": 1}
 	for resource in cache_gain:
 		expected[resource] = int(expected.get(resource, 0)) + int(cache_gain[resource])
@@ -128,10 +132,10 @@ func _run() -> void:
 		_fail("Failed Cache Crack changed the saved material bag.")
 		return
 	print("CACHE miss and early finish: score 0, material delta={}")
-	if not early_unchanged or not perfect_unchanged:
-		_fail("Pipe Patch changed devices or saved bytes: early unchanged=%s, perfect unchanged=%s." % [early_unchanged, perfect_unchanged])
+	if not early_unchanged:
+		_fail("Early Pipe Patch abort changed devices or saved bytes: early unchanged=%s." % early_unchanged)
 		return
-	print("PASS: touch routes, saved material changes and Pipe Patch receipt.")
+	print("PASS: touch routes, saved material changes and Pipe Patch reward/rollback.")
 	quit(0)
 
 
@@ -139,6 +143,11 @@ func _set_offline_copy(scene: Node) -> void:
 	if not OS.has_feature("android"):
 		scene.set("_mobile_copy", true)
 		scene.get("_sidecar").set("_desktop", false)
+		scene.set("_reward_initial_pending", false)
+		if scene.has_method("_set_play_enabled"):
+			scene.call("_set_play_enabled", true)
+		if scene.has_method("_start_offline_run") and str(scene.get("_run_id")) == "":
+			scene.call("_start_offline_run")
 		scene.call("_disable_auto_translate")
 		scene.call("_refresh")
 

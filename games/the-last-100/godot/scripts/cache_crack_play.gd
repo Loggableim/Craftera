@@ -39,13 +39,24 @@ var flash_rect: ColorRect
 var _run_id := ""
 var _save_error_phase := ""
 var _committed_receipt: Dictionary = {}
+static var _run_seq := 0
+
+
+static func _resolve_run_seed() -> String:
+	var env_seed := OS.get_environment("LAST100_MINIGAME_SEED").strip_edges()
+	if env_seed != "":
+		return env_seed
+	if DisplayServer.get_name() == "headless":
+		return DEFAULT_SEED
+	_run_seq += 1
+	return "%d-%d" % [Time.get_ticks_usec() % 100000, _run_seq]
 
 
 func _ready() -> void:
 	resized.connect(_fit_physical_controls)
 	get_viewport().size_changed.connect(_fit_physical_controls)
 	_fit_physical_controls()
-	_seed = DEFAULT_SEED
+	_seed = _resolve_run_seed()
 	_state = Last100CacheCrackRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
@@ -351,8 +362,12 @@ func _refresh() -> void:
 	var limit: int = int(_state.get("timeLimit", 5))
 	var target: int = Last100CacheCrackRules.current_target(_state)
 	var outcome := "" if _last_outcome_line == "" else ("Match! " if _last_flash == "ok" else "No match. ")
-	status_label.text = "%sDial %d/%d: choose %d ★." % [outcome, step + 1, limit, target]
-	_highlight_suggested_value(target)
+	if step == 0:
+		status_label.text = "%sDial 1/%d: choose %d ★." % [outcome, limit, target]
+		_highlight_suggested_value(target)
+	else:
+		status_label.text = "%sDial %d/%d: match the notch on the tumbler." % [outcome, step + 1, limit]
+		_clear_value_highlight()
 
 
 func _show_lock() -> void:

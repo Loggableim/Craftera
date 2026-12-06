@@ -1,9 +1,11 @@
 extends Control
-## godot-presentation outcome stub. Not a kernel win or loss.
-## Continue opens the main menu. Retry opens the bunker cutaway.
-## Authority stays in the JavaScript host and kernel.
+## godot-presentation end-of-run summary screen (or Android raid aftermath).
+## Continue opens the main menu; Retry/Continue either starts a new campaign,
+## enters endless mode after Day-30 victory, or returns to the bunker after a raid.
+## Authority stays in the JavaScript host and kernel on desktop.
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
+const CREW_SCENE := "res://scenes/crew_builder.tscn"
 const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 
 @export_enum("victory", "game_over") var outcome_kind: String = "victory"
@@ -14,16 +16,26 @@ const BUNKER_SCENE := "res://scenes/bunker_cutaway.tscn"
 @onready var continue_button: Button = get_node_or_null("Bar/ContinueButton")
 @onready var retry_button: Button = get_node_or_null("Bar/RetryButton")
 
+var _resolved_outcome: String = ""
+var _campaign_end: bool = false
+
 
 func _ready() -> void:
+	Last100RunState.ensure_loaded()
+	_resolved_outcome = outcome_kind
+	_campaign_end = not Last100RunState.run_outcome.is_empty()
+	if _campaign_end:
+		_resolved_outcome = Last100RunState.run_outcome
 	_apply_outcome_copy()
-	if OS.has_feature("android"):
+	if OS.has_feature("android") and not _campaign_end:
 		_apply_offline_raid_copy()
+	if _campaign_end or _resolved_outcome in ["victory", "game_over"]:
+		_build_stats_card()
 	_apply_safe_area_chrome()
 
 
 func _apply_offline_raid_copy() -> void:
-	if outcome_kind == "game_over":
+	if _resolved_outcome == "game_over":
 		chapter.text = "THE BUNKER WAS BREACHED"
 		caption.text = "The raid damaged the bunker and shook the crew. Return to inspect the damage and keep the shelter running."
 	else:
@@ -34,22 +46,77 @@ func _apply_offline_raid_copy() -> void:
 
 
 func _apply_outcome_copy() -> void:
-	if outcome_kind == "game_over":
+	var custom_reason := Last100RunState.run_outcome_reason.strip_edges() if _campaign_end else ""
+	if _resolved_outcome == "game_over":
 		if chapter:
 			chapter.text = "THE SEAL FAILS"
 		if caption:
-			caption.text = "Cold ducts. Empty trays. Ashlight at the hatch. Presentation stub — not a kernel loss."
+			caption.text = custom_reason if not custom_reason.is_empty() else "Cold ducts. Empty trays. Ashlight at the hatch."
+		if continue_button:
+			continue_button.text = "Main menu"
+		if retry_button:
+			retry_button.text = "Start new campaign" if _campaign_end else "Retry — Bunker"
 	else:
 		if chapter:
 			chapter.text = "THE HUNDRED ENDURES"
 		if caption:
-			caption.text = "Warm lamps. Full trays. The seal held. Presentation stub — not a kernel win."
+			caption.text = custom_reason if not custom_reason.is_empty() else "Warm lamps. Full trays. The seal held."
+		if continue_button:
+			continue_button.text = "Main menu"
+		if retry_button:
+			retry_button.text = "Continue endless" if _campaign_end else "Return to bunker"
 	if continue_button:
-		continue_button.text = "Continue — Main menu"
 		continue_button.custom_minimum_size = Vector2(300, 56)
 	if retry_button:
-		retry_button.text = "Retry — Bunker"
 		retry_button.custom_minimum_size = Vector2(220, 56)
+
+
+func _build_stats_card() -> void:
+	var existing := get_node_or_null("StatsCard")
+	if existing:
+		existing.queue_free()
+	var card := PanelContainer.new()
+	card.name = "StatsCard"
+	card.anchor_left = 0.5
+	card.anchor_right = 0.5
+	card.anchor_top = 0.14
+	card.anchor_bottom = 0.14
+	card.offset_left = -280.0
+	card.offset_right = 280.0
+	card.offset_bottom = 220.0
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("18252e")
+	box.border_color = Color("d9a854") if _resolved_outcome == "victory" else Color("d2665a")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(20)
+	card.add_theme_stylebox_override("panel", box)
+	add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	card.add_child(col)
+	var header := Label.new()
+	header.text = "BUNKER ARCHIVE · SUMMARY"
+	header.add_theme_color_override("font_color", Color("d4af37"))
+	header.add_theme_font_size_override("font_size", 18)
+	col.add_child(header)
+	var chips := Last100RunState.get_survival_chips()
+	var rows := [
+		"Days survived: %d" % Last100RunState.day,
+		"Rooms operational: %d" % (4 + Last100RunState.built_room_ids.size()),
+		"Crew morale: %d%%" % roundi(Last100RunState.morale),
+		"Bunker scars: %d / 3" % Last100RunState.bunker_scar_level,
+		"Stock: Food %d · Water %d · Power %d · Metal %d" % [
+			int(chips.get("food", 0)), int(chips.get("water", 0)),
+			int(chips.get("power", 0)), Last100RunState.material_amount("metal"),
+		],
+	]
+	for line in rows:
+		var lbl := Label.new()
+		lbl.text = line
+		lbl.add_theme_color_override("font_color", Color("e4edf0"))
+		lbl.add_theme_font_size_override("font_size", 16)
+		col.add_child(lbl)
 
 
 func _apply_safe_area_chrome() -> void:
@@ -77,12 +144,19 @@ func _apply_safe_area_chrome() -> void:
 
 
 func continue_to_menu() -> void:
-	# Scene change only. Does not record a score or accept a crew.
 	_change(MENU_SCENE)
 
 
 func retry_bunker() -> void:
-	# Scene change only. Does not rewind a host snapshot or tick the world.
+	if _campaign_end:
+		if _resolved_outcome == "victory":
+			Last100RunState.continue_endless()
+			_change(BUNKER_SCENE)
+			return
+		Last100RunState.reset()
+		Last100RunState.save()
+		_change(CREW_SCENE)
+		return
 	_change(BUNKER_SCENE)
 
 

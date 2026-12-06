@@ -53,9 +53,21 @@ var _run_id := ""
 var _save_error_phase := ""
 var _retry_save_button: Button
 var _committed_receipt: Dictionary = {}
+static var _run_seq := 0
+
+
+static func _resolve_run_seed() -> String:
+	var env_seed := OS.get_environment("LAST100_MINIGAME_SEED").strip_edges()
+	if env_seed != "":
+		return env_seed
+	if DisplayServer.get_name() == "headless":
+		return DEFAULT_SEED
+	_run_seq += 1
+	return "%d-%d" % [Time.get_ticks_usec() % 100000, _run_seq]
 
 
 func _ready() -> void:
+	_seed = _resolve_run_seed()
 	_state = Last100RuinCrawlRules.create_game(_seed)
 	for i in range(int(_state["timeLimit"])):
 		var segment := ColorRect.new()
@@ -310,13 +322,7 @@ func _refresh() -> void:
 	else:
 		_site_kind = str(Last100RuinCrawlRules.current_site(_state)["kind"])
 		var site: Array = SITES[_site_kind]
-		var search_points := int(Last100RuinCrawlRules._points_for(_site_kind, true)["points"])
-		if search_points > 0:
-			enter_button.text = "Search  ·  +%d" % search_points
-		elif search_points < 0:
-			enter_button.text = "Enter  ·  −%d" % absi(search_points)
-		else:
-			enter_button.text = "Search  ·  0"
+		enter_button.text = "Search site"
 		skip_button.text = "Bypass  ·  0"
 		_site_color = site[3]
 		progress_label.text = "Site %d of %d   ·   %d points" % [step + 1, limit, points]

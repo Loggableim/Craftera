@@ -98,6 +98,7 @@ var _mobile_body: VBoxContainer
 var _recipe_heading: Label
 var _recipe_values: Dictionary = {}
 var _workshop_power: Label
+var _relay_button: Button
 var _mobile_touch_height := 72
 var _mobile_font_size := 21
 var _scroll_finger := -1
@@ -268,13 +269,27 @@ func _build_workshop_recipe(parent: HBoxContainer) -> void:
 	workshop.move_child(craft_button, workshop.get_child_count() - 1)
 	workshop.move_child(workshop_status, workshop.get_child_count() - 1)
 
+	_style_workshop_action_button(craft_button)
+	_relay_button = Button.new()
+	_relay_button.name = "CraftRelayBoost"
+	_relay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_relay_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relay_button.custom_minimum_size = Vector2(48, _mobile_touch_height)
+	_relay_button.add_theme_color_override("font_disabled_color", Color(0.56, 0.57, 0.55, 0.85))
+	_style_workshop_action_button(_relay_button)
+	_relay_button.pressed.connect(_on_craft_relay_pressed)
+	Last100PresentationJuice.attach_press_scale(_relay_button)
+	workshop.add_child(_relay_button)
+
+
+func _style_workshop_action_button(button: Button) -> void:
 	for state in ["normal", "hover", "pressed"]:
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = Color("#d9a854") if state == "normal" else Color("#edbc69") if state == "hover" else Color("#be8c47")
 		fill.set_corner_radius_all(4)
-		craft_button.add_theme_stylebox_override(state, fill)
+		button.add_theme_stylebox_override(state, fill)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		craft_button.add_theme_color_override(color_name, Color("#151a1b"))
+		button.add_theme_color_override(color_name, Color("#151a1b"))
 
 
 func _add_recipe_value(resource: String, description: String) -> void:
@@ -381,6 +396,12 @@ func _refresh_workshop(message: String = "") -> void:
 	if not _starter_notice.is_empty():
 		workshop_status.text += "\n" + _starter_notice
 	workshop_status.visible = true
+	if _relay_button:
+		var elec := Last100RunState.material_amount("electronics")
+		var relay_reason := Last100RunState._relay_boost_block_reason(_android_inventory)
+		_relay_button.disabled = relay_reason != ""
+		_relay_button.text = "Relay boost · 1 elec (%d) + 1 metal (%d) → +10 power, +6 morale" % [elec, metal]
+		_relay_button.tooltip_text = relay_reason if relay_reason != "" else "Convert scavenged electronics and metal into emergency bunker power and morale."
 
 
 func _on_craft_extinguisher_pressed() -> void:
@@ -394,6 +415,18 @@ func _on_craft_extinguisher_pressed() -> void:
 		button.set_pressed_no_signal(button.text == "Tools")
 	_refresh_grid()
 	_refresh_workshop("Extinguisher crafted. Fire active: return to the bunker → Incident." if Last100RunState.has_room_fire() else "Extinguisher crafted · Keep it in reserve for a fire.")
+
+
+func _on_craft_relay_pressed() -> void:
+	var result := Last100RunState.craft_relay_boost()
+	if not result.get("ok", false):
+		_refresh_workshop(str(result.get("reason", "Relay boost failed.")))
+		return
+	_refresh_grid()
+	_refresh_workshop("Relay boost online: +%d power and +%d morale." % [
+		int(result.get("powerAdded", Last100RunState.RELAY_BOOST_POWER)),
+		roundi(float(result.get("moraleAdded", Last100RunState.RELAY_BOOST_MORALE))),
+	])
 
 
 func _open_panel_juice(panel: Control) -> void:
@@ -507,7 +540,10 @@ func _on_viewport_resized() -> void:
 		var changed := _mobile_touch_height != target_height or _mobile_font_size != font_size
 		_mobile_touch_height = target_height
 		_mobile_font_size = font_size
-		for button in _chip_buttons + [craft_button, close_button]:
+		var workshop_buttons := _chip_buttons + [craft_button, close_button]
+		if _relay_button:
+			workshop_buttons.append(_relay_button)
+		for button in workshop_buttons:
 			button.custom_minimum_size = Vector2(target_height, target_height)
 			button.add_theme_font_size_override("font_size", font_size)
 		for label in [title_label, status_label, workshop_status, _equipment_heading, honesty_label]:

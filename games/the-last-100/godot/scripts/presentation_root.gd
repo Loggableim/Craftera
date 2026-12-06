@@ -536,6 +536,20 @@ func _merge_run_state_hud_summary() -> void:
 		apply_snapshot(Last100RunState.merge_into_hud(base))
 	## After chips reflect bag scrap/food: toast/burst + Expand bay fanfare.
 	call_deferred("_play_return_juice")
+	call_deferred("_check_offline_outcome")
+
+
+func _check_offline_outcome() -> void:
+	if not is_inside_tree():
+		return
+	var host := get_node_or_null("HostReportStub")
+	if host != null and host.uses_live_desktop_state():
+		return
+	Last100RunState.ensure_loaded()
+	if Last100RunState.run_outcome == "game_over":
+		get_tree().change_scene_to_file("res://scenes/game_over.tscn")
+	elif Last100RunState.run_outcome == "victory":
+		get_tree().change_scene_to_file("res://scenes/victory.tscn")
 
 
 func _start_deck_warm_pulse() -> void:

@@ -6,17 +6,17 @@ const supplyShifts = require('./supplyShifts');
 const COMPONENT = 'roomUpgrades';
 const MAX_LEVEL = 3;
 
-// Exact tier costs matching games/the-last-100/godot/scripts/run_state.gd.
+// Tier upgrade costs for desktop sidecar rooms.
 const STANDARD_UPGRADE_COSTS = Object.freeze([
   Object.freeze({ wood: 4, metal: 3, 'construction-material': 4 }),
-  Object.freeze({ wood: 12, metal: 12, 'construction-material': 10 }),
-  Object.freeze({ wood: 30, metal: 80, 'construction-material': 60 }),
+  Object.freeze({ wood: 6, metal: 6, 'construction-material': 6 }),
+  Object.freeze({ wood: 10, metal: 16, 'construction-material': 12 }),
 ]);
 
 const DORMITORY_UPGRADE_COSTS = Object.freeze([
   Object.freeze({ wood: 4, metal: 2 }),
-  Object.freeze({ wood: 12, metal: 8, 'construction-material': 8 }),
-  Object.freeze({ wood: 30, metal: 60, 'construction-material': 40 }),
+  Object.freeze({ wood: 6, metal: 5, 'construction-material': 5 }),
+  Object.freeze({ wood: 10, metal: 14, 'construction-material': 10 }),
 ]);
 
 // Multipliers in half-steps (2/2 = 1.0x, 3/2 = 1.5x, 4/2 = 2.0x, 8/2 = 4.0x).

@@ -36,12 +36,23 @@ var _sidecar: Last100HostSidecarClient
 var _kernel_post_pending: bool = false
 var _reward_binding: Dictionary = {}
 var _reward_initial_pending := false
+static var _run_seq := 0
+
+
+static func _resolve_run_seed() -> String:
+	var env_seed := OS.get_environment("LAST100_MINIGAME_SEED").strip_edges()
+	if env_seed != "":
+		return env_seed
+	if DisplayServer.get_name() == "headless":
+		return DEFAULT_SEED
+	_run_seq += 1
+	return "%d-%d" % [Time.get_ticks_usec() % 100000, _run_seq]
 
 
 func _ready() -> void:
 	var column := $Margin/Column
 	column.move_child(reward_label, $Margin/Column/ActionRow.get_index())
-	_seed = DEFAULT_SEED
+	_seed = _resolve_run_seed()
 	_state = Last100PipePatchRules.create_game(_seed)
 	_finished = false
 	_last_flash = "neutral"
@@ -59,7 +70,7 @@ func _ready() -> void:
 	add_child(_sidecar)
 	$Margin/Column/Mission.text = "Join the inlet to the outlet. ★ marks a suggested link."
 	if reward_label:
-		reward_label.text = "Repair drill: bunker supplies and systems stay unchanged." if _mobile_copy else "A completed route can earn spare parts and metal."
+		reward_label.text = "Complete the route for +15% Water & Vent maintenance, +1 spare part, and +2 water. Incomplete runs leave bunker systems unchanged." if _mobile_copy else "A completed route can earn spare parts and metal."
 		reward_label.add_theme_color_override("font_color", COLOR_NEUTRAL)
 	flash_rect = Last100PresentationJuice.ensure_feedback_flash(self)
 	_build_link_buttons()
@@ -188,14 +199,41 @@ func _finish_round() -> void:
 	if not _mobile_copy:
 		Last100ScavengeDemoState.record_finish(result)
 	_write_input_log(result)
+	var success: bool = bool(_last_result.get("success", false))
+	if _mobile_copy:
+		if success:
+			_apply_mobile_pipe_reward()
+			if reward_label:
+				reward_label.text = "Pipe connected! Water & Vent maintenance +15% · +1 spare part · +2 water."
+		elif reward_label:
+			reward_label.text = "Bunker supplies and systems stayed unchanged."
+	elif reward_label:
+		reward_label.text = "No bunker delivery confirmed."
 	if reward_label:
-		reward_label.text = ("Bunker supplies and systems stayed unchanged." if _mobile_copy else "No bunker delivery confirmed.")
 		var score: int = int(result.get("score", 0))
 		reward_label.add_theme_color_override("font_color", COLOR_OK if score > 0 else COLOR_BAD)
 	_set_play_enabled(false)
 	_sync_link_button_states()
 	_try_post_kernel_reward(result)
 	_refresh()
+
+
+func _apply_mobile_pipe_reward() -> void:
+	Last100RunState.ensure_loaded()
+	Last100RunState.ensure_room_devices()
+	var devices_raw: Variant = Last100RunState.room_devices.get("devices", {})
+	var devices: Dictionary = devices_raw if devices_raw is Dictionary else {}
+	for device_id in ["device.water-pumps", "device.vent-heater"]:
+		if devices.has(device_id) and devices[device_id] is Dictionary:
+			var device: Dictionary = devices[device_id]
+			if not bool(device.get("onFire", false)):
+				device["maintenance"] = clampf(float(device.get("maintenance", 100.0)) + 15.0, 0.0, 100.0)
+				var entry := Last100RoomDevices._catalog_entry(device_id)
+				if not entry.is_empty():
+					Last100RoomDevices._recompute_fire_risk(device, entry)
+	Last100RunState.add_material("spare-parts", 1)
+	Last100RunState.bump_survival_chip("water", 2)
+	Last100RunState.save()
 
 
 func _try_post_kernel_reward(result: Dictionary) -> void:
@@ -270,7 +308,7 @@ func _sync_link_button_states() -> void:
 	var attempted: Array = attempted_raw if attempted_raw is Array else []
 	var connected_raw: Variant = _state.get("connectedKeys", [])
 	var connected: Array = connected_raw if connected_raw is Array else []
-	var suggested_key: String = "" if _finished else _suggested_link_key()
+	var suggested_key: String = "" if (_finished or not connected.is_empty()) else _suggested_link_key()
 	for button in _link_buttons:
 		if button == null:
 			continue

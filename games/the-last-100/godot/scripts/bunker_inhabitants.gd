@@ -909,7 +909,7 @@ static func _apply_dormitory_bodies(root: Node, roster: Array, assignments: Dict
 		for row in roster:
 			if row is Dictionary and assignments.has(str(row.get("id", ""))) == assigned:
 				ordered.append(row)
-	for i in range(mini(ordered.size(), 4)):
+	for i in range(mini(ordered.size(), 10)):
 		if not ordered[i] is Dictionary:
 			continue
 		var person: Dictionary = ordered[i]
@@ -936,7 +936,7 @@ static func _apply_dormitory_bodies(root: Node, roster: Array, assignments: Dict
 			room_has_post[room.name] = true
 		# The leftmost water slot projects under the mobile crew panel. Rotate
 		# the four existing in-room slots, keeping every occupant distinct.
-		var slot := (ordinal + 2) % 4 if mobile_layout and str(room.name) == "room.water-treatment" else ordinal
+		var slot := (ordinal + 2) % 4 if mobile_layout and str(room.name) == "room.water-treatment" else (ordinal % 4)
 		var body := _make_sprite_body(person, i, assignment, host_paused, mobile_layout)
 		# Separate adjacent labels without moving the resident or changing identity.
 		if no_mobile_post:
@@ -951,7 +951,7 @@ static func _apply_dormitory_bodies(root: Node, roster: Array, assignments: Dict
 			name_label.position.x = -0.5 if slot % 2 == 0 else 0.5
 		holder.add_child(body)
 		# Four slots fit inside a bay. Front depth avoids the room's door frame.
-		var depth := 3.58 if body.has_node("CrewRigPreview") else 3.2
+		var depth := (3.58 if body.has_node("CrewRigPreview") else 3.2) + 0.14 * float(ordinal / 4)
 		var room_local := Vector3(-2.25 + float(slot) * 1.5, -1.86, depth)
 		var destination := holder.to_local(room.to_global(room_local))
 		body.position = destination
