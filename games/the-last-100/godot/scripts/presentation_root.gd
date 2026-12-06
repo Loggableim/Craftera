@@ -10,21 +10,23 @@ const DECK_PULSE_SECONDS := 4.2
 
 const RUN_STATE_PATH := "user://last100_run_state.json"
 const RUN_STATE_SCRIPT := "res://scripts/run_state.gd"
-const DORMITORY_VIEW := preload("res://scripts/dormitory_view.gd")
-const SUPPLY_SHIFT_VIEW := preload("res://scenes/ventilation_view.tscn")
-const RADIO_SCENE := preload("res://scenes/offline_radio.tscn")
+const DORMITORY_VIEW_PATH := "res://scripts/dormitory_view.gd"
+const SUPPLY_SHIFT_VIEW_PATH := "res://scenes/ventilation_view.tscn"
+const RADIO_SCENE_PATH := "res://scenes/offline_radio.tscn"
 var _offline_shortage_projection := OS.has_feature("android")
+var _dormitory_view_script: Script
+var _supply_shift_scene: PackedScene
+var _radio_scene: PackedScene
 
 
 func _ready() -> void:
 	_start_deck_warm_pulse()
 	# Continuous loop return path: load run bag → light built bays → merge HUD summary.
-	# Sparse starter core vs expandable empty bays (content startingPresent).
-	Last100BunkerBayState.apply_starter_bays(self)
+	# refresh_from_run_state() applies starter + built bay visibility in a single pass.
 	refresh_from_run_state()
-	# Curated CC0 Kenney/KayKit meshes + CSG albedo retints (presentation only).
-	call_deferred("_apply_looted_props")
-	call_deferred("_apply_room_backdrops")
+	# Stage backdrops and incremental props starting after Frame 1 so initial CSG
+	# builds and HUD bind do not contend with worker-thread asset decoding.
+	call_deferred("_begin_deferred_bunker_dressing")
 	if OS.has_feature("android"):
 		_attach_dormitory_view()
 		_attach_ventilation_view()
@@ -34,8 +36,26 @@ func _ready() -> void:
 		_attach_offline_radio()
 
 
+func _load_dormitory_view_script() -> Script:
+	if _dormitory_view_script == null:
+		_dormitory_view_script = load(DORMITORY_VIEW_PATH) as Script
+	return _dormitory_view_script
+
+
+func _load_supply_shift_scene() -> PackedScene:
+	if _supply_shift_scene == null:
+		_supply_shift_scene = load(SUPPLY_SHIFT_VIEW_PATH) as PackedScene
+	return _supply_shift_scene
+
+
+func _load_radio_scene() -> PackedScene:
+	if _radio_scene == null:
+		_radio_scene = load(RADIO_SCENE_PATH) as PackedScene
+	return _radio_scene
+
+
 func _attach_offline_radio() -> CanvasLayer:
-	var view := RADIO_SCENE.instantiate() as CanvasLayer
+	var view := _load_radio_scene().instantiate() as CanvasLayer
 	add_child(view)
 	var actions := $ScavengeDemo
 	var hidden_layers: Array[CanvasLayer] = []
@@ -79,7 +99,7 @@ func _radio_choice_rejection(reason: String) -> String:
 
 
 func _attach_dormitory_view() -> CanvasLayer:
-	var view := DORMITORY_VIEW.new()
+	var view := _load_dormitory_view_script().new() as CanvasLayer
 	view.name = "DormitoryView"
 	add_child(view)
 	var rig := $CameraRig
@@ -112,7 +132,7 @@ func _attach_generator_view() -> CanvasLayer:
 
 
 func _attach_supply_shift_view(resource: String, room: Node3D, action: Signal) -> CanvasLayer:
-	var view := SUPPLY_SHIFT_VIEW.instantiate() as CanvasLayer
+	var view := _load_supply_shift_scene().instantiate() as CanvasLayer
 	view.configure_station(resource)
 	add_child(view)
 	if resource == "power":
@@ -318,6 +338,22 @@ func _supply_shift_blocker(reason: String, water: bool, reserved_power: int = -1
 		_: return ""
 
 
+func _begin_deferred_bunker_dressing() -> void:
+	if not is_inside_tree():
+		return
+	# Yield past Frame 1 so initial CSG builds and HUD bind do not stack with prop dressing.
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await _apply_room_backdrops()
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await _apply_looted_props()
+
+
 func _apply_room_backdrops() -> void:
 	await Last100BunkerProps.apply_room_backdrops(self)
 
@@ -326,6 +362,9 @@ func _apply_looted_props() -> void:
 	if not is_inside_tree():
 		return
 	await Last100BunkerProps.apply_incremental(self)
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
 	if not is_inside_tree():
 		return
 	Last100BunkerProps.attach_ambient_spark(self)

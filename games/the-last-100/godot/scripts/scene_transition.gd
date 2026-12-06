@@ -77,9 +77,12 @@ func change_to(next_scene: String) -> void:
 		_busy = false
 		return
 	if packed != null:
-		get_tree().change_scene_to_packed(packed)
+		await _mount_scene_staged(packed)
 	else:
 		push_warning("Could not load scene: %s" % next_scene)
+	if get_tree() == null:
+		_busy = false
+		return
 	# Let the new scene mount before revealing.
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -90,12 +93,42 @@ func change_to(next_scene: String) -> void:
 	_busy = false
 
 
+func _mount_scene_staged(packed: PackedScene) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var next := packed.instantiate()
+	if next == null:
+		return
+	# Separate instantiate() deferred work (e.g. CSG _update_shape) from _ready().
+	await tree.process_frame
+	tree = get_tree()
+	if tree == null:
+		next.free()
+		return
+	var previous := tree.current_scene
+	if previous != null and is_instance_valid(previous):
+		tree.current_scene = null
+		if previous.get_parent() != null:
+			previous.get_parent().remove_child(previous)
+		previous.queue_free()
+		await tree.process_frame
+		tree = get_tree()
+		if tree == null:
+			next.free()
+			return
+	tree.root.add_child(next)
+	tree.current_scene = next
+
+
 func _load_scene_threaded(path: String) -> PackedScene:
 	if not ResourceLoader.exists(path, "PackedScene"):
 		return null
-	var requested := ResourceLoader.load_threaded_request(path, "PackedScene")
-	if requested != OK and requested != ERR_BUSY:
-		return null
+	var initial_status := ResourceLoader.load_threaded_get_status(path)
+	if initial_status != ResourceLoader.THREAD_LOAD_IN_PROGRESS and initial_status != ResourceLoader.THREAD_LOAD_LOADED:
+		var requested := ResourceLoader.load_threaded_request(path, "PackedScene")
+		if requested != OK and requested != ERR_BUSY:
+			return null
 	while get_tree() != null:
 		var status := ResourceLoader.load_threaded_get_status(path)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:

@@ -242,6 +242,51 @@ const EXTINGUISHER_MESH_CANDIDATES := [
 ]
 
 
+const INCREMENTAL_PREFETCH_WINDOW := 2
+const INCREMENTAL_FRAME_BUDGET_USEC := 4000
+const INCREMENTAL_HIDDEN_MAX_PER_FRAME := 4
+const INCREMENTAL_CSG_ROOMS_PER_FRAME := 2
+const AMBIENT_SPARK_CANDIDATES := [
+	"res://assets/effects/spark_05.png",
+	"res://assets/effects/spark_01.png",
+	"res://assets/effects/cs5475/hit-spark-24.png",
+]
+const AMBIENT_SMOKE_CANDIDATES := [
+	"res://assets/effects/smokeGrey0.png",
+	"res://assets/effects/smoke_07.png",
+	"res://assets/effects/blackSmoke00.png",
+]
+
+
+static func _first_existing_path(candidates: Array) -> String:
+	for candidate in candidates:
+		var path := str(candidate)
+		if ResourceLoader.exists(path):
+			return path
+	return ""
+
+
+static func _request_threaded_if_needed(path: String, type_hint: String = "") -> int:
+	if path.is_empty():
+		return ERR_INVALID_PARAMETER
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS or status == ResourceLoader.THREAD_LOAD_LOADED:
+		return OK
+	if not ResourceLoader.exists(path, type_hint):
+		return ERR_FILE_NOT_FOUND
+	return ResourceLoader.load_threaded_request(path, type_hint)
+
+
+static func _get_threaded_or_load(path: String, type_hint: String = "") -> Resource:
+	if path.is_empty():
+		return null
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+		return ResourceLoader.load_threaded_get(path)
+	if ResourceLoader.exists(path, type_hint):
+		return load(path)
+	return null
+
+
 static func apply(root: Node) -> void:
 	if root == null:
 		return
@@ -300,6 +345,8 @@ static func support_upgrade_texture(room_id: String, stage: int = 1) -> Texture2
 
 
 static func preload_support_upgrade_art(root: Node) -> void:
+	var paths: Array[String] = []
+	var seen := {}
 	for room_id in SUPPORT_UPGRADE_ART:
 		if not is_instance_valid(root) or not root.is_inside_tree():
 			return
@@ -314,40 +361,66 @@ static func preload_support_upgrade_art(root: Node) -> void:
 			continue
 		for stage in range(1, level + 1):
 			var path := support_upgrade_path(room_id, stage)
-			if path.is_empty() or _support_art_cache.has(path) or not ResourceLoader.exists(path, "Texture2D"):
+			if path.is_empty() or _support_art_cache.has(path) or seen.has(path) or not ResourceLoader.exists(path, "Texture2D"):
 				continue
-			var requested := ResourceLoader.load_threaded_request(path, "Texture2D")
-			if requested != OK and requested != ERR_BUSY:
-				continue
-			while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				await root.get_tree().process_frame
-			if not is_instance_valid(root) or not root.is_inside_tree():
-				return
-			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-				_support_art_cache[path] = ResourceLoader.load_threaded_get(path) as Texture2D
+			seen[path] = true
+			var requested := _request_threaded_if_needed(path, "Texture2D")
+			if requested == OK or requested == ERR_BUSY:
+				paths.append(path)
+	for path in paths:
+		while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await root.get_tree().process_frame
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			_support_art_cache[path] = ResourceLoader.load_threaded_get(path) as Texture2D
 
 
 static func apply_room_backdrops(root: Node) -> void:
-	if not is_instance_valid(root):
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	if root.has_meta("backdrops_loading_complete"):
+		return
+	if root.has_meta("_backdrops_loading_active"):
+		while is_instance_valid(root) and root.is_inside_tree() and root.has_meta("_backdrops_loading_active") and not root.has_meta("backdrops_loading_complete"):
+			await root.get_tree().process_frame
 		return
 	var rooms := root.get_node_or_null("BunkerShell/Rooms")
 	if rooms == null:
 		return
+	root.set_meta("_backdrops_loading_active", true)
+	var entries: Array[Dictionary] = []
 	for room_id in SUPPORT_UPGRADE_ART:
-		if not is_instance_valid(root) or not root.is_inside_tree():
-			return
 		var room := rooms.get_node_or_null(room_id) as Node3D
 		if room == null:
 			continue
 		var path := "res://assets/bunker/rooms/backdrops/%s.png" % room_id.trim_prefix("room.")
 		if not ResourceLoader.exists(path, "Texture2D"):
 			continue
-		var requested := ResourceLoader.load_threaded_request(path, "Texture2D")
-		if requested != OK and requested != ERR_BUSY:
+		var built: bool = room_id in ["room.dormitory", "room.generator", "room.ventilation", "room.water-treatment"] or Last100RunState.has_built_room(room_id)
+		entries.append({"room": room, "path": path, "built": built})
+	# Keep at most 2 backdrops decoding in parallel to avoid ResourceLoader mutex contention.
+	var prefetch_idx := 0
+	while prefetch_idx < mini(2, entries.size()):
+		_request_threaded_if_needed(entries[prefetch_idx].path, "Texture2D")
+		prefetch_idx += 1
+	var frame_start := Time.get_ticks_usec()
+	var hidden_this_frame := 0
+	for i in range(entries.size()):
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		while prefetch_idx < mini(i + 2, entries.size()):
+			_request_threaded_if_needed(entries[prefetch_idx].path, "Texture2D")
+			prefetch_idx += 1
+		var entry: Dictionary = entries[i]
+		var path: String = entry.path
+		var req := _request_threaded_if_needed(path, "Texture2D")
+		if req != OK and req != ERR_BUSY:
 			continue
 		while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await root.get_tree().process_frame
+			frame_start = Time.get_ticks_usec()
+			hidden_this_frame = 0
 		if not is_instance_valid(root) or not root.is_inside_tree():
 			return
 		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_LOADED:
@@ -355,12 +428,15 @@ static func apply_room_backdrops(root: Node) -> void:
 		var texture := ResourceLoader.load_threaded_get(path) as Texture2D
 		if texture == null:
 			continue
+		var room: Node3D = entry.room
+		if not is_instance_valid(room):
+			continue
 		var sprite := room.get_node_or_null("RoomBackdrop") as Sprite3D
 		if sprite == null:
 			sprite = Sprite3D.new()
 			sprite.name = "RoomBackdrop"
 			room.add_child(sprite)
-		var built: bool = room_id in ["room.dormitory", "room.generator", "room.ventilation", "room.water-treatment"] or Last100RunState.has_built_room(room_id)
+		var built: bool = entry.built
 		sprite.texture = texture
 		# Write backdrop depth so later transparent upgrades sort in front of it.
 		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -370,8 +446,17 @@ static func apply_room_backdrops(root: Node) -> void:
 		sprite.visible = built
 		if not built:
 			sprite.set_meta(Last100BunkerBayState.META_AUTHORED_VISIBLE, true)
-		await root.get_tree().process_frame
+			hidden_this_frame += 1
+			if hidden_this_frame >= 2 or (Time.get_ticks_usec() - frame_start) >= INCREMENTAL_FRAME_BUDGET_USEC:
+				await root.get_tree().process_frame
+				frame_start = Time.get_ticks_usec()
+				hidden_this_frame = 0
+		else:
+			await root.get_tree().process_frame
+			frame_start = Time.get_ticks_usec()
+			hidden_this_frame = 0
 	if is_instance_valid(root):
+		root.remove_meta("_backdrops_loading_active")
 		root.set_meta("backdrops_loading_complete", true)
 
 
@@ -419,65 +504,214 @@ static func apply_support_upgrades(root: Node) -> void:
 
 
 static func apply_incremental(root: Node) -> void:
-	if not is_instance_valid(root):
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	if root.has_meta("props_loading_complete"):
+		return
+	if root.has_meta("_props_loading_active"):
+		while is_instance_valid(root) and root.is_inside_tree() and root.has_meta("_props_loading_active") and not root.has_meta("props_loading_complete"):
+			await root.get_tree().process_frame
 		return
 	var rooms := root.get_node_or_null("BunkerShell/Rooms")
 	if rooms == null:
 		return
-	_apply_csg_albedos(rooms)
+	root.set_meta("_props_loading_active", true)
+
+	# Local caches avoid static resource leaks at exit while deduplicating repeated meshes/materials.
+	var resource_cache: Dictionary = {}
+	var material_cache: Dictionary = {}
+
+	# Load the 3 CSG materials cleanly on worker thread before kicking off prop meshes
+	# (keeping concurrent threaded requests small avoids ResourceLoader lock contention).
+	var mat_paths: Array[String] = [MAT_INDUSTRIAL, MAT_FACTORY_STEEL, MAT_KAYKIT_CRATE]
+	for mat_path in mat_paths:
+		_request_threaded_if_needed(mat_path)
+	var extinguisher_path := _first_existing_path(EXTINGUISHER_MESH_CANDIDATES)
+
+	# Order visible/built rooms ahead of hidden unbuilt rooms while preserving deterministic order.
+	var ordered_rooms: Array[String] = []
+	var hidden_rooms: Array[String] = []
 	for room_id in MESH_PLACEMENTS:
+		var room_node := rooms.get_node_or_null(room_id) as Node3D
+		if room_node == null:
+			continue
+		var props_node := room_node.get_node_or_null("Props") as Node3D
+		if props_node != null and props_node.is_visible_in_tree():
+			ordered_rooms.append(room_id)
+		else:
+			hidden_rooms.append(room_id)
+	ordered_rooms.append_array(hidden_rooms)
+
+	# Build unique mesh prefetch list in placement order.
+	var unique_mesh_paths: Array[String] = []
+	var seen_prefetch := {}
+	for room_id in ordered_rooms:
+		for spec in MESH_PLACEMENTS[room_id]:
+			var path := _mesh_path(spec)
+			if not path.is_empty() and not seen_prefetch.has(path):
+				seen_prefetch[path] = true
+				unique_mesh_paths.append(path)
+	var prefetch_cursor := 0
+
+	# Collect threaded CSG materials without blocking the main thread.
+	for mat_path in mat_paths:
+		if not ResourceLoader.exists(mat_path):
+			continue
+		while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(mat_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await root.get_tree().process_frame
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		if ResourceLoader.load_threaded_get_status(mat_path) == ResourceLoader.THREAD_LOAD_LOADED:
+			var mat := ResourceLoader.load_threaded_get(mat_path) as Material
+			if mat != null:
+				material_cache[mat_path] = mat
+
+	# Apply CSG albedos incrementally (1-2 rooms per frame) so CSG rebuilds never stack on Frame 1.
+	var csg_rooms_done := 0
+	var frame_start := Time.get_ticks_usec()
+	for room_id in CSG_ALBEDO_TARGETS.keys():
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		if _apply_csg_albedos_for_room(rooms, room_id, material_cache):
+			csg_rooms_done += 1
+			if csg_rooms_done >= INCREMENTAL_CSG_ROOMS_PER_FRAME or (Time.get_ticks_usec() - frame_start) >= INCREMENTAL_FRAME_BUDGET_USEC:
+				await root.get_tree().process_frame
+				csg_rooms_done = 0
+				frame_start = Time.get_ticks_usec()
+	if csg_rooms_done > 0:
+		await root.get_tree().process_frame
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+
+	# Now prime the small sliding mesh prefetch window (max 2 ahead).
+	while prefetch_cursor < mini(INCREMENTAL_PREFETCH_WINDOW, unique_mesh_paths.size()):
+		_request_threaded_if_needed(unique_mesh_paths[prefetch_cursor])
+		prefetch_cursor += 1
+
+	# Place room meshes & stand-ins using a strict frame time budget and single in-flight
+	# threaded load to prevent Godot ResourceLoader mutex stalls on the main thread.
+	var seen_visible_paths := {}
+	var path_index_map := {}
+	for idx in range(unique_mesh_paths.size()):
+		path_index_map[unique_mesh_paths[idx]] = idx
+	frame_start = Time.get_ticks_usec()
+	var placed_this_frame := 0
+	for room_id in ordered_rooms:
 		if not is_instance_valid(root) or not root.is_inside_tree():
 			return
 		var room := rooms.get_node_or_null(room_id) as Node3D
 		if room == null:
 			continue
-		var holder := _ensure_looted_holder(_ensure_props(room))
+		var props := _ensure_props(room)
+		var holder := _ensure_looted_holder(props)
+		var room_visible := props.is_visible_in_tree()
 		for spec in MESH_PLACEMENTS[room_id]:
 			if not is_instance_valid(root) or not root.is_inside_tree():
 				return
 			var path := _mesh_path(spec)
 			if path.is_empty():
 				continue
-			var requested := ResourceLoader.load_threaded_request(path)
-			if requested == OK or requested == ERR_BUSY:
-				while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var target_prefetch := int(path_index_map.get(path, prefetch_cursor)) + INCREMENTAL_PREFETCH_WINDOW
+			while prefetch_cursor < mini(target_prefetch, unique_mesh_paths.size()):
+				_request_threaded_if_needed(unique_mesh_paths[prefetch_cursor])
+				prefetch_cursor += 1
+			var packed: Resource = resource_cache.get(path, null)
+			if packed == null:
+				var requested := _request_threaded_if_needed(path)
+				if requested == OK or requested == ERR_BUSY:
+					while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+						await root.get_tree().process_frame
+						frame_start = Time.get_ticks_usec()
+						placed_this_frame = 0
+					if not is_instance_valid(root) or not root.is_inside_tree():
+						return
+					if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+						packed = ResourceLoader.load_threaded_get(path)
+						if packed != null:
+							resource_cache[path] = packed
+			if packed != null:
+				var first_visible := room_visible and not seen_visible_paths.has(path)
+				if first_visible and placed_this_frame > 0:
 					await root.get_tree().process_frame
-				if not is_instance_valid(root) or not root.is_inside_tree():
-					return
-				if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-					_try_instance(holder, spec, ResourceLoader.load_threaded_get(path))
+					if not is_instance_valid(root) or not root.is_inside_tree():
+						return
+					frame_start = Time.get_ticks_usec()
+					placed_this_frame = 0
+				_try_instance(holder, spec, packed)
+				placed_this_frame += 1
+				if first_visible:
+					seen_visible_paths[path] = true
+					await root.get_tree().process_frame
+					frame_start = Time.get_ticks_usec()
+					placed_this_frame = 0
+				elif room_visible:
+					if placed_this_frame >= 2 or (Time.get_ticks_usec() - frame_start) >= INCREMENTAL_FRAME_BUDGET_USEC:
+						await root.get_tree().process_frame
+						frame_start = Time.get_ticks_usec()
+						placed_this_frame = 0
+				else:
+					if placed_this_frame >= INCREMENTAL_HIDDEN_MAX_PER_FRAME or (Time.get_ticks_usec() - frame_start) >= INCREMENTAL_FRAME_BUDGET_USEC:
+						await root.get_tree().process_frame
+						frame_start = Time.get_ticks_usec()
+						placed_this_frame = 0
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		_apply_standins_for_room(rooms, room_id, material_cache)
+		placed_this_frame += 1
+		if room_visible or placed_this_frame >= INCREMENTAL_HIDDEN_MAX_PER_FRAME or (Time.get_ticks_usec() - frame_start) >= INCREMENTAL_FRAME_BUDGET_USEC:
 			await root.get_tree().process_frame
-		_apply_standins_for_room(rooms, room_id)
-		await root.get_tree().process_frame
+			frame_start = Time.get_ticks_usec()
+			placed_this_frame = 0
+
 	if not is_instance_valid(root) or not root.is_inside_tree():
 		return
-	_apply_extinguishers(rooms)
+	await _apply_extinguishers_incremental(root, rooms, extinguisher_path)
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	_request_threaded_if_needed(_first_existing_path(AMBIENT_SPARK_CANDIDATES), "Texture2D")
+	_request_threaded_if_needed(_first_existing_path(AMBIENT_SMOKE_CANDIDATES), "Texture2D")
+	root.remove_meta("_props_loading_active")
 	root.set_meta("props_loading_complete", true)
 
 
-static func _apply_csg_albedos(rooms: Node) -> void:
-	for room_id in CSG_ALBEDO_TARGETS.keys():
-		var room: Node = rooms.get_node_or_null(room_id)
-		if room == null:
+static func _apply_csg_albedos_for_room(rooms: Node, room_id: String, material_cache: Dictionary = {}) -> bool:
+	if not CSG_ALBEDO_TARGETS.has(room_id):
+		return false
+	var room: Node = rooms.get_node_or_null(room_id)
+	if room == null:
+		return false
+	var props: Node = room.get_node_or_null("Props")
+	if props == null:
+		return false
+	var map: Dictionary = CSG_ALBEDO_TARGETS[room_id]
+	var touched := false
+	for node_name in map.keys():
+		var target: Node = props.get_node_or_null(node_name)
+		if target == null:
 			continue
-		var props: Node = room.get_node_or_null("Props")
-		if props == null:
-			continue
-		var map: Dictionary = CSG_ALBEDO_TARGETS[room_id]
-		for node_name in map.keys():
-			var target: Node = props.get_node_or_null(node_name)
-			if target == null:
-				continue
-			var mat_path: String = str(map[node_name])
+		var mat_path: String = str(map[node_name])
+		var mat: Material = material_cache.get(mat_path, null) as Material
+		if mat == null:
 			if not ResourceLoader.exists(mat_path):
 				continue
-			var mat: Material = load(mat_path) as Material
-			if mat == null:
-				continue
-			if target is CSGShape3D:
-				(target as CSGShape3D).material = mat
-			elif target is MeshInstance3D:
-				(target as MeshInstance3D).material_override = mat
+			mat = load(mat_path) as Material
+			if mat != null:
+				material_cache[mat_path] = mat
+		if mat == null:
+			continue
+		if target is CSGShape3D:
+			(target as CSGShape3D).material = mat
+			touched = true
+		elif target is MeshInstance3D:
+			(target as MeshInstance3D).material_override = mat
+			touched = true
+	return touched
+
+
+static func _apply_csg_albedos(rooms: Node) -> void:
+	var material_cache: Dictionary = {}
+	for room_id in CSG_ALBEDO_TARGETS.keys():
+		_apply_csg_albedos_for_room(rooms, room_id, material_cache)
 
 
 static func _ensure_props(room: Node3D) -> Node3D:
@@ -573,7 +807,7 @@ static func _try_instance(parent: Node3D, spec: Dictionary, preloaded: Resource 
 	return true
 
 
-static func _apply_standins_for_room(rooms: Node, room_id: String) -> void:
+static func _apply_standins_for_room(rooms: Node, room_id: String, material_cache: Dictionary = {}) -> void:
 	if not STANDIN_PLACEMENTS.has(room_id):
 		return
 	var room: Node3D = rooms.get_node_or_null(room_id) as Node3D
@@ -582,10 +816,10 @@ static func _apply_standins_for_room(rooms: Node, room_id: String) -> void:
 	var props: Node3D = _ensure_props(room)
 	var holder := _ensure_looted_holder(props)
 	for spec in STANDIN_PLACEMENTS[room_id]:
-		_add_standin(holder, spec)
+		_add_standin(holder, spec, material_cache)
 
 
-static func _add_standin(parent: Node3D, spec: Dictionary) -> void:
+static func _add_standin(parent: Node3D, spec: Dictionary, material_cache: Dictionary = {}) -> void:
 	var name: String = str(spec.get("name", "LootStandin"))
 	if parent.get_node_or_null(name) != null:
 		return
@@ -605,13 +839,84 @@ static func _add_standin(parent: Node3D, spec: Dictionary) -> void:
 		box.size = spec.get("size", Vector3.ONE)
 		mi.mesh = box
 	var mat_path: String = str(spec.get("mat", MAT_FACTORY_STEEL))
-	if ResourceLoader.exists(mat_path):
-		mi.material_override = load(mat_path) as Material
+	var mat: Material = material_cache.get(mat_path, null) as Material
+	if mat == null and ResourceLoader.exists(mat_path):
+		mat = load(mat_path) as Material
+		if mat != null:
+			material_cache[mat_path] = mat
+	if mat != null:
+		mi.material_override = mat
 	parent.add_child(mi)
+
+
+static func _apply_extinguishers_incremental(root: Node, rooms: Node, extinguisher_path: String) -> void:
+	var ext_resource: Resource = null
+	if not extinguisher_path.is_empty():
+		var requested := _request_threaded_if_needed(extinguisher_path)
+		if requested == OK or requested == ERR_BUSY:
+			while is_instance_valid(root) and root.is_inside_tree() and ResourceLoader.load_threaded_get_status(extinguisher_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await root.get_tree().process_frame
+			if not is_instance_valid(root) or not root.is_inside_tree():
+				return
+			if ResourceLoader.load_threaded_get_status(extinguisher_path) == ResourceLoader.THREAD_LOAD_LOADED:
+				ext_resource = ResourceLoader.load_threaded_get(extinguisher_path)
+	var frame_start := Time.get_ticks_usec()
+	var placed := 0
+	var placed_visible_ext := false
+	for room_id in EXTINGUISHER_PLACEMENTS.keys():
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		var room: Node3D = rooms.get_node_or_null(room_id) as Node3D
+		if room == null or not room.visible:
+			continue
+		var props: Node3D = _ensure_props(room)
+		if props.get_node_or_null("FireExtinguisher") != null:
+			continue
+		var room_visible := props.is_visible_in_tree()
+		if room_visible and not placed_visible_ext and placed > 0:
+			await root.get_tree().process_frame
+			if not is_instance_valid(root) or not root.is_inside_tree():
+				return
+			frame_start = Time.get_ticks_usec()
+			placed = 0
+		var pos: Vector3 = EXTINGUISHER_PLACEMENTS[room_id]
+		if not _instance_extinguisher_resource(props, pos, ext_resource):
+			_add_extinguisher_standin(props, pos)
+		placed += 1
+		if room_visible and not placed_visible_ext:
+			placed_visible_ext = true
+			await root.get_tree().process_frame
+			frame_start = Time.get_ticks_usec()
+			placed = 0
+		elif placed >= 2 or (Time.get_ticks_usec() - frame_start) >= INCREMENTAL_FRAME_BUDGET_USEC:
+			await root.get_tree().process_frame
+			frame_start = Time.get_ticks_usec()
+			placed = 0
+
+
+static func _instance_extinguisher_resource(parent: Node3D, pos: Vector3, packed: Resource) -> bool:
+	if packed == null:
+		return false
+	var node: Node3D = null
+	if packed is PackedScene:
+		node = (packed as PackedScene).instantiate() as Node3D
+	elif packed is Mesh:
+		var mi := MeshInstance3D.new()
+		mi.mesh = packed as Mesh
+		node = mi
+	if node == null:
+		return false
+	node.name = "FireExtinguisher"
+	node.position = pos
+	node.scale = Vector3(0.45, 0.45, 0.45)
+	parent.add_child(node)
+	return true
 
 
 static func _apply_extinguishers(rooms: Node) -> void:
 	## Red cylinder stand-ins (or imported mesh) so device bays read as fire-ready.
+	var ext_path := _first_existing_path(EXTINGUISHER_MESH_CANDIDATES)
+	var ext_resource: Resource = _get_threaded_or_load(ext_path) if not ext_path.is_empty() else null
 	for room_id in EXTINGUISHER_PLACEMENTS.keys():
 		var room: Node3D = rooms.get_node_or_null(room_id) as Node3D
 		if room == null:
@@ -627,33 +932,9 @@ static func _apply_extinguishers(rooms: Node) -> void:
 		if props.get_node_or_null("FireExtinguisher") != null:
 			continue
 		var pos: Vector3 = EXTINGUISHER_PLACEMENTS[room_id]
-		if _try_extinguisher_mesh(props, pos):
+		if _instance_extinguisher_resource(props, pos, ext_resource):
 			continue
 		_add_extinguisher_standin(props, pos)
-
-
-static func _try_extinguisher_mesh(parent: Node3D, pos: Vector3) -> bool:
-	for path in EXTINGUISHER_MESH_CANDIDATES:
-		if not ResourceLoader.exists(path):
-			continue
-		var packed: Resource = load(path)
-		if packed == null:
-			continue
-		var node: Node3D = null
-		if packed is PackedScene:
-			node = (packed as PackedScene).instantiate() as Node3D
-		elif packed is Mesh:
-			var mi := MeshInstance3D.new()
-			mi.mesh = packed as Mesh
-			node = mi
-		if node == null:
-			continue
-		node.name = "FireExtinguisher"
-		node.position = pos
-		node.scale = Vector3(0.45, 0.45, 0.45)
-		parent.add_child(node)
-		return true
-	return false
 
 
 static func _add_extinguisher_standin(parent: Node3D, pos: Vector3) -> void:
@@ -740,17 +1021,13 @@ static func attach_ambient_spark(root: Node) -> void:
 	particles.scale_amount_min = 0.04
 	particles.scale_amount_max = 0.09
 	particles.color = Color(0.85, 0.72, 0.42, 0.75)
-	var spark_path := "res://assets/effects/spark_05.png"
-	if not ResourceLoader.exists(spark_path):
-		spark_path = "res://assets/effects/spark_01.png"
-	if not ResourceLoader.exists(spark_path):
-		spark_path = "res://assets/effects/cs5475/hit-spark-24.png"
-	if ResourceLoader.exists(spark_path):
+	var spark_path := _first_existing_path(AMBIENT_SPARK_CANDIDATES)
+	if not spark_path.is_empty():
 		var mat := StandardMaterial3D.new()
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.vertex_color_use_as_albedo = true
-		mat.albedo_texture = load(spark_path) as Texture2D
+		mat.albedo_texture = _get_threaded_or_load(spark_path, "Texture2D") as Texture2D
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		particles.material_override = mat
 	host.add_child(particles)
@@ -797,17 +1074,13 @@ static func attach_ambient_vent_haze(root: Node) -> void:
 	particles.scale_amount_min = 0.12
 	particles.scale_amount_max = 0.28
 	particles.color = Color(0.55, 0.58, 0.6, 0.35)
-	var smoke_path := "res://assets/effects/smokeGrey0.png"
-	if not ResourceLoader.exists(smoke_path):
-		smoke_path = "res://assets/effects/smoke_07.png"
-	if not ResourceLoader.exists(smoke_path):
-		smoke_path = "res://assets/effects/blackSmoke00.png"
-	if ResourceLoader.exists(smoke_path):
+	var smoke_path := _first_existing_path(AMBIENT_SMOKE_CANDIDATES)
+	if not smoke_path.is_empty():
 		var mat := StandardMaterial3D.new()
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.vertex_color_use_as_albedo = true
-		mat.albedo_texture = load(smoke_path) as Texture2D
+		mat.albedo_texture = _get_threaded_or_load(smoke_path, "Texture2D") as Texture2D
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		particles.material_override = mat
 	host.add_child(particles)
