@@ -7,15 +7,15 @@
 [ext_resource type="FontFile" path="res://assets/fonts/ShareTechMono-Regular.ttf" id="5_mono"]
 
 [sub_resource type="StyleBoxTexture" id="Details"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_left = 26.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
 texture = ExtResource("3_panel")
-texture_margin_left = 26.0
-texture_margin_top = 26.0
-texture_margin_right = 26.0
-texture_margin_bottom = 26.0
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
 axis_stretch_horizontal = 0
 axis_stretch_vertical = 0
 draw_center = true

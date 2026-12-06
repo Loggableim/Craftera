@@ -52,13 +52,18 @@ func _load_outcome_tex(path: String) -> Texture2D:
 
 func _bunker_panel_style(content_margin: float) -> StyleBox:
 	var panel_tex := _load_outcome_tex(PANEL_FRAME_ART)
+	var hm := maxf(content_margin, 26.0)
+	var vm := maxf(content_margin, 22.0)
 	if panel_tex != null:
 		var st := StyleBoxTexture.new()
 		st.texture = panel_tex
 		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			st.set_texture_margin(side, 28.0)
-			st.set_content_margin(side, content_margin)
-		st.modulate_color = Color(0.95, 0.93, 0.90, 0.90) if _resolved_outcome == "victory" else Color(1.0, 0.85, 0.84, 0.90)
+			st.set_texture_margin(side, 20.0)
+		st.content_margin_left = hm
+		st.content_margin_right = hm
+		st.content_margin_top = vm
+		st.content_margin_bottom = vm
+		st.modulate_color = Color(0.95, 0.93, 0.90, 0.92) if _resolved_outcome == "victory" else Color(1.0, 0.85, 0.84, 0.92)
 		return st
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.05, 0.08, 0.10, 0.86)
@@ -90,7 +95,11 @@ func _install_backdrop_art() -> void:
 		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		vignette.color = Color(0.02, 0.03, 0.04, 0.28)
 	if caption_bar is PanelContainer:
-		(caption_bar as PanelContainer).add_theme_stylebox_override("panel", _bunker_panel_style(16.0))
+		(caption_bar as PanelContainer).add_theme_stylebox_override("panel", _bunker_panel_style(22.0))
+		var caption_vbox := caption_bar.get_node_or_null("VBox") as VBoxContainer
+		if caption_vbox:
+			caption_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+			caption_vbox.add_theme_constant_override("separation", 8)
 	if chapter and ResourceLoader.exists(FONT_STENCIL, "FontFile"):
 		chapter.add_theme_font_override("font", load(FONT_STENCIL) as Font)
 		chapter.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.04, 0.94))
@@ -146,10 +155,12 @@ func _build_stats_card() -> void:
 	card.anchor_bottom = 0.14
 	card.offset_left = -280.0
 	card.offset_right = 280.0
-	card.offset_bottom = 220.0
-	card.add_theme_stylebox_override("panel", _bunker_panel_style(20.0))
+	card.offset_top = 0.0
+	card.offset_bottom = 228.0
+	card.add_theme_stylebox_override("panel", _bunker_panel_style(24.0))
 	add_child(card)
 	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 8)
 	card.add_child(col)
 	var header := Label.new()

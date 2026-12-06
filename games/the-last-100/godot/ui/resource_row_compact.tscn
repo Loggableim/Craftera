@@ -20,7 +20,7 @@ theme = ExtResource("1_theme")
 theme_override_constants/separation = 8
 
 [node name="Food" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(112, 48)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("7_readout")
@@ -33,7 +33,7 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Food/Row"]
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -47,7 +47,7 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 text = "Food"
 
 [node name="Value" type="Label" parent="Food/Row"]
@@ -57,11 +57,11 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.521569, 0.788235, 0.45098, 1)
 theme_override_fonts/font = ExtResource("8_mono")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "—"
 
 [node name="Water" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(112, 48)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("7_readout")
@@ -74,7 +74,7 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Water/Row"]
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -88,7 +88,7 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 text = "Water"
 
 [node name="Value" type="Label" parent="Water/Row"]
@@ -98,11 +98,11 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.45098, 0.788235, 0.909804, 1)
 theme_override_fonts/font = ExtResource("8_mono")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "—"
 
 [node name="Air" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(112, 48)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("7_readout")
@@ -115,7 +115,7 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Air/Row"]
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -129,7 +129,7 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 text = "Air"
 
 [node name="Value" type="Label" parent="Air/Row"]
@@ -139,11 +139,11 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.627451, 0.862745, 0.968627, 1)
 theme_override_fonts/font = ExtResource("8_mono")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "—"
 
 [node name="Power" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(112, 48)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("7_readout")
@@ -156,7 +156,7 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Power/Row"]
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -170,7 +170,7 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 text = "Power"
 
 [node name="Value" type="Label" parent="Power/Row"]
@@ -180,11 +180,11 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.968627, 0.768627, 0.309804, 1)
 theme_override_fonts/font = ExtResource("8_mono")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "—"
 
 [node name="Gold" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(112, 48)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("7_readout")
@@ -197,7 +197,7 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Gold/Row"]
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 4
@@ -211,7 +211,7 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.89, 0.86, 0.78, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 text = "Gold"
 
 [node name="Value" type="Label" parent="Gold/Row"]
@@ -221,5 +221,5 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.929412, 0.862745, 0.603922, 1)
 theme_override_fonts/font = ExtResource("8_mono")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "—"

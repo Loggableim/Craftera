@@ -7,54 +7,54 @@
 [ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="5_font_bold"]
 
 [sub_resource type="StyleBoxTexture" id="Normal"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
 texture = ExtResource("1_normal")
-texture_margin_left = 24.0
-texture_margin_top = 16.0
-texture_margin_right = 24.0
-texture_margin_bottom = 16.0
+texture_margin_left = 14.0
+texture_margin_top = 9.0
+texture_margin_right = 14.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 0
 axis_stretch_vertical = 0
 
 [sub_resource type="StyleBoxTexture" id="Hover"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
 texture = ExtResource("2_hover")
-texture_margin_left = 24.0
-texture_margin_top = 16.0
-texture_margin_right = 24.0
-texture_margin_bottom = 16.0
+texture_margin_left = 14.0
+texture_margin_top = 9.0
+texture_margin_right = 14.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 0
 axis_stretch_vertical = 0
 
 [sub_resource type="StyleBoxTexture" id="Pressed"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
 texture = ExtResource("3_pressed")
-texture_margin_left = 24.0
-texture_margin_top = 16.0
-texture_margin_right = 24.0
-texture_margin_bottom = 16.0
+texture_margin_left = 14.0
+texture_margin_top = 9.0
+texture_margin_right = 14.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 0
 axis_stretch_vertical = 0
 
 [sub_resource type="StyleBoxTexture" id="Disabled"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
 texture = ExtResource("4_disabled")
-texture_margin_left = 24.0
-texture_margin_top = 16.0
-texture_margin_right = 24.0
-texture_margin_bottom = 16.0
+texture_margin_left = 14.0
+texture_margin_top = 9.0
+texture_margin_right = 14.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 0
 axis_stretch_vertical = 0
 
@@ -77,7 +77,7 @@ Button/colors/font_focus_color = Color(1, 0.84, 0.48, 1)
 Button/colors/font_hover_color = Color(1, 0.84, 0.48, 1)
 Button/colors/font_outline_color = Color(0.04, 0.05, 0.05, 0.92)
 Button/colors/font_pressed_color = Color(0.96, 0.88, 0.72, 1)
-Button/constants/outline_size = 2
+Button/constants/outline_size = 1
 Button/fonts/font = ExtResource("5_font_bold")
 Button/styles/disabled = SubResource("Disabled")
 Button/styles/focus = SubResource("Focus")

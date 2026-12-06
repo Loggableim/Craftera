@@ -95,14 +95,14 @@ offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Screen/Brand"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.91, 0.75, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 0.95)
-theme_override_constants/outline_size = 5
+theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("4_stencil")
 theme_override_font_sizes/font_size = 56
 text = "THE LAST 100"
@@ -133,7 +133,7 @@ text = "Gather your crew and keep the bunker alive."
 
 [node name="Nav" type="VBoxContainer" parent="Screen/Brand"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 
 [node name="NextButton" type="Button" parent="Screen/Brand/Nav"]
 custom_minimum_size = Vector2(0, 68)

@@ -255,8 +255,8 @@ func _build_workshop_recipe(parent: HBoxContainer) -> void:
 		var tex_frame := StyleBoxTexture.new()
 		tex_frame.texture = panel_tex
 		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			tex_frame.set_texture_margin(side, 28.0)
-			tex_frame.set_content_margin(side, 16.0)
+			tex_frame.set_texture_margin(side, 20.0)
+			tex_frame.set_content_margin(side, 22.0)
 		tex_frame.modulate_color = Color(1, 1, 1, 0.96)
 		frame = tex_frame
 	else:
@@ -335,12 +335,12 @@ func _style_workshop_action_button(button: Button) -> void:
 		if tex != null:
 			var sb := StyleBoxTexture.new()
 			sb.texture = tex
-			sb.texture_margin_left = 26.0
-			sb.texture_margin_top = 16.0
-			sb.texture_margin_right = 26.0
-			sb.texture_margin_bottom = 16.0
-			sb.content_margin_left = 22.0
-			sb.content_margin_right = 22.0
+			sb.texture_margin_left = 18.0
+			sb.texture_margin_top = 10.0
+			sb.texture_margin_right = 18.0
+			sb.texture_margin_bottom = 10.0
+			sb.content_margin_left = 24.0
+			sb.content_margin_right = 24.0
 			sb.content_margin_top = 8.0
 			sb.content_margin_bottom = 8.0
 			button.add_theme_stylebox_override(state, sb)

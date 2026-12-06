@@ -110,13 +110,13 @@ func _apply_action_style(button: Button, primary: bool) -> void:
 	button.add_theme_color_override("font_pressed_color", text_color)
 	button.add_theme_color_override("font_focus_color", hover_color)
 	button.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0) if primary else Color(0.03, 0.04, 0.04, 0.92))
-	button.add_theme_constant_override("outline_size", 0 if primary else 2)
+	button.add_theme_constant_override("outline_size", 0 if primary else 1)
 	var normal_path := "res://assets/ui/generated/gui/btn_primary_amber.png" if primary else "res://assets/ui/generated/gui/btn_steel_normal.png"
 	var hover_path := "res://assets/ui/generated/gui/btn_primary_amber_hover.png" if primary else "res://assets/ui/generated/gui/btn_steel_hover.png"
 	var pressed_path := "res://assets/ui/generated/gui/btn_primary_amber_pressed.png" if primary else "res://assets/ui/generated/gui/btn_steel_pressed.png"
-	button.add_theme_stylebox_override("normal", _textured_action_style(normal_path, Color("#d9a854") if primary else Color("#151a1b")))
-	button.add_theme_stylebox_override("hover", _textured_action_style(hover_path, Color("#edbc69") if primary else Color("#252e2f")))
-	button.add_theme_stylebox_override("pressed", _textured_action_style(pressed_path, Color("#b98842") if primary else Color("#303a3a")))
+	button.add_theme_stylebox_override("normal", _textured_action_style(normal_path, Color("#d9a854") if primary else Color("#151a1b"), primary))
+	button.add_theme_stylebox_override("hover", _textured_action_style(hover_path, Color("#edbc69") if primary else Color("#252e2f"), primary))
+	button.add_theme_stylebox_override("pressed", _textured_action_style(pressed_path, Color("#b98842") if primary else Color("#303a3a"), primary))
 	var focus := _action_style(Color("#d9a854") if primary else Color("#151a1b"))
 	focus.draw_center = false
 	focus.border_color = Color("#ffd57a")
@@ -124,7 +124,7 @@ func _apply_action_style(button: Button, primary: bool) -> void:
 	button.add_theme_stylebox_override("focus", focus)
 
 
-func _textured_action_style(tex_path: String, fallback_color: Color) -> StyleBox:
+func _textured_action_style(tex_path: String, fallback_color: Color, primary: bool = false) -> StyleBox:
 	var tex: Texture2D = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path, "Texture2D") else null
 	if tex == null and FileAccess.file_exists(tex_path):
 		var img := Image.load_from_file(tex_path)
@@ -134,14 +134,15 @@ func _textured_action_style(tex_path: String, fallback_color: Color) -> StyleBox
 		return _action_style(fallback_color)
 	var style := StyleBoxTexture.new()
 	style.texture = tex
-	style.texture_margin_left = 26.0
-	style.texture_margin_top = 16.0
-	style.texture_margin_right = 26.0
-	style.texture_margin_bottom = 16.0
-	style.content_margin_left = 18.0
-	style.content_margin_right = 14.0
-	style.content_margin_top = 8.0
-	style.content_margin_bottom = 8.0
+	var hm := 18.0 if primary else 14.0
+	style.texture_margin_left = hm
+	style.texture_margin_top = 10.0
+	style.texture_margin_right = hm
+	style.texture_margin_bottom = 10.0
+	style.content_margin_left = 28.0 if primary else 22.0
+	style.content_margin_right = 24.0 if primary else 18.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
 	return style
 
 
