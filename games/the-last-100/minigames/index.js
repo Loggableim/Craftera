@@ -14,6 +14,7 @@ const powerBalance = require('./powerBalance');
 const ruinCrawl = require('./ruinCrawl');
 const cacheCrack = require('./cacheCrack');
 const raidHold = require('./raidHold');
+const convoyRun = require('./convoyRun');
 
 const GAMES = Object.freeze({
   [scavengeSweep.id]: scavengeSweep,
@@ -22,6 +23,7 @@ const GAMES = Object.freeze({
   [ruinCrawl.id]: ruinCrawl,
   [cacheCrack.id]: cacheCrack,
   [raidHold.id]: raidHold,
+  [convoyRun.id]: convoyRun,
 });
 
 const GAME_IDS = Object.freeze([
@@ -31,6 +33,7 @@ const GAME_IDS = Object.freeze([
   ruinCrawl.id,
   cacheCrack.id,
   raidHold.id,
+  convoyRun.id,
 ]);
 
 function requireGame(gameId) {
@@ -68,6 +71,7 @@ module.exports = {
   ruinCrawl,
   cacheCrack,
   raidHold,
+  convoyRun,
   createGame,
   applyInput,
   finish,

@@ -103,6 +103,11 @@ static var cache_runs: Dictionary = {}
 static var raid_runs: Dictionary = {}
 ## Durable offline Power Balance receipts; absent in legacy saves.
 static var power_runs: Dictionary = {}
+## Durable offline Convoy Run receipts and garage progression; absent in legacy saves.
+static var convoy_runs: Dictionary = {}
+static var convoy_unlocked_vehicles: Array = ["buggy-mk1"]
+static var convoy_selected_vehicle: String = "buggy-mk1"
+static var convoy_clean_runs: int = 0
 static var _scavenge_staging: bool = false
 ## Cutaway scar intensity 0..3 from Attack Skip / Raid Hold (persisted).
 static var bunker_scar_level: int = 0
@@ -232,6 +237,10 @@ static func reset() -> void:
 	cache_runs = {}
 	raid_runs = {}
 	power_runs = {}
+	convoy_runs = {}
+	convoy_unlocked_vehicles = ["buggy-mk1"]
+	convoy_selected_vehicle = "buggy-mk1"
+	convoy_clean_runs = 0
 	_scavenge_staging = false
 	bunker_scar_level = 0
 	last_mats_gained = {}
@@ -358,6 +367,10 @@ static func save() -> bool:
 		"cacheRuns": cache_runs.duplicate(true),
 		"raidRuns": raid_runs.duplicate(true),
 		"powerRuns": power_runs.duplicate(true),
+		"convoyRuns": convoy_runs.duplicate(true),
+		"convoyUnlockedVehicles": convoy_unlocked_vehicles.duplicate(true),
+		"convoySelectedVehicle": convoy_selected_vehicle,
+		"convoyCleanRuns": convoy_clean_runs,
 		"bunkerScarLevel": bunker_scar_level,
 		"crisisDays": crisis_days,
 		"runOutcome": run_outcome,
@@ -3433,6 +3446,18 @@ static func _apply_payload(data: Dictionary) -> void:
 	raid_runs = (raid_raw as Dictionary).duplicate(true) if raid_raw is Dictionary else {}
 	var power_raw: Variant = data.get("powerRuns", {})
 	power_runs = (power_raw as Dictionary).duplicate(true) if power_raw is Dictionary else {}
+	var convoy_raw: Variant = data.get("convoyRuns", {})
+	convoy_runs = (convoy_raw as Dictionary).duplicate(true) if convoy_raw is Dictionary else {}
+	var unlocked_raw: Variant = data.get("convoyUnlockedVehicles", ["buggy-mk1"])
+	convoy_unlocked_vehicles = ["buggy-mk1"]
+	if unlocked_raw is Array:
+		for item in unlocked_raw:
+			var vid := str(item)
+			if Last100ConvoyRunRules.VEHICLES.has(vid) and not convoy_unlocked_vehicles.has(vid):
+				convoy_unlocked_vehicles.append(vid)
+	var sel_vid := str(data.get("convoySelectedVehicle", "buggy-mk1"))
+	convoy_selected_vehicle = sel_vid if convoy_unlocked_vehicles.has(sel_vid) else "buggy-mk1"
+	convoy_clean_runs = _coerce_nonneg_int(data.get("convoyCleanRuns", 0))
 	var goals_raw: Variant = data.get("goalsCompleted", data.get("goals_completed", {}))
 	if goals_raw is Dictionary:
 		goals_completed = (goals_raw as Dictionary).duplicate(true)
@@ -3631,3 +3656,111 @@ static func _sample_item_rolls() -> Array:
 		},
 		Last100RoomDevices.extinguisher_item_stub(),
 	]
+
+
+static func convoy_is_vehicle_unlocked(vehicle_id: String) -> bool:
+	ensure_loaded()
+	return convoy_unlocked_vehicles.has(vehicle_id)
+
+
+static func convoy_select_vehicle(vehicle_id: String) -> Dictionary:
+	ensure_loaded()
+	if not convoy_unlocked_vehicles.has(vehicle_id):
+		return {"ok": false, "error": "vehicle-locked"}
+	convoy_selected_vehicle = vehicle_id
+	save()
+	return {"ok": true, "vehicleId": convoy_selected_vehicle}
+
+
+static func convoy_purchase_vehicle(vehicle_id: String) -> Dictionary:
+	ensure_loaded()
+	if not Last100ConvoyRunRules.VEHICLES.has(vehicle_id):
+		return {"ok": false, "error": "unknown-vehicle"}
+	if convoy_unlocked_vehicles.has(vehicle_id):
+		convoy_selected_vehicle = vehicle_id
+		save()
+		return {"ok": true, "alreadyUnlocked": true, "vehicleId": vehicle_id}
+	var spec: Dictionary = Last100ConvoyRunRules.get_vehicle(vehicle_id)
+	if str(spec.get("unlockMode", "")) != "gold":
+		return {"ok": false, "error": "not-purchasable-with-gold"}
+	var cost: int = int(spec.get("goldCost", 0))
+	var chips: Dictionary = get_survival_chips()
+	var current_gold: int = int(chips.get("gold", 0))
+	if current_gold < cost:
+		return {"ok": false, "error": "insufficient-gold", "needed": cost, "have": current_gold}
+	survival_chips["gold"] = current_gold - cost
+	survival_chips_seeded = true
+	last_chip_deltas["gold"] = -cost
+	convoy_unlocked_vehicles.append(vehicle_id)
+	convoy_selected_vehicle = vehicle_id
+	save()
+	return {"ok": true, "vehicleId": vehicle_id, "goldSpent": cost, "goldLeft": survival_chips["gold"]}
+
+
+static func convoy_can_afford_power(vehicle_id: String) -> bool:
+	ensure_loaded()
+	var spec: Dictionary = Last100ConvoyRunRules.get_vehicle(vehicle_id)
+	var cost: int = int(spec.get("powerCost", 6))
+	return int(get_survival_chips().get("power", 0)) >= cost
+
+
+static func convoy_spend_power(vehicle_id: String) -> Dictionary:
+	ensure_loaded()
+	var spec: Dictionary = Last100ConvoyRunRules.get_vehicle(vehicle_id)
+	var cost: int = int(spec.get("powerCost", 6))
+	var chips: Dictionary = get_survival_chips()
+	var current_power: int = int(chips.get("power", 0))
+	if current_power < cost:
+		return {"ok": false, "error": "insufficient-power", "needed": cost, "have": current_power}
+	survival_chips["power"] = current_power - cost
+	survival_chips_seeded = true
+	last_chip_deltas["power"] = -cost
+	save()
+	return {"ok": true, "powerSpent": cost, "powerLeft": survival_chips["power"]}
+
+
+static func convoy_record_run(run_id: String, result: Dictionary, apply_rewards_offline: bool = true) -> Dictionary:
+	ensure_loaded()
+	if run_id.strip_edges() == "":
+		return {"ok": false, "error": "invalid-run-id"}
+	if convoy_runs.has(run_id):
+		return {"ok": true, "duplicate": true, "receipt": (convoy_runs[run_id] as Dictionary).duplicate(true)}
+	var summary_raw: Variant = result.get("summary", {})
+	var summary: Dictionary = summary_raw if summary_raw is Dictionary else {}
+	var clean_finish: bool = bool(summary.get("cleanFinish", false))
+	var newly_unlocked: Array = []
+	if clean_finish:
+		convoy_clean_runs += 1
+		var vanguard_spec: Dictionary = Last100ConvoyRunRules.get_vehicle("iron-vanguard")
+		if convoy_clean_runs >= int(vanguard_spec.get("achievementRuns", 3)) and not convoy_unlocked_vehicles.has("iron-vanguard"):
+			convoy_unlocked_vehicles.append("iron-vanguard")
+			newly_unlocked.append("iron-vanguard")
+	var granted: Dictionary = {}
+	if apply_rewards_offline:
+		var rewards_raw: Variant = result.get("rewards", [])
+		if rewards_raw is Array:
+			for row in rewards_raw:
+				if typeof(row) != TYPE_DICTIONARY:
+					continue
+				var res_name := str((row as Dictionary).get("resource", ""))
+				var amount: int = int((row as Dictionary).get("amount", 0))
+				if res_name != "" and amount > 0:
+					materials[res_name] = int(materials.get(res_name, 0)) + amount
+					granted[res_name] = int(granted.get(res_name, 0)) + amount
+		last_mats_gained = granted.duplicate(true)
+	var receipt := {
+		"runId": run_id,
+		"status": "committed",
+		"seed": str(result.get("seed", "")),
+		"vehicleId": str(result.get("vehicleId", convoy_selected_vehicle)),
+		"score": int(result.get("score", 0)),
+		"cleanFinish": clean_finish,
+		"rewards": granted,
+		"newlyUnlocked": newly_unlocked,
+		"transcriptDigest": str(result.get("transcriptDigest", "")),
+		"resultDigest": str(result.get("resultDigest", "")),
+		"appliedToKernel": false,
+	}
+	convoy_runs[run_id] = receipt
+	var saved: bool = save()
+	return {"ok": saved, "duplicate": false, "receipt": receipt.duplicate(true), "newlyUnlocked": newly_unlocked}

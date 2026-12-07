@@ -15,6 +15,7 @@ const SCENE_PIPE := "res://scenes/pipe_patch.tscn"
 const SCENE_POWER := "res://scenes/power_balance.tscn"
 const SCENE_RUIN := "res://scenes/ruin_crawl.tscn"
 const SCENE_CACHE := "res://scenes/cache_crack.tscn"
+const SCENE_CONVOY := "res://scenes/convoy_run.tscn"
 const SCENE_EVENT := "res://scenes/event_decision.tscn"
 const INCIDENT_VIEW_PATH := "res://scripts/event_decision.gd"
 const SCENE_LOOT := "res://scenes/loot_inventory.tscn"
@@ -25,6 +26,7 @@ const PIPE_LABEL := "Pipe Patch"
 const POWER_LABEL := "Power Balance"
 const RUIN_LABEL := "Ruin Crawl"
 const CACHE_LABEL := "Cache Crack"
+const CONVOY_LABEL := "Convoy Run"
 const INCIDENT_LABEL := "Incident"
 const LOOT_LABEL := "Inventory"
 const EXPAND_LABEL := "Expand"
@@ -49,6 +51,7 @@ const MOBILE_RAIL_THEME := preload("res://themes/bunker_action_rail.tres")
 @onready var power_button: Button = $PowerBalanceButton
 @onready var ruin_button: Button = $RuinCrawlButton
 @onready var cache_button: Button = $CacheCrackButton
+var convoy_button: Button
 @onready var incident_button: Button = $IncidentButton
 @onready var loot_button: Button = $LootButton
 @onready var expand_button: Button = $ExpandButton
@@ -91,6 +94,10 @@ func _ready() -> void:
 	_wire_button(power_button, POWER_LABEL, _on_power_pressed)
 	_wire_button(ruin_button, RUIN_LABEL, _on_ruin_pressed)
 	_wire_button(cache_button, CACHE_LABEL, _on_cache_pressed)
+	_ensure_convoy_button()
+	_wire_button(convoy_button, CONVOY_LABEL, _on_convoy_pressed)
+	if convoy_button:
+		convoy_button.tooltip_text = "Launch an electric convoy expedition across 6 wasteland segments."
 	_wire_button(incident_button, INCIDENT_LABEL, _on_incident_pressed)
 	_wire_button(loot_button, LOOT_LABEL + " / Workshop" if _offline_workshop else LOOT_LABEL, _on_loot_pressed)
 	_wire_button(expand_button, EXPAND_LABEL, _on_expand_pressed)
@@ -114,6 +121,23 @@ func _ready() -> void:
 	if viewport and not viewport.size_changed.is_connected(_layout_column):
 		viewport.size_changed.connect(_layout_column)
 	call_deferred("_pulse_goal_toast_if_needed")
+
+
+func _ensure_convoy_button() -> void:
+	convoy_button = get_node_or_null("ConvoyRunButton") as Button
+	if convoy_button != null:
+		return
+	convoy_button = Button.new()
+	convoy_button.name = "ConvoyRunButton"
+	convoy_button.text = CONVOY_LABEL
+	convoy_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	if cache_button != null:
+		convoy_button.theme = cache_button.theme
+		convoy_button.offset_left = cache_button.offset_left
+		convoy_button.offset_right = cache_button.offset_right
+		convoy_button.offset_top = cache_button.offset_bottom + BUTTON_GAP
+		convoy_button.offset_bottom = convoy_button.offset_top + BUTTON_HEIGHT
+	add_child(convoy_button)
 
 
 func _ensure_info_strip() -> void:
@@ -283,14 +307,14 @@ func _buttons() -> Array[Button]:
 	if not _offline_workshop:
 		var list: Array[Button] = [
 			scavenge_button, pipe_button, power_button, ruin_button,
-			cache_button, incident_button, loot_button, expand_button,
+			cache_button, convoy_button, incident_button, loot_button, expand_button,
 		]
 		if council_button:
 			list.append(council_button)
 		return list
 	return [
 		incident_button, ruin_button, expand_button, loot_button,
-		scavenge_button, pipe_button, power_button, cache_button,
+		scavenge_button, pipe_button, power_button, cache_button, convoy_button,
 	]
 
 
@@ -363,8 +387,9 @@ func _layout_column() -> void:
 		_layout_desktop_column(buttons, top)
 	_ensure_action_buttons_live(buttons)
 	if phone and _offline_workshop:
-		for button in [scavenge_button, pipe_button, power_button, cache_button]:
-			button.visible = _more_actions_open
+		for button in [scavenge_button, pipe_button, power_button, cache_button, convoy_button]:
+			if button:
+				button.visible = _more_actions_open
 		if council_button:
 			council_button.visible = false
 	elif _more_button:
@@ -481,7 +506,7 @@ func _layout_mobile_actions(top: float, safe_bottom: float) -> void:
 		_hydroponics_button.reparent(self)
 	if _generator_button.get_parent() != self:
 		_generator_button.reparent(self)
-	var extras: Array[Button] = [buttons[4], buttons[5], buttons[6], buttons[7], _sleep_button, _generator_button, _ventilation_button, _water_treatment_button, _hydroponics_button, _radio_button]
+	var extras: Array[Button] = [buttons[4], buttons[5], buttons[6], buttons[7], convoy_button, _sleep_button, _generator_button, _ventilation_button, _water_treatment_button, _hydroponics_button, _radio_button]
 	var available := maxf(120.0, safe_bottom - top)
 	var row_gap := 5.5
 	var extent := get_viewport().get_visible_rect().size
@@ -494,6 +519,7 @@ func _layout_mobile_actions(top: float, safe_bottom: float) -> void:
 	var core: Array[Button] = [buttons[0], buttons[1], buttons[2], buttons[3], _more_button, _systems_button]
 	for button in core + extras:
 		button.theme = MOBILE_RAIL_THEME
+		button.clip_text = true
 	var core_bottom := top + 3.0 * h + 2.0 * row_gap
 	var extra_top := top + 3.0 * (h + row_gap)
 	var extra_bottom := minf(safe_bottom, extra_top + 4.0 * h + 3.0 * row_gap)
@@ -650,7 +676,7 @@ func _on_systems_pressed() -> void:
 func _on_more_actions_pressed() -> void:
 	if _more_actions_open:
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused in [scavenge_button, pipe_button, power_button, cache_button, _sleep_button, _generator_button, _ventilation_button, _water_treatment_button, _hydroponics_button, _radio_button]:
+		if focused in [scavenge_button, pipe_button, power_button, cache_button, convoy_button, _sleep_button, _generator_button, _ventilation_button, _water_treatment_button, _hydroponics_button, _radio_button]:
 			_more_button.grab_focus()
 	_more_actions_open = not _more_actions_open
 	_layout_column()
@@ -951,6 +977,10 @@ func _on_ruin_pressed() -> void:
 
 func _on_cache_pressed() -> void:
 	_open(SCENE_CACHE)
+
+
+func _on_convoy_pressed() -> void:
+	_open(SCENE_CONVOY)
 
 
 func _on_incident_pressed() -> void:

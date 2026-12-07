@@ -333,6 +333,7 @@ test('mini-games are optional offline bonuses and stay out of Slice A', () => {
     'ruin-crawl',
     'cache-crack',
     'raid-hold',
+    'convoy-run',
   ]);
   expectRules(
     () => createMinigameRules({ includedInSliceA: true }),

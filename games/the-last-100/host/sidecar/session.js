@@ -1877,12 +1877,23 @@ function createSidecarSession(options) {
     if (Number.isInteger(granted.gold) && granted.gold > 0) {
       produceStock('gold', granted.gold);
     }
+    const powerCost = Number.isInteger(body.powerCost)
+      ? body.powerCost
+      : (Number.isInteger(result.powerCost) ? result.powerCost : 0);
+    let powerSpent = 0;
+    if (applied.minigameId === 'minigame.convoy-run' && powerCost > 0) {
+      powerSpent = Math.min(stocks.power, powerCost);
+      if (powerSpent > 0) {
+        consumeStock('power', powerSpent);
+      }
+    }
     const chipsAfter = chipBagFromKernel();
     const chipDeltas = diffChipValues(chipsBefore, chipsAfter);
     lastMinigame = {
       minigameId: applied.minigameId,
       score: applied.score,
       rewards: granted,
+      powerSpent,
       leaderboardSafe: applied.leaderboardSafe === true,
       // Host produced stocks into the live kernel bag — desktop authority path.
       appliedToKernel: true,

@@ -14,6 +14,7 @@ const pipePatchTable = require('./pipe-patch.json');
 const powerBalanceTable = require('./power-balance.json');
 const ruinCrawlTable = require('./ruin-crawl.json');
 const cacheCrackTable = require('./cache-crack.json');
+const convoyRunTable = require('./convoy-run.json');
 
 const SCORE_INPUT_KEYS = Object.freeze([
   'schemaVersion',
@@ -29,6 +30,7 @@ const TABLES = Object.freeze({
   [powerBalanceTable.id]: powerBalanceTable,
   [ruinCrawlTable.id]: ruinCrawlTable,
   [cacheCrackTable.id]: cacheCrackTable,
+  [convoyRunTable.id]: convoyRunTable,
 });
 
 class MinigameHostError extends Error {
@@ -178,6 +180,7 @@ module.exports = {
   POWER_BALANCE_TABLE: powerBalanceTable,
   RUIN_CRAWL_TABLE: ruinCrawlTable,
   CACHE_CRACK_TABLE: cacheCrackTable,
+  CONVOY_RUN_TABLE: convoyRunTable,
   scoreInputsFromRun,
   applyMinigameResult,
 };
