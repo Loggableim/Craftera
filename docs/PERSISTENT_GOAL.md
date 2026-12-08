@@ -135,6 +135,8 @@
 
 | 2026-12-08 | PG-10 (Teil: Bunker-Interaktionen A059P) | More actions → Sleep bay (4× Free, 0/4 beds) + Ventilation (Air 0/Power 70, +8/−3, Wear 18) → Ash als Operator (`Ready for the next shift`); `Next day` → Day 2 (Food 14/Water 12/Air 0→4/Power 65, Warnbanner weg, Ash=`Air`, Vent 82%); Ruin Crawl Site 1→2 (`Field clinic searched · +15`, 15 pts) → `Return to bunker` (Day 2 intakt); durchgehend PID 19515, logcat ohne App-FATAL; 9 PNGs `phone-nothing-a059p/01..09` | `adb input tap` + `screencap` (10 Screens gelesen), `pidof`, `logcat -d`-Grep |
 
+| 2026-12-08 | PG-10 (Teil: Performanz + Save-Persistenz A059P) | Cold-Start `am start -W` 3×: TotalTime 499/498/548 ms (frische PIDs 24415/24510/24589); Menü nach Restart mit `DAY 2` + `Continue bunker` + `Edit crew` (Save überlebt Prozess-Tod); Continue lädt Day-2-Bunker (14/12/4/65, Ash=Air, Vent 82%); PSS ~378 MB / RSS ~505 MB; Display-Override 45 Hz für App (Panel bis 120 Hz); 11 PNGs `phone-nothing-a059p/01..11` | `am force-stop` + `am start -W` (3 Runs), `dumpsys meminfo/display`, `screencap` (2 Screens), `pidof` |
+
 ## Bekannte Gate-Widersprüche (vor PG-01)
 
 - `README.md` nannte 366 Tests; gemessen waren 694.
