@@ -35,7 +35,7 @@
 | `BLOCKED` | benötigt externe Ressource oder Entscheidung |
 | `ONGOING` | dauerhafte Qualitätsarbeit ohne endgültigen Endpunkt |
 
-## Aktueller Stand (2026-12-05)
+## Aktueller Stand (2026-12-08)
 
 | Status | Punkte |
 | --- | --- |
@@ -126,6 +126,7 @@
 | 2026-12-05 | PG-13 (Button-Flow) | Echter Button-Flow: Main-Menu Next → Crew Next → Bunker Council → Request offer, inkl. Transitionen | `godot/tools/capture_button_flow.gd` → `BUTTON_FLOW_OK`; 4 PNGs in `godot/device-captures/button-flow/` |
 | 2026-12-05 | PG-13/PG-10 (Phone-Layout) | 960×540-Viewport: 9-Button-Grid bleibt zweispaltig, Council-Panel scrollt statt zu clippen | `godot/device-captures/phone-flow/` (5 PNGs + README); `scavenge_demo_launch.gd` + `council_panel.gd` + `network_overlay.gd`; echte Geräte-Performance bleibt blockiert |
 | 2026-12-06 | Winterpaw-Integration + Desktop-Upgrade-Parität + Ladeoptimierung | `handoff/winterpaw-bunker-20261205` (`7fecc82`) gemergt (`5dee845`); alle 11 Räume × 3 Stufen im Desktop-Sidecar (`roomUpgrades.js`, `upgrade-room`) & Godot `Expand`/`SupportUpgradeVisuals` (`936c9e1`); Erstaufbau-Optimierung (inkrementelle Props, gestaffelte Scene-Transition, 219 CSGs → `MeshInstance3D`, Lazy-Loading der 6 Desktop-Dialoge + `event_decision.gd`, Council-UI-Abgleich, 128×128 Rock-Noise) | `node --test "tests/**/*.test.js"` → **905 pass / 0 fail**; Live-Godot-Smokes (`test_desktop_room_upgrades_live`, `test_classroom_expand --host`, `theLast100CouncilUi`, `test_bunker_rock_bays`, `test_room_backdrops` OpenGL3, `test_water_filter_depth`/`route_render` OpenGL3) alle grün |
+| 2026-12-08 | PG-03 (Zielpflege, macOS-Setup) | Repo frisch geklont (`main` @ `3b40bae`, 11773 Dateien); Verlinkung geprüft (12 Treffer in 9 Dateien); System-Node v16.13.1 kann `npm test` nicht (`bad option: --test`, braucht ≥18) → Brew-Node v26.14.0 + npm 11.21.3; Vollsuite auf macOS gemessen; PG-09-Spike JS-Teil grün, nativ weiter blockiert | `PATH=/opt/homebrew/bin:$PATH npm test` → 910 tests, 902 pass, 7 fail, 1 skipped (`duration_ms` 11845.5, EXIT 1); alle 7 Fails = `spawn godot ENOENT` (editorPlaythrough, launch, play, runtimeSession start/restart/pause, testAsPublished); `which godot` leer; `tests/godotJsHostContract.test.js` → 7/7 grün; `xcodebuild` → requires Xcode (nur CLT) |
 
 ## Bekannte Gate-Widersprüche (vor PG-01)
 
