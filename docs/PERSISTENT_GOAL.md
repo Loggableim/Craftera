@@ -139,6 +139,9 @@
 
 | 2026-12-08 | PG-09 (Teil: nativer arm64-v8a-Spike gebaut) | NDK 29.0.14206865 per sdkmanager; Configure nach CI-Rezept EXIT 0 (android.toolchain.cmake, ABI arm64-v8a, Platform 24, template_release, FetchContent godot-cpp 4.5 + quickjs-ng v0.18.0); Build `craftera_quickjs` EXIT 0 → `libcraftera_quickjs.android.template_release.arm64.so` 1,5M, `ELF 64-bit ARM aarch64`, Export-Symbol `craftera_quickjs_library_init` (passt zu `.gdextension`-Manifest); Bundle-Determinismus 218K/SHA `4f58bf6e…`; offen: On-Device-Offline-Parität (Seed→stateHash, Save/Load, Offline-APK) | `sdkmanager --list`, `cmake --build` (`BUILD_EXIT:0`), `file` (ELF aarch64), `nm -D` (T-Eintrag), Build-Log `/tmp/pg09-build-arm64.log` |
 
+| 2026-12-09 | PG-03 (Fokus Engine, Game-Revert) | Vorgabe: kein Phone nötig, Game irrelevant → Temp-Edits revertiert (`project.godot` zurück auf `main_menu`, Preset-Pfad zurück auf `the-last-100-debug.apk`), Paritäts-Dateien aus Spielprojekt entfernt (`bin/`, `.gdextension`-Kopie, `pg09_parity.*`); Engine-Kern isoliert gemessen | `git checkout -- project.godot export_presets.cfg`, `git status` clean bis auf Godot-`.uid`-Cache; `node --test` Kernel+Contract+HostContract → **92/92 pass, 0 fail** (`duration_ms` 856) |
+| 2026-12-09 | PG-09 (macOS-dylib, CLT-Stub-Umgehung) | Build läuft (`godot-quickjs-macos`, `template_release`, universal); danach Headless-Parität lokal (QuickJS-in-Process ohne Phone) | `cmake --build` (ausstehend, Log `build/pg09-build-macos3.log`) |
+
 ## Bekannte Gate-Widersprüche (vor PG-01)
 
 - `README.md` nannte 366 Tests; gemessen waren 694.
