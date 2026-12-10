@@ -3,7 +3,11 @@
 > Kurzes Zielbild für wiederkehrende autonome Runs.
 > Jeder Run arbeitet genau **einen** Arbeitspunkt aus dem Entwicklungsplan ab.
 
-## Aktive Priorität: Simulation Engine / The Last 100
+## Aktive Priorität: Craftera als universelle MCP-Game-Engine (Plan B)
+
+Für den aktiven Entwicklungszyklus gilt [`PERSISTENT_GOAL_MCP.md`](PERSISTENT_GOAL_MCP.md) (Architekturentscheidung: [`adr/ADR-MCP-001-universal-mcp-engine.md`](adr/ADR-MCP-001-universal-mcp-engine.md)) als verbindliches persistentes Ziel. Bearbeite genau einen offenen `MCP-xx`-Arbeitspunkt pro PR/Run in Abhängigkeitsreihenfolge, liefere echte Evidenz (Tests / Godot-Läufe / Captures) und halte die Statustabelle im selben PR aktuell.
+
+## Vorheriger Zyklus (bis Auslagerung in Phase D): Simulation Engine / The Last 100
 
 Das [Zielbild für The Last 100](THE_LAST_100_EXECUTION_GOAL.md) hält Produktabnahme, aktuellen SIM-10-Einstieg und die parallelen Aufträge innerhalb eines Arbeitspunkts fest.
 
