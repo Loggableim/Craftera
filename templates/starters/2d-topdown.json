@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "2d-topdown",
+  "title": "2D Top-Down Arena Action",
+  "name": "2D Top-Down Arena Action",
+  "genre": "2d-topdown",
+  "description": "Top-down 2D arena/action starter with a CharacterBody2D player, Camera2D follow rig, WASD + Arrow + Dash InputMap bindings, walled arena floor, score/tick HUD overlay, and a deterministic Craftera simulation kernel starter.",
+  "features": [
+    "CharacterBody2D player controller with collision bounds and Camera2D tracking",
+    "Pre-wired WASD, Arrow keys, Space dash, and Escape pause InputMap actions",
+    "Walled 1280x720 top-down arena floor with emblem sprite and score/tick HUD",
+    "Procedural RGBA emblem PNG, Godot 4 UI Theme (.tres), and 4-bus AudioBusLayout",
+    "Pure ES2020 deterministic arena tick/entity/score rules ready for QuickJS bundling"
+  ],
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "stretchMode": "canvas_items",
+    "stretchAspect": "expand"
+  },
+  "palette": {
+    "primary": "#10161d",
+    "surface": "#16202b",
+    "accent": "#2dd4bf",
+    "themeName": "ArenaUI"
+  },
+  "emblem": {
+    "width": 64,
+    "height": 64
+  },
+  "audioBuses": [
+    { "name": "Master", "volumeDb": 0.0, "send": "Master" },
+    { "name": "Music", "volumeDb": -4.0, "send": "Master" },
+    { "name": "SFX", "volumeDb": 0.0, "send": "Master" },
+    { "name": "UI", "volumeDb": -2.0, "send": "Master" }
+  ],
+  "inputActions": [
+    { "name": "move_up", "keys": ["W", "Up"], "deadzone": 0.5 },
+    { "name": "move_down", "keys": ["S", "Down"], "deadzone": 0.5 },
+    { "name": "move_left", "keys": ["A", "Left"], "deadzone": 0.5 },
+    { "name": "move_right", "keys": ["D", "Right"], "deadzone": 0.5 },
+    { "name": "action_dash", "keys": ["Space"], "deadzone": 0.5 },
+    { "name": "pause", "keys": ["Escape"], "deadzone": 0.5 }
+  ],
+  "content": {
+    "packName": "Arena Starter Pack",
+    "entries": [
+      { "id": "pickup_score_orb", "kind": "pickup", "title": "Score Orb", "points": 25 },
+      { "id": "wave_1", "kind": "wave", "title": "First Contact", "index": 1 }
+    ]
+  },
+  "godot": {
+    "mainScene": "res://scenes/main.tscn",
+    "mainScript": "res://scripts/main.gd",
+    "themePath": "res://themes/ui_theme.tres",
+    "busLayoutPath": "res://audio/default_bus_layout.tres",
+    "emblemPath": "res://assets/emblem.png",
+    "nodes": [
+      "Node2D",
+      "Polygon2D",
+      "StaticBody2D",
+      "CharacterBody2D",
+      "CollisionShape2D",
+      "Sprite2D",
+      "Camera2D",
+      "CanvasLayer",
+      "Control",
+      "PanelContainer",
+      "Label"
+    ]
+  },
+  "gameProject": {
+    "sceneName": "Arena",
+    "entities": [
+      {
+        "name": "ArenaFloor",
+        "transform": { "x": 640, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "ArenaBounds", "props": { "width": 1040, "height": 520, "tileSize": 64 } }
+        ]
+      },
+      {
+        "name": "Player",
+        "transform": { "x": 640, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "Sprite", "props": { "assetId": "asset_emblem" } },
+          { "type": "TopDownMotor", "props": { "speed": 280, "dashMultiplier": 1.8 } },
+          { "type": "Health", "props": { "current": 100, "max": 100 } }
+        ]
+      },
+      {
+        "name": "ObjectiveBeacon",
+        "transform": { "x": 880, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "Pickup", "props": { "kind": "score_orb", "points": 25 } }
+        ]
+      }
+    ]
+  },
+  "simulation": {
+    "entry": "rules/starterRules.js",
+    "kernelDomains": ["entities", "health", "resources", "rng", "clock"],
+    "defaultSeed": 42,
+    "config": {
+      "arenaWidth": 1040,
+      "arenaHeight": 520,
+      "playerStartX": 640,
+      "playerStartY": 360,
+      "playerMaxHp": 100,
+      "stepDistance": 16,
+      "pickupPoints": 25
+    }
+  },
+  "recommendedNextSteps": [
+    "Run godot_validate to verify scenes, theme, audio buses, and GDScript compilation.",
+    "Run godot_render_screenshot to inspect the 1280x720 arena layout and HUD contrast.",
+    "Run sim_bundle_quickjs with rules/ to build a zero-Node-builtin QuickJS bundle."
+  ]
+}
