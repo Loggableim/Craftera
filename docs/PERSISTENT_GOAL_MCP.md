@@ -41,8 +41,8 @@
 
 | Status | Punkte |
 | --- | --- |
-| `DONE` | `MCP-01`, `MCP-02`, `MCP-03`, `MCP-04`, `MCP-05`, `MCP-06` |
-| `OPEN` | `MCP-07` bis `MCP-20` |
+| `DONE` | `MCP-01`, `MCP-02`, `MCP-03`, `MCP-04`, `MCP-05`, `MCP-06`, `MCP-07`, `MCP-08`, `MCP-09`, `MCP-10`, `MCP-14` |
+| `OPEN` | `MCP-11`, `MCP-12`, `MCP-13`, `MCP-15`, `MCP-16`, `MCP-17`, `MCP-18`, `MCP-19`, `MCP-20` |
 | `BLOCKED` | — |
 
 ---
@@ -64,15 +64,15 @@
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
 | `MCP-06` | MCP Resources & Prompts („Profi-Playbooks“ für LLMs) | Craftera (PR) | `MCP-02` | Resources (`craftera://guides/architecture`, `craftera://guides/godot4-rules`, `craftera://guides/simulation-kernel`, `craftera://catalog/components`, `craftera://catalog/templates`); Prompts (`new_game_blueprint`, `add_feature_slice`, `debug_scene_visual`, `balance_simulation`); Tests grün | `DONE` | `mcp/resources/guides.js`, `mcp/prompts/playbooks.js`; `tests/mcpGuidesAndPrompts.test.js` (5/5 pass) |
-| `MCP-07` | Erweiterte Engine-Commands & Godot-SceneCompiler-Primitives (2D, 3D, UI, Physics, Audio) | Craftera (PR) | `MCP-03` | `engine/commands/` + `runtime/godot/sceneCompiler.js` unterstützen 2D/3D-Nodes, Camera, Light, Physics/Collision, UI-Container, Audio, Input-Actions, Script-Attachment; kompilierte Szene lädt fehlerfrei in Godot 4.7.1 | `OPEN` | — |
-| `MCP-08` | Sichere Hybrid-Godot-Edit- & Lint-Tools | Craftera (PR) | `MCP-04` | `godot_project_config_set`, `godot_scene_add_node` / `godot_scene_patch` (konsistente `load_steps` & `ext_resource`-IDs), `godot_gdscript_lint` (Syntax + Architektur-Regeln + `res://`-Pfadprüfung); Tests grün | `OPEN` | — |
-| `MCP-09` | Asset-, Placeholder- & Audio-Pipeline-Tools | Craftera (PR) | `MCP-04` | `asset_catalog_search`, `asset_generate_placeholder` (SVG/PNG/Theme-Tokens ohne externe API), `audio_setup_buses`, `asset_hygiene_check`; Tests grün | `OPEN` | — |
+| `MCP-07` | Erweiterte Engine-Commands & Godot-SceneCompiler-Primitives (2D, 3D, UI, Physics, Audio) | Craftera (PR) | `MCP-03` | `engine/commands/` + `runtime/godot/sceneCompiler.js` unterstützen 2D/3D-Nodes, Camera, Light, Physics/Collision, UI-Container, Audio, Input-Actions, Script-Attachment; kompilierte Szene lädt fehlerfrei in Godot 4.7.1 | `DONE` | `runtime/godot/sceneCompiler.js`, `engine/commands/inputCommands.js`, `engine/commands/commandApi.js`; `tests/mcpRichSceneCompiler.test.js` (6/6 pass + 10/10 SceneCompiler/ProjectBuilder pass) |
+| `MCP-08` | Sichere Hybrid-Godot-Edit- & Lint-Tools | Craftera (PR) | `MCP-04` | `godot_project_config_set`, `godot_scene_add_node` / `godot_scene_patch` (konsistente `load_steps` & `ext_resource`-IDs), `godot_gdscript_lint` (Syntax + Architektur-Regeln + `res://`-Pfadprüfung); Tests grün | `DONE` | `mcp/tools/godotEditTools.js`; `tests/mcpGodotEditTools.test.js` (5/5 pass, live Godot 4.7.1 `--check-only` & Smoke) |
+| `MCP-09` | Asset-, Placeholder- & Audio-Pipeline-Tools | Craftera (PR) | `MCP-04` | `asset_catalog_search`, `asset_generate_placeholder` (SVG/PNG/Theme-Tokens ohne externe API), `audio_setup_buses`, `asset_hygiene_check`; Tests grün | `DONE` | `mcp/tools/assetTools.js`; `tests/mcpAssetTools.test.js` (5/5 pass, live Godot 4.7.1 Theme/PNG/AudioServer) |
 
 ### Phase C — Dogfooding #1: Craftera-MCP live mit `codename-black`
 
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `MCP-10` | Lokale MCP-Client-Integration & CLI-Einstieg (`bin/craftera-mcp.js`) | Craftera (PR) | `MCP-04`, `MCP-05` | `package.json` `bin`-Entry + `docs/MCP_SETUP.md` mit Configs für OpenCode, Claude Desktop, Cursor; Live-Handshake- & Tool-Smoke grün | `OPEN` | — |
+| `MCP-10` | Lokale MCP-Client-Integration & CLI-Einstieg (`bin/craftera-mcp.js`) | Craftera (PR) | `MCP-04`, `MCP-05` | `package.json` `bin`-Entry + `docs/MCP_SETUP.md` mit Configs für OpenCode, Claude Desktop, Cursor; Live-Handshake- & Tool-Smoke grün | `DONE` | `bin/craftera-mcp.js`, `mcp/externalGame.js`, `docs/MCP_SETUP.md`, `package.json`; `tests/mcpCliAndExternalGame.test.js` (7/7 pass, `--check` ok) |
 | `MCP-11` | External-Game-Contract & `codename-black`-Anbindung (ohne Code-Kopie) | Craftera (PR) + codename-black | `MCP-05`, `MCP-10` | `craftera.json`-Manifest + Engine-SDK-Auflösung + eigener `npm.cmd test` in `codename-black` gegen Craftera-Kernel & Godot-Verify; 0 kopierter Engine-Code | `OPEN` | — |
 | `MCP-12` | Project Black — Genre-Entscheidung & erster spielbarer Vertical Slice via MCP | codename-black | `MCP-10`, `MCP-11` | `docs/GDD.md` + spielbarer Prototyp komplett über Craftera-MCP gebaut (Kernel-Regeln, Godot-Szenen, UI, Audio, Screenshots, Smoke-Test) | `OPEN` | — |
 | `MCP-13` | Engine-Stärkungs-Runde #1 (Learnings aus Project Black zurück in Craftera) | Craftera (PR) | `MCP-12` | `docs/MCP_DOGFOOD_RETRO_01.md` + Top-3-Verbesserungen als generische PRs mit Tests in Craftera | `OPEN` | — |
@@ -81,7 +81,7 @@
 
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `MCP-14` | Migrations-Audit `the-last-100` (95 Tests, Scripts, Shared Helpers) | Craftera (PR) | `MCP-11` | `docs/THE_LAST_100_EXTRACTION_PLAN.md` klassifiziert alle 95 Tests, `scripts/last100-*` und Shared-Module (Engine vs. Game); 0 versteckte Engine-Imports auf `games/` | `OPEN` | — |
+| `MCP-14` | Migrations-Audit `the-last-100` (95 Tests, Scripts, Shared Helpers) | Craftera (PR) | `MCP-11` | `docs/THE_LAST_100_EXTRACTION_PLAN.md` klassifiziert alle 95 Tests, `scripts/last100-*` und Shared-Module (Engine vs. Game); 0 versteckte Engine-Imports auf `games/` | `DONE` | `docs/THE_LAST_100_EXTRACTION_PLAN.md`; `tests/mcpExtractionAudit.test.js` (5/5 pass, 0 Core-Imports auf `games/the-last-100/`, -70,66 % Payload vermessen) |
 | `MCP-15` | Neues Repo `Loggableim/the-last-100` anlegen & komplett lauffähig migrieren | the-last-100 | `MCP-14` | Eigenes GitHub-Repo `Loggableim/the-last-100`; `games/the-last-100/` + Tests/Scripts/Docs migriert; externes Craftera-SDK gebunden; alle migrierten Tests grün | `OPEN` | — |
 | `MCP-16` | Craftera-Repo bereinigen & Game-Agnostik verifizieren | Craftera (PR) | `MCP-15` | `games/the-last-100/` + game-spezifische Tests/Scripts aus Craftera entfernt; Engine-Testsuite 100 % grün; Repo-Größe (~75 % kleiner) gemessen & dokumentiert | `OPEN` | — |
 
@@ -111,4 +111,9 @@
 | 2026-12-10 | `MCP-03` | MCP Project- & Command-Tools (9 Tools inkl. atomarem Batch, Undo/Redo, Godot-Build auf externen Ordnern) | `tests/mcpProjectTools.test.js` (7/7 pass) |
 | 2026-12-10 | `MCP-04` | MCP Godot-4.7-Verify & Visual-Feedback-Loop (5 Tools inkl. echtem 1280×720 PNG Screenshot von `ProjectBlack`) | `tests/mcpGodotTools.test.js` (10/10 pass) |
 | 2026-12-10 | `MCP-05` | MCP Simulation-Kernel- & QuickJS-Bundle-Tools (8 Tools inkl. deterministischem Replay & isolierter Bundle-VM) | `tests/mcpSimulationTools.test.js` (4/4 pass) |
-| 2026-12-10 | `MCP-06` | MCP Resources & Playbook Prompts (5 Live-Resources inkl. 86 Kernel-Commands + 4 Playbooks) | `tests/mcpGuidesAndPrompts.test.js` (5/5 pass) |
+| 2026-12-10 | `MCP-06` | MCP Resources & Playbook Prompts (5 Live-Resources inkl. 86 Kernel-Commands + 4 Playbooks) | `tests/mcpGuidesAndPrompts.test.js` (5/5 pass, PR #6) |
+| 2026-12-10 | `MCP-07` | Erweiterter Godot-SceneCompiler (2D/3D/UI/Physics/Audio/Script-Attach) + `AddInputAction`/`RemoveInputAction` | `tests/mcpRichSceneCompiler.test.js` (6/6 pass + 10/10 Regression) |
+| 2026-12-10 | `MCP-08` | Sichere Hybrid-Godot-Edit- & Lint-Tools (`project.godot`, `.tscn`-Add/Patch, GDScript-Lint mit Godot 4.7.1) | `tests/mcpGodotEditTools.test.js` (5/5 pass) |
+| 2026-12-10 | `MCP-09` | Asset-Katalog, Procedural-Placeholder (PNG/SVG/Theme `.tres`), Audio-Bus-Setup & Hygiene-Check | `tests/mcpAssetTools.test.js` (5/5 pass) |
+| 2026-12-10 | `MCP-10` | `bin/craftera-mcp.js` CLI (`--check`, `--print-config`), `mcp/externalGame.js` (`craftera.json` SDK) & `docs/MCP_SETUP.md` | `tests/mcpCliAndExternalGame.test.js` (7/7 pass) |
+| 2026-12-10 | `MCP-14` | Vollständiges Migrations-Audit für `the-last-100` (0 Engine-Imports auf `games/the-last-100/`, 624,74 MB / -70,66 % Payload) | `tests/mcpExtractionAudit.test.js` (5/5 pass) |
