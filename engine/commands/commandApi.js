@@ -19,6 +19,7 @@ const { executeMoveEntity, executeScaleEntity } = require('./transformCommands.j
 const { executeAddComponent, executeRemoveComponent } = require('./componentCommands.js');
 const { executeSetProperty } = require('./setPropertyCommand.js');
 const { executeCreateScene, executeDeleteScene } = require('./sceneCommands.js');
+const { executeAddInputAction, executeRemoveInputAction } = require('./inputCommands.js');
 
 // Registriert alle Commands im Dispatcher.
 function registerAllCommands() {
@@ -31,6 +32,8 @@ function registerAllCommands() {
   registerCommand('SetProperty', executeSetProperty);
   registerCommand('CreateScene', executeCreateScene);
   registerCommand('DeleteScene', executeDeleteScene);
+  registerCommand('AddInputAction', executeAddInputAction);
+  registerCommand('RemoveInputAction', executeRemoveInputAction);
 }
 
 /**

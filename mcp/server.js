@@ -25,6 +25,8 @@ const {
 const { McpRegistry } = require('./registry.js');
 const { registerProjectTools } = require('./tools/projectTools.js');
 const { registerGodotTools } = require('./tools/godotTools.js');
+const { registerGodotEditTools } = require('./tools/godotEditTools.js');
+const { registerAssetTools } = require('./tools/assetTools.js');
 const { registerSimulationTools } = require('./tools/simulationTools.js');
 const { registerGuideResources } = require('./resources/guides.js');
 const { registerPlaybookPrompts } = require('./prompts/playbooks.js');
@@ -34,6 +36,8 @@ const ENGINE_ROOT = path.resolve(__dirname, '..');
 function registerDefaultCapabilities(registry, options = {}) {
   registerProjectTools(registry, options.projectTools || options);
   registerGodotTools(registry, options.godotTools || options);
+  registerGodotEditTools(registry, options.godotEditTools || options);
+  registerAssetTools(registry, options.assetTools || options);
   registerSimulationTools(registry, options.simulationTools || options);
   registerGuideResources(registry, options.guideResources || options);
   registerPlaybookPrompts(registry, options.playbookPrompts || options);
