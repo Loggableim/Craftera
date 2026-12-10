@@ -41,8 +41,8 @@
 
 | Status | Punkte |
 | --- | --- |
-| `DONE` | `MCP-01` |
-| `OPEN` | `MCP-02` bis `MCP-20` |
+| `DONE` | `MCP-01`, `MCP-02` |
+| `OPEN` | `MCP-03` bis `MCP-20` |
 | `BLOCKED` | — |
 
 ---
@@ -54,7 +54,7 @@
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
 | `MCP-01` | Architektur-ADR (`ADR-MCP-001`) + Persistentes Ziel im Craftera-Repo verankern | Craftera (PR) | — | `docs/adr/ADR-MCP-001-universal-mcp-engine.md` + `docs/PERSISTENT_GOAL_MCP.md` angelegt, in `README.md` und `docs/CONSISTENT_GOAL.md` verlinkt; Strukturtest `tests/mcpPersistentGoal.test.js` grün | `DONE` | `docs/adr/ADR-MCP-001-universal-mcp-engine.md`, `docs/PERSISTENT_GOAL_MCP.md`, `tests/mcpPersistentGoal.test.js` |
-| `MCP-02` | Zero-Dependency Stdio MCP-Server-Core (`mcp/server.js`, `mcp/protocol.js`, `mcp/registry.js`) | Craftera (PR) | `MCP-01` | JSON-RPC 2.0 über stdin/stdout (NDJSON & Content-Length Framing); unterstützt `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`; strukturierte Tool-Fehler (`isError: true`); Unit- & Subprozess-Handshake-Tests grün | `OPEN` | — |
+| `MCP-02` | Zero-Dependency Stdio MCP-Server-Core (`mcp/server.js`, `mcp/protocol.js`, `mcp/registry.js`) | Craftera (PR) | `MCP-01` | JSON-RPC 2.0 über stdin/stdout (NDJSON & Content-Length Framing); unterstützt `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`; strukturierte Tool-Fehler (`isError: true`); Unit- & Subprozess-Handshake-Tests grün | `DONE` | `mcp/protocol.js`, `mcp/registry.js`, `mcp/server.js`; `tests/mcpServerCore.test.js` (3/3 pass) |
 | `MCP-03` | MCP Project- & Command-Tools auf beliebigen externen Projektpfaden | Craftera (PR) | `MCP-02` | Tools: `project_init`, `project_inspect`, `scene_list`, `command_apply`, `command_batch`, `command_undo`, `command_redo`, `project_save`, `project_build_godot`; arbeiten auf beliebigem `projectDir` (z. B. `ProjectBlack`) ohne Annahme auf `Craftera/games/`; Pfad-Validierung; Tests grün | `OPEN` | — |
 | `MCP-04` | MCP Godot-Verify & Visual-Feedback-Loop (Godot 4.7.1) | Craftera (PR) | `MCP-02` | Tools: `godot_detect`, `godot_validate` (`--headless --quit` + strukturiertes Error-Parsing), `godot_inspect_scene` (Node-Baum/ExtResources als JSON), `godot_render_screenshot` (echtes PNG aus Godot + MCP-Image-Content), `godot_run_smoke`. Realer Lauf gegen `codename-black/godot/scenes/main_menu.tscn` erzeugt gültiges PNG | `OPEN` | — |
 | `MCP-05` | MCP Simulation-Kernel- & QuickJS-Bundle-Tools (generisch) | Craftera (PR) | `MCP-02` | Tools: `sim_session_create`, `sim_dispatch`, `sim_step`, `sim_snapshot`, `sim_save`, `sim_load`, `sim_verify_replay`, `sim_bundle_quickjs` (`bundleKernel.js` für externe Game-Dirs). Determinismus- & Bundle-Tests grün | `OPEN` | — |
@@ -106,4 +106,5 @@
 | Datum | Punkt | Ergebnis | Nachweis |
 | --- | --- | --- | --- |
 | 2026-12-10 | Baseline | Craftera `main` auf `cc2701e` (910/910 Tests grün); `codename-black` angelegt (`377ed4a`); `games/the-last-100` gemessen: 826,8 MB vs. 273,3 MB Rest, 95/197 Testdateien; Godot 4.7.1 unter `%USERPROFILE%\craftera-tools\godot\` | Session-Messung 2026-12-10 |
-| 2026-12-10 | `MCP-01` | ADR-MCP-001 & Persistentes Ziel Plan B angelegt und verlinkt; Strukturtest grün | `tests/mcpPersistentGoal.test.js` |
+| 2026-12-10 | `MCP-01` | ADR-MCP-001 & Persistentes Ziel Plan B angelegt und verlinkt; Strukturtest grün | `tests/mcpPersistentGoal.test.js` (PR #4) |
+| 2026-12-10 | `MCP-02` | Zero-Dep Stdio MCP-Server-Core (NDJSON + Content-Length, Registry, Tools/Resources/Prompts, Subprozess-Handshake) | `tests/mcpServerCore.test.js` (3/3 pass) |
