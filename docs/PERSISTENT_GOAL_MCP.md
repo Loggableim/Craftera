@@ -43,8 +43,8 @@
 | --- | --- |
 | `DONE` | `MCP-01` bis `MCP-11`, `MCP-14`, `MCP-18`, `MCP-20` |
 | `PARTIAL` | `MCP-17` (Studio-Oberfläche noch nicht angebunden), `MCP-19` (DLL-Build blockiert: kein CMake/MSVC auf diesem PC) |
-| `OPEN` | `MCP-12`, `MCP-13`, `MCP-15`, `MCP-16` |
-| `BLOCKED` | — |
+| `OPEN` | `MCP-13`, `MCP-15`, `MCP-16` |
+| `BLOCKED` | `MCP-12` (Genre-Entscheidung für Project Black ausstehend; hält `MCP-13`) |
 
 ---
 
@@ -75,7 +75,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `MCP-10` | Lokale MCP-Client-Integration & CLI-Einstieg (`bin/craftera-mcp.js`) | Craftera (PR) | `MCP-04`, `MCP-05` | `package.json` `bin`-Entry + `docs/MCP_SETUP.md` mit Configs für OpenCode, Claude Desktop, Cursor; Live-Handshake- & Tool-Smoke grün | `DONE` | `bin/craftera-mcp.js`, `mcp/externalGame.js`, `docs/MCP_SETUP.md`, `package.json`; `tests/mcpCliAndExternalGame.test.js` (7/7 pass, `--check` ok) |
 | `MCP-11` | External-Game-Contract & `codename-black`-Anbindung (ohne Code-Kopie) | Craftera (PR) + codename-black | `MCP-05`, `MCP-10` | `craftera.json`-Manifest + Engine-SDK-Auflösung + eigener `npm.cmd test` in `codename-black` gegen Craftera-Kernel & Godot-Verify; 0 kopierter Engine-Code | `DONE` | `Loggableim/codename-black`: `craftera.json`, `lib/crafteraSdk.js`, `rules/blackEntry.js`, `scripts/`; `tests/projectBlackSdk.test.js` (6/6 pass: deterministischer Kernel, QuickJS-Bundle, Live-Godot-Validierung und Screenshot). Braucht `CRAFTERA_ENGINE_DIR`, solange das Craftera-Checkout den MCP-Stand nicht enthält; fehlt die Engine, überspringen 4 Tests ehrlich |
-| `MCP-12` | Project Black — Genre-Entscheidung & erster spielbarer Vertical Slice via MCP | codename-black | `MCP-10`, `MCP-11` | `docs/GDD.md` + spielbarer Prototyp komplett über Craftera-MCP gebaut (Kernel-Regeln, Godot-Szenen, UI, Audio, Screenshots, Smoke-Test) | `OPEN` | — |
+| `MCP-12` | Project Black — Genre-Entscheidung & erster spielbarer Vertical Slice via MCP | codename-black | `MCP-10`, `MCP-11` | `docs/GDD.md` + spielbarer Prototyp komplett über Craftera-MCP gebaut (Kernel-Regeln, Godot-Szenen, UI, Audio, Screenshots, Smoke-Test) | `BLOCKED` | Wartet auf die Genre-Entscheidung für Project Black durch den Studio-Inhaber; bis dahin ist kein Vertical Slice festlegbar |
 | `MCP-13` | Engine-Stärkungs-Runde #1 (Learnings aus Project Black zurück in Craftera) | Craftera (PR) | `MCP-12` | `docs/MCP_DOGFOOD_RETRO_01.md` + Top-3-Verbesserungen als generische PRs mit Tests in Craftera | `OPEN` | — |
 
 ### Phase D — Saubere Repo-Trennung: `The Last 100` in eigenes Repo auslagern
