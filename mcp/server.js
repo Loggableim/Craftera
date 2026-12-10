@@ -23,8 +23,21 @@ const {
   MessageReader,
 } = require('./protocol.js');
 const { McpRegistry } = require('./registry.js');
+const { registerProjectTools } = require('./tools/projectTools.js');
+const { registerGodotTools } = require('./tools/godotTools.js');
+const { registerSimulationTools } = require('./tools/simulationTools.js');
+const { registerGuideResources } = require('./resources/guides.js');
+const { registerPlaybookPrompts } = require('./prompts/playbooks.js');
 
 const ENGINE_ROOT = path.resolve(__dirname, '..');
+
+function registerDefaultCapabilities(registry, options = {}) {
+  registerProjectTools(registry, options.projectTools || options);
+  registerGodotTools(registry, options.godotTools || options);
+  registerSimulationTools(registry, options.simulationTools || options);
+  registerGuideResources(registry, options.guideResources || options);
+  registerPlaybookPrompts(registry, options.playbookPrompts || options);
+}
 
 function registerCoreTools(registry, serverInfo) {
   registry.registerTool({
@@ -60,6 +73,9 @@ function createMcpServer(options = {}) {
   const registry = options.registry || new McpRegistry();
   if (options.registerCore !== false && !registry.hasTool('craftera_server_info')) {
     registerCoreTools(registry, serverInfo);
+  }
+  if (options.registerDefaults !== false && !options.registry) {
+    registerDefaultCapabilities(registry, options);
   }
 
   let initialized = false;
@@ -228,6 +244,7 @@ if (require.main === module) {
 
 module.exports = {
   createMcpServer,
+  registerDefaultCapabilities,
   McpRegistry,
   ENGINE_ROOT,
 };
