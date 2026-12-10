@@ -23,22 +23,49 @@ const {
   MessageReader,
 } = require('./protocol.js');
 const { McpRegistry } = require('./registry.js');
-const { registerProjectTools } = require('./tools/projectTools.js');
+const { registerProjectTools, createProjectSessionStore } = require('./tools/projectTools.js');
 const { registerGodotTools } = require('./tools/godotTools.js');
 const { registerGodotEditTools } = require('./tools/godotEditTools.js');
 const { registerAssetTools } = require('./tools/assetTools.js');
 const { registerSimulationTools } = require('./tools/simulationTools.js');
+const { registerExportTools } = require('./tools/exportTools.js');
+const { registerPlaytestTools } = require('./tools/playtestTools.js');
+const { registerTemplateTools } = require('./tools/templateTools.js');
+const { registerStudioBridgeTools } = require('./studioBridge.js');
 const { registerGuideResources } = require('./resources/guides.js');
 const { registerPlaybookPrompts } = require('./prompts/playbooks.js');
 
 const ENGINE_ROOT = path.resolve(__dirname, '..');
 
+// Project tools that change project state, mapped to the Studio event they raise.
+const MCP_PROJECT_EVENTS = Object.freeze({
+  project_init: 'project.saved',
+  command_apply: 'command.applied',
+  command_batch: 'command.applied',
+  command_undo: 'command.undone',
+  command_redo: 'command.redone',
+  project_save: 'project.saved',
+});
+
 function registerDefaultCapabilities(registry, options = {}) {
-  registerProjectTools(registry, options.projectTools || options);
+  // One session store shared by the MCP project tools and the Studio bridge,
+  // so both sides operate on the same project state and undo history.
+  const sessionStore =
+    options.sessionStore || createProjectSessionStore({ maxHistory: options.maxHistory });
+
+  registerProjectTools(registry, { ...(options.projectTools || options), sessionStore });
   registerGodotTools(registry, options.godotTools || options);
   registerGodotEditTools(registry, options.godotEditTools || options);
   registerAssetTools(registry, options.assetTools || options);
   registerSimulationTools(registry, options.simulationTools || options);
+  registerExportTools(registry, options.exportTools || options);
+  registerPlaytestTools(registry, options.playtestTools || options);
+  registerTemplateTools(registry, options.templateTools || options);
+  const { bridge } = registerStudioBridgeTools(registry, {
+    sessionStore,
+    allowedRoots: options.allowedRoots,
+  });
+  registry.studioBridge = bridge;
   registerGuideResources(registry, options.guideResources || options);
   registerPlaybookPrompts(registry, options.playbookPrompts || options);
 }
@@ -141,6 +168,17 @@ function createMcpServer(options = {}) {
           }
           try {
             const result = await registry.callTool(params.name, params.arguments || {});
+            // Tell the Studio about project changes made through MCP.
+            const eventType = MCP_PROJECT_EVENTS[params.name];
+            const bridge = registry.studioBridge;
+            if (eventType && bridge && !result.isError && params.arguments && params.arguments.projectDir) {
+              bridge.notify({
+                type: eventType,
+                projectDir: params.arguments.projectDir,
+                command: params.arguments.command,
+                source: 'mcp',
+              });
+            }
             return jsonResult(id, result);
           } catch (err) {
             if (err && err.code === 'UNKNOWN_TOOL') {

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "card-tactics",
+  "title": "Turn-Based Card & Grid Tactics",
+  "name": "Turn-Based Card & Grid Tactics",
+  "genre": "card-tactics",
+  "description": "Turn-based tactical card and 3x3 grid combat starter featuring an interactive 3x3 board UI, a hand of 3 clickable tactical cards, an End Turn action bar, battle telemetry log, and a deterministic Craftera turn/deck RNG kernel starter.",
+  "features": [
+    "Interactive 3x3 tactical grid UI with unit positions, objective tile, and click targeting",
+    "Hand of 3 clickable tactical cards (Strike, Aegis Pulse, Flank Step) with 1/2/3 hotkeys",
+    "End Turn button and Space/Enter shortcut plus AP, HP, and deck counter HUD",
+    "Procedural RGBA emblem PNG, obsidian/amber Godot 4 Theme (.tres), and 4-bus AudioBusLayout",
+    "Pure ES2020 deterministic turn progression and seeded PRNG card draw rules for QuickJS"
+  ],
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "stretchMode": "canvas_items",
+    "stretchAspect": "expand"
+  },
+  "palette": {
+    "primary": "#131424",
+    "surface": "#1a1c30",
+    "accent": "#f59e0b",
+    "themeName": "TacticsUI"
+  },
+  "emblem": {
+    "width": 64,
+    "height": 64
+  },
+  "audioBuses": [
+    { "name": "Master", "volumeDb": 0.0, "send": "Master" },
+    { "name": "Music", "volumeDb": -4.0, "send": "Master" },
+    { "name": "SFX", "volumeDb": 0.0, "send": "Master" },
+    { "name": "UI", "volumeDb": -2.0, "send": "Master" }
+  ],
+  "inputActions": [
+    { "name": "end_turn", "keys": ["Space", "Enter"], "deadzone": 0.5 },
+    { "name": "select_card_1", "keys": ["1"], "deadzone": 0.5 },
+    { "name": "select_card_2", "keys": ["2"], "deadzone": 0.5 },
+    { "name": "select_card_3", "keys": ["3"], "deadzone": 0.5 },
+    { "name": "cancel_selection", "keys": ["Escape"], "deadzone": 0.5 }
+  ],
+  "content": {
+    "packName": "Tactics Starter Pack",
+    "entries": [
+      { "id": "strike", "kind": "card", "title": "Strike", "apCost": 1, "damage": 6, "shield": 0 },
+      { "id": "aegis", "kind": "card", "title": "Aegis Pulse", "apCost": 1, "damage": 0, "shield": 5 },
+      { "id": "flank", "kind": "card", "title": "Flank Step", "apCost": 1, "damage": 3, "shield": 2 },
+      { "id": "overcharge", "kind": "card", "title": "Overcharge", "apCost": 2, "damage": 10, "shield": 0 }
+    ]
+  },
+  "godot": {
+    "mainScene": "res://scenes/main.tscn",
+    "mainScript": "res://scripts/main.gd",
+    "themePath": "res://themes/ui_theme.tres",
+    "busLayoutPath": "res://audio/default_bus_layout.tres",
+    "emblemPath": "res://assets/emblem.png",
+    "nodes": [
+      "Control",
+      "ColorRect",
+      "MarginContainer",
+      "VBoxContainer",
+      "HBoxContainer",
+      "PanelContainer",
+      "CenterContainer",
+      "GridContainer",
+      "TextureRect",
+      "Button",
+      "Label"
+    ]
+  },
+  "gameProject": {
+    "sceneName": "TacticalBoard",
+    "entities": [
+      {
+        "name": "BoardGrid",
+        "transform": { "x": 640, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "TacticalGrid", "props": { "columns": 3, "rows": 3 } }
+        ]
+      },
+      {
+        "name": "VanguardUnit",
+        "transform": { "x": 420, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "Sprite", "props": { "assetId": "asset_emblem" } },
+          { "type": "TacticsUnit", "props": { "team": "player", "gx": 0, "gy": 1, "hp": 30, "ap": 3 } }
+        ]
+      },
+      {
+        "name": "SentinelUnit",
+        "transform": { "x": 860, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "TacticsUnit", "props": { "team": "enemy", "gx": 2, "gy": 1, "hp": 24 } }
+        ]
+      }
+    ]
+  },
+  "simulation": {
+    "entry": "rules/starterRules.js",
+    "kernelDomains": ["entities", "health", "resources", "rng", "clock"],
+    "defaultSeed": 42,
+    "config": {
+      "gridColumns": 3,
+      "gridRows": 3,
+      "heroMaxHp": 30,
+      "enemyMaxHp": 24,
+      "apPerTurn": 3,
+      "handSize": 3,
+      "deckSize": 9
+    }
+  },
+  "recommendedNextSteps": [
+    "Run godot_validate and godot_render_screenshot to verify the 3x3 board and 3-card hand bar.",
+    "Run sim_bundle_quickjs with rules/ to verify pure-JS QuickJS bundling with seeded deck RNG.",
+    "Add custom cards and enemy AI intents in rules/starterRules.js with replay parity tests."
+  ]
+}

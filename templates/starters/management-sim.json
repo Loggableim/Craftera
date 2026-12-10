@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "management-sim",
+  "title": "Colony & Resource Management Sim",
+  "name": "Colony & Resource Management Sim",
+  "genre": "management-sim",
+  "description": "Resource and base management simulation starter featuring an Energy/Supplies/Credits HUD bar, 1x/Pause simulation speed shell, 3x2 buildable bay layout, command telemetry inspector, and a deterministic Craftera resource production/consumption kernel starter.",
+  "features": [
+    "Top resource HUD bar tracking Energy, Supplies, and Credits with per-cycle deltas",
+    "1x and Pause speed control shell plus explicit Cycle advance presentation hooks",
+    "3x2 buildable sector bay grid with live bay inspection telemetry panel",
+    "Procedural RGBA emblem PNG, charcoal/gold Godot 4 Theme (.tres), and 4-bus AudioBusLayout",
+    "Pure ES2020 deterministic production/consumption and bay construction kernel rules"
+  ],
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "stretchMode": "canvas_items",
+    "stretchAspect": "expand"
+  },
+  "palette": {
+    "primary": "#14171c",
+    "surface": "#1b1e23",
+    "accent": "#d4af37",
+    "themeName": "CommandUI"
+  },
+  "emblem": {
+    "width": 64,
+    "height": 64
+  },
+  "audioBuses": [
+    { "name": "Master", "volumeDb": 0.0, "send": "Master" },
+    { "name": "Music", "volumeDb": -4.0, "send": "Master" },
+    { "name": "SFX", "volumeDb": 0.0, "send": "Master" },
+    { "name": "UI", "volumeDb": -2.0, "send": "Master" }
+  ],
+  "inputActions": [
+    { "name": "sim_toggle_pause", "keys": ["Space"], "deadzone": 0.5 },
+    { "name": "sim_speed_1x", "keys": ["1"], "deadzone": 0.5 },
+    { "name": "sim_advance_cycle", "keys": ["Enter"], "deadzone": 0.5 },
+    { "name": "camera_up", "keys": ["W", "Up"], "deadzone": 0.5 },
+    { "name": "camera_down", "keys": ["S", "Down"], "deadzone": 0.5 },
+    { "name": "camera_left", "keys": ["A", "Left"], "deadzone": 0.5 },
+    { "name": "camera_right", "keys": ["D", "Right"], "deadzone": 0.5 }
+  ],
+  "content": {
+    "packName": "Colony Starter Pack",
+    "entries": [
+      { "id": "bay_solar_array", "kind": "facility", "title": "Solar Array", "slot": 1, "outputResource": "energy", "ratePerCycle": 18, "upkeepPerCycle": 6 },
+      { "id": "bay_supply_depot", "kind": "facility", "title": "Supply Depot", "slot": 2, "outputResource": "supplies", "ratePerCycle": 10, "upkeepPerCycle": 6 },
+      { "id": "bay_trade_relay", "kind": "facility", "title": "Trade Relay", "slot": 3, "outputResource": "credits", "ratePerCycle": 25, "upkeepPerCycle": 0 }
+    ]
+  },
+  "godot": {
+    "mainScene": "res://scenes/main.tscn",
+    "mainScript": "res://scripts/main.gd",
+    "themePath": "res://themes/ui_theme.tres",
+    "busLayoutPath": "res://audio/default_bus_layout.tres",
+    "emblemPath": "res://assets/emblem.png",
+    "nodes": [
+      "Control",
+      "ColorRect",
+      "MarginContainer",
+      "VBoxContainer",
+      "HBoxContainer",
+      "PanelContainer",
+      "GridContainer",
+      "TextureRect",
+      "ProgressBar",
+      "Button",
+      "Label"
+    ]
+  },
+  "gameProject": {
+    "sceneName": "CommandDeck",
+    "entities": [
+      {
+        "name": "CommandCore",
+        "transform": { "x": 640, "y": 360, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "Sprite", "props": { "assetId": "asset_emblem" } },
+          { "type": "ResourceVault", "props": { "energy": 120, "supplies": 80, "credits": 500 } }
+        ]
+      },
+      {
+        "name": "SolarArrayBay",
+        "transform": { "x": 360, "y": 320, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "Facility", "props": { "slot": 1, "kind": "solar_array", "outputResource": "energy", "rate": 18 } }
+        ]
+      },
+      {
+        "name": "SupplyDepotBay",
+        "transform": { "x": 640, "y": 320, "scale": 1, "rotation": 0 },
+        "components": [
+          { "type": "Facility", "props": { "slot": 2, "kind": "supply_depot", "outputResource": "supplies", "rate": 10 } }
+        ]
+      }
+    ]
+  },
+  "simulation": {
+    "entry": "rules/starterRules.js",
+    "kernelDomains": ["entities", "resources", "clock"],
+    "defaultSeed": 42,
+    "config": {
+      "startingEnergy": 120,
+      "startingSupplies": 80,
+      "startingCredits": 500,
+      "energyProductionPerCycle": 18,
+      "energyUpkeepPerCycle": 6,
+      "suppliesProductionPerCycle": 10,
+      "suppliesUpkeepPerCycle": 6,
+      "creditsIncomePerCycle": 25,
+      "bayBuildCostCredits": 100,
+      "startingBaysBuilt": 3,
+      "maxBays": 6
+    }
+  },
+  "recommendedNextSteps": [
+    "Run godot_validate and godot_render_screenshot to verify HUD readability and bay grid layout.",
+    "Run sim_verify_replay or npm test inside the scaffolded repo to confirm resource cycle determinism.",
+    "Extend rules/starterRules.js with Craftera plant/structures and needs kernel commands."
+  ]
+}

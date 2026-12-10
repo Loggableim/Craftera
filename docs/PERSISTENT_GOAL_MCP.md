@@ -41,8 +41,9 @@
 
 | Status | Punkte |
 | --- | --- |
-| `DONE` | `MCP-01`, `MCP-02`, `MCP-03`, `MCP-04`, `MCP-05`, `MCP-06`, `MCP-07`, `MCP-08`, `MCP-09`, `MCP-10`, `MCP-14` |
-| `OPEN` | `MCP-11`, `MCP-12`, `MCP-13`, `MCP-15`, `MCP-16`, `MCP-17`, `MCP-18`, `MCP-19`, `MCP-20` |
+| `DONE` | `MCP-01` bis `MCP-11`, `MCP-14`, `MCP-18`, `MCP-20` |
+| `PARTIAL` | `MCP-17` (Studio-Oberfläche noch nicht angebunden), `MCP-19` (DLL-Build blockiert: kein CMake/MSVC auf diesem PC) |
+| `OPEN` | `MCP-12`, `MCP-13`, `MCP-15`, `MCP-16` |
 | `BLOCKED` | — |
 
 ---
@@ -73,7 +74,7 @@
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
 | `MCP-10` | Lokale MCP-Client-Integration & CLI-Einstieg (`bin/craftera-mcp.js`) | Craftera (PR) | `MCP-04`, `MCP-05` | `package.json` `bin`-Entry + `docs/MCP_SETUP.md` mit Configs für OpenCode, Claude Desktop, Cursor; Live-Handshake- & Tool-Smoke grün | `DONE` | `bin/craftera-mcp.js`, `mcp/externalGame.js`, `docs/MCP_SETUP.md`, `package.json`; `tests/mcpCliAndExternalGame.test.js` (7/7 pass, `--check` ok) |
-| `MCP-11` | External-Game-Contract & `codename-black`-Anbindung (ohne Code-Kopie) | Craftera (PR) + codename-black | `MCP-05`, `MCP-10` | `craftera.json`-Manifest + Engine-SDK-Auflösung + eigener `npm.cmd test` in `codename-black` gegen Craftera-Kernel & Godot-Verify; 0 kopierter Engine-Code | `OPEN` | — |
+| `MCP-11` | External-Game-Contract & `codename-black`-Anbindung (ohne Code-Kopie) | Craftera (PR) + codename-black | `MCP-05`, `MCP-10` | `craftera.json`-Manifest + Engine-SDK-Auflösung + eigener `npm.cmd test` in `codename-black` gegen Craftera-Kernel & Godot-Verify; 0 kopierter Engine-Code | `DONE` | `Loggableim/codename-black`: `craftera.json`, `lib/crafteraSdk.js`, `rules/blackEntry.js`, `scripts/`; `tests/projectBlackSdk.test.js` (6/6 pass: deterministischer Kernel, QuickJS-Bundle, Live-Godot-Validierung und Screenshot). Braucht `CRAFTERA_ENGINE_DIR`, solange das Craftera-Checkout den MCP-Stand nicht enthält; fehlt die Engine, überspringen 4 Tests ehrlich |
 | `MCP-12` | Project Black — Genre-Entscheidung & erster spielbarer Vertical Slice via MCP | codename-black | `MCP-10`, `MCP-11` | `docs/GDD.md` + spielbarer Prototyp komplett über Craftera-MCP gebaut (Kernel-Regeln, Godot-Szenen, UI, Audio, Screenshots, Smoke-Test) | `OPEN` | — |
 | `MCP-13` | Engine-Stärkungs-Runde #1 (Learnings aus Project Black zurück in Craftera) | Craftera (PR) | `MCP-12` | `docs/MCP_DOGFOOD_RETRO_01.md` + Top-3-Verbesserungen als generische PRs mit Tests in Craftera | `OPEN` | — |
 
@@ -89,15 +90,15 @@
 
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `MCP-17` | Live-Studio-Sync zwischen MCP und Craftera-GUI | Craftera (PR) | `MCP-03`, `MCP-07` | Web-Studio empfängt Live-Events (SSE/WebSocket) bei MCP-Commands; Mensch und LLM teilen Command-API & Undo-History; Integrationstest grün | `OPEN` | — |
-| `MCP-18` | Interaktiver Playtest- & Multi-Seed-Balancing-Loop über MCP | Craftera (PR) | `MCP-04`, `MCP-05` | `godot_play_script` (Input-Skripting + Filmstrip-Screenshots + Error-Logs) & `sim_balance_sweep` (generische Multi-Seed-Auswertung mit JSON-Report); Tests grün | `OPEN` | — |
+| `MCP-17` | Live-Studio-Sync zwischen MCP und Craftera-GUI | Craftera (PR) | `MCP-03`, `MCP-07` | Web-Studio empfängt Live-Events (SSE/WebSocket) bei MCP-Commands; Mensch und LLM teilen Command-API & Undo-History; Integrationstest grün | `PARTIAL` | `mcp/studioBridge.js` (HTTP + SSE, geteilter Session-Store/Undo-Stack), `studio/mcpSync.js`, Haken in `mcp/server.js`; `tests/mcpStudioBridge.test.js` (13/13 pass), `tests/mcpStudioBridgeWiring.test.js` (1/1 pass). Offen: `studio/studio.js` muss den Client in der Studio-Oberfläche tatsächlich einbinden |
+| `MCP-18` | Interaktiver Playtest- & Multi-Seed-Balancing-Loop über MCP | Craftera (PR) | `MCP-04`, `MCP-05` | `godot_play_script` (Input-Skripting + Filmstrip-Screenshots + Error-Logs) & `sim_balance_sweep` (generische Multi-Seed-Auswertung mit JSON-Report); Tests grün | `DONE` | `mcp/tools/playtestTools.js`; `tests/mcpPlaytestTools.test.js` (7/7 pass, Live-Klick in Godot 4.7.1 mit 2 PNGs; Sweep mit identischem `reportDigest`) |
 
 ### Phase F — Export, Cross-Platform QuickJS & Distribution
 
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `MCP-19` | One-Click Export-Tools & Windows-QuickJS-GDExtension-Build | Craftera (PR) | `MCP-05`, `MCP-08` | `craftera_quickjs` baut als Windows `x86_64 .dll` (oder ehrlich als `BLOCKED` falls C++-Toolchain fehlt); MCP-Tools `godot_export_preset_check` & `godot_export` mit ehrlicher Template-Prüfung | `OPEN` | — |
-| `MCP-20` | Craftera-MCP Distribution, Genre-Starterpacks & Quickstart | Craftera (PR) | `MCP-13`, `MCP-16`, `MCP-17` | 3 getestete Genre-Starterpacks als MCP-Templates (`2d-topdown`, `management-sim`, `card-tactics`), `craftera-mcp` CLI + vollständiger Quickstart + End-to-End-Smoke „Null bis Screenshot“ | `OPEN` | — |
+| `MCP-19` | One-Click Export-Tools & Windows-QuickJS-GDExtension-Build | Craftera (PR) | `MCP-05`, `MCP-08` | `craftera_quickjs` baut als Windows `x86_64 .dll` (oder ehrlich als `BLOCKED` falls C++-Toolchain fehlt); MCP-Tools `godot_export_preset_check` & `godot_export` mit ehrlicher Template-Prüfung | `PARTIAL` | `mcp/tools/exportTools.js`; `tests/mcpExportTools.test.js` (4/4 pass). Tools fertig; DLL-Build auf diesem PC `BLOCKED`: kein CMake/MSVC (`quickjs_toolchain_check`), Godot-Export-Templates 4.7.1.stable sind installiert |
+| `MCP-20` | Craftera-MCP Distribution, Genre-Starterpacks & Quickstart | Craftera (PR) | `MCP-13`, `MCP-16`, `MCP-17` | 3 getestete Genre-Starterpacks als MCP-Templates (`2d-topdown`, `management-sim`, `card-tactics`), `craftera-mcp` CLI + vollständiger Quickstart + End-to-End-Smoke „Null bis Screenshot“ | `DONE` | `templates/starters/*.json`, `mcp/tools/templateTools.js`; `tests/mcpStarterpacks.test.js` (12/12 pass; Smoke 4,6 s). Vor den in der Spalte genannten Vorgängern umgesetzt, da unabhängig davon prüfbar |
 
 ---
 
@@ -117,3 +118,9 @@
 | 2026-12-10 | `MCP-09` | Asset-Katalog, Procedural-Placeholder (PNG/SVG/Theme `.tres`), Audio-Bus-Setup & Hygiene-Check | `tests/mcpAssetTools.test.js` (5/5 pass) |
 | 2026-12-10 | `MCP-10` | `bin/craftera-mcp.js` CLI (`--check`, `--print-config`), `mcp/externalGame.js` (`craftera.json` SDK) & `docs/MCP_SETUP.md` | `tests/mcpCliAndExternalGame.test.js` (7/7 pass) |
 | 2026-12-10 | `MCP-14` | Vollständiges Migrations-Audit für `the-last-100` (0 Engine-Imports auf `games/the-last-100/`, 624,74 MB / -70,66 % Payload) | `tests/mcpExtractionAudit.test.js` (5/5 pass) |
+| 2026-12-10 | `MCP-17` (Teil) | Studio-Bridge (HTTP + SSE) mit geteilter Session/Undo-Historie, Browser-Client und Server-Haken für MCP-Änderungen | `tests/mcpStudioBridge.test.js` (13/13), `tests/mcpStudioBridgeWiring.test.js` (1/1) |
+| 2026-12-10 | `MCP-18` | `godot_play_script` (Live-Klick + 2 Screenshots in Godot 4.7.1) und deterministischer `sim_balance_sweep` über 5 Seeds | `tests/mcpPlaytestTools.test.js` (7/7 pass) |
+| 2026-12-10 | `MCP-19` (Teil) | Ehrliche Export- und Toolchain-Checks; Export-Templates 4.7.1.stable installiert, CMake/MSVC fehlen | `tests/mcpExportTools.test.js` (4/4 pass) |
+| 2026-12-10 | `MCP-20` | 3 Genre-Starterpacks, in Godot 4.7.1 validiert und gerendert; „Null bis Screenshot“ in 4,6 s | `tests/mcpStarterpacks.test.js` (12/12 pass) |
+| 2026-12-10 | `MCP-11` | `codename-black` ist über `craftera.json` und `loadCrafteraSdk()` an Craftera angebunden, ohne kopierten Engine-Code | `codename-black: tests/projectBlackSdk.test.js` (6/6 pass) |
+| 2026-12-10 | Gesamtlauf | Alle MCP-Tests im Worktree nach Welle 3 | `node --test "tests/mcp*.test.js"` → 95 Tests, 95 pass, 0 fail; `node bin/craftera-mcp.js --check` → 40 Tools, 5 Resources, 4 Prompts |
