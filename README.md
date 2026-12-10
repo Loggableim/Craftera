@@ -140,7 +140,9 @@ Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_G
 - [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) — Sicherheitsmodell
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Roadmap & Phasen
 - [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) — alle Phasen in konkrete Arbeitspunkte aufgelöst
-- [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md) — verbindliche Liste aller offenen Punkte mit Status und Evidenz
+- [`docs/PERSISTENT_GOAL_MCP.md`](docs/PERSISTENT_GOAL_MCP.md) — **aktives persistentes Ziel (Plan B)**: universeller Craftera-MCP-Server, External-Game-Architektur, Auslagerung von *The Last 100*
+- [`docs/adr/ADR-MCP-001-universal-mcp-engine.md`](docs/adr/ADR-MCP-001-universal-mcp-engine.md) — Architekturentscheidung für Craftera als universelle MCP-Game-Engine
+- [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md) — Produktgates von *The Last 100* mit Status und Evidenz
 - [`games/the-last-100/design/QUALITY_GATE.md`](games/the-last-100/design/QUALITY_GATE.md) — kommerzielles Qualitäts-Gate mit Evidenzpflicht
 - [`docs/CONSISTENT_GOAL.md`](docs/CONSISTENT_GOAL.md) — Zielbild für wiederkehrende autonome Runs (ein AP pro Run)
 - [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md) — nicht bearbeitbare Arbeitspunkte
