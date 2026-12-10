@@ -41,8 +41,8 @@
 
 | Status | Punkte |
 | --- | --- |
-| `DONE` | `MCP-01`, `MCP-02` |
-| `OPEN` | `MCP-03` bis `MCP-20` |
+| `DONE` | `MCP-01`, `MCP-02`, `MCP-03`, `MCP-04`, `MCP-05`, `MCP-06` |
+| `OPEN` | `MCP-07` bis `MCP-20` |
 | `BLOCKED` | — |
 
 ---
@@ -55,15 +55,15 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `MCP-01` | Architektur-ADR (`ADR-MCP-001`) + Persistentes Ziel im Craftera-Repo verankern | Craftera (PR) | — | `docs/adr/ADR-MCP-001-universal-mcp-engine.md` + `docs/PERSISTENT_GOAL_MCP.md` angelegt, in `README.md` und `docs/CONSISTENT_GOAL.md` verlinkt; Strukturtest `tests/mcpPersistentGoal.test.js` grün | `DONE` | `docs/adr/ADR-MCP-001-universal-mcp-engine.md`, `docs/PERSISTENT_GOAL_MCP.md`, `tests/mcpPersistentGoal.test.js` |
 | `MCP-02` | Zero-Dependency Stdio MCP-Server-Core (`mcp/server.js`, `mcp/protocol.js`, `mcp/registry.js`) | Craftera (PR) | `MCP-01` | JSON-RPC 2.0 über stdin/stdout (NDJSON & Content-Length Framing); unterstützt `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`; strukturierte Tool-Fehler (`isError: true`); Unit- & Subprozess-Handshake-Tests grün | `DONE` | `mcp/protocol.js`, `mcp/registry.js`, `mcp/server.js`; `tests/mcpServerCore.test.js` (3/3 pass) |
-| `MCP-03` | MCP Project- & Command-Tools auf beliebigen externen Projektpfaden | Craftera (PR) | `MCP-02` | Tools: `project_init`, `project_inspect`, `scene_list`, `command_apply`, `command_batch`, `command_undo`, `command_redo`, `project_save`, `project_build_godot`; arbeiten auf beliebigem `projectDir` (z. B. `ProjectBlack`) ohne Annahme auf `Craftera/games/`; Pfad-Validierung; Tests grün | `OPEN` | — |
-| `MCP-04` | MCP Godot-Verify & Visual-Feedback-Loop (Godot 4.7.1) | Craftera (PR) | `MCP-02` | Tools: `godot_detect`, `godot_validate` (`--headless --quit` + strukturiertes Error-Parsing), `godot_inspect_scene` (Node-Baum/ExtResources als JSON), `godot_render_screenshot` (echtes PNG aus Godot + MCP-Image-Content), `godot_run_smoke`. Realer Lauf gegen `codename-black/godot/scenes/main_menu.tscn` erzeugt gültiges PNG | `OPEN` | — |
-| `MCP-05` | MCP Simulation-Kernel- & QuickJS-Bundle-Tools (generisch) | Craftera (PR) | `MCP-02` | Tools: `sim_session_create`, `sim_dispatch`, `sim_step`, `sim_snapshot`, `sim_save`, `sim_load`, `sim_verify_replay`, `sim_bundle_quickjs` (`bundleKernel.js` für externe Game-Dirs). Determinismus- & Bundle-Tests grün | `OPEN` | — |
+| `MCP-03` | MCP Project- & Command-Tools auf beliebigen externen Projektpfaden | Craftera (PR) | `MCP-02` | Tools: `project_init`, `project_inspect`, `scene_list`, `command_apply`, `command_batch`, `command_undo`, `command_redo`, `project_save`, `project_build_godot`; arbeiten auf beliebigem `projectDir` (z. B. `ProjectBlack`) ohne Annahme auf `Craftera/games/`; Pfad-Validierung; Tests grün | `DONE` | `mcp/tools/projectTools.js`; `tests/mcpProjectTools.test.js` (7/7 pass) |
+| `MCP-04` | MCP Godot-Verify & Visual-Feedback-Loop (Godot 4.7.1) | Craftera (PR) | `MCP-02` | Tools: `godot_detect`, `godot_validate` (`--headless --quit` + strukturiertes Error-Parsing), `godot_inspect_scene` (Node-Baum/ExtResources als JSON), `godot_render_screenshot` (echtes PNG aus Godot + MCP-Image-Content), `godot_run_smoke`. Realer Lauf gegen `codename-black/godot/scenes/main_menu.tscn` erzeugt gültiges PNG | `DONE` | `mcp/tools/godotTools.js`; `tests/mcpGodotTools.test.js` (10/10 pass, echtes 1280×720 PNG von `ProjectBlack`) |
+| `MCP-05` | MCP Simulation-Kernel- & QuickJS-Bundle-Tools (generisch) | Craftera (PR) | `MCP-02` | Tools: `sim_session_create`, `sim_dispatch`, `sim_step`, `sim_snapshot`, `sim_save`, `sim_load`, `sim_verify_replay`, `sim_bundle_quickjs` (`bundleKernel.js` für externe Game-Dirs). Determinismus- & Bundle-Tests grün | `DONE` | `mcp/tools/simulationTools.js`; `tests/mcpSimulationTools.test.js` (4/4 pass, inkl. isolierter QuickJS-Bundle-VM) |
 
 ### Phase B — „Game-Dev-Profi“-Wissen & Rich Primitives
 
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `MCP-06` | MCP Resources & Prompts („Profi-Playbooks“ für LLMs) | Craftera (PR) | `MCP-02` | Resources (`craftera://guides/architecture`, `craftera://guides/godot4-rules`, `craftera://guides/simulation-kernel`, `craftera://catalog/components`, `craftera://catalog/templates`); Prompts (`new_game_blueprint`, `add_feature_slice`, `debug_scene_visual`, `balance_simulation`); Tests grün | `OPEN` | — |
+| `MCP-06` | MCP Resources & Prompts („Profi-Playbooks“ für LLMs) | Craftera (PR) | `MCP-02` | Resources (`craftera://guides/architecture`, `craftera://guides/godot4-rules`, `craftera://guides/simulation-kernel`, `craftera://catalog/components`, `craftera://catalog/templates`); Prompts (`new_game_blueprint`, `add_feature_slice`, `debug_scene_visual`, `balance_simulation`); Tests grün | `DONE` | `mcp/resources/guides.js`, `mcp/prompts/playbooks.js`; `tests/mcpGuidesAndPrompts.test.js` (5/5 pass) |
 | `MCP-07` | Erweiterte Engine-Commands & Godot-SceneCompiler-Primitives (2D, 3D, UI, Physics, Audio) | Craftera (PR) | `MCP-03` | `engine/commands/` + `runtime/godot/sceneCompiler.js` unterstützen 2D/3D-Nodes, Camera, Light, Physics/Collision, UI-Container, Audio, Input-Actions, Script-Attachment; kompilierte Szene lädt fehlerfrei in Godot 4.7.1 | `OPEN` | — |
 | `MCP-08` | Sichere Hybrid-Godot-Edit- & Lint-Tools | Craftera (PR) | `MCP-04` | `godot_project_config_set`, `godot_scene_add_node` / `godot_scene_patch` (konsistente `load_steps` & `ext_resource`-IDs), `godot_gdscript_lint` (Syntax + Architektur-Regeln + `res://`-Pfadprüfung); Tests grün | `OPEN` | — |
 | `MCP-09` | Asset-, Placeholder- & Audio-Pipeline-Tools | Craftera (PR) | `MCP-04` | `asset_catalog_search`, `asset_generate_placeholder` (SVG/PNG/Theme-Tokens ohne externe API), `audio_setup_buses`, `asset_hygiene_check`; Tests grün | `OPEN` | — |
@@ -107,4 +107,8 @@
 | --- | --- | --- | --- |
 | 2026-12-10 | Baseline | Craftera `main` auf `cc2701e` (910/910 Tests grün); `codename-black` angelegt (`377ed4a`); `games/the-last-100` gemessen: 826,8 MB vs. 273,3 MB Rest, 95/197 Testdateien; Godot 4.7.1 unter `%USERPROFILE%\craftera-tools\godot\` | Session-Messung 2026-12-10 |
 | 2026-12-10 | `MCP-01` | ADR-MCP-001 & Persistentes Ziel Plan B angelegt und verlinkt; Strukturtest grün | `tests/mcpPersistentGoal.test.js` (PR #4) |
-| 2026-12-10 | `MCP-02` | Zero-Dep Stdio MCP-Server-Core (NDJSON + Content-Length, Registry, Tools/Resources/Prompts, Subprozess-Handshake) | `tests/mcpServerCore.test.js` (3/3 pass) |
+| 2026-12-10 | `MCP-02` | Zero-Dep Stdio MCP-Server-Core (NDJSON + Content-Length, Registry, Tools/Resources/Prompts, Subprozess-Handshake) | `tests/mcpServerCore.test.js` (3/3 pass, PR #5) |
+| 2026-12-10 | `MCP-03` | MCP Project- & Command-Tools (9 Tools inkl. atomarem Batch, Undo/Redo, Godot-Build auf externen Ordnern) | `tests/mcpProjectTools.test.js` (7/7 pass) |
+| 2026-12-10 | `MCP-04` | MCP Godot-4.7-Verify & Visual-Feedback-Loop (5 Tools inkl. echtem 1280×720 PNG Screenshot von `ProjectBlack`) | `tests/mcpGodotTools.test.js` (10/10 pass) |
+| 2026-12-10 | `MCP-05` | MCP Simulation-Kernel- & QuickJS-Bundle-Tools (8 Tools inkl. deterministischem Replay & isolierter Bundle-VM) | `tests/mcpSimulationTools.test.js` (4/4 pass) |
+| 2026-12-10 | `MCP-06` | MCP Resources & Playbook Prompts (5 Live-Resources inkl. 86 Kernel-Commands + 4 Playbooks) | `tests/mcpGuidesAndPrompts.test.js` (5/5 pass) |
