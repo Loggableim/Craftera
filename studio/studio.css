@@ -1,3 +1,30 @@
+/* Craftera Studio — MCP Sync Bar (MCP-17) */
+.studio-mcp-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid #23262e;
+  background: #12141a;
+  font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+.studio-mcp-bar .mcp-sync-chip {
+  color: #9aa4b2;
+  min-width: 240px;
+}
+
+.studio-mcp-bar input {
+  flex: 1 1 220px;
+  min-width: 140px;
+  padding: 4px 8px;
+  border: 1px solid #2a2e38;
+  border-radius: 6px;
+  background: #171a21;
+  color: #e6e8ec;
+}
+
 /* Craftera Studio — Layout (AP-3.1) */
 
 * {

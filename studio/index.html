@@ -102,7 +102,20 @@
     </div>
   </footer>
 
+  <!-- Craftera MCP Sync: Live-Events + geteilte Undo/Redo-Historie -->
+  <div class="studio-mcp-bar" id="mcp-sync-bar">
+    <span class="mcp-sync-chip" id="mcp-sync-status" role="status">MCP: Getrennt</span>
+    <input id="mcp-sync-url" type="text" value="http://127.0.0.1:8791" aria-label="MCP Bridge URL">
+    <input id="mcp-sync-dir" type="text" placeholder="Projektordner (optional)" aria-label="MCP Projektordner">
+    <button class="btn" id="mcp-sync-connect" type="button">Verbinden</button>
+    <button class="btn" id="mcp-sync-disconnect" type="button" disabled>Trennen</button>
+    <button class="btn" id="mcp-sync-undo" type="button" disabled title="Letzte MCP-Änderung zurücknehmen">MCP Undo</button>
+    <button class="btn" id="mcp-sync-redo" type="button" disabled title="Wiederherstellen">MCP Redo</button>
+  </div>
+
   <script src="/shell/api.js"></script>
+  <script src="/studio/mcpSync.js"></script>
+  <script src="/studio/mcpSyncUi.js"></script>
   <script src="/studio/projectPackage.js"></script>
   <script src="/studio/projectEdits.js"></script>
   <script src="/studio/studio.js"></script>
@@ -112,6 +125,11 @@
     window.craftera.studio.initPlayToolbar();
     window.craftera.studio.initSaveButton();
     window.craftera.studio.initUndoRedo();
+    if (window.craftera.mcpSyncUi) {
+      window.craftera.mcpSyncUi.autoInit({
+        onLog: (message, level) => window.craftera.studio.log(message, level || 'info'),
+      });
+    }
     window.craftera.studio.loadProject().then((project) => {
       window.craftera.studio.renderProject(project);
       window.craftera.studio.initPackageOpen();
