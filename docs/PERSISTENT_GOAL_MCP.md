@@ -41,9 +41,9 @@
 
 | Status | Punkte |
 | --- | --- |
-| `DONE` | `MCP-01` bis `MCP-11`, `MCP-14` bis `MCP-16`, `MCP-18`, `MCP-20` |
-| `PARTIAL` | `MCP-17` (Studio-Oberfläche noch nicht angebunden), `MCP-19` (DLL-Build blockiert: kein CMake/MSVC auf diesem PC) |
-| `OPEN` | `MCP-13` |
+| `DONE` | `MCP-01` bis `MCP-11`, `MCP-14` bis `MCP-18`, `MCP-20` |
+| `PARTIAL` | `MCP-19` (DLL-Build blockiert: kein CMake/MSVC auf diesem PC) |
+| `OPEN` | — |
 | `BLOCKED` | `MCP-12` (Genre-Entscheidung für Project Black ausstehend; hält `MCP-13`) |
 
 ---
@@ -90,7 +90,7 @@
 
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `MCP-17` | Live-Studio-Sync zwischen MCP und Craftera-GUI | Craftera (PR) | `MCP-03`, `MCP-07` | Web-Studio empfängt Live-Events (SSE/WebSocket) bei MCP-Commands; Mensch und LLM teilen Command-API & Undo-History; Integrationstest grün | `PARTIAL` | `mcp/studioBridge.js` (HTTP + SSE, geteilter Session-Store/Undo-Stack), `studio/mcpSync.js`, Haken in `mcp/server.js`; `tests/mcpStudioBridge.test.js` (13/13 pass), `tests/mcpStudioBridgeWiring.test.js` (1/1 pass). Offen: `studio/studio.js` muss den Client in der Studio-Oberfläche tatsächlich einbinden |
+| `MCP-17` | Live-Studio-Sync zwischen MCP und Craftera-GUI | Craftera (PR) | `MCP-03`, `MCP-07` | Web-Studio empfängt Live-Events (SSE/WebSocket) bei MCP-Commands; Mensch und LLM teilen Command-API & Undo-History; Integrationstest grün | `DONE` | `mcp/studioBridge.js` (HTTP + SSE, geteilter Session-Store/Undo-Stack), `studio/mcpSync.js`, `studio/mcpSyncUi.js` (Studio-Leiste: Verbinden/Trennen, MCP Undo/Redo, Status-Rev), Einbindung in `studio/index.html` + Server-Haken für MCP-Änderungen; `tests/mcpStudioBridge.test.js` (13/13), `tests/mcpStudioBridgeWiring.test.js` (1/1), `tests/mcpStudioUi.test.js` (1/1). Hinweis: Studio-Panel-Edits laufen weiter über die Server-API; die Bridge-Endpunkte halten beide Seiten auf einem Projektzustand |
 | `MCP-18` | Interaktiver Playtest- & Multi-Seed-Balancing-Loop über MCP | Craftera (PR) | `MCP-04`, `MCP-05` | `godot_play_script` (Input-Skripting + Filmstrip-Screenshots + Error-Logs) & `sim_balance_sweep` (generische Multi-Seed-Auswertung mit JSON-Report); Tests grün | `DONE` | `mcp/tools/playtestTools.js`; `tests/mcpPlaytestTools.test.js` (7/7 pass, Live-Klick in Godot 4.7.1 mit 2 PNGs; Sweep mit identischem `reportDigest`) |
 
 ### Phase F — Export, Cross-Platform QuickJS & Distribution
@@ -124,4 +124,6 @@
 | 2026-12-10 | `MCP-20` | 3 Genre-Starterpacks, in Godot 4.7.1 validiert und gerendert; „Null bis Screenshot“ in 4,6 s | `tests/mcpStarterpacks.test.js` (12/12 pass) |
 | 2026-12-10 | `MCP-11` | `codename-black` ist über `craftera.json` und `loadCrafteraSdk()` an Craftera angebunden, ohne kopierten Engine-Code | `codename-black: tests/projectBlackSdk.test.js` (6/6 pass) |
 | 2026-12-11 | `MCP-15` | The Last 100 lebt als eigenes Repo mit externem Craftera-SDK; 205/205 migrierte Tests grün | `Loggableim/the-last-100` `6f3f2ba`, Commit `c81fa05` bis `6f3f2ba` |
+| 2026-12-11 | `MCP-16` | Craftera game-agnostisch: 568/568 Tests, Repo 260,4 MB / 7.814 Files (−70,6 %); Dekopplung über `games/demo-alpine` | PR #10 |
+| 2026-12-11 | `MCP-17` | Studio-Oberfläche angebunden: Sync-Leiste mit Live-Events, Status und geteiltem MCP Undo/Redo | `tests/mcpStudioUi.test.js` (1/1 pass); 15/15 über alle MCP-17-Suiten |
 | 2026-12-10 | Gesamtlauf | Alle MCP-Tests im Worktree nach Welle 3 | `node --test "tests/mcp*.test.js"` → 95 Tests, 95 pass, 0 fail; `node bin/craftera-mcp.js --check` → 40 Tools, 5 Resources, 4 Prompts |
