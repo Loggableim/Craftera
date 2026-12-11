@@ -28,56 +28,55 @@ function expectCode(fn, code) {
   });
 }
 
-test('listPacks discovers Last 100 and Ridge Watch', () => {
+test('listPacks discovers Alpine Watch and Ridge Watch', () => {
   const packs = listPacks();
   const ids = packs.map((pack) => pack.id);
-  assert.deepStrictEqual(ids, ['demo-outpost', 'the-last-100']);
+  assert.deepStrictEqual(ids, ['demo-alpine', 'demo-outpost']);
   assert.strictEqual(packs.length, 2);
 
-  const demo = packs[0];
-  const last = packs[1];
+  const alpine = packs[0];
+  const demo = packs[1];
+  assert.strictEqual(alpine.name, 'Alpine Watch');
   assert.strictEqual(demo.name, 'Ridge Watch');
-  assert.strictEqual(last.name, 'The Last 100');
+  assert.strictEqual(alpine.contentDir, path.join(GAMES_DIR, 'demo-alpine', 'content'));
   assert.strictEqual(demo.contentDir, path.join(GAMES_DIR, 'demo-outpost', 'content'));
-  assert.strictEqual(last.contentDir, path.join(GAMES_DIR, 'the-last-100', 'content'));
+  assert.ok(fs.existsSync(alpine.manifestPath));
   assert.ok(fs.existsSync(demo.manifestPath));
-  assert.ok(fs.existsSync(last.manifestPath));
 });
 
-test('getPack and loadManifest keep product and smoke flags apart', () => {
-  const last = getPack('the-last-100');
+test('getPack and loadManifest keep pack ids apart', () => {
+  const alpine = getPack('demo-alpine');
   const demo = getPack('demo-outpost');
 
-  assert.strictEqual(last.id, 'the-last-100');
+  assert.strictEqual(alpine.id, 'demo-alpine');
   assert.strictEqual(demo.id, 'demo-outpost');
-  assert.notStrictEqual(last.id, demo.id);
+  assert.notStrictEqual(alpine.id, demo.id);
 
-  assert.strictEqual(last.playable, false);
+  assert.strictEqual(alpine.playable, false);
   assert.strictEqual(demo.playable, false);
-  assert.strictEqual(last.product, false);
+  assert.strictEqual(alpine.product, false);
   assert.strictEqual(demo.product, false);
-  assert.strictEqual(last.smoke, false);
+  assert.strictEqual(alpine.smoke, true);
   assert.strictEqual(demo.smoke, true);
   assert.strictEqual(demo.purpose, 'smoke-scenario');
-  assert.strictEqual(last.purpose, null);
+  assert.strictEqual(alpine.purpose, 'smoke-scenario');
 
-  const lastManifest = loadManifest('the-last-100');
+  const alpineManifest = loadManifest('demo-alpine');
   const demoManifest = loadManifest('demo-outpost');
-  assert.strictEqual(lastManifest.id, 'the-last-100');
+  assert.strictEqual(alpineManifest.id, 'demo-alpine');
   assert.strictEqual(demoManifest.id, 'demo-outpost');
-  assert.strictEqual(lastManifest.playable, false);
+  assert.strictEqual(alpineManifest.playable, false);
   assert.strictEqual(demoManifest.playable, false);
   assert.strictEqual(demoManifest.product, false);
-  assert.strictEqual(Object.hasOwn(lastManifest, 'product'), false);
   assert.strictEqual(demoManifest.purpose, 'smoke-scenario');
-  assert.ok(!Object.hasOwn(lastManifest, 'purpose'));
-  assert.ok(Object.hasOwn(lastManifest.modules, 'foundingCrew'));
   assert.ok(!Object.hasOwn(demoManifest.modules, 'foundingCrew'));
+  assert.ok(!Object.hasOwn(alpineManifest.modules, 'foundingCrew'));
 });
 
 test('unknown ids fail and the registry stays outside the kernel', () => {
   expectCode(() => getPack('missing-pack'), 'unknown-pack');
-  expectCode(() => loadManifest('the-last-100.slice-a'), 'unknown-pack');
+  expectCode(() => getPack('demo-outpost.slice-a'), 'unknown-pack');
+  expectCode(() => loadManifest('demo-alpine.ridge-watch'), 'unknown-pack');
   expectCode(() => getPack(''), 'invalid-id');
   expectCode(() => getPack(null), 'invalid-id');
 
@@ -85,7 +84,7 @@ test('unknown ids fail and the registry stays outside the kernel', () => {
     path.join(ROOT, 'content-tools', 'packRegistry.js'),
     'utf8',
   );
-  assert.doesNotMatch(source, /simulation\/kernel|the-last-100\/host|demo-outpost\/host/);
+  assert.doesNotMatch(source, /simulation\/kernel|the-last-100\/host|demo-outpost\/host|demo-alpine\/host/);
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'simulation', 'kernel', 'content')), false);
   const kernelIndex = path.join(ROOT, 'simulation', 'kernel', 'index.js');
   const kernelText = fs.readFileSync(kernelIndex, 'utf8');

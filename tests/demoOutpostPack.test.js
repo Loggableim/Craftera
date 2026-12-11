@@ -2,7 +2,7 @@
 
 /**
  * Loader checks for the Ridge Watch smoke pack and independent validation
- * of The Last 100 pack. Does not tick a world or claim a second product.
+ * of the Alpine Watch smoke pack. Does not tick a world or claim a second product.
  */
 
 const test = require('node:test');
@@ -12,11 +12,11 @@ const path = require('node:path');
 
 const { validateGenericPack } = require('../content-tools/validatePack.js');
 const { validatePack: validateDemo } = require('../games/demo-outpost/content/validatePack.js');
-const { validatePack: validateLast100 } = require('../games/the-last-100/content/validatePack.js');
+const { validatePack: validateAlpine } = require('../games/demo-alpine/content/validatePack.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEMO = path.join(ROOT, 'games', 'demo-outpost', 'content');
-const LAST100 = path.join(ROOT, 'games', 'the-last-100', 'content');
+const ALPINE = path.join(ROOT, 'games', 'demo-alpine', 'content');
 
 function readJson(dir, rel) {
   return JSON.parse(fs.readFileSync(path.join(dir, rel), 'utf8'));
@@ -61,27 +61,27 @@ test('generic validator and demo validator accept Ridge Watch', () => {
 });
 
 test('both packs validate independently with their own validators', () => {
-  const last100 = loadPack(LAST100);
+  const alpine = loadPack(ALPINE);
   const demo = loadPack(DEMO);
-  assert.doesNotThrow(() => validateLast100(last100));
+  assert.doesNotThrow(() => validateAlpine(alpine));
   assert.doesNotThrow(() => validateDemo(demo));
-  assert.notStrictEqual(last100.manifest.id, demo.manifest.id);
-  assert.strictEqual(last100.manifest.id, 'the-last-100');
+  assert.notStrictEqual(alpine.manifest.id, demo.manifest.id);
+  assert.strictEqual(alpine.manifest.id, 'demo-alpine');
   assert.strictEqual(demo.manifest.id, 'demo-outpost');
 
-  const last100Rooms = new Set(last100.modules.rooms.rooms.map((room) => room.id));
+  const alpineRooms = new Set(alpine.modules.rooms.rooms.map((room) => room.id));
   const demoRooms = new Set(demo.modules.rooms.rooms.map((room) => room.id));
   for (const id of demoRooms) {
-    assert.ok(!last100Rooms.has(id), id);
+    assert.ok(!alpineRooms.has(id), id);
   }
 
-  assert.strictEqual(last100.modules.time.tickDurationHours, 1);
-  assert.strictEqual(last100.modules.time.ticksPerDay, 24);
+  assert.strictEqual(alpine.modules.time.tickDurationMinutes, 30);
+  assert.strictEqual(alpine.modules.time.ticksPerDay, 48);
   assert.strictEqual(demo.modules.time.tickDurationMinutes, 30);
   assert.strictEqual(demo.modules.time.ticksPerDay, 48);
 
-  assert.throws(() => validateDemo(last100), /demo-outpost/);
-  assert.throws(() => validateLast100(demo), /verticalSlice|the-last-100/);
+  assert.throws(() => validateDemo(alpine), /demo-outpost/);
+  assert.throws(() => validateAlpine(demo), /demo-alpine/);
 });
 
 test('Ridge Watch has no bunker, Gold, refugee, or TD lore', () => {
@@ -122,7 +122,7 @@ test('generic validator rejects missing modules and empty rooms', () => {
   assert.throws(() => validateGenericPack(dup), /duplicate id/);
 });
 
-test('demo validator rejects Last 100 tick shape and product claims', () => {
+test('demo validator rejects hour-tick drift, product claims, and Gold', () => {
   const hours = loadPack(DEMO);
   hours.modules.time.tickDurationHours = 1;
   assert.throws(() => validateDemo(hours), /hour ticks/);
@@ -136,7 +136,7 @@ test('demo validator rejects Last 100 tick shape and product claims', () => {
   assert.throws(() => validateDemo(gold), /gold/);
 });
 
-test('generic validator is not in the kernel and encodes no Last 100 grill', () => {
+test('generic validator is not in the kernel and encodes no pack grill', () => {
   const tool = fs.readFileSync(
     path.join(ROOT, 'content-tools', 'validatePack.js'),
     'utf8',

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "setting": "surface-ridge",
+  "rooms": [
+    {
+      "id": "room.alpine-shed",
+      "name": "Lookout",
+      "category": "watch",
+      "residentCapacityHint": 1
+    },
+    {
+      "id": "room.alpine-well",
+      "name": "Well",
+      "category": "water",
+      "residentCapacityHint": 1
+    },
+    {
+      "id": "room.alpine-solar",
+      "name": "Solar shed",
+      "category": "power",
+      "residentCapacityHint": 1
+    },
+    {
+      "id": "room.alpine-bunkhouse",
+      "name": "Bunkhouse",
+      "category": "habitat",
+      "residentCapacityHint": 6
+    },
+    {
+      "id": "room.alpine-radio",
+      "name": "Radio hut",
+      "category": "comms",
+      "residentCapacityHint": 1
+    }
+  ]
+}

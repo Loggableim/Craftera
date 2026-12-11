@@ -1,6 +1,0 @@
-12-03 09:36:35.565 10556 10905 D AudioTrack: [audioTrackData][mute] 1s(f:0 m:1008 s:0 k:1008 cm:1008 cs:0) : pid 10556 uid 10167 sessionId 17433 sr 44100 ch 2 fmt 1
-12-03 09:36:36.563 10556 10737 I godot   : Last100Audio: boot unmuted master_mute=false beds=-10.0/-8.0 click=-2.0
-12-03 09:36:36.563 10556 10737 E godot   : WARNING: Last100Audio: boot unmuted master_mute=false beds=-10.0/-8.0 click=-2.0
-12-03 09:36:36.565 10556 10905 D AudioTrack: [audioTrackData][mute] 2s(f:0 m:2008 s:0 k:2008 cm:2008 cs:0) : pid 10556 uid 10167 sessionId 17433 sr 44100 ch 2 fmt 1
-12-03 09:36:41.585 10556 10905 D AudioTrack: [audioTrackData][fine] 5s(f:5000 m:2028 s:0 k:0 cm:0 cs:0) : pid 10556 uid 10167 sessionId 17433 sr 44100 ch 2 fmt 1
-12-03 09:36:46.585 10556 10905 D AudioTrack: [audioTrackData][fine] 10s(f:10000 m:2028 s:0 k:0 cm:0 cs:0) : pid 10556 uid 10167 sessionId 17433 sr 44100 ch 2 fmt 1

@@ -1,7 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[resource]
-resource_name = "industrial_tiles"
-albedo_color = Color(0.39, 0.43, 0.46, 1)
-metallic = 0.08
-roughness = 0.88

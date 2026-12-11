@@ -12,13 +12,7 @@
     "mcp": "node bin/craftera-mcp.js",
     "mcp:check": "node bin/craftera-mcp.js --check",
     "test": "node --test \"tests/**/*.test.js\"",
-    "last100:sidecar": "node scripts/last100-sidecar.js",
-    "last100:export-host": "node scripts/export-last100-host.js",
-    "last100:smoke-bridge": "node scripts/smoke-last100-bridge.js",
-    "last100:smoke-gameflow": "node scripts/smoke-last100-gameflow.js",
-    "last100:smoke-loop": "node scripts/smoke-last100-loop.js",
-    "smoke:editor": "node scripts/smoke-editor-playthrough.js",
-    "sim:difficulty": "node scripts/sim-difficulty-report.js"
+    "smoke:editor": "node scripts/smoke-editor-playthrough.js"
   },
   "engines": {
     "node": ">=18"
