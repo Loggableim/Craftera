@@ -1,7 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[resource]
-resource_name = "hydroponics_green"
-albedo_color = Color(0.22, 0.48, 0.2, 1)
-metallic = 0.0
-roughness = 0.85

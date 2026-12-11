@@ -1,7 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[resource]
-resource_name = "steel"
-albedo_color = Color(0.37, 0.39, 0.42, 1)
-metallic = 0.78
-roughness = 0.42

@@ -1,7 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[resource]
-resource_name = "kaykit_crate"
-albedo_color = Color(0.44, 0.41, 0.34, 1)
-metallic = 0.12
-roughness = 0.72
