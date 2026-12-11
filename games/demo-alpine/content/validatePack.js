@@ -48,8 +48,8 @@ function validatePack(pack) {
   for (const banned of LAST_100_ROOM_PREFIXES) {
     if (roomIds.includes(banned)) generic.fail(`smoke rooms must not reuse ${banned}`);
   }
-  if (!roomIds.includes('room.shed') || !roomIds.includes('room.radio-hut')) {
-    generic.fail('smoke pack needs lookout and radio-hut');
+  if (!roomIds.includes('room.alpine-shed') || !roomIds.includes('room.alpine-radio')) {
+    generic.fail('smoke pack needs alpine-shed and alpine-radio');
   }
 
   const resourceIds = modules.resources.resources.map((item) => item.id);

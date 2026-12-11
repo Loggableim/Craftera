@@ -191,7 +191,7 @@ function reportBase(meta, seed, kernel, batches, checkpoint) {
 /**
  * @param {{seed?: number|string}} [options]
  */
-function runDemoOutpostScenario(options) {
+function runDemoAlpineScenario(options) {
   const opts = options && typeof options === 'object' ? options : {};
   const seed = opts.seed === undefined ? 1 : opts.seed;
   const meta = readPackMeta(loadPack());
@@ -235,7 +235,7 @@ function readSoakDays(opts) {
  * Not a 365-day acceptance harness.
  * @param {{seed?: number|string, days?: number}} [options]
  */
-function runDemoOutpostSoak(options) {
+function runDemoAlpineSoak(options) {
   const opts = options && typeof options === 'object' ? options : {};
   const seed = opts.seed === undefined ? 1 : opts.seed;
   const days = readSoakDays(opts);
@@ -280,8 +280,8 @@ module.exports = {
   SOAK_DAYS,
   SOAK_DAYS_MAX,
   loadPack,
-  runDemoOutpostScenario,
-  runDemoOutpostSoak,
+  runDemoAlpineScenario,
+  runDemoAlpineSoak,
   loadKernel,
   replay,
 };

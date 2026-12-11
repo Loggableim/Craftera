@@ -78,10 +78,10 @@ test('pack ids and resource vocabularies stay on their own worlds', () => {
   assert.strictEqual(alpineState.entities.e1.components.packId, 'demo-alpine');
   assert.notStrictEqual(demoState.entities.e1.components.packId, 'demo-alpine');
 
-  assert.ok(alpine.rooms.includes('room.shed'));
+  assert.ok(alpine.rooms.includes('room.alpine-shed'));
   assert.ok(demo.rooms.includes('room.lookout'));
   assert.ok(!alpine.rooms.includes('room.lookout'));
-  assert.ok(!demo.rooms.includes('room.shed'));
+  assert.ok(!demo.rooms.includes('room.alpine-shed'));
 
   const alpineMoves = alpineState.journal
     .filter((event) => event.resource)
