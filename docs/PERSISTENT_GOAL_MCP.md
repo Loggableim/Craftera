@@ -41,9 +41,9 @@
 
 | Status | Punkte |
 | --- | --- |
-| `DONE` | `MCP-01` bis `MCP-11`, `MCP-14`, `MCP-18`, `MCP-20` |
+| `DONE` | `MCP-01` bis `MCP-11`, `MCP-14` bis `MCP-16`, `MCP-18`, `MCP-20` |
 | `PARTIAL` | `MCP-17` (Studio-Oberfläche noch nicht angebunden), `MCP-19` (DLL-Build blockiert: kein CMake/MSVC auf diesem PC) |
-| `OPEN` | `MCP-13`, `MCP-15`, `MCP-16` |
+| `OPEN` | `MCP-13` |
 | `BLOCKED` | `MCP-12` (Genre-Entscheidung für Project Black ausstehend; hält `MCP-13`) |
 
 ---
@@ -83,8 +83,8 @@
 | ID | Punkt | Repo | Abhängig von | Abnahmekriterien | Status | Evidenz |
 | --- | --- | --- | --- | --- | --- | --- |
 | `MCP-14` | Migrations-Audit `the-last-100` (95 Tests, Scripts, Shared Helpers) | Craftera (PR) | `MCP-11` | `docs/THE_LAST_100_EXTRACTION_PLAN.md` klassifiziert alle 95 Tests, `scripts/last100-*` und Shared-Module (Engine vs. Game); 0 versteckte Engine-Imports auf `games/` | `DONE` | `docs/THE_LAST_100_EXTRACTION_PLAN.md`; `tests/mcpExtractionAudit.test.js` (5/5 pass, 0 Core-Imports auf `games/the-last-100/`, -70,66 % Payload vermessen) |
-| `MCP-15` | Neues Repo `Loggableim/the-last-100` anlegen & komplett lauffähig migrieren | the-last-100 | `MCP-14` | Eigenes GitHub-Repo `Loggableim/the-last-100`; `games/the-last-100/` + Tests/Scripts/Docs migriert; externes Craftera-SDK gebunden; alle migrierten Tests grün | `OPEN` | — |
-| `MCP-16` | Craftera-Repo bereinigen & Game-Agnostik verifizieren | Craftera (PR) | `MCP-15` | `games/the-last-100/` + game-spezifische Tests/Scripts aus Craftera entfernt; Engine-Testsuite 100 % grün; Repo-Größe (~75 % kleiner) gemessen & dokumentiert | `OPEN` | — |
+| `MCP-15` | Neues Repo `Loggableim/the-last-100` anlegen & komplett lauffähig migrieren | the-last-100 | `MCP-14` | Eigenes GitHub-Repo `Loggableim/the-last-100`; `games/the-last-100/` + Tests/Scripts/Docs migriert; externes Craftera-SDK gebunden; alle migrierten Tests grün | `DONE` | https://github.com/Loggableim/the-last-100 (privat, `main`); 4.032 Dateien / 625 MB; `npm.cmd test` mit `CRAFTERA_ENGINE_DIR` → 205 Tests, 205 pass, 0 fail, 0 skipped; Engine-Binding über `craftera.json` + `lib/crafteraSdk.js`, 0 kopierter Engine-Code |
+| `MCP-16` | Craftera-Repo bereinigen & Game-Agnostik verifizieren | Craftera (PR) | `MCP-15` | `games/the-last-100/` + game-spezifische Tests/Scripts aus Craftera entfernt; Engine-Testsuite 100 % grün; Repo-Größe (~75 % kleiner) gemessen & dokumentiert | `DONE` | Commit `fdd06be` bis `49b43a2`; `npm.cmd test` → 568 Tests, 568 pass, 0 fail; Repo 260,4 MB / 7.814 Files (vorher 884 MB / ~11.800, −70,6 %); `simulation/harness/liveReport.js` neutraler Default; Dekopplung über zweites synthetisches Pack `games/demo-alpine` |
 
 ### Phase E — GUI-Fun & Interaktiver Playtest-Loop
 
@@ -123,4 +123,5 @@
 | 2026-12-10 | `MCP-19` (Teil) | Ehrliche Export- und Toolchain-Checks; Export-Templates 4.7.1.stable installiert, CMake/MSVC fehlen | `tests/mcpExportTools.test.js` (4/4 pass) |
 | 2026-12-10 | `MCP-20` | 3 Genre-Starterpacks, in Godot 4.7.1 validiert und gerendert; „Null bis Screenshot“ in 4,6 s | `tests/mcpStarterpacks.test.js` (12/12 pass) |
 | 2026-12-10 | `MCP-11` | `codename-black` ist über `craftera.json` und `loadCrafteraSdk()` an Craftera angebunden, ohne kopierten Engine-Code | `codename-black: tests/projectBlackSdk.test.js` (6/6 pass) |
+| 2026-12-11 | `MCP-15` | The Last 100 lebt als eigenes Repo mit externem Craftera-SDK; 205/205 migrierte Tests grün | `Loggableim/the-last-100` `6f3f2ba`, Commit `c81fa05` bis `6f3f2ba` |
 | 2026-12-10 | Gesamtlauf | Alle MCP-Tests im Worktree nach Welle 3 | `node --test "tests/mcp*.test.js"` → 95 Tests, 95 pass, 0 fail; `node bin/craftera-mcp.js --check` → 40 Tools, 5 Resources, 4 Prompts |

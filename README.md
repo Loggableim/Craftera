@@ -64,15 +64,10 @@ Gemessener Stand 2026-12-05 (Node v22.22.3, Windows, `node --test "tests/**/*.te
 ### End-to-End-Smokes
 
 ```bash
-node scripts/smoke-last100-loop.js       # kompletter Sidecar-Loop inkl. Trade/Refugee/Defense/Save-Load
 node scripts/smoke-editor-playthrough.js # UGC-Editor: Projekt -> Publish -> Install -> Godot-Test
-node scripts/sim-difficulty-report.js    # 365-Tage-Eskalation, Recovery, Speed-Unabhängigkeit
 
-# Echte Desktop-Viewport-Screenshots (Sidecar läuft auf 8765)
-node scripts/last100-sidecar.js
-& "$env:USERPROFILE\craftera-tools\godot\Godot_v4.7.1-stable_win64_console.exe" `
-  --path games/the-last-100/godot --script res://tools/capture_flow.gd
-# -> games/the-last-100/godot/device-captures/desktop-flow/
+# Echte Desktop-Viewport-Screenshots (Sidecar läuft auf 8765) — im Spiel-Repo:
+#   Loggableim/the-last-100 (Node scripts/last100-sidecar.js + Godot capture_flow)
 ```
 
 ### Datenverzeichnis
@@ -95,7 +90,7 @@ templates/ → Start-Templates
 examples/  → Beispiel-Experiences
 docs/      → Dokumentation
 simulation/→ Simulationskern (Takt, RNG, Entitäten, Befehle, Journal); Ressourcen ab SIM-03
-games/     → The Last 100: Design und nicht-autoritative Godot-Präsentation; Spielregeln noch nicht im Kern
+games/     → Synthetische Smoke-Packs (demo-outpost, demo-alpine); echte Spiele leben in eigenen Repos (z. B. Loggableim/the-last-100, Loggableim/codename-black)
 ```
 
 ---
@@ -142,9 +137,7 @@ Die UGC-Plattform bleibt erhalten. Der aktuelle Zyklus folgt [`docs/SIMULATION_G
 - [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) — alle Phasen in konkrete Arbeitspunkte aufgelöst
 - [`docs/PERSISTENT_GOAL_MCP.md`](docs/PERSISTENT_GOAL_MCP.md) — **aktives persistentes Ziel (Plan B)**: universeller Craftera-MCP-Server, External-Game-Architektur, Auslagerung von *The Last 100*
 - [`docs/adr/ADR-MCP-001-universal-mcp-engine.md`](docs/adr/ADR-MCP-001-universal-mcp-engine.md) — Architekturentscheidung für Craftera als universelle MCP-Game-Engine
-- [`docs/PERSISTENT_GOAL.md`](docs/PERSISTENT_GOAL.md) — Produktgates von *The Last 100* mit Status und Evidenz
-- [`games/the-last-100/design/QUALITY_GATE.md`](games/the-last-100/design/QUALITY_GATE.md) — kommerzielles Qualitäts-Gate mit Evidenzpflicht
-- [`docs/CONSISTENT_GOAL.md`](docs/CONSISTENT_GOAL.md) — Zielbild für wiederkehrende autonome Runs (ein AP pro Run)
+- *The Last 100*-Produktgates und Qualitäts-Gate: gepflegt im Spiel-Repo [`Loggableim/the-last-100`](https://github.com/Loggableim/the-last-100) (`docs/PERSISTENT_GOAL.md`, `design/QUALITY_GATE.md`)- [`docs/CONSISTENT_GOAL.md`](docs/CONSISTENT_GOAL.md) — Zielbild für wiederkehrende autonome Runs (ein AP pro Run)
 - [`docs/SKIPPED_POINTS.md`](docs/SKIPPED_POINTS.md) — nicht bearbeitbare Arbeitspunkte
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — Architektur-Entscheidungen
 - [`docs/PACKAGE_STORAGE.md`](docs/PACKAGE_STORAGE.md) — abstrakte Package-Storage-Schnittstelle
