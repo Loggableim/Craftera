@@ -12,7 +12,8 @@ const { runSeededHostReport } = require('./demoReport');
  */
 
 const SIM_ACCEPT_FILE = 'sim_accept_report.json';
-const DEFAULT_OUT = path.join(__dirname, '..', '..', 'games', 'the-last-100', 'godot', 'data', 'live');
+// Neutral engine-side default (was `games/the-last-100/godot/data/live`; that// game now lives in Loggableim/the-last-100 and passes an explicit `outDir`).
+const DEFAULT_OUT = path.join('data', 'reports');
 
 function writeSeededHostReport(options) {
   const opts = options && typeof options === 'object' ? options : {};

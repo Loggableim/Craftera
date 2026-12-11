@@ -2,7 +2,7 @@
 
 /**
  * Both scenario hosts drive the same public kernel API.
- * Worlds stay isolated: Last 100 Gold is not Ridge Watch scrap,
+ * Worlds stay isolated: Alpine Watch berries are not Ridge Watch rations,
  * and running one pack does not leak into the other.
  */
 
@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { replay } = require('../simulation/kernel');
-const { runSliceAScenario } = require('../games/the-last-100/host');
+const { runDemoAlpineScenario } = require('../games/demo-alpine/host');
 const { PACK_ID, runDemoOutpostScenario } = require('../games/demo-outpost/host');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -27,90 +27,98 @@ function resourceNames(state) {
 }
 
 test('the same seed runs both packs sequentially without leaking state', () => {
-  const lastFirst = runSliceAScenario({ seed: SEED });
-  const demoAfterLast = runDemoOutpostScenario({ seed: SEED });
+  const alpineFirst = runDemoAlpineScenario({ seed: SEED });
+  const demoAfterAlpine = runDemoOutpostScenario({ seed: SEED });
   const demoFirst = runDemoOutpostScenario({ seed: SEED });
-  const lastAfterDemo = runSliceAScenario({ seed: SEED });
+  const alpineAfterDemo = runDemoAlpineScenario({ seed: SEED });
 
-  assert.strictEqual(lastFirst.stateHash, lastAfterDemo.stateHash);
-  assert.strictEqual(demoAfterLast.stateHash, demoFirst.stateHash);
-  assert.notStrictEqual(lastFirst.stateHash, demoFirst.stateHash);
-  assert.strictEqual(replay(SEED, lastFirst.batches).stateHash(), lastFirst.stateHash);
+  assert.strictEqual(alpineFirst.stateHash, alpineAfterDemo.stateHash);
+  assert.strictEqual(demoAfterAlpine.stateHash, demoFirst.stateHash);
+  assert.notStrictEqual(alpineFirst.stateHash, demoFirst.stateHash);
+  assert.strictEqual(replay(SEED, alpineFirst.batches).stateHash(), alpineFirst.stateHash);
   assert.strictEqual(replay(SEED, demoFirst.batches).stateHash(), demoFirst.stateHash);
 });
 
 test('pack ids and resource vocabularies stay on their own worlds', () => {
-  const last = runSliceAScenario({ seed: SEED });
+  const alpine = runDemoAlpineScenario({ seed: SEED });
   const demo = runDemoOutpostScenario({ seed: SEED });
-  const lastState = worldOf(last);
+  const alpineState = worldOf(alpine);
   const demoState = worldOf(demo);
 
   assert.strictEqual(PACK_ID, 'demo-outpost');
   assert.strictEqual(demo.packId, 'demo-outpost');
-  assert.strictEqual(last.scenarioId, 'the-last-100.slice-a');
-  assert.notStrictEqual(demo.packId, last.scenarioId);
-  assert.ok(last.scenarioId.indexOf('the-last-100') === 0);
-  assert.ok(demo.packId.indexOf('the-last-100') === -1);
+  assert.strictEqual(alpine.packId, 'demo-alpine');
+  assert.strictEqual(alpine.scenarioId, 'demo-alpine.alpine-watch');
+  assert.notStrictEqual(demo.packId, alpine.scenarioId);
+  assert.ok(alpine.packId.indexOf('demo-outpost') === -1);
+  assert.ok(demo.packId.indexOf('demo-alpine') === -1);
 
-  const lastResources = resourceNames(lastState);
+  const alpineResources = resourceNames(alpineState);
   const demoResources = resourceNames(demoState);
-  assert.ok(lastResources.includes('gold'));
-  assert.ok(!lastResources.includes('scrap'));
-  assert.ok(!lastResources.includes('rations'));
+  assert.ok(alpineResources.includes('berries'));
+  assert.ok(alpineResources.includes('timber'));
+  assert.ok(!alpineResources.includes('rations'));
+  assert.ok(!alpineResources.includes('scrap'));
   assert.ok(demoResources.includes('scrap'));
   assert.ok(demoResources.includes('rations'));
-  assert.ok(!demoResources.includes('gold'));
-  assert.notDeepStrictEqual(lastResources, demoResources);
+  assert.ok(!demoResources.includes('berries'));
+  assert.ok(!demoResources.includes('timber'));
+  assert.notDeepStrictEqual(alpineResources, demoResources);
 
-  assert.strictEqual(Object.hasOwn(lastState.inventories.e1, 'gold'), true);
-  assert.strictEqual(Object.hasOwn(lastState.inventories.e1, 'scrap'), false);
-  assert.strictEqual(Object.hasOwn(lastState.inventories.e1, 'rations'), false);
+  assert.strictEqual(Object.hasOwn(alpineState.inventories.e1, 'berries'), true);
+  assert.strictEqual(Object.hasOwn(alpineState.inventories.e1, 'timber'), true);
+  assert.strictEqual(Object.hasOwn(alpineState.inventories.e1, 'rations'), false);
+  assert.strictEqual(Object.hasOwn(alpineState.inventories.e1, 'scrap'), false);
   assert.strictEqual(Object.hasOwn(demoState.inventories.e1, 'scrap'), true);
   assert.strictEqual(Object.hasOwn(demoState.inventories.e1, 'rations'), true);
-  assert.strictEqual(Object.hasOwn(demoState.inventories.e1, 'gold'), false);
+  assert.strictEqual(Object.hasOwn(demoState.inventories.e1, 'berries'), false);
+  assert.strictEqual(Object.hasOwn(demoState.inventories.e1, 'timber'), false);
 
   assert.strictEqual(demoState.entities.e1.components.packId, 'demo-outpost');
-  assert.notStrictEqual(demoState.entities.e1.components.packId, 'the-last-100');
-  assert.strictEqual(Object.hasOwn(lastState.entities.e1.components, 'packId'), false);
-  assert.deepStrictEqual(last.construction.completedRoomIds, ['room.hydroponics']);
-  assert.ok(demo.rooms.includes('room.lookout'));
-  assert.ok(!demo.rooms.includes('room.hydroponics'));
-  assert.ok(!last.construction.completedRoomIds.includes('room.lookout'));
+  assert.strictEqual(alpineState.entities.e1.components.packId, 'demo-alpine');
+  assert.notStrictEqual(demoState.entities.e1.components.packId, 'demo-alpine');
 
-  const lastMoves = lastState.journal
+  assert.ok(alpine.rooms.includes('room.shed'));
+  assert.ok(demo.rooms.includes('room.lookout'));
+  assert.ok(!alpine.rooms.includes('room.lookout'));
+  assert.ok(!demo.rooms.includes('room.shed'));
+
+  const alpineMoves = alpineState.journal
     .filter((event) => event.resource)
     .map((event) => event.resource);
   const demoMoves = demoState.journal
     .filter((event) => event.resource)
     .map((event) => event.resource);
-  assert.ok(lastMoves.includes('gold'));
-  assert.ok(!lastMoves.includes('scrap'));
-  assert.ok(!lastMoves.includes('rations'));
+  assert.ok(alpineMoves.includes('berries'));
+  assert.ok(alpineMoves.includes('timber'));
+  assert.ok(!alpineMoves.includes('rations'));
+  assert.ok(!alpineMoves.includes('scrap'));
   assert.ok(demoMoves.includes('scrap'));
   assert.ok(demoMoves.includes('rations'));
-  assert.ok(!demoMoves.includes('gold'));
+  assert.ok(!demoMoves.includes('berries'));
+  assert.ok(!demoMoves.includes('timber'));
 });
 
 test('neither host file pulls the other pack into its world', () => {
-  const lastHost = fs.readFileSync(
-    path.join(ROOT, 'games', 'the-last-100', 'host', 'index.js'),
+  const alpineHost = fs.readFileSync(
+    path.join(ROOT, 'games', 'demo-alpine', 'host', 'index.js'),
     'utf8',
   );
   const demoHost = fs.readFileSync(
     path.join(ROOT, 'games', 'demo-outpost', 'host', 'index.js'),
     'utf8',
   );
-  assert.doesNotMatch(lastHost, /demo-outpost|ridge-watch|rations/);
-  assert.doesNotMatch(demoHost, /games\/the-last-100|slice-a|hydroponics/);
+  assert.doesNotMatch(alpineHost, /demo-outpost|ridge-watch|rations/);
+  assert.doesNotMatch(demoHost, /demo-alpine|alpine-watch|berries|timber/);
 
-  const last = runSliceAScenario({ seed: SEED });
+  const alpine = runDemoAlpineScenario({ seed: SEED });
   const demo = runDemoOutpostScenario({ seed: SEED });
-  const lastText = JSON.stringify(worldOf(last));
+  const alpineText = JSON.stringify(worldOf(alpine));
   const demoText = JSON.stringify(worldOf(demo));
-  assert.match(lastText, /"gold"/);
-  assert.doesNotMatch(lastText, /"scrap"|"rations"|"demo-outpost"|"room\.lookout"/);
+  assert.match(alpineText, /"berries"/);
+  assert.doesNotMatch(alpineText, /"scrap"|"rations"|"demo-outpost"|"room\.lookout"/);
   assert.match(demoText, /"scrap"/);
   assert.match(demoText, /"rations"/);
   assert.match(demoText, /"demo-outpost"/);
-  assert.doesNotMatch(demoText, /"gold"|"room\.hydroponics"|"the-last-100"/);
+  assert.doesNotMatch(demoText, /"berries"|"timber"|"room\.shed"|"demo-alpine"/);
 });

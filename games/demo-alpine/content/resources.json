@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "status": "data-only",
+  "startingScrap": 12,
+  "resources": [
+    { "id": "berries", "group": "supply" },
+    { "id": "water", "group": "supply" },
+    { "id": "charge", "group": "supply" },
+    { "id": "timber", "group": "material" }
+  ]
+}
